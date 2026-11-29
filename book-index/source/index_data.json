@@ -1,0 +1,12950 @@
+[
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Abu Dhabi, United Arab Emirates",
+"refs": [
+[
+122,
+"74",
+"Abu Dhabi"
+],
+[
+298,
+"250",
+"Abu Dhabi"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Abu Dhabi Falconry Heritage Centre, world’s first dedicated falconry heritage centre",
+"refs": [
+[
+122,
+"74",
+"Abu Dhabi"
+],
+[
+298,
+"250",
+"Abu Dhabi"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "AlUla, Saudi Arabia",
+"refs": [
+[
+231,
+"183",
+"AlUla"
+],
+[
+232,
+"184",
+"ALULA"
+],
+[
+264,
+"216",
+"AlUla"
+],
+[
+276,
+"228",
+"AlUla"
+],
+[
+277,
+"229",
+"AlUla"
+],
+[
+278,
+"230",
+"AlUla"
+],
+[
+286,
+"238",
+"AlUla"
+],
+[
+290,
+"242",
+"AlUla"
+],
+[
+295,
+"247",
+"AlUla"
+],
+[
+296,
+"248",
+"AlUla"
+],
+[
+304,
+"256",
+"AlUla"
+],
+[
+307,
+"259",
+"AlUla"
+],
+[
+311,
+"263",
+"AlUla"
+],
+[
+312,
+"264",
+"AlUla"
+],
+[
+313,
+"265",
+"AlUla"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "dark sky astronomy programme",
+"refs": [
+[
+232,
+"184",
+"ALULA"
+],
+[
+264,
+"216",
+"AlUla"
+],
+[
+277,
+"229",
+"AlUla"
+],
+[
+278,
+"230",
+"AlUla"
+],
+[
+295,
+"247",
+"AlUla"
+],
+[
+311,
+"263",
+"AlUla"
+],
+[
+312,
+"264",
+"AlUla"
+],
+[
+313,
+"265",
+"AlUla"
+]
+]
+},
+{
+"name": "Hafawa cultural positioning, SOAR anchor",
+"refs": [
+[
+286,
+"238",
+"AlUla"
+],
+[
+290,
+"242",
+"AlUla"
+],
+[
+296,
+"248",
+"AlUla"
+]
+]
+},
+{
+"name": "dark sky cluster (with Atacama and Aoraki Mackenzie)",
+"refs": [
+[
+264,
+"216",
+"AlUla"
+],
+[
+276,
+"228",
+"AlUla"
+],
+[
+278,
+"230",
+"AlUla"
+],
+[
+304,
+"256",
+"AlUla"
+],
+[
+307,
+"259",
+"AlUla"
+],
+[
+311,
+"263",
+"AlUla"
+],
+[
+313,
+"265",
+"AlUla"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Aoraki Mackenzie, New Zealand",
+"refs": [
+[
+264,
+"216",
+"Aoraki"
+],
+[
+275,
+"227",
+"Aoraki"
+],
+[
+276,
+"228",
+"Aoraki"
+],
+[
+277,
+"229",
+"Aoraki"
+],
+[
+278,
+"230",
+"Aoraki"
+],
+[
+304,
+"256",
+"Aoraki"
+],
+[
+307,
+"259",
+"Aoraki"
+],
+[
+308,
+"260",
+"Aoraki"
+],
+[
+311,
+"263",
+"Aoraki"
+],
+[
+312,
+"264",
+"Aoraki"
+],
+[
+313,
+"265",
+"Aoraki"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "IDA Gold Tier dark sky reserve",
+"refs": [
+[
+264,
+"216",
+"Aoraki"
+],
+[
+277,
+"229",
+"Aoraki"
+],
+[
+307,
+"259",
+"Aoraki"
+],
+[
+312,
+"264",
+"Aoraki"
+],
+[
+313,
+"265",
+"Aoraki"
+]
+]
+},
+{
+"name": "dark sky cluster (with AlUla and Atacama)",
+"refs": [
+[
+264,
+"216",
+"Aoraki"
+],
+[
+276,
+"228",
+"Aoraki"
+],
+[
+278,
+"230",
+"Aoraki"
+],
+[
+304,
+"256",
+"Aoraki"
+],
+[
+307,
+"259",
+"Aoraki"
+],
+[
+311,
+"263",
+"Aoraki"
+],
+[
+313,
+"265",
+"Aoraki"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Atacama Desert, Chile",
+"refs": [
+[
+264,
+"216",
+"Atacama"
+],
+[
+275,
+"227",
+"Atacama"
+],
+[
+276,
+"228",
+"Atacama"
+],
+[
+278,
+"230",
+"Atacama"
+],
+[
+304,
+"256",
+"Atacama"
+],
+[
+311,
+"263",
+"Atacama"
+],
+[
+312,
+"264",
+"Atacama"
+],
+[
+313,
+"265",
+"Atacama"
+],
+[
+314,
+"266",
+"Atacama"
+],
+[
+374,
+"326",
+"ATACAMA"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "SPACE observatory programmes, astrophotography",
+"refs": [
+[
+264,
+"216",
+"Atacama"
+],
+[
+275,
+"227",
+"Atacama"
+],
+[
+276,
+"228",
+"Atacama"
+],
+[
+278,
+"230",
+"Atacama"
+],
+[
+311,
+"263",
+"Atacama"
+],
+[
+312,
+"264",
+"Atacama"
+],
+[
+313,
+"265",
+"Atacama"
+],
+[
+314,
+"266",
+"Atacama"
+],
+[
+374,
+"326",
+"ATACAMA"
+]
+]
+},
+{
+"name": "dark sky cluster (with AlUla and Aoraki Mackenzie)",
+"refs": [
+[
+264,
+"216",
+"Atacama"
+],
+[
+276,
+"228",
+"Atacama"
+],
+[
+278,
+"230",
+"Atacama"
+],
+[
+304,
+"256",
+"Atacama"
+],
+[
+307,
+"259",
+"Atacama"
+],
+[
+311,
+"263",
+"Atacama"
+],
+[
+313,
+"265",
+"Atacama"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Augusta National, United States",
+"refs": [
+[
+150,
+"102",
+"Augusta"
+],
+[
+151,
+"103",
+"Augusta"
+],
+[
+153,
+"105",
+"Augusta"
+],
+[
+155,
+"107",
+"AUGUSTA"
+],
+[
+163,
+"115",
+"Augusta"
+],
+[
+164,
+"116",
+"Augusta"
+],
+[
+167,
+"119",
+"Augusta"
+],
+[
+171,
+"123",
+"Augusta"
+],
+[
+384,
+"336",
+"Augusta"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "The Masters, Witness mode reference case for infrastructure serving peak-event spectators",
+"refs": [
+[
+151,
+"103",
+"Augusta"
+],
+[
+153,
+"105",
+"Augusta"
+],
+[
+155,
+"107",
+"AUGUSTA"
+],
+[
+163,
+"115",
+"Augusta"
+],
+[
+164,
+"116",
+"Augusta"
+],
+[
+171,
+"123",
+"Masters"
+],
+[
+384,
+"336",
+"Masters"
+]
+]
+},
+{
+"name": "Innovation: The Augusta National Witness Model",
+"refs": [
+[
+155,
+"107",
+"AUGUSTA NATIONAL WITNESS MODEL"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Australia",
+"refs": [
+[
+116,
+"68",
+"Australia"
+],
+[
+159,
+"111",
+"Australia"
+],
+[
+472,
+"424",
+"Great Barrier Reef"
+],
+[
+473,
+"425",
+"Australia"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Great Barrier Reef, Become a Guardian of the Reef campaign",
+"refs": [
+[
+472,
+"424",
+"Great Barrier Reef"
+],
+[
+473,
+"425",
+"Guardian of the Reef"
+]
+]
+},
+{
+"name": "conservation loop named explicitly in campaign messaging",
+"refs": [
+[
+472,
+"424",
+"Great Barrier Reef"
+],
+[
+473,
+"425",
+"Guardian of the Reef"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Barbados",
+"refs": [
+[
+47,
+"xlvii",
+"Barbados"
+],
+[
+75,
+"27",
+"Barbados"
+],
+[
+77,
+"29",
+"BARBADOS"
+],
+[
+78,
+"30",
+"Barbados"
+],
+[
+79,
+"31",
+"Barbados"
+],
+[
+80,
+"32",
+"Barbados"
+],
+[
+137,
+"89",
+"Barbados"
+],
+[
+396,
+"348",
+"Barbados"
+],
+[
+399,
+"351",
+"Barbados"
+],
+[
+403,
+"355",
+"Barbados"
+],
+[
+408,
+"360",
+"BARBADOS"
+],
+[
+409,
+"361",
+"Barbados"
+],
+[
+410,
+"362",
+"BARBADOS"
+],
+[
+411,
+"363",
+"Barbados"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "rum heritage programme, OTA leakage analysis",
+"refs": [
+[
+137,
+"89",
+"Barbados"
+]
+]
+},
+{
+"name": "rum masters, USD 800 per workshop day",
+"refs": [
+[
+78,
+"30",
+"rum"
+],
+[
+137,
+"89",
+"rum"
+]
+]
+},
+{
+"name": "inter-ministerial coalition, stakeholder alignment",
+"refs": [
+[
+80,
+"32",
+"rum"
+],
+[
+81,
+"33",
+"rum"
+],
+[
+403,
+"355",
+"Barbados"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Barcelona, Spain",
+"refs": [
+[
+13,
+"xiii",
+"Barcelona"
+],
+[
+19,
+"xix",
+"Barcelona"
+],
+[
+31,
+"xxxi",
+"Barcelona"
+],
+[
+41,
+"xli",
+"Barcelona"
+],
+[
+509,
+"461",
+"Barcelona"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "15.6 million visitors, 1.6 million residents, resident protests",
+"refs": [
+[
+13,
+"xiii",
+"Barcelona"
+],
+[
+31,
+"xxxi",
+"Barcelona"
+],
+[
+41,
+"xli",
+"Barcelona"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Bayan-Ölgii Province, Mongolia",
+"refs": [
+[
+110,
+"62",
+"Bayan"
+],
+[
+115,
+"67",
+"BAYAN"
+],
+[
+116,
+"68",
+"Bayan"
+],
+[
+119,
+"71",
+"Bayan"
+],
+[
+122,
+"74",
+"BAYAN"
+],
+[
+123,
+"75",
+"Bayan"
+],
+[
+137,
+"89",
+"Bayan"
+],
+[
+222,
+"174",
+"Bayan"
+]
+],
+"see": "Mongolia",
+"subs": [
+{
+"name": "berkutchi eagle hunting tradition, Golden Eagle Festival",
+"refs": [
+[
+110,
+"62",
+"berkutchi"
+],
+[
+115,
+"67",
+"BAYAN"
+],
+[
+118,
+"70",
+"berkutchi"
+],
+[
+119,
+"71",
+"Bayan"
+],
+[
+122,
+"74",
+"BAYAN"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Bermuda",
+"refs": [
+[
+100,
+"52",
+"Bermuda"
+],
+[
+101,
+"53",
+"BERMUDA"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "kiteboarding campaign, single-community targeting, Bermuda Tourism Authority 2018",
+"refs": [
+[
+101,
+"53",
+"BERMUDA"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Bhutan",
+"refs": [
+[
+225,
+"177",
+"Bhutan"
+],
+[
+227,
+"179",
+"Bhutan"
+],
+[
+232,
+"184",
+"Bhutan"
+],
+[
+233,
+"185",
+"Bhutan"
+],
+[
+234,
+"186",
+"Bhutan"
+],
+[
+235,
+"187",
+"Bhutan"
+],
+[
+292,
+"244",
+"Bhutan"
+],
+[
+493,
+"445",
+"Bhutan"
+],
+[
+494,
+"446",
+"Bhutan"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Gross National Happiness framework, Sustainable Development Fee",
+"refs": [
+[
+225,
+"177",
+"Bhutan"
+],
+[
+227,
+"179",
+"Bhutan"
+],
+[
+232,
+"184",
+"Bhutan"
+],
+[
+233,
+"185",
+"Bhutan"
+],
+[
+234,
+"186",
+"Bhutan"
+],
+[
+292,
+"244",
+"Bhutan"
+],
+[
+493,
+"445",
+"Bhutan"
+]
+]
+},
+{
+"name": "proof of concept for purpose-before-profit at national scale",
+"refs": [
+[
+225,
+"177",
+"Bhutan"
+],
+[
+227,
+"179",
+"Bhutan"
+],
+[
+232,
+"184",
+"Bhutan"
+],
+[
+233,
+"185",
+"Bhutan"
+]
+]
+},
+{
+"name": "Happiness Is a Place campaign, High Value Low Impact policy",
+"refs": [
+[
+493,
+"445",
+"HAPPINESS IS A PLACE"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Bordeaux, France",
+"refs": [
+[
+160,
+"112",
+"Bordeaux"
+],
+[
+162,
+"114",
+"BORDEAUX"
+],
+[
+163,
+"115",
+"Bordeaux"
+],
+[
+170,
+"122",
+"Bordeaux"
+],
+[
+171,
+"123",
+"Bordeaux"
+],
+[
+234,
+"186",
+"Bordeaux"
+],
+[
+380,
+"332",
+"Bordeaux"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "En Primeur barrel tastings, Scholar mode",
+"refs": [
+[
+162,
+"114",
+"En Primeur"
+],
+[
+163,
+"115",
+"En Primeur"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Bridgetown, Barbados",
+"refs": [
+[
+70,
+"22",
+"Bridgetown"
+],
+[
+410,
+"362",
+"Bridgetown"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "hotel GM revenue flow presentation, BTMI CEO",
+"refs": [
+[
+70,
+"22",
+"Bridgetown"
+],
+[
+84,
+"36",
+"Barbados"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Costa Rica",
+"refs": [
+[
+62,
+"14",
+"COSTA RICA"
+],
+[
+63,
+"15",
+"Costa Rica"
+],
+[
+462,
+"414",
+"Costa Rica"
+],
+[
+463,
+"415",
+"Costa Rica"
+],
+[
+466,
+"418",
+"Costa Rica"
+],
+[
+468,
+"420",
+"Costa Rica"
+],
+[
+469,
+"421",
+"Costa Rica"
+],
+[
+471,
+"423",
+"COSTA RICA"
+],
+[
+472,
+"424",
+"Costa Rica"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "more than 930 bird species, over 25 per cent of territory protected",
+"refs": [
+[
+62,
+"14",
+"COSTA RICA"
+],
+[
+63,
+"15",
+"Costa Rica"
+],
+[
+354,
+"306",
+"Costa Rica"
+],
+[
+462,
+"414",
+"Costa Rica"
+],
+[
+463,
+"415",
+"Costa Rica"
+],
+[
+471,
+"423",
+"COSTA RICA"
+],
+[
+472,
+"424",
+"Costa Rica"
+]
+]
+},
+{
+"name": "birdwatching visitors becoming conservation donors",
+"refs": [
+[
+462,
+"414",
+"Costa Rica"
+],
+[
+463,
+"415",
+"Costa Rica"
+],
+[
+466,
+"418",
+"Costa Rica"
+],
+[
+468,
+"420",
+"Costa Rica"
+],
+[
+469,
+"421",
+"Costa Rica"
+],
+[
+471,
+"423",
+"COSTA RICA"
+],
+[
+472,
+"424",
+"Costa Rica"
+]
+]
+},
+{
+"name": "Conservation Loop case",
+"refs": [
+[
+462,
+"414",
+"Costa Rica"
+],
+[
+466,
+"418",
+"Costa Rica"
+],
+[
+472,
+"424",
+"Costa Rica"
+]
+]
+},
+{
+"name": "Resplendent Quetzal, San Gerardo de Dota",
+"refs": [
+[
+34,
+"xxxiv",
+"quetzal"
+],
+[
+35,
+"xxxv",
+"quetzal"
+],
+[
+60,
+"12",
+"San Gerardo"
+],
+[
+62,
+"14",
+"Quetzal"
+],
+[
+462,
+"414",
+"San Gerardo"
+],
+[
+466,
+"418",
+"San Gerardo"
+],
+[
+470,
+"422",
+"Quetzal"
+],
+[
+471,
+"423",
+"San Gerardo"
+],
+[
+472,
+"424",
+"Quetzal"
+],
+[
+487,
+"439",
+"Quetzal"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Cusco, Peru",
+"refs": [
+[
+134,
+"86",
+"CUSCO"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "culinary heritage (with Lima)",
+"refs": [
+[
+134,
+"86",
+"CUSCO"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Eje Cafetero, Colombia",
+"refs": [
+[
+306,
+"258",
+"Eje Cafetero"
+],
+[
+315,
+"267",
+"EJE CAFETERO"
+],
+[
+316,
+"268",
+"Eje Cafetero"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "UNESCO coffee cultural landscape, Coffee Circuit mini case",
+"refs": [
+[
+306,
+"258",
+"Coffee Cultural Landscape"
+],
+[
+315,
+"267",
+"coffee circuit"
+]
+]
+},
+{
+"name": "coffee and birdwatching dual-passion destination",
+"refs": [
+[
+307,
+"259",
+"Colombia"
+],
+[
+315,
+"267",
+"Colombia"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Ericeira, Portugal",
+"refs": [
+[
+95,
+"47",
+"Ericeira"
+],
+[
+96,
+"48",
+"ERICEIRA"
+],
+[
+97,
+"49",
+"Ericeira"
+],
+[
+98,
+"50",
+"Ericeira"
+],
+[
+102,
+"54",
+"Ericeira"
+],
+[
+103,
+"55",
+"Ericeira"
+],
+[
+104,
+"56",
+"Ericeira"
+],
+[
+151,
+"103",
+"Ericeira"
+],
+[
+505,
+"457",
+"Ericeira"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "World Surfing Reserve designation, one of 12 globally",
+"refs": [
+[
+95,
+"47",
+"World Surfing Reserve"
+],
+[
+96,
+"48",
+"World Surfing Reserve"
+],
+[
+97,
+"49",
+"World Surfing Reserve"
+],
+[
+98,
+"50",
+"World Surfing Reserve"
+],
+[
+103,
+"55",
+"World Surfing Reserve"
+],
+[
+151,
+"103",
+"World Surfing Reserve"
+],
+[
+505,
+"457",
+"World Surfing Reserve"
+]
+]
+},
+{
+"name": "bold positioning, coastal development restrictions",
+"refs": [
+[
+96,
+"48",
+"Ericeira"
+],
+[
+98,
+"50",
+"Ericeira"
+],
+[
+102,
+"54",
+"Ericeira"
+],
+[
+103,
+"55",
+"Ericeira"
+],
+[
+104,
+"56",
+"Ericeira"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Faroe Islands",
+"refs": [
+[
+214,
+"166",
+"Faroe"
+],
+[
+215,
+"167",
+"FAROE"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Closed for Maintenance, Open for Voluntourism, Visit Faroe Islands 2019",
+"refs": [
+[
+215,
+"167",
+"CLOSED FOR MAINTENANCE"
+]
+]
+},
+{
+"name": "Five-Gate Authenticity Filter applied as policy",
+"refs": [
+[
+215,
+"167",
+"Faroe"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Gobi Desert, Mongolia",
+"refs": [
+[
+110,
+"62",
+"Gobi"
+],
+[
+225,
+"177",
+"Gobi"
+],
+[
+264,
+"216",
+"Gobi"
+],
+[
+276,
+"228",
+"Gobi"
+],
+[
+277,
+"229",
+"Gobi"
+],
+[
+278,
+"230",
+"Gobi"
+]
+],
+"see": "Mongolia",
+"subs": [
+{
+"name": "dark sky infrastructure gap, cautionary example of genuine asset without visitor infrastructure",
+"refs": [
+[
+225,
+"177",
+"Gobi"
+],
+[
+264,
+"216",
+"Gobi"
+],
+[
+276,
+"228",
+"Gobi"
+],
+[
+277,
+"229",
+"Gobi"
+],
+[
+278,
+"230",
+"Gobi"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Greater Mekong Subregion",
+"refs": [
+[
+28,
+"xxviii",
+"Mekong"
+],
+[
+47,
+"xlvii",
+"Mekong"
+],
+[
+91,
+"43",
+"Mekong"
+],
+[
+112,
+"64",
+"Mekong"
+],
+[
+305,
+"257",
+"Mekong"
+],
+[
+306,
+"258",
+"Mekong"
+],
+[
+308,
+"260",
+"Mekong"
+],
+[
+309,
+"261",
+"Mekong"
+],
+[
+310,
+"262",
+"Mekong"
+],
+[
+326,
+"278",
+"Mekong"
+],
+[
+330,
+"282",
+"Mekong"
+],
+[
+398,
+"350",
+"Mekong"
+],
+[
+401,
+"353",
+"Mekong"
+],
+[
+453,
+"405",
+"Mekong"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Experience Mekong, Mekong Moments and Mekong Minis campaigns",
+"refs": [
+[
+453,
+"405",
+"EXPERIENCE MEKONG"
+]
+]
+},
+{
+"name": "six-country region: Thailand, Viet Nam, Cambodia, Lao PDR, Myanmar, Yunnan Province",
+"refs": [
+[
+19,
+"xix",
+"Mekong"
+],
+[
+91,
+"43",
+"Mekong"
+],
+[
+308,
+"260",
+"Mekong"
+],
+[
+309,
+"261",
+"Mekong"
+],
+[
+326,
+"278",
+"Mekong"
+],
+[
+398,
+"350",
+"Mekong"
+],
+[
+402,
+"354",
+"Mekong"
+],
+[
+453,
+"405",
+"Mekong"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Hampshire, England",
+"refs": [
+[
+16,
+"xvi",
+"Houghton Club"
+],
+[
+33,
+"xxxiii",
+"chalk stream"
+],
+[
+354,
+"306",
+"Houghton Club"
+],
+[
+356,
+"308",
+"chalk stream"
+],
+[
+371,
+"323",
+"HAMPSHIRE"
+],
+[
+372,
+"324",
+"chalk stream"
+],
+[
+376,
+"328",
+"Hampshire"
+],
+[
+380,
+"332",
+"Hampshire"
+],
+[
+381,
+"333",
+"Houghton Club"
+],
+[
+387,
+"339",
+"Hampshire"
+],
+[
+429,
+"381",
+"HAMPSHIRE"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "chalk streams, River Test",
+"refs": [
+[
+280,
+"232",
+"chalk stream"
+],
+[
+356,
+"308",
+"chalk stream"
+],
+[
+371,
+"323",
+"CHALK STREAM"
+],
+[
+372,
+"324",
+"chalk stream"
+],
+[
+373,
+"325",
+"chalk stream"
+],
+[
+376,
+"328",
+"chalk stream"
+],
+[
+380,
+"332",
+"chalk stream"
+],
+[
+429,
+"381",
+"CHALK STREAM"
+]
+]
+},
+{
+"name": "Houghton Club, restricted membership since 1822",
+"refs": [
+[
+372,
+"324",
+"Houghton Club"
+]
+]
+},
+{
+"name": "Houghton Club, peer advocacy economy",
+"refs": [
+[
+16,
+"xvi",
+"Houghton"
+],
+[
+354,
+"306",
+"Houghton"
+],
+[
+372,
+"324",
+"Houghton"
+],
+[
+422,
+"374",
+"Houghton"
+],
+[
+429,
+"381",
+"Houghton"
+]
+]
+},
+{
+"name": "River Test, Frederic Halford, dry fly heritage",
+"refs": [
+[
+371,
+"323",
+"Dry Fly"
+],
+[
+372,
+"324",
+"Halford"
+],
+[
+381,
+"333",
+"dry fly"
+],
+[
+384,
+"336",
+"Halford"
+],
+[
+385,
+"337",
+"Halford"
+],
+[
+390,
+"342",
+"Halford"
+],
+[
+429,
+"381",
+"dry fly"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Havana, Cuba",
+"refs": [
+[
+46,
+"xlvi",
+"Havana"
+],
+[
+81,
+"33",
+"HAVANA"
+],
+[
+82,
+"34",
+"Havana"
+],
+[
+83,
+"35",
+"Havana"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "cautionary case: music tourism collapse when mass tourism replaced community",
+"refs": [
+[
+81,
+"33",
+"HAVANA"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Indonesia",
+"refs": [
+[
+228,
+"180",
+"Indonesia"
+],
+[
+420,
+"372",
+"Indonesia"
+],
+[
+421,
+"373",
+"Indonesia"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Marcus, photography advocate, 47 bookings, zero formal arrangement",
+"refs": [
+[
+438,
+"390",
+"Marcus"
+],
+[
+449,
+"401",
+"Marcus"
+],
+[
+450,
+"402",
+"Marcus"
+],
+[
+455,
+"407",
+"Marcus"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Kaffa, Ethiopia",
+"refs": [
+[
+32,
+"xxxii",
+"Kaffa"
+],
+[
+34,
+"xxxiv",
+"Kaffa"
+],
+[
+315,
+"267",
+"Kaffa"
+]
+],
+"see": "Yirgacheffe, Ethiopia",
+"subs": [
+{
+"name": "Kaffa Biosphere Reserve, wild Coffea arabica forest",
+"refs": [
+[
+34,
+"xxxiv",
+"Kaffa"
+],
+[
+315,
+"267",
+"Kaffa"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Kingston, Jamaica",
+"refs": [
+[
+436,
+"388",
+"Kingston"
+],
+[
+438,
+"390",
+"Jamaica"
+],
+[
+442,
+"394",
+"Jamaica"
+],
+[
+444,
+"396",
+"Kingston"
+],
+[
+448,
+"400",
+"Kingston"
+],
+[
+449,
+"401",
+"KINGSTON"
+],
+[
+450,
+"402",
+"Kingston"
+],
+[
+451,
+"403",
+"Jamaica"
+],
+[
+452,
+"404",
+"Kingston"
+],
+[
+453,
+"405",
+"Jamaica"
+],
+[
+454,
+"406",
+"Kingston"
+],
+[
+455,
+"407",
+"Kingston"
+],
+[
+456,
+"408",
+"Kingston"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "reggae heritage, Tuff Gong Studios, Bob Marley Museum",
+"refs": [
+[
+438,
+"390",
+"Tuff Gong"
+],
+[
+444,
+"396",
+"Tuff Gong"
+],
+[
+449,
+"401",
+"Bob Marley"
+],
+[
+450,
+"402",
+"Tuff Gong"
+],
+[
+451,
+"403",
+"Tuff Gong"
+]
+]
+},
+{
+"name": "UNESCO intangible heritage inscription 2018",
+"refs": [
+[
+449,
+"401",
+"JAMAICA"
+],
+[
+450,
+"402",
+"reggae"
+],
+[
+451,
+"403",
+"reggae"
+],
+[
+455,
+"407",
+"reggae"
+]
+]
+},
+{
+"name": "vinyl collector diaspora advocacy network",
+"refs": [
+[
+436,
+"388",
+"Vinyl"
+],
+[
+438,
+"390",
+"vinyl"
+],
+[
+442,
+"394",
+"vinyl"
+],
+[
+448,
+"400",
+"vinyl"
+],
+[
+450,
+"402",
+"Vinyl"
+],
+[
+451,
+"403",
+"Vinyl"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Kobe, Japan",
+"refs": [
+[
+494,
+"446",
+"Nada"
+],
+[
+495,
+"447",
+"Kobe"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Nada-Gogou Sake District Walk, organised sake brewery district tour in Japan",
+"refs": [
+[
+494,
+"446",
+"Nada"
+],
+[
+495,
+"447",
+"Nada"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Lima, Peru",
+"refs": [
+[
+128,
+"80",
+"Lima"
+],
+[
+130,
+"82",
+"Lima"
+],
+[
+133,
+"85",
+"Lima"
+],
+[
+134,
+"86",
+"LIMA"
+],
+[
+135,
+"87",
+"Lima"
+],
+[
+141,
+"93",
+"Lima"
+],
+[
+142,
+"94",
+"Lima"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "culinary heritage, gastrodiplomacy",
+"refs": [
+[
+128,
+"80",
+"Lima"
+],
+[
+130,
+"82",
+"Peru"
+],
+[
+133,
+"85",
+"PERU"
+],
+[
+134,
+"86",
+"LIMA"
+],
+[
+135,
+"87",
+"Peru"
+],
+[
+136,
+"88",
+"Peru"
+],
+[
+141,
+"93",
+"Peru"
+]
+]
+},
+{
+"name": "Gastón Acurio, Peru’s generation of chefs as cultural ambassadors",
+"refs": [
+[
+128,
+"80",
+"Acurio"
+],
+[
+133,
+"85",
+"Acurio"
+],
+[
+134,
+"86",
+"Acurio"
+],
+[
+135,
+"87",
+"Acurio"
+],
+[
+141,
+"93",
+"Acurio"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Luang Prabang, Laos",
+"refs": [
+[
+26,
+"xxvi",
+"Luang Prabang"
+],
+[
+27,
+"xxvii",
+"Luang Prabang"
+],
+[
+50,
+"2",
+"Luang Prabang"
+],
+[
+52,
+"4",
+"Luang Prabang"
+],
+[
+118,
+"70",
+"Luang Prabang"
+],
+[
+198,
+"150",
+"Luang Prabang"
+],
+[
+201,
+"153",
+"Luang Prabang"
+],
+[
+212,
+"164",
+"Luang Prabang"
+],
+[
+217,
+"169",
+"Luang Prabang"
+],
+[
+509,
+"461",
+"Luang Prabang"
+],
+[
+520,
+"472",
+"Luang Prabang"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "alms-giving ceremony observed by five hundred tourists: performance replacing practice",
+"refs": [
+[
+200,
+"152",
+"alms"
+]
+]
+},
+{
+"name": "silk-weaving village, 2019 field observation: tour group versus direct booking",
+"refs": [
+[
+50,
+"2",
+"Luang Prabang"
+],
+[
+52,
+"4",
+"Luang Prabang"
+],
+[
+118,
+"70",
+"Luang Prabang"
+],
+[
+198,
+"150",
+"Luang Prabang"
+],
+[
+201,
+"153",
+"Luang Prabang"
+],
+[
+212,
+"164",
+"Luang Prabang"
+],
+[
+217,
+"169",
+"Luang Prabang"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Michoacán, Mexico",
+"refs": [
+[
+473,
+"425",
+"Monarch Butterfly"
+],
+[
+474,
+"426",
+"monarch butterfly"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Monarch Butterfly Biosphere Reserve, mini case",
+"refs": [
+[
+473,
+"425",
+"Monarch"
+],
+[
+474,
+"426",
+"monarch"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Mongolia",
+"refs": [
+[
+110,
+"62",
+"Mongolia"
+],
+[
+112,
+"64",
+"Mongolia"
+],
+[
+113,
+"65",
+"Mongolia"
+],
+[
+115,
+"67",
+"MONGOLIA"
+],
+[
+117,
+"69",
+"Mongolia"
+],
+[
+122,
+"74",
+"Mongolia"
+],
+[
+169,
+"121",
+"Mongolia"
+],
+[
+222,
+"174",
+"Mongolia"
+],
+[
+225,
+"177",
+"Mongolia"
+],
+[
+228,
+"180",
+"MONGOLIA"
+],
+[
+229,
+"181",
+"Mongolia"
+],
+[
+230,
+"182",
+"Mongolia"
+],
+[
+231,
+"183",
+"Mongolia"
+],
+[
+232,
+"184",
+"Mongolia"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "eagle hunting heritage, Bayan-Ölgii, GIZ consultancy 2019",
+"refs": [
+[
+110,
+"62",
+"Mongolia"
+],
+[
+114,
+"66",
+"Mongolia"
+],
+[
+115,
+"67",
+"MONGOLIA"
+],
+[
+118,
+"70",
+"Mongolia"
+],
+[
+122,
+"74",
+"Mongolia"
+],
+[
+505,
+"457",
+"Mongolia"
+],
+[
+506,
+"458",
+"Mongolia"
+]
+]
+},
+{
+"name": "dark sky and nomadic wisdom positioning",
+"refs": [
+[
+110,
+"62",
+"Gobi"
+],
+[
+113,
+"65",
+"Mongolia"
+],
+[
+122,
+"74",
+"Mongolia"
+],
+[
+222,
+"174",
+"Mongolia"
+],
+[
+225,
+"177",
+"Gobi"
+],
+[
+228,
+"180",
+"MONGOLIA"
+],
+[
+229,
+"181",
+"Mongolia"
+],
+[
+230,
+"182",
+"Mongolia"
+],
+[
+231,
+"183",
+"Mongolia"
+],
+[
+232,
+"184",
+"Mongolia"
+]
+]
+},
+{
+"name": "purpose-before-passion pivot, GIZ workshop Ulaanbaatar 2019",
+"refs": [
+[
+47,
+"xlvii",
+"GIZ"
+],
+[
+110,
+"62",
+"GIZ"
+],
+[
+112,
+"64",
+"Ulaanbaatar"
+],
+[
+119,
+"71",
+"Ulaanbaatar"
+],
+[
+222,
+"174",
+"Ulaanbaatar"
+],
+[
+230,
+"182",
+"Ulaanbaatar"
+],
+[
+237,
+"189",
+"Ulaanbaatar"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Monterey Bay, California",
+"refs": [
+[
+474,
+"426",
+"Monterey"
+],
+[
+475,
+"427",
+"Monterey"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "whale watching industry, founding commercial model for the conservation loop",
+"refs": [
+[
+474,
+"426",
+"Monterey"
+],
+[
+475,
+"427",
+"Monterey"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Morocco",
+"refs": [
+[
+91,
+"43",
+"Morocc"
+],
+[
+139,
+"91",
+"Morocc"
+],
+[
+140,
+"92",
+"Morocc"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Souss-Massa argan oil women’s cooperatives, food provenance innovation",
+"refs": [
+[
+139,
+"91",
+"Souss"
+],
+[
+140,
+"92",
+"ARGAN"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Murano, Italy",
+"refs": [
+[
+213,
+"165",
+"MURANO"
+],
+[
+214,
+"166",
+"Murano"
+],
+[
+217,
+"169",
+"Murano"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Consorzio Promovetro Murano, Maestro Vetraio certification",
+"refs": [
+[
+212,
+"164",
+"Vetraio"
+],
+[
+213,
+"165",
+"Promovetro"
+],
+[
+214,
+"166",
+"Vetraio"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "New Orleans, United States",
+"refs": [
+[
+77,
+"29",
+"New Orleans"
+],
+[
+153,
+"105",
+"New Orleans"
+],
+[
+155,
+"107",
+"NEW ORLEANS"
+],
+[
+156,
+"108",
+"New Orleans"
+],
+[
+171,
+"123",
+"New Orleans"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Jazz Fest, Frenchmen Street, Witness mode case",
+"refs": [
+[
+153,
+"105",
+"Frenchmen"
+],
+[
+155,
+"107",
+"Jazz & Heritage"
+],
+[
+156,
+"108",
+"Jazz and Heritage"
+],
+[
+171,
+"123",
+"Jazz fest"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "New Zealand",
+"refs": [
+[
+36,
+"xxxvi",
+"New Zealand"
+],
+[
+82,
+"34",
+"NEW ZEALAND"
+],
+[
+83,
+"35",
+"New Zealand"
+],
+[
+264,
+"216",
+"New Zealand"
+],
+[
+276,
+"228",
+"New Zealand"
+],
+[
+277,
+"229",
+"New Zealand"
+],
+[
+304,
+"256",
+"New Zealand"
+],
+[
+311,
+"263",
+"New Zealand"
+],
+[
+312,
+"264",
+"New Zealand"
+],
+[
+313,
+"265",
+"New Zealand"
+],
+[
+355,
+"307",
+"New Zealand"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Tourism New Zealand, Come Find Your 100% Pure New Zealand campaign",
+"refs": [
+[
+355,
+"307",
+"Tourism New Zealand"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Outer Hebrides, Scotland",
+"refs": [
+[
+210,
+"162",
+"HARRIS TWEED"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Harris Tweed Act 1993, Gate 5 authenticity governance in legislative form",
+"refs": [
+[
+210,
+"162",
+"HARRIS TWEED"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Palau",
+"refs": [
+[
+98,
+"50",
+"Palau"
+],
+[
+99,
+"51",
+"Palau"
+],
+[
+100,
+"52",
+"PALAU"
+],
+[
+102,
+"54",
+"Palau"
+],
+[
+103,
+"55",
+"Palau"
+],
+[
+104,
+"56",
+"Palau"
+],
+[
+487,
+"439",
+"Palau"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Palau Pledge, visitors sign pledge to nation’s children",
+"refs": [
+[
+99,
+"51",
+"Palau Pledge"
+],
+[
+100,
+"52",
+"PALAU PLEDGE"
+],
+[
+102,
+"54",
+"Palau Pledge"
+],
+[
+487,
+"439",
+"Palau Pledge"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Paris, France",
+"refs": [
+[
+23,
+"xxiii",
+"paris"
+],
+[
+121,
+"73",
+"Paris"
+],
+[
+129,
+"81",
+"paris"
+],
+[
+141,
+"93",
+"paris"
+],
+[
+170,
+"122",
+"paris"
+],
+[
+171,
+"123",
+"paris"
+],
+[
+186,
+"138",
+"paris"
+],
+[
+190,
+"142",
+"PARIS"
+],
+[
+403,
+"355",
+"paris"
+],
+[
+430,
+"382",
+"paris"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Urban Beekeeping Heritage Trail, monument honey, Opéra Garnier and Notre-Dame hives",
+"refs": [
+[
+190,
+"142",
+"URBAN BEEKEEPING"
+],
+[
+191,
+"143",
+"Urban beekeeping"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Rajasthan, India",
+"refs": [
+[
+44,
+"xliv",
+"Rajasthan"
+],
+[
+201,
+"153",
+"Bagru"
+],
+[
+207,
+"159",
+"Bagru"
+],
+[
+211,
+"163",
+"RAJASTHAN"
+],
+[
+217,
+"169",
+"Bagru"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "block printing heritage, Bagru Chhipa community, field observation 2017",
+"refs": [
+[
+201,
+"153",
+"Bagru"
+],
+[
+207,
+"159",
+"Chhipa"
+],
+[
+211,
+"163",
+"BLOCK PRINT"
+],
+[
+212,
+"164",
+"Chhipa"
+],
+[
+217,
+"169",
+"Chhipa"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Rwanda",
+"refs": [
+[
+14,
+"xiv",
+"Rwanda"
+],
+[
+32,
+"xxxii",
+"Rwanda"
+],
+[
+54,
+"6",
+"Rwanda"
+],
+[
+56,
+"8",
+"RWANDA"
+],
+[
+57,
+"9",
+"Rwanda"
+],
+[
+235,
+"187",
+"Rwanda"
+],
+[
+327,
+"279",
+"Rwanda"
+],
+[
+334,
+"286",
+"RWANDA"
+],
+[
+335,
+"287",
+"Rwanda"
+],
+[
+467,
+"419",
+"Rwanda"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "mountain gorilla trekking, USD 1,500 permit, up to 96 permits per day",
+"refs": [
+[
+32,
+"xxxii",
+"gorilla"
+],
+[
+56,
+"8",
+"gorilla"
+],
+[
+57,
+"9",
+"gorilla"
+],
+[
+235,
+"187",
+"gorilla"
+],
+[
+327,
+"279",
+"gorilla"
+],
+[
+330,
+"282",
+"gorilla"
+],
+[
+334,
+"286",
+"gorilla"
+],
+[
+335,
+"287",
+"gorilla"
+],
+[
+336,
+"288",
+"Gorilla"
+],
+[
+466,
+"418",
+"gorilla"
+]
+]
+},
+{
+"name": "conservation funding in the hundreds of millions of dollars since the mid-2000s",
+"refs": [
+[
+32,
+"xxxii",
+"gorilla"
+]
+]
+},
+{
+"name": "mountain gorilla population recovery",
+"refs": [
+[
+32,
+"xxxii",
+"gorilla"
+],
+[
+56,
+"8",
+"gorilla"
+],
+[
+327,
+"279",
+"gorilla"
+],
+[
+328,
+"280",
+"gorilla"
+],
+[
+330,
+"282",
+"gorilla"
+],
+[
+331,
+"283",
+"gorilla"
+],
+[
+334,
+"286",
+"Gorilla"
+],
+[
+335,
+"287",
+"gorilla"
+],
+[
+336,
+"288",
+"gorilla"
+],
+[
+468,
+"420",
+"gorilla"
+]
+]
+},
+{
+"name": "community revenue sharing",
+"refs": [
+[
+56,
+"8",
+"park"
+],
+[
+57,
+"9",
+"Gorilla"
+],
+[
+80,
+"32",
+"Rwanda"
+],
+[
+335,
+"287",
+"Rwanda"
+]
+]
+},
+{
+"name": "COVID conservation resilience, donation-funded during zero visits",
+"refs": [
+[
+14,
+"xiv",
+"Rwanda"
+],
+[
+32,
+"xxxii",
+"Rwanda"
+],
+[
+34,
+"xxxiv",
+"Rwanda"
+],
+[
+327,
+"279",
+"Rwanda"
+],
+[
+330,
+"282",
+"Rwanda"
+],
+[
+334,
+"286",
+"RWANDA"
+],
+[
+335,
+"287",
+"Rwanda"
+],
+[
+336,
+"288",
+"Gorilla"
+],
+[
+467,
+"419",
+"Rwanda"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "St Andrews, Scotland",
+"refs": [
+[
+44,
+"xliv",
+"St Andrews"
+],
+[
+148,
+"100",
+"St Andrews"
+],
+[
+150,
+"102",
+"St Andrews"
+],
+[
+157,
+"109",
+"St Andrews"
+],
+[
+164,
+"116",
+"St Andrews"
+],
+[
+165,
+"117",
+"St Andrews"
+],
+[
+166,
+"118",
+"ST ANDREWS"
+],
+[
+167,
+"119",
+"St Andrews"
+],
+[
+168,
+"120",
+"St Andrews"
+],
+[
+170,
+"122",
+"St Andrews"
+],
+[
+171,
+"123",
+"St Andrews"
+],
+[
+173,
+"125",
+"St Andrews"
+],
+[
+384,
+"336",
+"St Andrews"
+],
+[
+386,
+"338",
+"St Andrews"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "all four passion modes simultaneously: Practitioner, Witness, Pilgrim, Scholar",
+"refs": [
+[
+164,
+"116",
+"St Andrews"
+],
+[
+166,
+"118",
+"ST ANDREWS"
+],
+[
+171,
+"123",
+"St Andrews"
+]
+]
+},
+{
+"name": "Links Trust ballot for Practitioners, Swilcan Bridge for Pilgrims",
+"refs": [
+[
+164,
+"116",
+"Links Trust"
+],
+[
+166,
+"118",
+"Links Trust"
+],
+[
+167,
+"119",
+"Swilcan"
+],
+[
+168,
+"120",
+"Links Trust"
+],
+[
+170,
+"122",
+"ballot"
+],
+[
+384,
+"336",
+"Links Trust"
+]
+]
+},
+{
+"name": "British Golf Museum for Scholars, Open Championship for Witnesses",
+"refs": [
+[
+150,
+"102",
+"R&A"
+],
+[
+157,
+"109",
+"R&A"
+],
+[
+164,
+"116",
+"R&A"
+],
+[
+165,
+"117",
+"British Golf Museum"
+],
+[
+166,
+"118",
+"R&A"
+],
+[
+167,
+"119",
+"R&A"
+],
+[
+168,
+"120",
+"R&A"
+],
+[
+170,
+"122",
+"R&A"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Salvador da Bahia, Brazil",
+"refs": [
+[
+159,
+"111",
+"SALVADOR"
+],
+[
+171,
+"123",
+"Salvador"
+],
+[
+384,
+"336",
+"Salvador"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Fundação Mestre Bimba, capoeira lineage, Pilgrim mode case",
+"refs": [
+[
+151,
+"103",
+"capoeira"
+],
+[
+158,
+"110",
+"Capoeira"
+],
+[
+159,
+"111",
+"Mestre Bimba"
+],
+[
+160,
+"112",
+"Capoeira"
+],
+[
+171,
+"123",
+"Capoeira"
+],
+[
+384,
+"336",
+"Mestre Bimba"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Santorini, Greece",
+"refs": [
+[
+13,
+"xiii",
+"Santorini"
+],
+[
+31,
+"xxxi",
+"Santorini"
+],
+[
+74,
+"26",
+"Santorini"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "over a million cruise passengers a year, infrastructure strain",
+"refs": [
+[
+13,
+"xiii",
+"Santorini"
+],
+[
+31,
+"xxxi",
+"Santorini"
+],
+[
+74,
+"26",
+"Santorini"
+]
+]
+},
+{
+"name": "cruise ship economics: gross revenue versus net loss calculation",
+"refs": [
+[
+129,
+"81",
+"cruise"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Saudi Arabia",
+"refs": [
+[
+47,
+"xlvii",
+"Saudi"
+],
+[
+92,
+"44",
+"Saudi"
+],
+[
+286,
+"238",
+"Saudi"
+],
+[
+287,
+"239",
+"Saudi"
+],
+[
+291,
+"243",
+"Saudi"
+],
+[
+292,
+"244",
+"Saudi"
+],
+[
+293,
+"245",
+"Saudi"
+],
+[
+295,
+"247",
+"SAUDI"
+],
+[
+296,
+"248",
+"Saudi"
+],
+[
+304,
+"256",
+"Saudi"
+],
+[
+312,
+"264",
+"Saudi"
+]
+],
+"see": "AlUla, Saudi Arabia",
+"subs": [
+{
+"name": "Hafawa, moral obligation of a host, SOAR Strength",
+"refs": [
+[
+286,
+"238",
+"Hafawa"
+],
+[
+287,
+"239",
+"Hafawa"
+],
+[
+289,
+"241",
+"Hafawa"
+],
+[
+291,
+"243",
+"Hafawa"
+],
+[
+292,
+"244",
+"Hafawa"
+],
+[
+295,
+"247",
+"Hafawa"
+],
+[
+296,
+"248",
+"Hafawa"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Shaolin Temple, China",
+"refs": [
+[
+203,
+"155",
+"SHAOLIN"
+],
+[
+204,
+"156",
+"Shaolin"
+],
+[
+205,
+"157",
+"Shaolin"
+],
+[
+206,
+"158",
+"Shaolin"
+],
+[
+207,
+"159",
+"Shaolin"
+],
+[
+209,
+"161",
+"Shaolin"
+],
+[
+213,
+"165",
+"Shaolin"
+],
+[
+215,
+"167",
+"Shaolin"
+],
+[
+251,
+"203",
+"Shaolin"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "cautionary case: 1,500 years of Chan Buddhist martial heritage",
+"refs": [
+[
+203,
+"155",
+"Shaolin"
+],
+[
+204,
+"156",
+"Shaolin"
+],
+[
+215,
+"167",
+"Shaolin"
+]
+]
+},
+{
+"name": "commercial wushu replacement, practitioner community departure",
+"refs": [
+[
+203,
+"155",
+"SHAOLIN"
+],
+[
+204,
+"156",
+"Shaolin"
+],
+[
+207,
+"159",
+"Shaolin"
+],
+[
+209,
+"161",
+"Shaolin"
+],
+[
+213,
+"165",
+"Shaolin"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Singapore",
+"refs": [
+[
+59,
+"11",
+"Singapore"
+],
+[
+101,
+"53",
+"Singapore"
+],
+[
+357,
+"309",
+"Singapore"
+],
+[
+440,
+"392",
+"Singapore"
+],
+[
+441,
+"393",
+"SINGAPORE"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Passion Made Possible, STB and Economic Development Board unified destination brand",
+"refs": [
+[
+59,
+"11",
+"Passion Made Possible"
+],
+[
+101,
+"53",
+"Passion Made Possible"
+],
+[
+440,
+"392",
+"Passion Made Possible"
+],
+[
+441,
+"393",
+"PASSION MADE POSSIBLE"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Slovenia",
+"refs": [
+[
+121,
+"73",
+"SLOVEN"
+],
+[
+184,
+"136",
+"Sloven"
+],
+[
+186,
+"138",
+"Sloven"
+],
+[
+187,
+"139",
+"SLOVEN"
+],
+[
+192,
+"144",
+"Sloven"
+],
+[
+193,
+"145",
+"Sloven"
+],
+[
+253,
+"205",
+"SLOVEN"
+],
+[
+254,
+"206",
+"Sloven"
+],
+[
+255,
+"207",
+"Sloven"
+],
+[
+256,
+"208",
+"Sloven"
+],
+[
+290,
+"242",
+"Sloven"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "strategic air connectivity, city pairs for outdoor enthusiasts",
+"refs": [
+[
+42,
+"xlii",
+"Sloven"
+],
+[
+121,
+"73",
+"SLOVEN"
+],
+[
+180,
+"132",
+"Sloven"
+]
+]
+},
+{
+"name": "apitourism national programme, Radovljica beekeeping museum",
+"refs": [
+[
+183,
+"135",
+"Radovljica"
+],
+[
+186,
+"138",
+"apitourism"
+],
+[
+187,
+"139",
+"APITOURISM"
+],
+[
+254,
+"206",
+"Radovljica"
+]
+]
+},
+{
+"name": "higher per-visitor revenue from entry-level to advanced visitor tiers",
+"refs": [
+[
+16,
+"xvi",
+"Sloven"
+],
+[
+180,
+"132",
+"beekeep"
+],
+[
+184,
+"136",
+"beekeep"
+],
+[
+186,
+"138",
+"apitourism"
+],
+[
+187,
+"139",
+"SLOVEN"
+],
+[
+188,
+"140",
+"Beekeep"
+],
+[
+189,
+"141",
+"beekeep"
+],
+[
+191,
+"143",
+"beekeep"
+],
+[
+193,
+"145",
+"Sloven"
+]
+]
+},
+{
+"name": "Carniolan bee, APIMONDIA community connection",
+"refs": [
+[
+180,
+"132",
+"Carniolan"
+],
+[
+187,
+"139",
+"Apimondia"
+],
+[
+188,
+"140",
+"Apimondia"
+],
+[
+189,
+"141",
+"Apimondia"
+],
+[
+190,
+"142",
+"APIMONDIA"
+],
+[
+253,
+"205",
+"APIMONDIA"
+],
+[
+254,
+"206",
+"APIMONDIA"
+],
+[
+255,
+"207",
+"APIMONDIA"
+],
+[
+272,
+"224",
+"APIMONDIA"
+],
+[
+290,
+"242",
+"APIMONDIA"
+]
+]
+},
+{
+"name": "full 4D Model progression, certified providers",
+"refs": [
+[
+253,
+"205",
+"SLOVEN"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Sweden",
+"refs": [
+[
+136,
+"88",
+"Sweden"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Visit Sweden, The Edible Country campaign, 2019",
+"refs": [
+[
+136,
+"88",
+"EDIBLE COUNTRY"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Thailand",
+"refs": [
+[
+59,
+"11",
+"Thailand"
+],
+[
+91,
+"43",
+"Thailand"
+],
+[
+310,
+"262",
+"Thailand"
+],
+[
+344,
+"296",
+"Thai"
+],
+[
+346,
+"298",
+"Thailand"
+],
+[
+351,
+"303",
+"Thai"
+],
+[
+353,
+"305",
+"Thailand"
+],
+[
+354,
+"306",
+"Thailand"
+],
+[
+357,
+"309",
+"Thailand"
+],
+[
+358,
+"310",
+"Thailand"
+],
+[
+360,
+"312",
+"Thailand"
+],
+[
+361,
+"313",
+"Thailand"
+],
+[
+362,
+"314",
+"Thai"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Amazing Thailand Passion Ambassador Initiative",
+"refs": [
+[
+16,
+"xvi",
+"Passion Ambassador"
+],
+[
+59,
+"11",
+"Passion Ambassador"
+],
+[
+346,
+"298",
+"Passion Ambassador"
+],
+[
+354,
+"306",
+"Passion Ambassador"
+],
+[
+357,
+"309",
+"Passion Ambassador"
+],
+[
+358,
+"310",
+"Passion Ambassador"
+],
+[
+360,
+"312",
+"Passion Ambassador"
+],
+[
+361,
+"313",
+"Passion Ambassador"
+],
+[
+362,
+"314",
+"Passion Ambassador"
+]
+]
+},
+{
+"name": "5Ps framework applied at national scale",
+"refs": [
+[
+16,
+"xvi",
+"Thailand"
+],
+[
+346,
+"298",
+"Thailand"
+],
+[
+360,
+"312",
+"Thailand"
+],
+[
+361,
+"313",
+"Thailand"
+],
+[
+362,
+"314",
+"Thai"
+],
+[
+365,
+"317",
+"Thai"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Utah, United States",
+"refs": [
+[
+314,
+"266",
+"Utah"
+],
+[
+315,
+"267",
+"Utah"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Dark Sky and Astrotourism campaign, Utah Office of Tourism",
+"refs": [
+[
+314,
+"266",
+"Utah"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Venice, Italy",
+"refs": [
+[
+13,
+"xiii",
+"Venice"
+],
+[
+31,
+"xxxi",
+"Venice"
+],
+[
+213,
+"165",
+"Venice"
+],
+[
+214,
+"166",
+"Venice"
+],
+[
+509,
+"461",
+"Venice"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "day-tripper entry fee, volume management as primary problem",
+"refs": [
+[
+13,
+"xiii",
+"Venice"
+],
+[
+31,
+"xxxi",
+"Venice"
+],
+[
+509,
+"461",
+"Venice"
+]
+]
+}
+]
+},
+{
+"sec": "Section 1: Destinations",
+"so": 1,
+"name": "Yirgacheffe, Ethiopia",
+"refs": [
+[
+315,
+"267",
+"YIRGACHEFFE"
+],
+[
+316,
+"268",
+"Yirgacheffe"
+],
+[
+484,
+"436",
+"Yirgacheffe"
+],
+[
+485,
+"437",
+"YIRGACHEFFE"
+],
+[
+487,
+"439",
+"Yirgacheffe"
+],
+[
+489,
+"441",
+"Yirgacheffe"
+],
+[
+492,
+"444",
+"Yirgacheffe"
+],
+[
+495,
+"447",
+"Yirgacheffe"
+],
+[
+501,
+"453",
+"Yirgacheffe"
+]
+],
+"see": "Kaffa, Ethiopia",
+"subs": [
+{
+"name": "Coffea arabica genetic origin, specialty coffee destination",
+"refs": [
+[
+32,
+"xxxii",
+"Ethiopia"
+],
+[
+306,
+"258",
+"Ethiopia"
+],
+[
+315,
+"267",
+"ETHIOPIA"
+],
+[
+316,
+"268",
+"Ethiopia"
+],
+[
+423,
+"375",
+"Ethiopia"
+],
+[
+484,
+"436",
+"Ethiopia"
+],
+[
+485,
+"437",
+"Ethiopia"
+],
+[
+495,
+"447",
+"Ethiopia"
+],
+[
+496,
+"448",
+"Ethiopia"
+]
+]
+},
+{
+"name": "Yirgacheffe Coffee Farmers Cooperative Union, washing station access",
+"refs": [
+[
+315,
+"267",
+"Cooperative Union"
+],
+[
+484,
+"436",
+"washing station"
+],
+[
+485,
+"437",
+"Cooperative Union"
+],
+[
+492,
+"444",
+"washing station"
+],
+[
+495,
+"447",
+"Cooperative Union"
+],
+[
+501,
+"453",
+"washing station"
+]
+]
+},
+{
+"name": "Jimma Agricultural Research Centre germplasm collection",
+"refs": [
+[
+484,
+"436",
+"Jimma"
+],
+[
+495,
+"447",
+"Jimma"
+],
+[
+496,
+"448",
+"Jimma"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Apitourism and beekeeping heritage",
+"refs": [
+[
+180,
+"132",
+"Beekeep"
+],
+[
+184,
+"136",
+"beekeep"
+],
+[
+186,
+"138",
+"apitourism"
+],
+[
+187,
+"139",
+"APITOURISM"
+],
+[
+188,
+"140",
+"beekeep"
+],
+[
+189,
+"141",
+"beekeep"
+],
+[
+190,
+"142",
+"APITOURISM"
+],
+[
+192,
+"144",
+"beekeep"
+],
+[
+193,
+"145",
+"beekeep"
+],
+[
+253,
+"205",
+"APITOURISM"
+],
+[
+254,
+"206",
+"beekeep"
+],
+[
+255,
+"207",
+"beekeep"
+],
+[
+256,
+"208",
+"Beekeep"
+],
+[
+290,
+"242",
+"beekeep"
+],
+[
+309,
+"261",
+"beekeep"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Slovenia national programme, higher revenue at advanced visitor levels",
+"refs": [
+[
+16,
+"xvi",
+"Sloven"
+],
+[
+184,
+"136",
+"Sloven"
+],
+[
+185,
+"137",
+"Sloven"
+],
+[
+186,
+"138",
+"Sloven"
+],
+[
+187,
+"139",
+"SLOVEN"
+],
+[
+188,
+"140",
+"Sloven"
+],
+[
+193,
+"145",
+"Sloven"
+]
+]
+},
+{
+"name": "APIMONDIA congress, biennial global gathering",
+"refs": [
+[
+187,
+"139",
+"Apimondia"
+],
+[
+188,
+"140",
+"Apimondia"
+],
+[
+189,
+"141",
+"Apimondia"
+],
+[
+190,
+"142",
+"APIMONDIA"
+],
+[
+254,
+"206",
+"APIMONDIA"
+],
+[
+255,
+"207",
+"APIMONDIA"
+],
+[
+272,
+"224",
+"APIMONDIA"
+]
+]
+},
+{
+"name": "Carniolan bee subspecies, geographic irreplaceability",
+"refs": [
+[
+180,
+"132",
+"Carniolan"
+],
+[
+184,
+"136",
+"Carniolan"
+],
+[
+185,
+"137",
+"Carniolan"
+],
+[
+186,
+"138",
+"Carniolan"
+],
+[
+187,
+"139",
+"Carniolan"
+],
+[
+189,
+"141",
+"Carniolan"
+],
+[
+193,
+"145",
+"Carniolan"
+],
+[
+253,
+"205",
+"Carniolan"
+],
+[
+290,
+"242",
+"Carniolan"
+]
+]
+},
+{
+"name": "4D Model full progression, Slovenia anchor",
+"refs": [
+[
+253,
+"205",
+"APITOURISM"
+],
+[
+290,
+"242",
+"beekeep"
+]
+]
+},
+{
+"name": "Paris urban beekeeping, Opéra Garnier and Notre-Dame monument honey",
+"refs": [
+[
+190,
+"142",
+"URBAN BEEKEEPING"
+],
+[
+191,
+"143",
+"Urban beekeeping"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Astronomy and dark sky tourism",
+"refs": [
+[
+226,
+"178",
+"dark sk"
+],
+[
+228,
+"180",
+"dark sk"
+],
+[
+229,
+"181",
+"dark sk"
+],
+[
+230,
+"182",
+"dark sk"
+],
+[
+232,
+"184",
+"dark sk"
+],
+[
+264,
+"216",
+"astronom"
+],
+[
+266,
+"218",
+"dark sk"
+],
+[
+267,
+"219",
+"dark sk"
+],
+[
+269,
+"221",
+"Dark Sk"
+],
+[
+276,
+"228",
+"DARK SK"
+],
+[
+277,
+"229",
+"dark sk"
+],
+[
+278,
+"230",
+"astronom"
+],
+[
+311,
+"263",
+"DARK SK"
+],
+[
+312,
+"264",
+"dark sk"
+],
+[
+314,
+"266",
+"astronom"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "astrophotographer community, IDA certification system",
+"refs": [
+[
+252,
+"204",
+"certification"
+],
+[
+266,
+"218",
+"astrophotograph"
+],
+[
+267,
+"219",
+"IDA"
+],
+[
+269,
+"221",
+"IDA"
+],
+[
+276,
+"228",
+"astrophotograph"
+],
+[
+278,
+"230",
+"astrophotograph"
+],
+[
+307,
+"259",
+"DarkSky International"
+],
+[
+311,
+"263",
+"astrophotograph"
+],
+[
+313,
+"265",
+"astrophotograph"
+]
+]
+},
+{
+"name": "AlUla, Atacama, Aoraki Mackenzie cluster",
+"refs": [
+[
+264,
+"216",
+"AlUla"
+],
+[
+276,
+"228",
+"AlUla"
+],
+[
+278,
+"230",
+"AlUla"
+],
+[
+304,
+"256",
+"AlUla"
+],
+[
+307,
+"259",
+"AlUla"
+],
+[
+311,
+"263",
+"AlUla"
+],
+[
+313,
+"265",
+"AlUla"
+]
+]
+},
+{
+"name": "peer-network cluster formation before institutional recognition",
+"refs": [
+[
+264,
+"216",
+"astro"
+],
+[
+265,
+"217",
+"dark sk"
+],
+[
+272,
+"224",
+"dark sk"
+],
+[
+274,
+"226",
+"astro"
+],
+[
+275,
+"227",
+"dark sk"
+],
+[
+311,
+"263",
+"Astro"
+],
+[
+319,
+"271",
+"cluster"
+],
+[
+320,
+"272",
+"cluster"
+]
+]
+},
+{
+"name": "Gobi Desert, Mongolia: infrastructure gap cautionary example",
+"refs": [
+[
+225,
+"177",
+"Gobi"
+],
+[
+264,
+"216",
+"Gobi"
+],
+[
+276,
+"228",
+"Gobi"
+],
+[
+277,
+"229",
+"Gobi"
+],
+[
+278,
+"230",
+"Gobi"
+]
+]
+},
+{
+"name": "Utah dark sky parks cluster campaign",
+"refs": [
+[
+314,
+"266",
+"Utah"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Birdwatching and ecotourism",
+"refs": [
+[
+61,
+"13",
+"BIRDWATCH"
+],
+[
+62,
+"14",
+"birder"
+],
+[
+63,
+"15",
+"birder"
+],
+[
+353,
+"305",
+"birdwatch"
+],
+[
+359,
+"311",
+"birdwatch"
+],
+[
+370,
+"322",
+"birdwatch"
+],
+[
+447,
+"399",
+"birdwatch"
+],
+[
+463,
+"415",
+"birder"
+],
+[
+467,
+"419",
+"birder"
+],
+[
+469,
+"421",
+"birding"
+],
+[
+471,
+"423",
+"Birder"
+],
+[
+472,
+"424",
+"birder"
+],
+[
+488,
+"440",
+"Birding"
+],
+[
+511,
+"463",
+"birdwatch"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "eBird platform, more than 2 billion observations",
+"refs": [
+[
+61,
+"13",
+"eBird"
+],
+[
+62,
+"14",
+"eBird"
+],
+[
+359,
+"311",
+"EBIRD"
+],
+[
+423,
+"375",
+"eBird"
+],
+[
+471,
+"423",
+"eBird"
+],
+[
+472,
+"424",
+"eBird"
+],
+[
+488,
+"440",
+"eBird"
+]
+]
+},
+{
+"name": "Costa Rica: more than 930 species, National Birdwatching Route",
+"refs": [
+[
+62,
+"14",
+"COSTA RICA"
+],
+[
+63,
+"15",
+"Costa Rica"
+],
+[
+462,
+"414",
+"Costa Rica"
+],
+[
+463,
+"415",
+"Costa Rica"
+],
+[
+466,
+"418",
+"Costa Rica"
+],
+[
+468,
+"420",
+"Costa Rica"
+],
+[
+469,
+"421",
+"Costa Rica"
+],
+[
+471,
+"423",
+"COSTA RICA"
+],
+[
+472,
+"424",
+"Costa Rica"
+]
+]
+},
+{
+"name": "conservation loop: birders becoming conservation donors",
+"refs": [
+[
+462,
+"414",
+"bird"
+],
+[
+466,
+"418",
+"bird"
+],
+[
+471,
+"423",
+"Bird"
+],
+[
+472,
+"424",
+"bird"
+],
+[
+477,
+"429",
+"bird"
+]
+]
+},
+{
+"name": "Colombia: more than 1,900 bird species",
+"refs": [
+[
+307,
+"259",
+"Colombia"
+],
+[
+315,
+"267",
+"Colombia"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Capoeira heritage",
+"refs": [
+[
+151,
+"103",
+"capoeira"
+],
+[
+158,
+"110",
+"Capoeira"
+],
+[
+159,
+"111",
+"Capoeira"
+],
+[
+160,
+"112",
+"Capoeira"
+],
+[
+171,
+"123",
+"Capoeira"
+],
+[
+384,
+"336",
+"capoeira"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Salvador da Bahia, Fundação Mestre Bimba, Pilgrim mode",
+"refs": [
+[
+159,
+"111",
+"SALVADOR"
+],
+[
+160,
+"112",
+"Mestre Bimba"
+],
+[
+171,
+"123",
+"Salvador"
+],
+[
+384,
+"336",
+"Salvador"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Coffee origin heritage",
+"refs": [
+[
+266,
+"218",
+"coffee"
+],
+[
+295,
+"247",
+"coffee"
+],
+[
+306,
+"258",
+"coffee"
+],
+[
+307,
+"259",
+"coffee"
+],
+[
+315,
+"267",
+"COFFEE"
+],
+[
+316,
+"268",
+"coffee"
+],
+[
+423,
+"375",
+"coffee"
+],
+[
+484,
+"436",
+"coffee"
+],
+[
+485,
+"437",
+"COFFEE"
+],
+[
+488,
+"440",
+"Coffee"
+],
+[
+489,
+"441",
+"coffee"
+],
+[
+495,
+"447",
+"Coffee"
+],
+[
+496,
+"448",
+"coffee"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Ethiopia: genetic origin of Coffea arabica, Kaffa Biosphere Reserve",
+"refs": [
+[
+315,
+"267",
+"ETHIOPIA"
+],
+[
+316,
+"268",
+"Yirgacheffe"
+],
+[
+484,
+"436",
+"Yirgacheffe"
+],
+[
+485,
+"437",
+"YIRGACHEFFE"
+],
+[
+495,
+"447",
+"Ethiopia"
+],
+[
+496,
+"448",
+"Ethiopia"
+]
+]
+},
+{
+"name": "Colombia: UNESCO coffee cultural landscape, Eje Cafetero",
+"refs": [
+[
+306,
+"258",
+"Colombia"
+],
+[
+307,
+"259",
+"Colombia"
+],
+[
+315,
+"267",
+"COLOMBIA"
+],
+[
+316,
+"268",
+"Eje Cafetero"
+]
+]
+},
+{
+"name": "Coffee Circuit mini case (Ethiopia and Colombia)",
+"refs": [
+[
+306,
+"258",
+"Ethiopia"
+],
+[
+315,
+"267",
+"ETHIOPIA"
+],
+[
+316,
+"268",
+"Yirgacheffe"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Conservation and wildlife tourism",
+"refs": [
+[
+235,
+"187",
+"Conservation"
+],
+[
+334,
+"286",
+"Conservation"
+],
+[
+462,
+"414",
+"Conservation"
+],
+[
+463,
+"415",
+"conservation"
+],
+[
+466,
+"418",
+"conservation"
+],
+[
+467,
+"419",
+"conservation"
+],
+[
+468,
+"420",
+"conservation"
+],
+[
+469,
+"421",
+"conservation"
+],
+[
+470,
+"422",
+"conservation"
+],
+[
+472,
+"424",
+"Conservation"
+],
+[
+473,
+"425",
+"conservation"
+],
+[
+475,
+"427",
+"Conservation"
+],
+[
+476,
+"428",
+"conservation"
+],
+[
+477,
+"429",
+"conservation"
+],
+[
+478,
+"430",
+"conservation"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Rwanda gorilla trekking: conservation funded through permit revenue",
+"refs": [
+[
+32,
+"xxxii",
+"gorilla"
+],
+[
+56,
+"8",
+"gorilla"
+],
+[
+57,
+"9",
+"gorilla"
+],
+[
+235,
+"187",
+"gorilla"
+],
+[
+327,
+"279",
+"gorilla"
+],
+[
+330,
+"282",
+"gorilla"
+],
+[
+334,
+"286",
+"gorilla"
+],
+[
+335,
+"287",
+"gorilla"
+],
+[
+336,
+"288",
+"Gorilla"
+],
+[
+466,
+"418",
+"gorilla"
+]
+]
+},
+{
+"name": "Rwanda COVID resilience: donors maintained funding at zero arrivals",
+"refs": [
+[
+14,
+"xiv",
+"Rwanda"
+],
+[
+32,
+"xxxii",
+"Rwanda"
+],
+[
+34,
+"xxxiv",
+"Rwanda"
+],
+[
+327,
+"279",
+"Rwanda"
+],
+[
+330,
+"282",
+"Rwanda"
+],
+[
+334,
+"286",
+"RWANDA"
+],
+[
+335,
+"287",
+"Rwanda"
+],
+[
+336,
+"288",
+"Gorilla"
+],
+[
+467,
+"419",
+"Rwanda"
+]
+]
+},
+{
+"name": "Costa Rica: birdwatchers becoming conservation investors",
+"refs": [
+[
+462,
+"414",
+"Costa Rica"
+],
+[
+463,
+"415",
+"Costa Rica"
+],
+[
+466,
+"418",
+"Costa Rica"
+],
+[
+468,
+"420",
+"Costa Rica"
+],
+[
+469,
+"421",
+"Costa Rica"
+],
+[
+471,
+"423",
+"COSTA RICA"
+],
+[
+472,
+"424",
+"Costa Rica"
+]
+]
+},
+{
+"name": "Michoacán, Mexico: Monarch Butterfly Biosphere Reserve",
+"refs": [
+[
+473,
+"425",
+"Monarch"
+],
+[
+474,
+"426",
+"monarch"
+]
+]
+},
+{
+"name": "Monterey Bay, California: whale watching conservation model",
+"refs": [
+[
+474,
+"426",
+"Monterey"
+],
+[
+475,
+"427",
+"Monterey"
+]
+]
+},
+{
+"name": "Australia: Great Barrier Reef, Guardian of the Reef campaign",
+"refs": [
+[
+472,
+"424",
+"Great Barrier Reef"
+],
+[
+473,
+"425",
+"Guardian of the Reef"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Culinary heritage and gastrodiplomacy",
+"refs": [
+[
+14,
+"xiv",
+"gastronom"
+],
+[
+53,
+"5",
+"gastronom"
+],
+[
+128,
+"80",
+"culinary"
+],
+[
+129,
+"81",
+"culinary"
+],
+[
+130,
+"82",
+"culinary"
+],
+[
+133,
+"85",
+"GASTRODIPLOMACY"
+],
+[
+134,
+"86",
+"Culinary"
+],
+[
+135,
+"87",
+"GASTRODIPLOMACY"
+],
+[
+136,
+"88",
+"culinary"
+],
+[
+141,
+"93",
+"culinary"
+],
+[
+247,
+"199",
+"gastronom"
+],
+[
+296,
+"248",
+"culinary"
+],
+[
+310,
+"262",
+"culinary"
+],
+[
+454,
+"406",
+"culinary"
+],
+[
+487,
+"439",
+"culinary"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Lima, Peru: chefs as cultural ambassadors, tourism following credibility",
+"refs": [
+[
+128,
+"80",
+"Lima"
+],
+[
+133,
+"85",
+"Peru"
+],
+[
+134,
+"86",
+"LIMA"
+],
+[
+135,
+"87",
+"Peru"
+],
+[
+136,
+"88",
+"Peru"
+],
+[
+142,
+"94",
+"Lima"
+]
+]
+},
+{
+"name": "Sweden: Visit Sweden, The Edible Country campaign",
+"refs": [
+[
+136,
+"88",
+"EDIBLE COUNTRY"
+]
+]
+},
+{
+"name": "Morocco: Souss-Massa argan oil women’s cooperatives",
+"refs": [
+[
+139,
+"91",
+"Souss"
+],
+[
+140,
+"92",
+"ARGAN"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Eagle hunting and falconry",
+"refs": [
+[
+110,
+"62",
+"berkutchi"
+],
+[
+115,
+"67",
+"Eagle Hunt"
+],
+[
+116,
+"68",
+"berkutchi"
+],
+[
+117,
+"69",
+"berkutchi"
+],
+[
+118,
+"70",
+"Eagle Hunt"
+],
+[
+122,
+"74",
+"Eagle Hunt"
+],
+[
+137,
+"89",
+"falcon"
+],
+[
+271,
+"223",
+"falcon"
+],
+[
+298,
+"250",
+"FALCON"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Bayan-Ölgii berkutchi tradition, UNESCO ICH",
+"refs": [
+[
+110,
+"62",
+"berkutchi"
+],
+[
+115,
+"67",
+"BAYAN"
+],
+[
+118,
+"70",
+"berkutchi"
+],
+[
+119,
+"71",
+"Bayan"
+],
+[
+122,
+"74",
+"BAYAN"
+]
+]
+},
+{
+"name": "IAF global community, 110 associations in 87 countries",
+"refs": [
+[
+110,
+"62",
+"International Association for Falconry"
+],
+[
+113,
+"65",
+"IAF"
+],
+[
+115,
+"67",
+"International Association for Falconry"
+],
+[
+117,
+"69",
+"IAF"
+],
+[
+118,
+"70",
+"IAF"
+],
+[
+122,
+"74",
+"IAF"
+],
+[
+298,
+"250",
+"International Association for Falconry"
+]
+]
+},
+{
+"name": "The Eagle Huntress documentary, 2016",
+"refs": [
+[
+110,
+"62",
+"Eagle Huntress"
+],
+[
+115,
+"67",
+"Eagle Huntress"
+],
+[
+118,
+"70",
+"Eagle Huntress"
+]
+]
+},
+{
+"name": "Mongolia dark sky and nomadic wisdom (same geography)",
+"refs": [
+[
+110,
+"62",
+"Gobi"
+],
+[
+113,
+"65",
+"Mongolia"
+],
+[
+122,
+"74",
+"Mongolia"
+],
+[
+222,
+"174",
+"Mongolia"
+],
+[
+225,
+"177",
+"Gobi"
+],
+[
+228,
+"180",
+"MONGOLIA"
+],
+[
+229,
+"181",
+"Mongolia"
+],
+[
+230,
+"182",
+"Mongolia"
+],
+[
+231,
+"183",
+"Mongolia"
+],
+[
+232,
+"184",
+"Mongolia"
+]
+]
+},
+{
+"name": "Abu Dhabi Falconry Heritage Centre, falconry community",
+"refs": [
+[
+122,
+"74",
+"Abu Dhabi"
+],
+[
+298,
+"250",
+"Abu Dhabi"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Fine wine heritage",
+"refs": [
+[
+160,
+"112",
+"wine"
+],
+[
+162,
+"114",
+"wine"
+],
+[
+163,
+"115",
+"wine"
+],
+[
+202,
+"154",
+"wine"
+],
+[
+381,
+"333",
+"wine"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Bordeaux En Primeur, barrel tastings, Scholar mode case",
+"refs": [
+[
+160,
+"112",
+"En Primeur"
+],
+[
+162,
+"114",
+"BORDEAUX"
+],
+[
+163,
+"115",
+"Bordeaux"
+],
+[
+170,
+"122",
+"En Primeur"
+],
+[
+171,
+"123",
+"En Primeur"
+],
+[
+234,
+"186",
+"Bordeaux"
+],
+[
+380,
+"332",
+"Bordeaux"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Fly fishing heritage",
+"refs": [
+[
+280,
+"232",
+"chalk stream"
+],
+[
+371,
+"323",
+"CHALK STREAM"
+],
+[
+372,
+"324",
+"chalk stream"
+],
+[
+373,
+"325",
+"chalk stream"
+],
+[
+376,
+"328",
+"chalk stream"
+],
+[
+380,
+"332",
+"chalk stream"
+],
+[
+382,
+"334",
+"chalk stream"
+],
+[
+429,
+"381",
+"CHALK STREAM"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Hampshire chalk streams, Houghton Club, River Test",
+"refs": [
+[
+371,
+"323",
+"CHALK STREAM"
+],
+[
+372,
+"324",
+"chalk stream"
+]
+]
+},
+{
+"name": "Halford dry fly technique, 1880s, still in practice",
+"refs": [
+[
+371,
+"323",
+"Dry Fly"
+],
+[
+372,
+"324",
+"Halford"
+],
+[
+381,
+"333",
+"dry fly"
+],
+[
+384,
+"336",
+"Halford"
+],
+[
+385,
+"337",
+"Halford"
+],
+[
+390,
+"342",
+"Halford"
+],
+[
+429,
+"381",
+"dry fly"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Glassblowing and artisan craft heritage",
+"refs": [
+[
+213,
+"165",
+"MURANO"
+],
+[
+214,
+"166",
+"Murano"
+],
+[
+217,
+"169",
+"Murano"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Murano, Italy: Consorzio Promovetro Murano, Maestro Vetraio certification",
+"refs": [
+[
+212,
+"164",
+"Vetraio"
+],
+[
+213,
+"165",
+"Promovetro"
+],
+[
+214,
+"166",
+"Vetraio"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Golf heritage",
+"refs": [
+[
+148,
+"100",
+"golf"
+],
+[
+150,
+"102",
+"golf"
+],
+[
+157,
+"109",
+"golf"
+],
+[
+164,
+"116",
+"golf"
+],
+[
+166,
+"118",
+"Golf"
+],
+[
+167,
+"119",
+"golf"
+],
+[
+168,
+"120",
+"Golf"
+],
+[
+170,
+"122",
+"golf"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "St Andrews, Old Course, all four passion modes demonstrated",
+"refs": [
+[
+150,
+"102",
+"St Andrews"
+],
+[
+164,
+"116",
+"St Andrews"
+],
+[
+165,
+"117",
+"St Andrews"
+],
+[
+166,
+"118",
+"ST ANDREWS"
+],
+[
+167,
+"119",
+"St Andrews"
+],
+[
+168,
+"120",
+"St Andrews"
+],
+[
+170,
+"122",
+"St Andrews"
+],
+[
+384,
+"336",
+"St Andrews"
+],
+[
+386,
+"338",
+"St Andrews"
+]
+]
+},
+{
+"name": "Links Trust ballot, pilgrimage to 18th fairway Swilcan Bridge",
+"refs": [
+[
+148,
+"100",
+"Swilcan"
+],
+[
+150,
+"102",
+"Swilcan"
+],
+[
+164,
+"116",
+"Links Trust"
+],
+[
+165,
+"117",
+"Swilcan"
+],
+[
+166,
+"118",
+"Links Trust"
+],
+[
+167,
+"119",
+"Swilcan"
+],
+[
+168,
+"120",
+"Links Trust"
+],
+[
+171,
+"123",
+"Swilcan"
+],
+[
+384,
+"336",
+"Links Trust"
+],
+[
+386,
+"338",
+"Swilcan"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Jazz and blues heritage",
+"refs": [
+[
+81,
+"33",
+"jazz"
+],
+[
+153,
+"105",
+"jazz"
+],
+[
+155,
+"107",
+"Jazz"
+],
+[
+156,
+"108",
+"Jazz"
+],
+[
+171,
+"123",
+"Jazz"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "New Orleans: Jazz Fest, Frenchmen Street, Witness mode",
+"refs": [
+[
+77,
+"29",
+"New Orleans"
+],
+[
+153,
+"105",
+"New Orleans"
+],
+[
+155,
+"107",
+"NEW ORLEANS"
+],
+[
+156,
+"108",
+"New Orleans"
+],
+[
+171,
+"123",
+"Jazz fest"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Kiteboarding tourism",
+"refs": [
+[
+101,
+"53",
+"KITEBOARD"
+],
+[
+272,
+"224",
+"kitesurf"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Bermuda: single-community targeted campaign, Bermuda Tourism Authority",
+"refs": [
+[
+101,
+"53",
+"BERMUDA"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Martial arts heritage",
+"refs": [
+[
+201,
+"153",
+"martial"
+],
+[
+202,
+"154",
+"martial"
+],
+[
+203,
+"155",
+"martial"
+],
+[
+204,
+"156",
+"martial"
+],
+[
+208,
+"160",
+"wushu"
+],
+[
+209,
+"161",
+"wushu"
+],
+[
+251,
+"203",
+"martial"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Shaolin Temple, China: cautionary case, 1,500 years of Chan Buddhist martial heritage lost to commercial replacement",
+"refs": [
+[
+203,
+"155",
+"SHAOLIN"
+],
+[
+204,
+"156",
+"Shaolin"
+],
+[
+205,
+"157",
+"Shaolin"
+],
+[
+206,
+"158",
+"Shaolin"
+],
+[
+207,
+"159",
+"Shaolin"
+],
+[
+209,
+"161",
+"Shaolin"
+],
+[
+213,
+"165",
+"Shaolin"
+],
+[
+215,
+"167",
+"Shaolin"
+],
+[
+251,
+"203",
+"Shaolin"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Reggae heritage",
+"refs": [
+[
+438,
+"390",
+"reggae"
+],
+[
+440,
+"392",
+"reggae"
+],
+[
+442,
+"394",
+"reggae"
+],
+[
+444,
+"396",
+"reggae"
+],
+[
+448,
+"400",
+"reggae"
+],
+[
+449,
+"401",
+"REGGAE"
+],
+[
+450,
+"402",
+"reggae"
+],
+[
+451,
+"403",
+"reggae"
+],
+[
+454,
+"406",
+"reggae"
+],
+[
+455,
+"407",
+"reggae"
+],
+[
+456,
+"408",
+"Reggae"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Kingston, Jamaica: Tuff Gong, Bob Marley Museum, UNESCO 2018 inscription",
+"refs": [
+[
+438,
+"390",
+"Tuff Gong"
+],
+[
+444,
+"396",
+"Tuff Gong"
+],
+[
+449,
+"401",
+"Bob Marley"
+],
+[
+450,
+"402",
+"Tuff Gong"
+],
+[
+451,
+"403",
+"Tuff Gong"
+]
+]
+},
+{
+"name": "vinyl collector networks, sound system culture, Rastafarian diaspora",
+"refs": [
+[
+436,
+"388",
+"Vinyl"
+],
+[
+438,
+"390",
+"vinyl"
+],
+[
+442,
+"394",
+"vinyl"
+],
+[
+448,
+"400",
+"vinyl"
+],
+[
+450,
+"402",
+"Vinyl"
+],
+[
+451,
+"403",
+"Vinyl"
+],
+[
+452,
+"404",
+"Sound system"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Rum and spirits heritage",
+"refs": [
+[
+75,
+"27",
+"rum"
+],
+[
+77,
+"29",
+"RUM"
+],
+[
+78,
+"30",
+"Rum"
+],
+[
+79,
+"31",
+"Rum"
+],
+[
+80,
+"32",
+"Rum"
+],
+[
+93,
+"45",
+"rum"
+],
+[
+94,
+"46",
+"spirits"
+],
+[
+396,
+"348",
+"rum"
+],
+[
+399,
+"351",
+"rum"
+],
+[
+402,
+"354",
+"rum"
+],
+[
+403,
+"355",
+"Rum"
+],
+[
+408,
+"360",
+"RUM"
+],
+[
+409,
+"361",
+"rum"
+],
+[
+410,
+"362",
+"RUM"
+],
+[
+411,
+"363",
+"rum"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Barbados: rum masters, USD 800 per workshop day",
+"refs": [
+[
+78,
+"30",
+"rum"
+],
+[
+137,
+"89",
+"rum"
+]
+]
+},
+{
+"name": "rum heritage strategy, inter-ministerial coalition",
+"refs": [
+[
+80,
+"32",
+"rum"
+],
+[
+399,
+"351",
+"rum"
+],
+[
+400,
+"352",
+"Rum"
+],
+[
+403,
+"355",
+"rum"
+],
+[
+408,
+"360",
+"Rum"
+],
+[
+409,
+"361",
+"rum"
+],
+[
+411,
+"363",
+"rum"
+]
+]
+},
+{
+"name": "OTA extraction illustrated through rum tourism economics",
+"refs": [
+[
+75,
+"27",
+"rum"
+],
+[
+137,
+"89",
+"rum"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Sake heritage",
+"refs": [
+[
+138,
+"90",
+"sake"
+],
+[
+494,
+"446",
+"SAKE"
+],
+[
+495,
+"447",
+"sake"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Kobe, Japan: Nada-Gogou Sake District Walk",
+"refs": [
+[
+494,
+"446",
+"Nada"
+],
+[
+495,
+"447",
+"Nada"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Surfing heritage",
+"refs": [
+[
+94,
+"46",
+"surf"
+],
+[
+95,
+"47",
+"surf"
+],
+[
+96,
+"48",
+"Surf"
+],
+[
+97,
+"49",
+"Surf"
+],
+[
+98,
+"50",
+"Surf"
+],
+[
+103,
+"55",
+"surf"
+],
+[
+132,
+"84",
+"Surf"
+],
+[
+150,
+"102",
+"surf"
+],
+[
+151,
+"103",
+"surf"
+],
+[
+163,
+"115",
+"surf"
+],
+[
+181,
+"133",
+"surf"
+],
+[
+309,
+"261",
+"surf"
+],
+[
+424,
+"376",
+"surf"
+],
+[
+446,
+"398",
+"surf"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Ericeira, Portugal: World Surfing Reserve, one of 12 globally",
+"refs": [
+[
+95,
+"47",
+"Ericeira"
+],
+[
+96,
+"48",
+"ERICEIRA"
+],
+[
+97,
+"49",
+"Ericeira"
+],
+[
+98,
+"50",
+"World Surfing Reserve"
+],
+[
+102,
+"54",
+"Ericeira"
+],
+[
+103,
+"55",
+"World Surfing Reserve"
+],
+[
+104,
+"56",
+"Ericeira"
+],
+[
+151,
+"103",
+"Ericeira"
+],
+[
+505,
+"457",
+"Ericeira"
+]
+]
+},
+{
+"name": "coastal development restrictions to protect asset",
+"refs": [
+[
+96,
+"48",
+"Ericeira"
+],
+[
+98,
+"50",
+"Surf"
+],
+[
+103,
+"55",
+"Ericeira"
+],
+[
+163,
+"115",
+"surf"
+]
+]
+}
+]
+},
+{
+"sec": "Section 2: Passion Categories",
+"so": 2,
+"name": "Textile heritage",
+"refs": [
+[
+52,
+"4",
+"silk"
+],
+[
+58,
+"10",
+"textile"
+],
+[
+118,
+"70",
+"silk"
+],
+[
+198,
+"150",
+"silk"
+],
+[
+199,
+"151",
+"weav"
+],
+[
+210,
+"162",
+"TWEED"
+],
+[
+211,
+"163",
+"BLOCK PRINT"
+],
+[
+310,
+"262",
+"textile"
+],
+[
+351,
+"303",
+"silk"
+],
+[
+353,
+"305",
+"weav"
+],
+[
+357,
+"309",
+"textile"
+],
+[
+361,
+"313",
+"textile"
+],
+[
+377,
+"329",
+"textile"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Rajasthan block printing, Bagru Chhipa community, mordanting knowledge",
+"refs": [
+[
+201,
+"153",
+"Bagru"
+],
+[
+207,
+"159",
+"Chhipa"
+],
+[
+211,
+"163",
+"BAGRU"
+],
+[
+212,
+"164",
+"Chhipa"
+],
+[
+217,
+"169",
+"Chhipa"
+]
+]
+},
+{
+"name": "Thailand silk heritage, Ban Tha Sawang, Passion Ambassador anchor",
+"refs": [
+[
+29,
+"xxix",
+"Ban Tha Sawang"
+],
+[
+42,
+"xlii",
+"Ban Tha Sawang"
+],
+[
+351,
+"303",
+"Ban Tha Sawang"
+],
+[
+352,
+"304",
+"Ban Tha Sawang"
+],
+[
+353,
+"305",
+"Ban Tha Sawang"
+],
+[
+357,
+"309",
+"Ban Tha Sawang"
+],
+[
+361,
+"313",
+"Ban Tha Sawang"
+],
+[
+381,
+"333",
+"Ban Tha Sawang"
+]
+]
+},
+{
+"name": "Outer Hebrides, Scotland: Harris Tweed Act 1993, Gate 5 legislative governance",
+"refs": [
+[
+210,
+"162",
+"HARRIS TWEED"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Community Depth Index",
+"refs": [
+[
+328,
+"280",
+"Community Depth Index"
+],
+[
+333,
+"285",
+"Community Depth Index"
+],
+[
+336,
+"288",
+"Community Depth Index"
+],
+[
+337,
+"289",
+"Community Depth Index"
+],
+[
+338,
+"290",
+"Community Depth Index"
+],
+[
+553,
+"505",
+"Community Depth Index"
+],
+[
+567,
+"519",
+"Community Depth Index"
+],
+[
+570,
+"522",
+"COMMUNITY DEPTH INDEX"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "four dimensions: repeat and referral rates, revenue concentration, community-asset connection, crisis communication capacity",
+"refs": [
+[
+328,
+"280",
+"Community Depth"
+],
+[
+329,
+"281",
+"community depth"
+],
+[
+331,
+"283",
+"community depth"
+],
+[
+336,
+"288",
+"Community Depth"
+],
+[
+337,
+"289",
+"Community Depth"
+],
+[
+570,
+"522",
+"COMMUNITY DEPTH"
+],
+[
+571,
+"523",
+"community depth"
+]
+]
+},
+{
+"name": "measures destination resilience before a crisis arrives",
+"refs": [
+[
+253,
+"205",
+"Community Depth"
+],
+[
+325,
+"277",
+"community depth"
+],
+[
+327,
+"279",
+"community depth"
+],
+[
+328,
+"280",
+"Community Depth"
+],
+[
+329,
+"281",
+"community depth"
+],
+[
+331,
+"283",
+"community depth"
+],
+[
+336,
+"288",
+"Community depth"
+],
+[
+338,
+"290",
+"community depth"
+],
+[
+570,
+"522",
+"COMMUNITY DEPTH"
+],
+[
+571,
+"523",
+"community depth"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Conservation Loop",
+"refs": [
+[
+462,
+"414",
+"Conservation Loop"
+],
+[
+466,
+"418",
+"Conservation Loop"
+],
+[
+471,
+"423",
+"CONSERVATION LOOP"
+],
+[
+472,
+"424",
+"conservation loop"
+],
+[
+473,
+"425",
+"conservation loop"
+],
+[
+474,
+"426",
+"Conservation Loop"
+],
+[
+475,
+"427",
+"Conservation Loop"
+],
+[
+476,
+"428",
+"Conservation Loop"
+],
+[
+477,
+"429",
+"Conservation Loop"
+],
+[
+478,
+"430",
+"Conservation Loop"
+],
+[
+487,
+"439",
+"Conservation Loop"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "visit fee funds access; transformation converts visitor to advocate; advocacy recruits peers and funds conservation",
+"refs": [
+[
+466,
+"418",
+"Conservation Loop"
+],
+[
+471,
+"423",
+"CONSERVATION LOOP"
+],
+[
+475,
+"427",
+"Conservation Loop"
+],
+[
+477,
+"429",
+"Conservation Loop"
+]
+]
+},
+{
+"name": "Costa Rica birdwatching anchor case",
+"refs": [
+[
+462,
+"414",
+"Conservation Loop"
+],
+[
+466,
+"418",
+"Conservation Loop"
+],
+[
+471,
+"423",
+"CONSERVATION LOOP"
+],
+[
+472,
+"424",
+"conservation loop"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Devotion Dividend Calculator",
+"refs": [
+[
+41,
+"xli",
+"Devotion Dividend Calculator"
+],
+[
+45,
+"xlv",
+"Devotion Dividend Calculator"
+],
+[
+76,
+"28",
+"Devotion Dividend Calculator"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "10,000 volume visitors versus 1,000 devoted visitors, modeled comparison",
+"refs": [
+[
+76,
+"28",
+"10,000"
+]
+]
+},
+{
+"name": "stated-assumption projection; not empirically measured data",
+"refs": [
+[
+45,
+"xlv",
+"Calculator"
+],
+[
+76,
+"28",
+"Calculator"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Discovery to Advocacy Arc",
+"refs": [
+[
+15,
+"xv",
+"Discovery to Advocacy"
+],
+[
+16,
+"xvi",
+"Discovery to Advocacy"
+],
+[
+46,
+"xlvi",
+"Discovery to Advocacy"
+],
+[
+179,
+"131",
+"Discovery to Advocacy"
+],
+[
+182,
+"134",
+"Discovery to Advocacy"
+],
+[
+187,
+"139",
+"Discovery to Advocacy"
+],
+[
+188,
+"140",
+"Discovery to Advocacy"
+],
+[
+193,
+"145",
+"Discovery to Advocacy"
+],
+[
+223,
+"175",
+"discovery to advocacy"
+],
+[
+237,
+"189",
+"discovery to advocacy"
+],
+[
+553,
+"505",
+"Discovery to Advocacy"
+],
+[
+558,
+"510",
+"DISCOVERY TO ADVOCACY"
+],
+[
+559,
+"511",
+"Discovery to Advocacy"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "four levels: Discovery, Immersion, Mastery, Advocacy",
+"refs": [
+[
+188,
+"140",
+"discovery"
+]
+]
+},
+{
+"name": "Slovenia apitourism anchor: higher per-visitor revenue from Level 1 to Level 4",
+"refs": [
+[
+16,
+"xvi",
+"Sloven"
+],
+[
+180,
+"132",
+"beekeep"
+],
+[
+184,
+"136",
+"beekeep"
+],
+[
+186,
+"138",
+"apitourism"
+],
+[
+187,
+"139",
+"SLOVEN"
+],
+[
+188,
+"140",
+"Beekeep"
+],
+[
+189,
+"141",
+"beekeep"
+],
+[
+191,
+"143",
+"beekeep"
+],
+[
+193,
+"145",
+"Sloven"
+]
+]
+},
+{
+"name": "applied to ambassador economy",
+"refs": [
+[
+16,
+"xvi",
+"Discovery to Advocacy"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Five-Gate Authenticity Filter",
+"refs": [
+[
+16,
+"xvi",
+"Five-Gate"
+],
+[
+46,
+"xlvi",
+"Five-Gate"
+],
+[
+207,
+"159",
+"Five-Gate"
+],
+[
+210,
+"162",
+"Five Gate"
+],
+[
+211,
+"163",
+"FIVE GATE"
+],
+[
+215,
+"167",
+"Five-Gate"
+],
+[
+237,
+"189",
+"Five-Gate"
+],
+[
+258,
+"210",
+"Five-Gate"
+],
+[
+553,
+"505",
+"Five-Gate"
+],
+[
+560,
+"512",
+"FIVE-GATE"
+],
+[
+561,
+"513",
+"Five-Gate"
+],
+[
+563,
+"515",
+"Five-Gate"
+],
+[
+573,
+"525",
+"Five-Gate"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "applied before product launch, not after negative reviews",
+"refs": [
+[
+16,
+"xvi",
+"Five-Gate"
+],
+[
+53,
+"5",
+"gate"
+],
+[
+62,
+"14",
+"gate"
+],
+[
+186,
+"138",
+"gate"
+],
+[
+207,
+"159",
+"Five-Gate"
+],
+[
+258,
+"210",
+"Five-Gate"
+],
+[
+553,
+"505",
+"Five-Gate"
+],
+[
+560,
+"512",
+"FIVE-GATE"
+],
+[
+561,
+"513",
+"Gate"
+],
+[
+573,
+"525",
+"Five-Gate"
+]
+]
+},
+{
+"name": "cross-referenced by mode in Four Modes chapter",
+"refs": [
+[
+200,
+"152",
+"Gate 2"
+],
+[
+207,
+"159",
+"Five-Gate"
+],
+[
+208,
+"160",
+"Gate 3"
+],
+[
+209,
+"161",
+"Gate 5"
+],
+[
+211,
+"163",
+"Gate 1"
+],
+[
+212,
+"164",
+"Gate 4"
+],
+[
+258,
+"210",
+"Five-Gate"
+],
+[
+561,
+"513",
+"Gate 1"
+],
+[
+563,
+"515",
+"Five-Gate"
+]
+]
+},
+{
+"name": "Shaolin Temple cautionary case, Rajasthan and Murano mini cases",
+"refs": [
+[
+207,
+"159",
+"Gate"
+],
+[
+209,
+"161",
+"gate"
+],
+[
+211,
+"163",
+"GATE"
+]
+]
+},
+{
+"name": "Faroe Islands: Closed for Maintenance policy as Gate applied at governance level",
+"refs": [
+[
+215,
+"167",
+"Faroe"
+]
+]
+},
+{
+"name": "Outer Hebrides: Harris Tweed Act 1993, Gate 5 in legislative form",
+"refs": [
+[
+210,
+"162",
+"HARRIS TWEED"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Four Armies of Advocates",
+"refs": [
+[
+439,
+"391",
+"Four Armies"
+],
+[
+448,
+"400",
+"Four Armies"
+],
+[
+449,
+"401",
+"Four Armies"
+],
+[
+455,
+"407",
+"Four Armies"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Community Connectors, Content Creators, Experience Enhancers, Revenue Referrers",
+"refs": [
+[
+441,
+"393",
+"Community Connector"
+],
+[
+444,
+"396",
+"Content Creator"
+],
+[
+446,
+"398",
+"Content Creator"
+],
+[
+447,
+"399",
+"Experience Enhancer"
+],
+[
+448,
+"400",
+"Revenue Referrer"
+],
+[
+449,
+"401",
+"Revenue Referrer"
+],
+[
+455,
+"407",
+"Community Connector"
+],
+[
+456,
+"408",
+"Experience Enhancer"
+],
+[
+457,
+"409",
+"Content Creator"
+]
+]
+},
+{
+"name": "Kingston Jamaica reggae heritage anchor case",
+"refs": [
+[
+442,
+"394",
+"Community Connector"
+],
+[
+455,
+"407",
+"Four Armies"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Four Modes of Passion Travel",
+"refs": [
+[
+164,
+"116",
+"four modes"
+],
+[
+165,
+"117",
+"four modes"
+],
+[
+553,
+"505",
+"Four Modes"
+],
+[
+556,
+"508",
+"FOUR MODES"
+],
+[
+557,
+"509",
+"Four Modes"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Mode 1: Practitioner (travels to do the thing)",
+"refs": [
+[
+134,
+"86",
+"the practitioner"
+],
+[
+137,
+"89",
+"the practitioner"
+],
+[
+142,
+"94",
+"The Practitioner"
+],
+[
+151,
+"103",
+"the practitioner"
+],
+[
+152,
+"104",
+"the practitioner"
+],
+[
+165,
+"117",
+"the practitioner"
+],
+[
+166,
+"118",
+"MODE 1"
+],
+[
+169,
+"121",
+"the practitioner"
+],
+[
+384,
+"336",
+"The Practitioner"
+]
+]
+},
+{
+"name": "Mode 2: Witness (travels for the practice at its peak expression)",
+"refs": [
+[
+153,
+"105",
+"Mode 2"
+],
+[
+155,
+"107",
+"WITNESS MODE"
+],
+[
+156,
+"108",
+"THE WITNESS"
+],
+[
+164,
+"116",
+"The witness"
+],
+[
+166,
+"118",
+"MODE 2"
+],
+[
+169,
+"121",
+"the witness"
+],
+[
+170,
+"122",
+"The Witness"
+]
+]
+},
+{
+"name": "Mode 3: Pilgrim (travels to the founding address of the tradition)",
+"refs": [
+[
+157,
+"109",
+"Mode 3"
+],
+[
+159,
+"111",
+"the pilgrim"
+],
+[
+162,
+"114",
+"Mode 3"
+],
+[
+165,
+"117",
+"the pilgrim"
+],
+[
+167,
+"119",
+"MODE 3"
+],
+[
+169,
+"121",
+"The pilgrim"
+],
+[
+172,
+"124",
+"the pilgrim"
+],
+[
+200,
+"152",
+"The Pilgrim"
+],
+[
+384,
+"336",
+"The Pilgrim"
+]
+]
+},
+{
+"name": "Mode 4: Scholar (travels to access primary knowledge)",
+"refs": [
+[
+160,
+"112",
+"Mode 4"
+],
+[
+162,
+"114",
+"Mode 4"
+],
+[
+163,
+"115",
+"The scholar"
+],
+[
+164,
+"116",
+"scholar mode"
+],
+[
+167,
+"119",
+"MODE 4"
+],
+[
+169,
+"121",
+"The scholar"
+],
+[
+200,
+"152",
+"The Scholar"
+],
+[
+384,
+"336",
+"The Scholar"
+]
+]
+},
+{
+"name": "St Andrews anchor: all four modes simultaneously",
+"refs": [
+[
+164,
+"116",
+"St Andrews"
+],
+[
+166,
+"118",
+"ST ANDREWS"
+],
+[
+171,
+"123",
+"St Andrews"
+]
+]
+},
+{
+"name": "infrastructure design implications, cross-referenced",
+"refs": [
+[
+376,
+"328",
+"Practitioners"
+],
+[
+383,
+"335",
+"Practitioner"
+],
+[
+384,
+"336",
+"Practitioner"
+],
+[
+387,
+"339",
+"Practitioner"
+],
+[
+388,
+"340",
+"Practitioner"
+],
+[
+390,
+"342",
+"Practitioner"
+]
+]
+},
+{
+"name": "authenticity by mode, cross-referenced",
+"refs": [
+[
+200,
+"152",
+"Practitioner"
+],
+[
+207,
+"159",
+"practitioner"
+],
+[
+208,
+"160",
+"practitioner"
+],
+[
+209,
+"161",
+"practitioner"
+],
+[
+211,
+"163",
+"practitioner"
+],
+[
+212,
+"164",
+"practitioner"
+],
+[
+258,
+"210",
+"practitioner"
+],
+[
+561,
+"513",
+"witness"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Four-Question Tribe Test",
+"refs": [
+[
+15,
+"xv",
+"Four-Question Tribe Test"
+],
+[
+171,
+"123",
+"Four Questions"
+],
+[
+247,
+"199",
+"Four-Question Tribe Test"
+],
+[
+265,
+"217",
+"Four-Question Tribe Test"
+],
+[
+273,
+"225",
+"Tribe Test"
+],
+[
+279,
+"231",
+"Four questions"
+],
+[
+280,
+"232",
+"four questions"
+],
+[
+294,
+"246",
+"Four-Question Tribe Test"
+],
+[
+297,
+"249",
+"Four-Question Tribe Test"
+],
+[
+351,
+"303",
+"Four-Question Tribe Test"
+],
+[
+363,
+"315",
+"Four-Question Tribe Test"
+],
+[
+501,
+"453",
+"Four-Question Tribe Test"
+],
+[
+553,
+"505",
+"Four-Question Tribe Test"
+],
+[
+564,
+"516",
+"FOUR-QUESTION TRIBE TEST"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Q1: What does the community call itself? Q2: Where does it gather? Q3: How large and committed is the devoted core? Q4: How does it decide where to travel?",
+"refs": [
+[
+15,
+"xv",
+"Tribe Test"
+],
+[
+247,
+"199",
+"Tribe Test"
+],
+[
+254,
+"206",
+"Tribe Test"
+],
+[
+269,
+"221",
+"Tribe Test"
+],
+[
+278,
+"230",
+"Tribe Test"
+],
+[
+280,
+"232",
+"Tribe Test"
+],
+[
+290,
+"242",
+"Tribe Test"
+],
+[
+297,
+"249",
+"Tribe Test"
+],
+[
+564,
+"516",
+"Four questions"
+]
+]
+},
+{
+"name": "applied across all community identification work",
+"refs": [
+[
+265,
+"217",
+"Tribe Test"
+],
+[
+273,
+"225",
+"Tribe Test"
+],
+[
+279,
+"231",
+"Tribe Test"
+],
+[
+294,
+"246",
+"Tribe Test"
+],
+[
+297,
+"249",
+"Tribe Test"
+],
+[
+501,
+"453",
+"Tribe Test"
+],
+[
+553,
+"505",
+"Tribe Test"
+]
+]
+},
+{
+"name": "PassionExplorer.com applies at scale",
+"refs": [
+[
+264,
+"216",
+"Tribe Test"
+],
+[
+279,
+"231",
+"Tribe Test"
+],
+[
+332,
+"284",
+"Tribe Test"
+],
+[
+501,
+"453",
+"Tribe Test"
+],
+[
+508,
+"460",
+"Tribe Test"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Passion Purpose Index",
+"refs": [
+[
+33,
+"xxxiii",
+"Passion Purpose Index"
+],
+[
+237,
+"189",
+"Passion Purpose Index"
+],
+[
+241,
+"193",
+"Passion Purpose Index"
+],
+[
+277,
+"229",
+"Passion Purpose Index"
+],
+[
+553,
+"505",
+"Passion Purpose Index"
+],
+[
+566,
+"518",
+"PASSION PURPOSE INDEX"
+],
+[
+567,
+"519",
+"Passion Purpose Index"
+],
+[
+570,
+"522",
+"Passion Purpose Index"
+],
+[
+571,
+"523",
+"Passion Purpose index"
+],
+[
+574,
+"526",
+"Passion Purpose Index"
+],
+[
+575,
+"527",
+"Passion Purpose Index"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "companion measurement framework to the Four-Question Tribe Test",
+"refs": [
+[
+277,
+"229",
+"Passion Purpose Index"
+],
+[
+553,
+"505",
+"Passion Purpose Index"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Passion Clusters",
+"refs": [
+[
+38,
+"xxxviii",
+"Passion Cluster"
+],
+[
+237,
+"189",
+"Passion Cluster"
+],
+[
+241,
+"193",
+"Passion Cluster"
+],
+[
+303,
+"255",
+"Passion Cluster"
+],
+[
+305,
+"257",
+"Passion Cluster"
+],
+[
+306,
+"258",
+"Passion Cluster"
+],
+[
+307,
+"259",
+"Passion Cluster"
+],
+[
+309,
+"261",
+"Passion Cluster"
+],
+[
+311,
+"263",
+"passion cluster"
+],
+[
+317,
+"269",
+"Passion Cluster"
+],
+[
+327,
+"279",
+"Passion Cluster"
+],
+[
+332,
+"284",
+"Passion Cluster"
+],
+[
+336,
+"288",
+"Passion Cluster"
+],
+[
+522,
+"474",
+"passion cluster"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "1+1=3 economics: network effects when destinations serve same community",
+"refs": [
+[
+129,
+"81",
+"network effect"
+],
+[
+306,
+"258",
+"1+1=3"
+],
+[
+317,
+"269",
+"1+1=3"
+],
+[
+319,
+"271",
+"1+1=3"
+]
+]
+},
+{
+"name": "dark sky cluster: AlUla, Atacama, Aoraki Mackenzie anchor",
+"refs": [
+[
+264,
+"216",
+"AlUla"
+],
+[
+276,
+"228",
+"AlUla"
+],
+[
+278,
+"230",
+"AlUla"
+],
+[
+304,
+"256",
+"AlUla"
+],
+[
+307,
+"259",
+"AlUla"
+],
+[
+311,
+"263",
+"AlUla"
+],
+[
+313,
+"265",
+"AlUla"
+]
+]
+},
+{
+"name": "coffee circuit: Ethiopia and Colombia mini case",
+"refs": [
+[
+306,
+"258",
+"Ethiopia"
+],
+[
+315,
+"267",
+"ETHIOPIA"
+],
+[
+316,
+"268",
+"Yirgacheffe"
+]
+]
+},
+{
+"name": "Mekong MTCO cross-border experience as field reference",
+"refs": [
+[
+112,
+"64",
+"cluster"
+],
+[
+305,
+"257",
+"cluster"
+],
+[
+306,
+"258",
+"cluster"
+],
+[
+308,
+"260",
+"cluster"
+],
+[
+309,
+"261",
+"cluster"
+],
+[
+310,
+"262",
+"cluster"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Purpose before Passion before Profit",
+"refs": [
+[
+221,
+"173",
+"Purpose Before Passion"
+],
+[
+223,
+"175",
+"Purpose first"
+],
+[
+224,
+"176",
+"Profit follows passion"
+],
+[
+232,
+"184",
+"Purpose before-passion"
+],
+[
+237,
+"189",
+"purpose before passion"
+],
+[
+332,
+"284",
+"Purpose before Passion"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "sequence: Purpose first, passionate community second, profit as outcome",
+"refs": [
+[
+223,
+"175",
+"Purpose first"
+],
+[
+224,
+"176",
+"Profit follows passion"
+],
+[
+232,
+"184",
+"Purpose before-passion"
+]
+]
+},
+{
+"name": "reversing the order leads to commodification and asset degradation",
+"refs": [
+[
+223,
+"175",
+"sequence"
+],
+[
+224,
+"176",
+"sequence"
+],
+[
+244,
+"196",
+"sequence"
+],
+[
+257,
+"209",
+"Sequence"
+],
+[
+347,
+"299",
+"sequence"
+],
+[
+362,
+"314",
+"sequence"
+]
+]
+},
+{
+"name": "contrasted with: revenue target first, product second, purpose claimed third",
+"refs": [
+[
+230,
+"182",
+"revenue target"
+],
+[
+237,
+"189",
+"revenue target"
+]
+]
+},
+{
+"name": "Bhutan: Gross National Happiness and Sustainable Development Fee, national-scale proof of concept",
+"refs": [
+[
+225,
+"177",
+"Bhutan"
+],
+[
+227,
+"179",
+"Bhutan"
+],
+[
+232,
+"184",
+"Bhutan"
+],
+[
+233,
+"185",
+"Bhutan"
+],
+[
+234,
+"186",
+"Bhutan"
+],
+[
+292,
+"244",
+"Bhutan"
+],
+[
+493,
+"445",
+"Bhutan"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "3S Framework",
+"refs": [
+[
+296,
+"248",
+"3S"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Spirit, Style, Savor: developed with Marcel Stephan, Saudi Tourism Authority",
+"refs": [
+[
+296,
+"248",
+"Savor"
+]
+]
+},
+{
+"name": "translates Hafawa into operational principles",
+"refs": [
+[
+296,
+"248",
+"3S"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "SOAR Framework (applied to passion tourism)",
+"refs": [
+[
+288,
+"240",
+"SOAR"
+],
+[
+289,
+"241",
+"SOAR"
+],
+[
+290,
+"242",
+"SOAR"
+],
+[
+293,
+"245",
+"SOAR"
+],
+[
+294,
+"246",
+"SOAR"
+],
+[
+295,
+"247",
+"SOAR"
+],
+[
+297,
+"249",
+"SOAR"
+],
+[
+299,
+"251",
+"SOAR"
+],
+[
+360,
+"312",
+"SOAR"
+],
+[
+569,
+"521",
+"SOAR"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Strengths, Opportunities, Aspirations, Results",
+"refs": [
+[
+15,
+"xv",
+"Strengths"
+],
+[
+279,
+"231",
+"Strengths"
+],
+[
+288,
+"240",
+"Strengths"
+],
+[
+289,
+"241",
+"Strengths"
+],
+[
+294,
+"246",
+"Strengths"
+],
+[
+332,
+"284",
+"Strengths"
+],
+[
+522,
+"474",
+"Strengths"
+],
+[
+568,
+"520",
+"Strengths"
+],
+[
+569,
+"521",
+"Strengths"
+]
+]
+},
+{
+"name": "developed by Stavros and Hinrichs (2009), adapted by Thraenhart",
+"refs": [
+[
+15,
+"xv",
+"Stavros"
+],
+[
+45,
+"xlv",
+"Stavros"
+],
+[
+91,
+"43",
+"Stavros"
+],
+[
+288,
+"240",
+"Stavros"
+],
+[
+569,
+"521",
+"Stavros"
+]
+]
+},
+{
+"name": "inverts SWOT: starts with irreplaceable, not insufficient",
+"refs": [
+[
+15,
+"xv",
+"SWOT"
+],
+[
+287,
+"239",
+"SWOT"
+],
+[
+288,
+"240",
+"SWOT"
+],
+[
+290,
+"242",
+"SWOT"
+],
+[
+291,
+"243",
+"SWOT"
+],
+[
+292,
+"244",
+"SWOT"
+],
+[
+568,
+"520",
+"SWOT"
+],
+[
+569,
+"521",
+"SWOT"
+]
+]
+},
+{
+"name": "Saudi Arabia Hafawa anchor case",
+"refs": [
+[
+287,
+"239",
+"SOAR"
+],
+[
+289,
+"241",
+"SOAR"
+],
+[
+291,
+"243",
+"SOAR"
+],
+[
+295,
+"247",
+"SOAR"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "5Ps Implementation Framework",
+"refs": [
+[
+16,
+"xvi",
+"5Ps"
+],
+[
+347,
+"299",
+"5Ps"
+],
+[
+359,
+"311",
+"5Ps"
+],
+[
+360,
+"312",
+"5Ps"
+],
+[
+362,
+"314",
+"5Ps"
+],
+[
+365,
+"317",
+"5Ps"
+],
+[
+553,
+"505",
+"5Ps"
+],
+[
+572,
+"524",
+"5PS"
+],
+[
+573,
+"525",
+"5Ps"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "P1: Pinpoint (identify specific passionate community using Four-Question Tribe Test)",
+"refs": [
+[
+348,
+"300",
+"Pinpoint"
+],
+[
+351,
+"303",
+"Pinpoint"
+],
+[
+361,
+"313",
+"Pinpoint"
+],
+[
+362,
+"314",
+"Pinpoint"
+],
+[
+364,
+"316",
+"Pinpoint"
+]
+]
+},
+{
+"name": "P2: Perfect (build product against community’s dependency requirements)",
+"refs": [
+[
+16,
+"xvi",
+"5Ps"
+],
+[
+347,
+"299",
+"Pinpoint"
+],
+[
+359,
+"311",
+"5Ps"
+],
+[
+361,
+"313",
+"Pinpoint"
+],
+[
+362,
+"314",
+"5Ps"
+],
+[
+364,
+"316",
+"Promote"
+],
+[
+573,
+"525",
+"Pinpoint"
+]
+]
+},
+{
+"name": "P3: Promote (reach community through peer channels, not paid media)",
+"refs": [
+[
+16,
+"xvi",
+"5Ps"
+],
+[
+258,
+"210",
+"5Ps"
+],
+[
+347,
+"299",
+"Perfect"
+],
+[
+351,
+"303",
+"Perfect"
+],
+[
+359,
+"311",
+"5Ps"
+],
+[
+362,
+"314",
+"5Ps"
+],
+[
+363,
+"315",
+"Pinpoint"
+],
+[
+364,
+"316",
+"Perfect"
+],
+[
+573,
+"525",
+"Pinpoint"
+]
+]
+},
+{
+"name": "P4: Prompt (design experiences that convert visitors to advocates)",
+"refs": [
+[
+16,
+"xvi",
+"5Ps"
+],
+[
+258,
+"210",
+"5Ps"
+],
+[
+357,
+"309",
+"Perfect"
+],
+[
+359,
+"311",
+"5Ps"
+],
+[
+362,
+"314",
+"5Ps"
+],
+[
+573,
+"525",
+"Pinpoint"
+]
+]
+},
+{
+"name": "P5: Performance (measure retained revenue, repeat rate, referral rate)",
+"refs": [
+[
+16,
+"xvi",
+"5Ps"
+],
+[
+258,
+"210",
+"5Ps"
+],
+[
+348,
+"300",
+"Pinpoint"
+],
+[
+359,
+"311",
+"5Ps"
+],
+[
+362,
+"314",
+"5Ps"
+],
+[
+364,
+"316",
+"5Ps"
+],
+[
+365,
+"317",
+"5Ps"
+],
+[
+572,
+"524",
+"5PS"
+],
+[
+573,
+"525",
+"Pinpoint"
+]
+]
+},
+{
+"name": "sequence is non-negotiable; skipping Perfect before Promote destroys the result",
+"refs": [
+[
+16,
+"xvi",
+"Perfect"
+],
+[
+258,
+"210",
+"Perfect"
+],
+[
+351,
+"303",
+"Perfect"
+],
+[
+353,
+"305",
+"Perfect"
+],
+[
+359,
+"311",
+"Perfect"
+],
+[
+362,
+"314",
+"Perfect"
+],
+[
+363,
+"315",
+"Perfect"
+],
+[
+364,
+"316",
+"Perfect"
+],
+[
+507,
+"459",
+"Perfect"
+],
+[
+573,
+"525",
+"Perfect"
+]
+]
+},
+{
+"name": "published BalancedTourism.com, August 2025",
+"refs": [
+[
+46,
+"xlvi",
+"5Ps"
+],
+[
+348,
+"300",
+"5Ps"
+],
+[
+362,
+"314",
+"5Ps"
+],
+[
+573,
+"525",
+"5Ps"
+]
+]
+},
+{
+"name": "Thailand Passion Ambassador Initiative national-scale anchor case",
+"refs": [
+[
+16,
+"xvi",
+"5Ps"
+],
+[
+346,
+"298",
+"5Ps"
+],
+[
+362,
+"314",
+"5Ps"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Three Ambassador Tiers",
+"refs": [
+[
+430,
+"382",
+"three tiers"
+],
+[
+432,
+"384",
+"three tiers"
+],
+[
+439,
+"391",
+"Three Ambassador Tiers"
+],
+[
+448,
+"400",
+"Three Ambassador Tiers"
+],
+[
+449,
+"401",
+"Ambassador Tier"
+],
+[
+455,
+"407",
+"Three Ambassador Tiers"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Tier 1: Peer Recommenders; Tier 2: Community Advocates; Tier 3: Ecosystem Architects",
+"refs": [
+[
+422,
+"374",
+"Tier 1"
+],
+[
+424,
+"376",
+"Tier 3"
+],
+[
+427,
+"379",
+"Peer Recommender"
+],
+[
+430,
+"382",
+"Peer Recommender"
+],
+[
+431,
+"383",
+"Tier 3"
+],
+[
+432,
+"384",
+"Tier 3"
+],
+[
+433,
+"385",
+"Tier 3"
+],
+[
+447,
+"399",
+"Tier 1"
+],
+[
+448,
+"400",
+"Tier 1"
+]
+]
+},
+{
+"name": "case against cash payment in every tier",
+"refs": [
+[
+313,
+"265",
+"Tier"
+],
+[
+422,
+"374",
+"Tier"
+],
+[
+423,
+"375",
+"Tier"
+],
+[
+427,
+"379",
+"Ambassador"
+],
+[
+428,
+"380",
+"Tier"
+],
+[
+430,
+"382",
+"tier"
+],
+[
+431,
+"383",
+"tier"
+],
+[
+432,
+"384",
+"ambassador"
+],
+[
+456,
+"408",
+"Tier"
+]
+]
+},
+{
+"name": "Hampshire Houghton Club anchor: restricted, elected membership since 1822",
+"refs": [
+[
+16,
+"xvi",
+"Houghton"
+],
+[
+422,
+"374",
+"Houghton"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "Transformation Pyramid",
+"refs": [
+[
+15,
+"xv",
+"Transformation Pyramid"
+],
+[
+45,
+"xlv",
+"Transformation Pyramid"
+],
+[
+46,
+"xlvi",
+"Transformation Pyramid"
+],
+[
+131,
+"83",
+"Transformation Pyramid"
+],
+[
+132,
+"84",
+"Transformation Pyramid"
+],
+[
+133,
+"85",
+"Transformation Pyramid"
+],
+[
+140,
+"92",
+"Transformation Pyramid"
+],
+[
+258,
+"210",
+"Transformation Pyramid"
+],
+[
+505,
+"457",
+"Transformation Pyramid"
+],
+[
+553,
+"505",
+"Transformation Pyramid"
+],
+[
+554,
+"506",
+"TRANSFORMATION PYRAMID"
+],
+[
+555,
+"507",
+"Transformation Pyramid"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Level 1: Surface Celebration; Level 2: Cultural Curiosity; Level 3: Passionate Participation; Level 4: Deep Immersion; Level 5: Tradition Keeper",
+"refs": [
+[
+131,
+"83",
+"Surface Celebration"
+],
+[
+132,
+"84",
+"Surface Celebration"
+],
+[
+143,
+"95",
+"SURFACE CELEBRATION"
+]
+]
+},
+{
+"name": "modeled lifetime value multiplier across levels",
+"refs": [
+[
+37,
+"xxxvii",
+"level"
+],
+[
+45,
+"xlv",
+"Transformation Pyramid"
+],
+[
+140,
+"92",
+"Transformation Pyramid"
+],
+[
+142,
+"94",
+"Level"
+],
+[
+143,
+"95",
+"Level"
+],
+[
+144,
+"96",
+"level"
+],
+[
+186,
+"138",
+"level"
+],
+[
+273,
+"225",
+"level"
+]
+]
+},
+{
+"name": "applied to festival design and progression pathway architecture",
+"refs": [
+[
+131,
+"83",
+"Transformation Pyramid"
+],
+[
+133,
+"85",
+"Transformation Pyramid"
+],
+[
+258,
+"210",
+"Transformation Pyramid"
+]
+]
+}
+]
+},
+{
+"sec": "Section 3: Frameworks and Models",
+"so": 3,
+"name": "4D Model",
+"refs": [
+[
+244,
+"196",
+"4D"
+],
+[
+245,
+"197",
+"4D"
+],
+[
+257,
+"209",
+"4D"
+],
+[
+258,
+"210",
+"4D"
+],
+[
+279,
+"231",
+"4D"
+],
+[
+298,
+"250",
+"4D"
+],
+[
+299,
+"251",
+"4D"
+],
+[
+332,
+"284",
+"4D"
+],
+[
+359,
+"311",
+"4D"
+],
+[
+360,
+"312",
+"4D"
+],
+[
+362,
+"314",
+"4D"
+],
+[
+553,
+"505",
+"4D"
+],
+[
+563,
+"515",
+"4D"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Discover: identify authentic assets and the community they serve",
+"refs": [
+[
+16,
+"xvi",
+"4D"
+],
+[
+244,
+"196",
+"4D"
+],
+[
+245,
+"197",
+"DEVELOP"
+],
+[
+247,
+"199",
+"develop"
+],
+[
+248,
+"200",
+"develop"
+],
+[
+257,
+"209",
+"4D"
+],
+[
+258,
+"210",
+"4D"
+],
+[
+279,
+"231",
+"4D"
+],
+[
+360,
+"312",
+"4D"
+],
+[
+563,
+"515",
+"Develop"
+]
+]
+},
+{
+"name": "Develop: create experience architecture that converts assets to offerings",
+"refs": [
+[
+16,
+"xvi",
+"4D"
+],
+[
+244,
+"196",
+"4D"
+],
+[
+245,
+"197",
+"4D"
+],
+[
+257,
+"209",
+"Discover"
+],
+[
+258,
+"210",
+"4D"
+],
+[
+279,
+"231",
+"discover"
+],
+[
+360,
+"312",
+"4D"
+],
+[
+563,
+"515",
+"Discover"
+]
+]
+},
+{
+"name": "Deliver: operate with the consistency the passionate community requires",
+"refs": [
+[
+16,
+"xvi",
+"4D"
+],
+[
+116,
+"68",
+"discover"
+],
+[
+244,
+"196",
+"4D"
+],
+[
+245,
+"197",
+"4D"
+],
+[
+248,
+"200",
+"Develop"
+],
+[
+258,
+"210",
+"4D"
+],
+[
+259,
+"211",
+"Develop"
+],
+[
+360,
+"312",
+"4D"
+],
+[
+562,
+"514",
+"4D"
+],
+[
+563,
+"515",
+"Discover"
+]
+]
+},
+{
+"name": "Defend: protect asset and experience from commodification",
+"refs": [
+[
+16,
+"xvi",
+"4D"
+],
+[
+244,
+"196",
+"4D"
+],
+[
+245,
+"197",
+"DELIVER"
+],
+[
+257,
+"209",
+"Deliver"
+],
+[
+258,
+"210",
+"4D"
+],
+[
+360,
+"312",
+"4D"
+],
+[
+563,
+"515",
+"Discover"
+]
+]
+},
+{
+"name": "Defend is the phase most destinations never reach",
+"refs": [
+[
+16,
+"xvi",
+"Defend"
+],
+[
+252,
+"204",
+"Defend"
+],
+[
+257,
+"209",
+"Defend"
+],
+[
+562,
+"514",
+"Defend"
+]
+]
+},
+{
+"name": "Slovenia full 4D progression anchor case",
+"refs": [
+[
+253,
+"205",
+"SLOVEN"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Advocate economy",
+"refs": [
+[
+16,
+"xvi",
+"ambassador economy"
+],
+[
+39,
+"xxxix",
+"ambassador economy"
+],
+[
+333,
+"285",
+"ambassador economy"
+],
+[
+343,
+"295",
+"Ambassador Economy"
+],
+[
+419,
+"371",
+"Ambassador Economy"
+],
+[
+421,
+"373",
+"ambassador economy"
+],
+[
+427,
+"379",
+"Ambassador Economy"
+],
+[
+428,
+"380",
+"ambassador economy"
+],
+[
+431,
+"383",
+"ambassador economy"
+],
+[
+432,
+"384",
+"ambassador economy"
+],
+[
+433,
+"385",
+"ambassador economy"
+],
+[
+449,
+"401",
+"ambassador economy"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "devoted visitors as zero-cost distribution channel",
+"refs": [
+[
+141,
+"93",
+"advoca"
+],
+[
+230,
+"182",
+"advoca"
+],
+[
+427,
+"379",
+"Ambassador"
+],
+[
+477,
+"429",
+"advoca"
+]
+]
+},
+{
+"name": "peer recommendation versus paid media comparison",
+"refs": [
+[
+134,
+"86",
+"peer"
+],
+[
+141,
+"93",
+"peer"
+],
+[
+206,
+"158",
+"peer"
+],
+[
+265,
+"217",
+"peer"
+],
+[
+420,
+"372",
+"peer"
+],
+[
+421,
+"373",
+"peer"
+],
+[
+429,
+"381",
+"PEER"
+],
+[
+564,
+"516",
+"peer"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Air Connectivity Paradox",
+"refs": [
+[
+119,
+"71",
+"Air Connectivity Paradox"
+],
+[
+121,
+"73",
+"AIR CONNECTIVITY"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "easy to reach versus worth reaching",
+"refs": [
+[
+119,
+"71",
+"easy to reach"
+],
+[
+121,
+"73",
+"worth reaching"
+]
+]
+},
+{
+"name": "high-volume routes from wrong markets deliver low-yield visitors",
+"refs": [
+[
+14,
+"xiv",
+"route"
+],
+[
+170,
+"122",
+"route"
+],
+[
+472,
+"424",
+"Route"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Ambassador tier",
+"refs": [
+[
+439,
+"391",
+"Ambassador Tier"
+],
+[
+448,
+"400",
+"Ambassador Tier"
+],
+[
+449,
+"401",
+"Ambassador Tier"
+],
+[
+455,
+"407",
+"Ambassador Tier"
+]
+],
+"see": "Three Ambassador Tiers",
+"subs": []
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Community depth",
+"refs": [
+[
+253,
+"205",
+"Community Depth"
+],
+[
+327,
+"279",
+"community depth"
+],
+[
+328,
+"280",
+"Community Depth"
+],
+[
+335,
+"287",
+"community depth"
+],
+[
+336,
+"288",
+"Community depth"
+],
+[
+338,
+"290",
+"community depth"
+],
+[
+358,
+"310",
+"community depth"
+],
+[
+553,
+"505",
+"Community Depth"
+],
+[
+567,
+"519",
+"Community Depth"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "measure of a destination’s resilience through devoted community relationships",
+"refs": [
+[
+253,
+"205",
+"Community Depth"
+],
+[
+327,
+"279",
+"community depth"
+],
+[
+328,
+"280",
+"Community Depth"
+],
+[
+336,
+"288",
+"Community depth"
+],
+[
+338,
+"290",
+"community depth"
+]
+]
+},
+{
+"name": "Community Depth Index for pre-crisis measurement",
+"refs": [
+[
+328,
+"280",
+"Community Depth Index"
+],
+[
+333,
+"285",
+"Community Depth Index"
+],
+[
+336,
+"288",
+"Community Depth Index"
+],
+[
+337,
+"289",
+"Community Depth Index"
+],
+[
+338,
+"290",
+"Community Depth Index"
+],
+[
+553,
+"505",
+"Community Depth Index"
+],
+[
+567,
+"519",
+"Community Depth Index"
+],
+[
+570,
+"522",
+"COMMUNITY DEPTH INDEX"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Conservation donor",
+"refs": [
+[
+14,
+"xiv",
+"donor"
+],
+[
+16,
+"xvi",
+"conservation donor"
+],
+[
+31,
+"xxxi",
+"conservation donor"
+],
+[
+330,
+"282",
+"donor"
+],
+[
+332,
+"284",
+"donor"
+],
+[
+334,
+"286",
+"donor"
+],
+[
+338,
+"290",
+"donor"
+],
+[
+339,
+"291",
+"donor"
+],
+[
+425,
+"377",
+"donor"
+],
+[
+432,
+"384",
+"donor"
+],
+[
+468,
+"420",
+"donor"
+],
+[
+470,
+"422",
+"Donor"
+],
+[
+475,
+"427",
+"donor"
+],
+[
+477,
+"429",
+"donor"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "passionate visitor who funds conservation beyond the visit fee",
+"refs": [
+[
+468,
+"420",
+"donor"
+],
+[
+470,
+"422",
+"Donor"
+]
+]
+},
+{
+"name": "Rwanda gorilla trekkers maintaining funding during COVID",
+"refs": [
+[
+14,
+"xiv",
+"Rwanda"
+],
+[
+34,
+"xxxiv",
+"Rwanda"
+],
+[
+330,
+"282",
+"Rwanda"
+],
+[
+334,
+"286",
+"RWANDA"
+],
+[
+335,
+"287",
+"gorilla"
+],
+[
+336,
+"288",
+"Gorilla"
+],
+[
+339,
+"291",
+"Rwanda"
+],
+[
+467,
+"419",
+"Rwanda"
+],
+[
+468,
+"420",
+"gorilla"
+],
+[
+479,
+"431",
+"Rwanda"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Conversion rate",
+"refs": [
+[
+144,
+"96",
+"conversion rate"
+],
+[
+188,
+"140",
+"conversion rate"
+],
+[
+191,
+"143",
+"conversion rate"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "visitors who progress from discovery to advocacy",
+"refs": [
+[
+130,
+"82",
+"conversion"
+],
+[
+144,
+"96",
+"conversion"
+],
+[
+191,
+"143",
+"conversion"
+],
+[
+357,
+"309",
+"conversion"
+],
+[
+363,
+"315",
+"conversion"
+],
+[
+431,
+"383",
+"conversion"
+],
+[
+433,
+"385",
+"conversion"
+],
+[
+455,
+"407",
+"conversion"
+],
+[
+457,
+"409",
+"Conversion"
+],
+[
+501,
+"453",
+"conversion"
+]
+]
+},
+{
+"name": "passion-aligned promotion versus demographic campaign comparison",
+"refs": [
+[
+58,
+"10",
+"conversion"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Destination dependency",
+"refs": [
+[
+150,
+"102",
+"destination dependency"
+],
+[
+151,
+"103",
+"dependency"
+],
+[
+155,
+"107",
+"destination dependency"
+],
+[
+156,
+"108",
+"dependency"
+],
+[
+162,
+"114",
+"Dependency"
+],
+[
+163,
+"115",
+"dependency"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "the specific reason a passionate community must travel to a particular address",
+"refs": [
+[
+150,
+"102",
+"dependency"
+],
+[
+151,
+"103",
+"dependency"
+],
+[
+155,
+"107",
+"dependency"
+],
+[
+159,
+"111",
+"dependency"
+],
+[
+162,
+"114",
+"Dependency"
+],
+[
+245,
+"197",
+"dependency"
+],
+[
+574,
+"526",
+"dependency"
+]
+]
+},
+{
+"name": "varies by passion mode: practitioner, witness, pilgrim, scholar",
+"refs": [
+[
+150,
+"102",
+"dependency"
+],
+[
+151,
+"103",
+"dependency"
+],
+[
+155,
+"107",
+"dependency"
+],
+[
+156,
+"108",
+"dependency"
+],
+[
+162,
+"114",
+"Dependency"
+],
+[
+163,
+"115",
+"dependency"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Devoted community",
+"refs": [
+[
+305,
+"257",
+"devoted communit"
+],
+[
+506,
+"458",
+"devoted communit"
+]
+],
+"see": "passionate community; tribe",
+"subs": [
+{
+"name": "people organised around a specific passion who make travel decisions based on where that passion is practiced at its highest level",
+"refs": [
+[
+32,
+"xxxii",
+"passionate communit"
+],
+[
+53,
+"5",
+"passionate communit"
+],
+[
+97,
+"49",
+"passionate communit"
+],
+[
+244,
+"196",
+"passionate communit"
+],
+[
+271,
+"223",
+"passionate communit"
+],
+[
+280,
+"232",
+"passionate communit"
+]
+]
+},
+{
+"name": "contrast with demographic segment: passion is identity, not category",
+"refs": [
+[
+52,
+"4",
+"Passion"
+],
+[
+53,
+"5",
+"passion"
+],
+[
+58,
+"10",
+"passion"
+],
+[
+271,
+"223",
+"passion"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Devotion dividend",
+"refs": [
+[
+14,
+"xiv",
+"Devotion Dividend"
+],
+[
+76,
+"28",
+"Devotion Dividend"
+],
+[
+553,
+"505",
+"Devotion Dividend"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "the economic premium generated when a destination serves a devoted passionate community",
+"refs": [
+[
+14,
+"xiv",
+"Devotion Dividend"
+],
+[
+76,
+"28",
+"DEVOTION DIVIDEND"
+],
+[
+553,
+"505",
+"Devotion Dividend"
+]
+]
+},
+{
+"name": "Devotion Dividend Calculator, stated-assumption model",
+"refs": [
+[
+41,
+"xli",
+"Devotion Dividend Calculator"
+],
+[
+45,
+"xlv",
+"Devotion Dividend Calculator"
+],
+[
+76,
+"28",
+"Devotion Dividend Calculator"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Economic leakage",
+"refs": [
+[
+30,
+"xxx",
+"leakage"
+],
+[
+38,
+"xxxviii",
+"leakage"
+],
+[
+70,
+"22",
+"leakage"
+],
+[
+76,
+"28",
+"leakage"
+],
+[
+83,
+"35",
+"leakage"
+],
+[
+85,
+"37",
+"leakage"
+],
+[
+118,
+"70",
+"Leakage"
+],
+[
+137,
+"89",
+"leakage"
+],
+[
+358,
+"310",
+"leakage"
+],
+[
+519,
+"471",
+"leakage"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "revenue lost to OTAs, tour operators, and platform fees before reaching local economy",
+"refs": [
+[
+76,
+"28",
+"leakage"
+],
+[
+85,
+"37",
+"leakage"
+],
+[
+118,
+"70",
+"Leakage"
+],
+[
+137,
+"89",
+"leakage"
+]
+]
+},
+{
+"name": "Bridgetown hotel GM presentation as field illustration",
+"refs": [
+[
+70,
+"22",
+"Bridgetown"
+],
+[
+84,
+"36",
+"Barbados"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Gross National Happiness (GNH)",
+"refs": [
+[
+227,
+"179",
+"Gross National Happiness"
+],
+[
+232,
+"184",
+"Gross National Happiness"
+],
+[
+233,
+"185",
+"GNH"
+],
+[
+292,
+"244",
+"Gross National Happiness"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Bhutan’s development philosophy prioritizing wellbeing over GDP",
+"refs": [
+[
+232,
+"184",
+"Gross National Happiness"
+]
+]
+},
+{
+"name": "Sustainable Development Fee as GNH operationalized in tourism",
+"refs": [
+[
+225,
+"177",
+"Sustainable Development Fee"
+],
+[
+227,
+"179",
+"Sustainable Development Fee"
+],
+[
+233,
+"185",
+"Sustainable Development Fee"
+],
+[
+234,
+"186",
+"Sustainable Development Fee"
+],
+[
+292,
+"244",
+"Sustainable Development Fee"
+],
+[
+493,
+"445",
+"Sustainable Development Fee"
+]
+]
+},
+{
+"name": "Happiness Is a Place campaign, High Value Low Impact policy",
+"refs": [
+[
+493,
+"445",
+"HAPPINESS IS A PLACE"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Irreplaceability",
+"refs": [
+[
+14,
+"xiv",
+"irreplaceab"
+],
+[
+34,
+"xxxiv",
+"irreplaceab"
+],
+[
+35,
+"xxxv",
+"irreplaceab"
+],
+[
+217,
+"169",
+"irreplaceab"
+],
+[
+233,
+"185",
+"irreplaceab"
+],
+[
+246,
+"198",
+"irreplaceab"
+],
+[
+288,
+"240",
+"irreplaceab"
+],
+[
+292,
+"244",
+"irreplaceab"
+],
+[
+294,
+"246",
+"irreplaceab"
+],
+[
+313,
+"265",
+"irreplaceab"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "the condition that makes a destination non-substitutable for a specific passionate community",
+"refs": [
+[
+34,
+"xxxiv",
+"irreplaceab"
+],
+[
+155,
+"107",
+"irreplaceab"
+],
+[
+217,
+"169",
+"irreplaceab"
+],
+[
+506,
+"458",
+"irreplaceab"
+]
+]
+},
+{
+"name": "three tests for bold positioning (irreplaceability test, exclusion test, purpose test)",
+"refs": [
+[
+297,
+"249",
+"irreplaceability test"
+],
+[
+299,
+"251",
+"irreplaceability test"
+]
+]
+},
+{
+"name": "AI cannot commoditize the irreplaceable physical encounter",
+"refs": [
+[
+14,
+"xiv",
+"irreplaceab"
+],
+[
+34,
+"xxxiv",
+"irreplaceab"
+],
+[
+35,
+"xxxv",
+"irreplaceab"
+],
+[
+85,
+"37",
+"irreplaceab"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "KPI trap",
+"refs": [
+[
+74,
+"26",
+"KPI"
+],
+[
+75,
+"27",
+"KPI"
+],
+[
+78,
+"30",
+"KPI"
+],
+[
+141,
+"93",
+"KPI"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "when annual review metrics reward arrivals, managers cannot act on retained-value evidence",
+"refs": [
+[
+38,
+"xxxviii",
+"metric"
+],
+[
+75,
+"27",
+"metric"
+],
+[
+78,
+"30",
+"metric"
+]
+]
+},
+{
+"name": "metric determines what is optimized for",
+"refs": [
+[
+38,
+"xxxviii",
+"metric"
+],
+[
+78,
+"30",
+"metric"
+],
+[
+104,
+"56",
+"metric"
+],
+[
+132,
+"84",
+"dashboard"
+],
+[
+432,
+"384",
+"metric"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Lifetime value",
+"refs": [
+[
+45,
+"xlv",
+"lifetime value"
+],
+[
+140,
+"92",
+"lifetime value"
+],
+[
+142,
+"94",
+"lifetime value"
+],
+[
+143,
+"95",
+"Lifetime Value"
+],
+[
+223,
+"175",
+"lifetime value"
+],
+[
+273,
+"225",
+"lifetime value"
+],
+[
+307,
+"259",
+"lifetime value"
+],
+[
+317,
+"269",
+"lifetime value"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "devoted visitor lifetime value: spending plus repeat visits plus referral recruitment",
+"refs": [
+[
+142,
+"94",
+"lifetime value"
+],
+[
+143,
+"95",
+"LIFETIME VALUE"
+]
+]
+},
+{
+"name": "Transformation Pyramid models multiplier across five levels",
+"refs": [
+[
+45,
+"xlv",
+"lifetime value"
+],
+[
+140,
+"92",
+"lifetime value"
+],
+[
+142,
+"94",
+"lifetime value"
+],
+[
+143,
+"95",
+"Lifetime Value"
+],
+[
+273,
+"225",
+"lifetime value"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "OTA extraction",
+"refs": [
+[
+13,
+"xiii",
+"Online travel agenc"
+],
+[
+30,
+"xxx",
+"OTA"
+],
+[
+70,
+"22",
+"OTA"
+],
+[
+73,
+"25",
+"OTA"
+],
+[
+76,
+"28",
+"OTA"
+],
+[
+85,
+"37",
+"Online travel agenc"
+],
+[
+505,
+"457",
+"OTA"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "15 to 25 per cent commission on accommodation bookings",
+"refs": [
+[
+13,
+"xiii",
+"Online travel agenc"
+],
+[
+30,
+"xxx",
+"OTA"
+],
+[
+70,
+"22",
+"OTA"
+],
+[
+73,
+"25",
+"OTA"
+],
+[
+76,
+"28",
+"OTA"
+],
+[
+505,
+"457",
+"OTA"
+]
+]
+},
+{
+"name": "at USD 1 billion revenue and 60 per cent OTA penetration: USD 90 million to USD 150 million annual commission",
+"refs": [
+[
+73,
+"25",
+"USD 1 billion"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Passion cluster",
+"refs": [
+[
+38,
+"xxxviii",
+"Passion Cluster"
+],
+[
+237,
+"189",
+"Passion Cluster"
+],
+[
+241,
+"193",
+"Passion Cluster"
+],
+[
+303,
+"255",
+"Passion Cluster"
+],
+[
+305,
+"257",
+"Passion Cluster"
+],
+[
+306,
+"258",
+"Passion Cluster"
+],
+[
+307,
+"259",
+"Passion Cluster"
+],
+[
+309,
+"261",
+"Passion Cluster"
+],
+[
+311,
+"263",
+"passion cluster"
+],
+[
+317,
+"269",
+"Passion Cluster"
+],
+[
+327,
+"279",
+"Passion Cluster"
+],
+[
+332,
+"284",
+"Passion Cluster"
+],
+[
+336,
+"288",
+"Passion Cluster"
+],
+[
+522,
+"474",
+"passion cluster"
+]
+],
+"see": "Passion Clusters",
+"subs": [
+{
+"name": "economic fact about how devoted communities travel across multiple destinations",
+"refs": [
+[
+264,
+"216",
+"cluster"
+],
+[
+278,
+"230",
+"cluster"
+],
+[
+304,
+"256",
+"cluster"
+],
+[
+306,
+"258",
+"cluster"
+],
+[
+307,
+"259",
+"cluster"
+],
+[
+313,
+"265",
+"cluster"
+],
+[
+314,
+"266",
+"cluster"
+],
+[
+315,
+"267",
+"cluster"
+],
+[
+317,
+"269",
+"Cluster"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Passionate community",
+"refs": [
+[
+206,
+"158",
+"passionate communit"
+],
+[
+309,
+"261",
+"passionate communit"
+],
+[
+388,
+"340",
+"passionate communit"
+],
+[
+477,
+"429",
+"passionate communit"
+],
+[
+489,
+"441",
+"passionate communit"
+],
+[
+490,
+"442",
+"passionate communit"
+],
+[
+498,
+"450",
+"passionate communit"
+],
+[
+499,
+"451",
+"passionate communit"
+],
+[
+500,
+"452",
+"passionate communit"
+]
+],
+"see": "devoted community; tribe",
+"subs": []
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Quality signal",
+"refs": [
+[
+97,
+"49",
+"quality signal"
+],
+[
+213,
+"165",
+"quality signal"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "the Houghton Club’s restricted membership as quality signal",
+"refs": [
+[
+16,
+"xvi",
+"Houghton"
+],
+[
+33,
+"xxxiii",
+"Houghton"
+],
+[
+371,
+"323",
+"Houghton"
+],
+[
+372,
+"324",
+"Houghton"
+],
+[
+382,
+"334",
+"Houghton"
+],
+[
+387,
+"339",
+"Houghton"
+],
+[
+429,
+"381",
+"Houghton"
+]
+]
+},
+{
+"name": "limited access communicates quality more effectively than promotional campaigns",
+"refs": [
+[
+97,
+"49",
+"quality signal"
+],
+[
+213,
+"165",
+"quality signal"
+],
+[
+307,
+"259",
+"quality signal"
+],
+[
+387,
+"339",
+"quality signal"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Regenerative tourism",
+"refs": [
+[
+40,
+"xl",
+"regenerat"
+],
+[
+487,
+"439",
+"Regenerat"
+],
+[
+488,
+"440",
+"regenerat"
+],
+[
+498,
+"450",
+"regenerat"
+],
+[
+499,
+"451",
+"regenerat"
+],
+[
+500,
+"452",
+"regenerat"
+],
+[
+519,
+"471",
+"regenerat"
+],
+[
+520,
+"472",
+"regenerat"
+],
+[
+521,
+"473",
+"regenerat"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "tourism that funds and sustains the assets it depends on",
+"refs": [
+[
+487,
+"439",
+"Regenerat"
+],
+[
+488,
+"440",
+"regenerat"
+],
+[
+499,
+"451",
+"regenerat"
+],
+[
+521,
+"473",
+"regenerat"
+]
+]
+},
+{
+"name": "Conservation Loop as documented model",
+"refs": [
+[
+487,
+"439",
+"Regenerat"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Restricted membership as a quality signal",
+"refs": [
+[
+16,
+"xvi",
+"restricted membership"
+],
+[
+372,
+"324",
+"elected membership"
+],
+[
+382,
+"334",
+"elected membership"
+],
+[
+383,
+"335",
+"restricted access"
+],
+[
+429,
+"381",
+"elected membership"
+],
+[
+490,
+"442",
+"restricted access"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "Houghton Club: restricted, elected membership since 1822",
+"refs": [
+[
+16,
+"xvi",
+"Houghton"
+],
+[
+33,
+"xxxiii",
+"Houghton"
+],
+[
+272,
+"224",
+"Houghton"
+],
+[
+354,
+"306",
+"Houghton"
+],
+[
+371,
+"323",
+"Houghton"
+],
+[
+372,
+"324",
+"Houghton"
+],
+[
+382,
+"334",
+"Houghton"
+],
+[
+387,
+"339",
+"Houghton"
+],
+[
+429,
+"381",
+"Houghton"
+],
+[
+505,
+"457",
+"Houghton"
+]
+]
+},
+{
+"name": "limited access as strategic positioning, not capacity failure",
+"refs": [
+[
+120,
+"72",
+"restrict"
+],
+[
+168,
+"120",
+"scarcity"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Retained revenue",
+"refs": [
+[
+14,
+"xiv",
+"retained value"
+],
+[
+16,
+"xvi",
+"retained revenue"
+],
+[
+30,
+"xxx",
+"retained value"
+],
+[
+33,
+"xxxiii",
+"retained value"
+],
+[
+76,
+"28",
+"retained revenue"
+],
+[
+273,
+"225",
+"retained revenue"
+],
+[
+328,
+"280",
+"retained revenue"
+],
+[
+337,
+"289",
+"retained revenue"
+],
+[
+348,
+"300",
+"retained revenue"
+],
+[
+358,
+"310",
+"Retained revenue"
+],
+[
+362,
+"314",
+"retained revenue"
+],
+[
+363,
+"315",
+"retained revenue"
+],
+[
+364,
+"316",
+"retained revenue"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "the fraction of visitor spend that remains in the local economy after OTA and operator extractions",
+"refs": [
+[
+14,
+"xiv",
+"retain"
+],
+[
+30,
+"xxx",
+"retain"
+],
+[
+74,
+"26",
+"retain"
+],
+[
+76,
+"28",
+"retain"
+],
+[
+358,
+"310",
+"Retain"
+]
+]
+},
+{
+"name": "5Ps Performance metric: measure retained revenue, not arrivals",
+"refs": [
+[
+16,
+"xvi",
+"retained revenue"
+],
+[
+348,
+"300",
+"retained revenue"
+],
+[
+358,
+"310",
+"Retained revenue"
+],
+[
+362,
+"314",
+"retained revenue"
+],
+[
+363,
+"315",
+"retained revenue"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Source market trap",
+"refs": [
+[
+110,
+"62",
+"source market"
+],
+[
+111,
+"63",
+"source market"
+],
+[
+112,
+"64",
+"source market"
+],
+[
+117,
+"69",
+"source market"
+],
+[
+118,
+"70",
+"Source Market"
+],
+[
+122,
+"74",
+"source market"
+],
+[
+123,
+"75",
+"source market"
+],
+[
+222,
+"174",
+"source market"
+],
+[
+223,
+"175",
+"source market"
+],
+[
+229,
+"181",
+"source market"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "chasing the nearest large market rather than the right passionate community",
+"refs": [
+[
+38,
+"xxxviii",
+"source market"
+],
+[
+111,
+"63",
+"Source market"
+],
+[
+122,
+"74",
+"source market"
+],
+[
+222,
+"174",
+"source market"
+],
+[
+223,
+"175",
+"source market"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Tribe",
+"refs": [
+[
+245,
+"197",
+"tribe"
+],
+[
+247,
+"199",
+"Tribe"
+],
+[
+250,
+"202",
+"tribe"
+],
+[
+251,
+"203",
+"tribe"
+],
+[
+257,
+"209",
+"tribe"
+],
+[
+271,
+"223",
+"tribe"
+],
+[
+279,
+"231",
+"Tribe"
+],
+[
+280,
+"232",
+"Tribe"
+],
+[
+441,
+"393",
+"Tribes"
+],
+[
+564,
+"516",
+"TRIBE"
+],
+[
+565,
+"517",
+"tribe"
+]
+],
+"see": "devoted community; passionate community",
+"subs": [
+{
+"name": "Four-Question Tribe Test as identification method",
+"refs": [
+[
+265,
+"217",
+"Tribe Test"
+],
+[
+273,
+"225",
+"Tribe Test"
+],
+[
+279,
+"231",
+"Tribe Test"
+],
+[
+294,
+"246",
+"Tribe Test"
+],
+[
+297,
+"249",
+"Tribe Test"
+],
+[
+501,
+"453",
+"Tribe Test"
+],
+[
+553,
+"505",
+"Tribe Test"
+]
+]
+},
+{
+"name": "distinction from demographic segment: tribe is identity, segment is category",
+"refs": [
+[
+134,
+"86",
+"TRIBE"
+],
+[
+251,
+"203",
+"tribe"
+],
+[
+265,
+"217",
+"Tribe"
+],
+[
+271,
+"223",
+"tribe"
+],
+[
+273,
+"225",
+"Tribe"
+],
+[
+441,
+"393",
+"tribe"
+]
+]
+}
+]
+},
+{
+"sec": "Section 4: Key Concepts",
+"so": 4,
+"name": "Volume tourism",
+"refs": [
+[
+76,
+"28",
+"VOLUME MODEL"
+],
+[
+506,
+"458",
+"volume tourism"
+],
+[
+509,
+"461",
+"volume tourism"
+]
+],
+"see": null,
+"subs": [
+{
+"name": "tourism strategy optimized for arrivals count as primary success metric",
+"refs": [
+[
+38,
+"xxxviii",
+"volume"
+],
+[
+74,
+"26",
+"volume"
+],
+[
+75,
+"27",
+"volume"
+],
+[
+117,
+"69",
+"volume"
+],
+[
+121,
+"73",
+"volume"
+],
+[
+292,
+"244",
+"volume"
+],
+[
+293,
+"245",
+"volume"
+],
+[
+505,
+"457",
+"volume"
+],
+[
+506,
+"458",
+"volume"
+]
+]
+},
+{
+"name": "structural failure: executing volume tourism well generates the wrong result",
+"refs": [
+[
+32,
+"xxxii",
+"Volume"
+],
+[
+34,
+"xxxiv",
+"volume"
+],
+[
+74,
+"26",
+"volume"
+],
+[
+75,
+"27",
+"volume"
+],
+[
+81,
+"33",
+"volume"
+],
+[
+201,
+"153",
+"volume"
+],
+[
+203,
+"155",
+"volume"
+],
+[
+212,
+"164",
+"volume"
+],
+[
+224,
+"176",
+"volume"
+]
+]
+},
+{
+"name": "compared to passion tourism across economic, political, and environmental dimensions",
+"refs": [
+[
+34,
+"xxxiv",
+"volume"
+],
+[
+506,
+"458",
+"volume"
+]
+]
+}
+]
+}
+]
