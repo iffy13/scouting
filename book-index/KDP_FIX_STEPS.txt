@@ -1,0 +1,26 @@
+THE DEVOTION DIVIDEND - FIX STEPS (do them in this order)
+
+BEFORE: File > Save As a backup copy of the .indd (e.g. "...backup 29 Nov.indd").
+Put the three .jsx files in InDesign's Scripts folder:
+  Window > Utilities > Scripts > right-click "User" > Reveal in Explorer > copy the files there.
+
+STEP 1  Double-click 1_FixBook.jsx
+  - Makes hidden / non-printing content print again (blank pages iv-ix, xxii-xxiii, 8-9)
+  - Gives pages xxviii-xlviii the same parent page as xxvii, so the roman numerals appear
+  - Fixes the touching words in "Case Studies - Digital Companion Index" (page 564)
+  - Shows a report. If it says a page "STILL LOOKS EMPTY", that page's text is really
+    missing: copy it from the 14 Nov file (Edit > Copy, then Edit > Paste in Place).
+  - Look at pages iv-ix, xxii-xxiii, 8-9, xxviii-xlviii and 564 now. Not happy? Edit > Undo.
+
+STEP 2  Double-click 2_AddIndexMarkers.jsx  (click Yes to remove the old topics)
+  Then: Window > Type & Tables > Index > panel menu > Generate Index
+    - tick Replace Existing Index, choose Nested, untick Include Index Section Headings
+    - click OK and place it on page 576 (replace the old typed index text there)
+  Save.
+
+STEP 3  Double-click 3_ExportForKDP.jsx
+  - Exports "<book name> - KDP print.pdf" next to the .indd
+  - No crop marks / colour bars / file name; document bleed on -> 156 x 235 mm pages
+
+AFTER: send me the "KDP print.pdf" (attach it in the chat). I will check every page:
+  no blank pages, page size, no marks, numerals xxviii-xlviii, heading, index.
