@@ -883,16 +883,20 @@ DM_QUERIES = [
 ]
 DM_PER_RUN = int(os.getenv("DM_QUERIES_PER_RUN", "4"))
 LANG_WORDS = {
-    "fr": r"\b(le|la|les|des|une|qui|sur|ce|pour|avec|je|abonnés|vidéos|monde)\b",
-    "es": r"\b(el|los|las|una|que|por|para|con|del|mis|videos|rumbo|suscriptores)\b",
-    "pt": r"\b(o|os|as|uma|que|por|para|com|do|da|meus|vídeos|rumo|inscritos)\b",
+    "fr": r"\b(le|la|les|des|une|qui|sur|ce|pour|avec|je|abonnés|vidéos|monde|aux|du|mes|chaîne)\b",
+    "es": r"\b(el|los|las|una|que|por|para|con|del|mis|videos|rumbo|suscriptores|hacia|mi|canal|juegos)\b",
+    "pt": r"\b(o|os|as|uma|que|por|para|com|do|da|meus|vídeos|rumo|inscritos|aos|sem|meu|minha|não|canal)\b",
     "de": r"\b(der|die|das|und|ich|mit|für|auf|ein|eine|videos)\b",
 }
 
 
+LANG_STRONG = {"fr": r"objectif|abonnés|chaîne|vers les", "es": r"rumbo a|suscriptores|seguidores de|mi canal",
+               "pt": r"rumo a|inscritos|meu canal|sem intimidade|seguidores no", "de": r"abonnenten|mein kanal"}
+
+
 def guess_lang(text):
     t = (text or "").lower()
-    scores = {k: len(re.findall(v, t)) for k, v in LANG_WORDS.items()}
+    scores = {k: len(re.findall(v, t)) + 2 * len(re.findall(LANG_STRONG[k], t)) for k, v in LANG_WORDS.items()}
     best = max(scores, key=scores.get)
     return best if scores[best] >= 2 else "en"
 
@@ -1268,6 +1272,8 @@ def selftest():
     assert CONTACT_CUE.search("Business inquiries: x@gmail.com") and not CONTACT_CUE.search("i love roblox x@gmail.com")
     assert guess_lang("Capt'ain qui navigue sur ce Monde cubique ! Minecraft Guides pour les abonnés") == "fr"
     assert guess_lang("Minecraft guides, updates and memes. Road to 1K") == "en"
+    assert guess_lang("Rumo aos 1k yt:mascote_YT. Sem intimidade!! #humor #roblox #edit") == "pt"
+    assert guess_lang("Rumbo a los 1000 suscriptores, roblox") == "es"
     assert "Salut" in dm_opener("fr", "minecraft", "stream") and "streames" in dm_opener("fr", "minecraft", "stream")
     assert not usable_email("email us") and not usable_email("ads@invenglobal.com", "www.invenglobal.com")
     assert not usable_email("hi@marclou.com", "trustmrr.com") and usable_email("hello@bloxforge.com", "bloxforge.com")
