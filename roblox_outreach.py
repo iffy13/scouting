@@ -44,6 +44,7 @@ MAX_GAP = float(os.getenv("ROBLOX_MAX_GAP", "7") or 7)
 FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
 MC_SHARE = float(os.getenv("MINECRAFT_SHARE", "0.5") or 0.5)
+FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
 FORGE_URL = os.getenv("FORGE_URL", "https://claude.ai/artifact/FAULCnxRfbjwF5EuuNBo9g")
@@ -472,6 +473,48 @@ def reply_alert(l, text, mailbox):
     return "\n".join(lines)
 
 
+_verifier = None
+_dns_ok = None
+
+
+def dns_works():
+    global _dns_ok
+    if _dns_ok is None:
+        try:
+            import dns.resolver
+            _dns_ok = len(dns.resolver.resolve("gmail.com", "MX", lifetime=8)) > 0
+        except Exception:
+            _dns_ok = False
+        print(f"DNS check: {'working' if _dns_ok else 'NOT working, mail server checks skipped'}")
+    return _dns_ok
+
+
+def verify_address(lead):
+    """(ok, reason). Syntax, disposable domains and a DNS mail check always; MillionVerifier too when its key is
+    set, and then only addresses it calls valid are emailed. The verdict is kept on the lead."""
+    global _verifier
+    if lead.get("verdict") == "valid":
+        return True, "valid"
+    try:
+        import asyncio
+        if _verifier is None:
+            from verifier.email_verifier import EmailVerifier
+            _verifier = EmailVerifier()
+        res = asyncio.run(_verifier.verify(lead["email"]))
+    except Exception as e:
+        print(f"verify failed for {mask(lead['email'])}: {type(e).__name__}")
+        return False, "could not verify"
+    if res.get("reason") == "no_mx_records" and not dns_works():
+        return True, "DNS unavailable here, address not checked"  # never block everyone because DNS is down
+    lead["verdict"] = res.get("verdict")
+    strict = bool(os.getenv("MILLION_VERIFIER_API_KEY"))
+    if res.get("verdict") == "valid":
+        return True, res.get("reason", "valid")
+    if res.get("verdict") == "catchall" and not strict:
+        return True, "catch-all domain"
+    return False, f"{res.get('verdict')}: {res.get('reason', '')}"
+
+
 def sent_today(leads):
     today = now().date().isoformat()
     return sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today) + \
@@ -589,14 +632,29 @@ def run():
         save_leads(leads)
 
     budget = max(0, min(PER_RUN, DAILY_CAP - sent_today(leads)))
-    # Safety stop: a high bounce rate is what gets a domain blacklisted. Look at the last 40 first emails.
-    recent = sorted((l for l in leads if l.get("sent_at")), key=lambda l: l["sent_at"])[-40:]
-    bounced = sum(1 for l in recent if l.get("status") == "bounced")
-    if len(recent) >= 20 and bounced / len(recent) > BOUNCE_LIMIT:
-        digest.urgent(f"Roblox outreach PAUSED: {bounced} of the last {len(recent)} emails bounced "
-                 f"({bounced * 100 // len(recent)}%). Sending more would damage your domain. Tell Claude so the lead "
-                 f"filter can be fixed; it restarts by itself once the rate is back under {int(BOUNCE_LIMIT * 100)}%.")
+    # Safety stop: a high bounce rate is what gets a domain blacklisted. Count only emails sent since the current
+    # lead checks went live, so a fix gives a fresh start instead of staying paused forever.
+    meta = {}
+    try:
+        meta = json.load(open(os.path.join(STATE_DIR, "outreach_meta.json")))
+    except Exception:
+        pass
+    if meta.get("filter_version") != FILTER_VERSION:
+        meta = {"filter_version": FILTER_VERSION, "since": now().isoformat(), "paused_alerted": False}
+    since = meta["since"]
+    recent = sorted((l for l in leads if l.get("sent_at") and l["sent_at"] >= since), key=lambda l: l["sent_at"])[-40:]
+    bounced_leads = [l for l in recent if l.get("status") == "bounced"]
+    if len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT:
+        if not meta.get("paused_alerted"):
+            detail = "\n".join(f"- {l['email']} ({l.get('source', '?')})" for l in bounced_leads[:10])
+            digest.urgent(f"Roblox outreach PAUSED: {len(bounced_leads)} of the last {len(recent)} emails bounced "
+                          f"({len(bounced_leads) * 100 // len(recent)}%). Sending more would damage your domain.\n"
+                          f"Bounced:\n{detail}\nTell Claude so the lead checks can be tightened.")
+            meta["paused_alerted"] = True
         budget = 0
+    if not DRY:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        json.dump(meta, open(os.path.join(STATE_DIR, "outreach_meta.json"), "w"))
     if budget == 0:
         print("daily cap reached")
 
@@ -669,6 +727,13 @@ def run():
         l = next_lead()
         if l is None:
             break
+        ok, why = verify_address(l)
+        if not ok:
+            l["status"] = "invalid"; l["invalid_reason"] = why
+            print(f"skipped {mask(l['email'])}: {why}")
+            if not DRY:
+                save_leads(leads)
+            continue
         subject, body = compose(l)
         probs = lint(subject, body)
         if probs:
