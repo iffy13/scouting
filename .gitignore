@@ -19,3 +19,8 @@ smtp_accounts.json
 roblox_scout_state/
 roblox_leads_today.json
 roblox_email_leads.csv*
+
+# client book files (not for git)
+book-index/Full book tourism - updated index.pdf
+book-index/Index pages 576-597.pdf
+book-index/*.rtf
