@@ -451,6 +451,9 @@ def yt_get(path, params):
         return json.load(r)
 
 
+CONTACT_CUE = re.compile(r"business|contact|inquir|enquir|collab|sponsor|partnership|e-?mail|\bmail\b|📧|✉|reach (me|us)", re.I)
+
+
 def check_channels(cids, last_upload, niche, source, seen, need_word=False):
     """Fetches channel details 50 at a time and keeps small creators with a business email."""
     leads, checked = [], []
@@ -476,8 +479,8 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False):
             if looks_like_child(desc) or sn.get("madeForKids") or is_seller_channel(sn.get("title", "") + " " + desc):
                 continue
             emails = [e for e in find_emails(desc) if usable_email(e)]
-            if not emails:
-                continue
+            if not emails or not CONTACT_CUE.search(desc):
+                continue  # only addresses the creator presents as a contact; random ones in descriptions bounce
             leads.append({
                 "source": source, "niche": niche, "channel": sn.get("title", ""), "channel_id": cid,
                 "url": f"https://www.youtube.com/channel/{cid}", "email": emails[0], "other_emails": emails[1:],
@@ -1159,6 +1162,7 @@ def selftest():
     assert s_ >= MIN_SCORE and k_ == "LAUNCH", (s_, k_)
     assert "Server owner" in angle_for("Our SMP server, join now", "minecraft")
     assert "Server owner" not in angle_for("Minecraft SMP videos weekly", "minecraft")
+    assert CONTACT_CUE.search("Business inquiries: x@gmail.com") and not CONTACT_CUE.search("i love roblox x@gmail.com")
     assert not usable_email("email us") and not usable_email("ads@invenglobal.com", "www.invenglobal.com")
     assert not usable_email("hi@marclou.com", "trustmrr.com") and usable_email("hello@bloxforge.com", "bloxforge.com")
     assert usable_email("tom.biz@gmail.com", "linktr.ee") and not usable_email("press@studio.com", "studio.com")
