@@ -868,6 +868,98 @@ def web_leads(seen):
                       "videos": "", "country": "", "last_upload": "", "angle": WEB_ANGLE[kind], "key": key})
     return leads, checked
 
+# =========================================================================== source 4: DM leads (Threads, Instagram, TikTok)
+# Small creators who show a growth goal in their bio. Found through Google, sent to the digest with a DM opener in
+# their language. Nothing is sent to them automatically.
+DM_QUERIES = [
+    'site:threads.net minecraft "road to 1k"', 'site:threads.net roblox "road to 1k"',
+    'site:instagram.com minecraft "road to 1k"', 'site:instagram.com roblox "road to 1k"',
+    'site:tiktok.com/@ minecraft "road to 1k"', 'site:tiktok.com/@ roblox "road to 1k"',
+    'site:threads.net minecraft youtuber OR streamer "small creator"', 'site:threads.net roblox youtuber OR streamer',
+    'site:threads.net minecraft "objectif 1k" OR "vers les 1k"', 'site:instagram.com minecraft "objectif 1k" OR "abonnés"',
+    'site:threads.net roblox OR minecraft "rumbo a los 1k" OR "rumbo a los 1000"', 'site:instagram.com roblox OR minecraft "rumo aos 1k" OR "rumo aos mil"',
+    'site:instagram.com minecraft "content creator" "road to"', 'site:tiktok.com/@ minecraft "small creator" youtube',
+    'site:threads.net minecraft "twitch" "road to"', 'site:instagram.com roblox "youtuber" "road to"',
+]
+DM_PER_RUN = int(os.getenv("DM_QUERIES_PER_RUN", "4"))
+LANG_WORDS = {
+    "fr": r"\b(le|la|les|des|une|qui|sur|ce|pour|avec|je|abonnés|vidéos|monde)\b",
+    "es": r"\b(el|los|las|una|que|por|para|con|del|mis|videos|rumbo|suscriptores)\b",
+    "pt": r"\b(o|os|as|uma|que|por|para|com|do|da|meus|vídeos|rumo|inscritos)\b",
+    "de": r"\b(der|die|das|und|ich|mit|für|auf|ein|eine|videos)\b",
+}
+
+
+def guess_lang(text):
+    t = (text or "").lower()
+    scores = {k: len(re.findall(v, t)) for k, v in LANG_WORDS.items()}
+    best = max(scores, key=scores.get)
+    return best if scores[best] >= 2 else "en"
+
+
+def dm_opener(lang, niche, kind):
+    game = niche.title()
+    what = {"stream": {"en": "Do you stream mostly, or post videos too?", "fr": "Tu streames surtout, ou tu postes aussi des vidéos ?",
+                       "es": "¿Haces más streams o también subes videos?", "pt": "Você faz mais live ou também posta vídeos?",
+                       "de": "Streamst du hauptsächlich oder machst du auch Videos?"},
+            "video": {"en": "What kind of videos are you working on right now?", "fr": "Tu bosses sur quel genre de vidéos en ce moment ?",
+                      "es": "¿Qué tipo de videos estás haciendo ahora?", "pt": "Que tipo de vídeo você está fazendo agora?",
+                      "de": "An was für Videos arbeitest du gerade?"}}[kind]
+    hi = {"en": f"Hey! Saw your {game} stuff and the road to 1K, love it 🙌", "fr": f"Salut ! J'ai vu ton contenu {game} et ton objectif 1K, trop bien 🙌",
+          "es": f"¡Hola! Vi tu contenido de {game} y tu meta de 1K, me encanta 🙌", "pt": f"Oi! Vi seu conteúdo de {game} e a meta de 1K, curti muito 🙌",
+          "de": f"Hey! Hab deinen {game} Content und dein 1K Ziel gesehen, richtig cool 🙌"}
+    return f"{hi.get(lang, hi['en'])} {what.get(lang, what['en'])}"
+
+
+def dm_leads(seen):
+    out, checked = [], []
+    k = _slot(len(DM_QUERIES), DM_PER_RUN)
+    for q in (DM_QUERIES[k:] + DM_QUERIES[:k])[:DM_PER_RUN]:
+        try:
+            results = serper(q, window="m")
+        except Exception as e:
+            print(f"dm search failed ({e}): {q}")
+            if isinstance(e, urllib.error.HTTPError):
+                break
+            continue
+        for item in results:
+            link = item.get("link", "")
+            m = re.search(r"(threads\.(?:net|com)|instagram\.com|tiktok\.com)/@?([A-Za-z0-9._]{2,30})", link)
+            if not m or m.group(2).lower() in ("p", "reel", "reels", "explore", "stories", "tag", "search", "discover", "music"):
+                continue
+            platform = {"threads.net": "Threads", "threads.com": "Threads", "instagram.com": "Instagram", "tiktok.com": "TikTok"}[m.group(1)]
+            handle = m.group(2).rstrip(".")
+            key = f"dm:{platform.lower()}:{handle.lower()}"
+            text = f"{item.get('title', '')} {item.get('snippet', '')}"
+            checked.append(key)
+            if key in seen or any(o["key"] == key for o in out):
+                continue
+            niche = "minecraft" if "minecraft" in text.lower() else ("roblox" if "roblox" in text.lower() else "")
+            if not niche or looks_like_child(text) or is_seller_channel(text):
+                continue
+            fm = re.search(r"([\d.,]+)\s*([KkMm])?\s*(followers|abonnés|seguidores|follower)", text, re.I)
+            followers = None
+            if fm:
+                followers = int(float(fm.group(1).replace(",", "")) * {"k": 1000, "m": 1000000}.get((fm.group(2) or "").lower(), 1))
+                if followers > 10000:
+                    continue
+            kind = "stream" if re.search(r"twitch|stream|live", text, re.I) else "video"
+            lang = guess_lang(text)
+            url = f"https://www.threads.net/@{handle}" if platform == "Threads" else (f"https://www.instagram.com/{handle}" if platform == "Instagram" else f"https://www.tiktok.com/@{handle}")
+            out.append({"key": key, "platform": platform, "handle": handle, "url": url, "niche": niche, "lang": lang,
+                        "followers": followers, "bio": re.sub(r"\s+", " ", item.get("snippet", ""))[:200], "opener": dm_opener(lang, niche, kind)})
+    return out, checked
+
+
+def format_dm(leads):
+    lines = [f"{len(leads)} small creators to DM (Threads, Instagram, TikTok). Follow them first, then send the opener."]
+    for i, l in enumerate(leads, 1):
+        f = f"{l['followers']:,} followers" if l["followers"] else "followers not shown"
+        lines.append(f"\n{i}. [{l['niche'].title()}] @{l['handle']} on {l['platform']} ({f}, {l['lang'].upper()})\n{l['url']}\n"
+                     f"Bio: {l['bio']}\nOpener: {l['opener']}")
+    return "\n".join(lines)
+
+
 # =========================================================================== shared plumbing
 def serper_balance():
     """Credits left on the Serper account, or None when it cannot be read."""
@@ -1047,8 +1139,8 @@ def save_email_leads(new):
 def main():
     if not SERPER_KEY and not YOUTUBE_KEY:
         sys.exit("SERPER_API_KEY is missing (and no YOUTUBE_API_KEY either)")
-    do_posts = "--emails" not in ARGS
-    do_emails = "--posts" not in ARGS
+    do_posts = "--emails" not in ARGS and "--no-posts" not in ARGS
+    do_emails = "--posts" not in ARGS and "--no-email-leads" not in ARGS
     seen = prune(load_json("seen.json", {}))
     now = datetime.now(timezone.utc).isoformat()
     posts, email_leads, stopped, total = [], [], None, len(load_json("email_leads.json", []))
@@ -1073,6 +1165,17 @@ def main():
         if not DRY:
             for k in checked:
                 seen[k] = now
+    dm = []
+    if (do_posts or "--dm" in ARGS) and SERPER_KEY and not stopped and (balance is None or balance >= 60) and DM_PER_RUN:
+        dm, checked = dm_leads(seen)
+        if not DRY:
+            for k in checked:
+                seen[k] = now
+            if dm:
+                digest.add("DM leads", format_dm(dm))
+                digest.bump(dm_leads=len(dm))
+        else:
+            print(format_dm(dm))
     if do_emails and not stopped:
         email_leads, checked = run_emails(seen)
         if not DRY:
@@ -1084,7 +1187,7 @@ def main():
             digest.bump(email_leads=len(email_leads))
 
     src = "YouTube API" if YOUTUBE_KEY else "Serper search (add YOUTUBE_API_KEY for more and better email leads)"
-    summary = (f"Scout finished ({' + '.join(n.title() for n in NICHES)}).\nPost leads: {len(posts)}\nNew email leads: {len(email_leads)} "
+    summary = (f"Scout finished ({' + '.join(n.title() for n in NICHES)}).\nPost leads: {len(posts)}\nDM leads: {len(dm)}\nNew email leads: {len(email_leads)} "
                f"(total saved: {total})\nEmail source: {src}")
     if balance is not None:
         summary += f"\nSerper credits left: {balance}" + ("  (LOW: top up at serper.dev)" if balance < 300 else "")
@@ -1163,6 +1266,9 @@ def selftest():
     assert "Server owner" in angle_for("Our SMP server, join now", "minecraft")
     assert "Server owner" not in angle_for("Minecraft SMP videos weekly", "minecraft")
     assert CONTACT_CUE.search("Business inquiries: x@gmail.com") and not CONTACT_CUE.search("i love roblox x@gmail.com")
+    assert guess_lang("Capt'ain qui navigue sur ce Monde cubique ! Minecraft Guides pour les abonnés") == "fr"
+    assert guess_lang("Minecraft guides, updates and memes. Road to 1K") == "en"
+    assert "Salut" in dm_opener("fr", "minecraft", "stream") and "streames" in dm_opener("fr", "minecraft", "stream")
     assert not usable_email("email us") and not usable_email("ads@invenglobal.com", "www.invenglobal.com")
     assert not usable_email("hi@marclou.com", "trustmrr.com") and usable_email("hello@bloxforge.com", "bloxforge.com")
     assert usable_email("tom.biz@gmail.com", "linktr.ee") and not usable_email("press@studio.com", "studio.com")
