@@ -35,6 +35,8 @@ for p in range(28,49):
     R['/Font'].get_object()[NameObject('/PNUMF')]=fontref
     R['/ExtGState'].get_object()[NameObject('/PNUMGS')]=gsref
     hexs=''.join('%04X'%CID[c] for c in s)
-    old=pg['/Contents']; oldl=list(old.get_object()) if isinstance(old.get_object(),ArrayObject) else [old]
-    pg[NameObject('/Contents')]=ArrayObject([so(b"q\n")]+oldl+[so(b"Q\n"),so(f"q\nBT\n0 0 0 1 k\n/PNUMGS gs\n/PNUMF 1 Tf\n9 0 0 9 {x:.4f} 41.7063 Tm\n<{hexs}>Tj\nET\nQ\n".encode())])
+    orig=pg.get_contents().get_data()
+    new=b"q\n"+orig+b"\nQ\n"+f"q\nBT\n0 0 0 1 k\n/PNUMGS gs\n/PNUMF 1 Tf\n9 0 0 9 {x:.4f} 41.7063 Tm\n<{hexs}>Tj\nET\nQ\n".encode()
+    st=DecodedStreamObject(); st.set_data(new); st=st.flate_encode()
+    pg[NameObject('/Contents')]=w._add_object(st)
 w.write(OUT); print('done',len(w.pages))
