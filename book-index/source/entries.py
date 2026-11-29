@@ -294,7 +294,7 @@ e(S2, "Rum and spirits heritage", r"\brum\b|spirits", [
 e(S2, "Sake heritage", r"\bsake\b", [
   ("Kobe, Japan: Nada-Gogou Sake District Walk", r"\bNada\b|Gogou|sake district"),
 ])
-e(S2, "Surfing heritage", r"\bsurf", [
+e(S2, "Surfing heritage", r"\bsurf(?!ace)", [
   ("Ericeira, Portugal: World Surfing Reserve, one of 12 globally", r"World Surfing Reserve|Ericeira"),
   ("coastal development restrictions to protect asset", [r"surf|Ericeira", r"coastal|development"]),
 ])

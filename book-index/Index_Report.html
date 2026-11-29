@@ -9,7 +9,7 @@ table{border-collapse:collapse;width:100%;font-size:9.5pt} td{border-bottom:1px 
 ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <h1>The Devotion Dividend: Index Report</h1>
 <div class="sub">Automatic index for the InDesign file · built from the 651-page PDF of 29 Nov 2026</div>
-<div class="box"><b>In short:</b> 1,552 index markers for 113 main entries and 251 sub-entries, in your 4 sections. Every page number was found fresh in the book. Many numbers in the old hand-typed index were wrong, and 13 facts no longer match the text. Once the markers are in, the page numbers update themselves whenever you edit.</div>
+<div class="box"><b>In short:</b> 1,495 index markers for 113 main entries and 250 sub-entries (rechecked by reading every sub-entry reference in context), in your 4 sections. Every page number was found fresh in the book. Many numbers in the old hand-typed index were wrong, and 13 facts no longer match the text. Once the markers are in, the page numbers update themselves whenever you edit.</div>
 <h2>How to run it (about 2 minutes)</h2>
 <ol><li>Save a backup copy of <b>Full book tourism indesign.indd</b>, then open the book in InDesign.</li>
 <li><b>Window → Utilities → Scripts</b>. Right-click the <b>User</b> folder → <b>Reveal in Explorer</b>, and copy <b>AddIndexMarkers.jsx</b> into it.</li>
@@ -17,7 +17,13 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <li><b>Window → Type &amp; Tables → Index</b>, then panel menu → <b>Generate Index</b>. Tick <b>Replace Existing Index</b>, choose <b>Nested</b>, untick <b>Include Index Section Headings</b>, and click OK. Place it on page 576 in place of the old typed index.</li>
 <li>After any later edit: <b>Generate Index</b> again. The page numbers update themselves.</li></ol>
 <p>The whole script is a single undo step (Edit → Undo). A log file, <i>Index_marker_log.txt</i>, is saved next to the .indd.</p>
-<h2>Facts in the old index that no longer match the book</h2><table><tr><td>Slovenia: “8.8 times revenue multiplier” (3 entries)</td><td>Not in the book. Now: “higher per-visitor revenue from entry-level to advanced visitor tiers”</td></tr><tr><td>Rwanda: “USD 400 million conservation funding since 2005”</td><td>Book says “hundreds of millions of dollars since the mid-2000s” (p. xxxii)</td></tr><tr><td>Rwanda: “47 per cent gorilla population increase”</td><td>Not in the book. Now: “mountain gorilla population recovery”</td></tr><tr><td>Rwanda: “96-visitor daily cap”</td><td>Book: “up to 96 permits per day” (p. 8)</td></tr><tr><td>Costa Rica: “940 bird species, 25 per cent territory”</td><td>Book: “more than 930 species … over 25 per cent” (p. 415)</td></tr><tr><td>Colombia: “1,954 species, world record”</td><td>Book: “more than 1,900 bird species” (pp. 259, 267)</td></tr><tr><td>eBird: “45 million global practitioners”</td><td>Book: “more than 2 billion observations” (p. 13)</td></tr><tr><td>IAF: “80-plus member countries”</td><td>Book: “110 associations in 87 countries” (p. 67)</td></tr><tr><td>OTA: “15 to 23 per cent commission”</td><td>Book: “15 to 25 per cent” (pp. xiii, 25)</td></tr><tr><td>OTA: “USD 120 million annual extraction”</td><td>Book: “USD 90 million to USD 150 million” (p. 25)</td></tr><tr><td>Santorini: “2 million cruise passengers, 15,000 residents”</td><td>Book: “well over a million cruise passengers” (pp. xiii, xxxi, 26)</td></tr><tr><td>Luang Prabang: alms-giving “12 visitors (2005) vs 500 tourists (2015)”</td><td>Book’s story is the 2019 silk-weaving village; alms-giving appears once (p. 152). Both now indexed</td></tr><tr><td>Slovenia: “500-plus certified providers”</td><td>No number in the book. Now: “certified providers”</td></tr></table>
+<h2>Recheck (second pass)</h2><p>I read all 1,234 sub-entry references in context. About 85% were already right. I corrected the rest:</p><ul>
+<li><b>Wrong word matches removed:</b> “Gate” inside “aggregate”, “Tier” in “Gold Tier”, “surf” in “Surface Celebration”, “Marcus” in “Marcus Garvey Drive”.</li>
+<li><b>Moved to the right pages:</b> rum masters USD 800 (p. 30), rum OTA leakage (26, 30), inter-ministerial coalition (32, 353, 357), Houghton Club since 1822 (xxxiii, 306, 323, 339, 381), Santorini cruise economics (26), Slovenia air connectivity (73), Air Connectivity routes (72–73).</li>
+<li><b>Reworded:</b> “Marcus, photography advocate, 47 bookings” is now “Indonesian photography specialist, peer advocate with no formal arrangement” (pp. 372–373). Neither the name Marcus nor “47 bookings” appears in the book.</li>
+<li><b>Removed:</b> “Discovery to Advocacy Arc: applied to ambassador economy”. No page in the book makes this link.</li>
+<li><b>Passionate community / Devoted community</b> now point to the pages that define the terms (e.g. xxxii, 223), not to random mentions.</li>
+<li>About 60 weak references were dropped, where a term was only mentioned in passing.</li></ul><h2>Facts in the old index that no longer match the book</h2><table><tr><td>Slovenia: “8.8 times revenue multiplier” (3 entries)</td><td>Not in the book. Now: “higher per-visitor revenue from entry-level to advanced visitor tiers”</td></tr><tr><td>Rwanda: “USD 400 million conservation funding since 2005”</td><td>Book says “hundreds of millions of dollars since the mid-2000s” (p. xxxii)</td></tr><tr><td>Rwanda: “47 per cent gorilla population increase”</td><td>Not in the book. Now: “mountain gorilla population recovery”</td></tr><tr><td>Rwanda: “96-visitor daily cap”</td><td>Book: “up to 96 permits per day” (p. 8)</td></tr><tr><td>Costa Rica: “940 bird species, 25 per cent territory”</td><td>Book: “more than 930 species … over 25 per cent” (p. 415)</td></tr><tr><td>Colombia: “1,954 species, world record”</td><td>Book: “more than 1,900 bird species” (pp. 259, 267)</td></tr><tr><td>eBird: “45 million global practitioners”</td><td>Book: “more than 2 billion observations” (p. 13)</td></tr><tr><td>IAF: “80-plus member countries”</td><td>Book: “110 associations in 87 countries” (p. 67)</td></tr><tr><td>OTA: “15 to 23 per cent commission”</td><td>Book: “15 to 25 per cent” (pp. xiii, 25)</td></tr><tr><td>OTA: “USD 120 million annual extraction”</td><td>Book: “USD 90 million to USD 150 million” (p. 25)</td></tr><tr><td>Santorini: “2 million cruise passengers, 15,000 residents”</td><td>Book: “well over a million cruise passengers” (pp. xiii, xxxi, 26)</td></tr><tr><td>Luang Prabang: alms-giving “12 visitors (2005) vs 500 tourists (2015)”</td><td>Book’s story is the 2019 silk-weaving village; alms-giving appears once (p. 152). Both now indexed</td></tr><tr><td>Slovenia: “500-plus certified providers”</td><td>No number in the book. Now: “certified providers”</td></tr></table>
 <h2>Names corrected to match the book</h2><table><tr><td>Passion Cluster Model</td><td>Passion Clusters (the book’s own name, Ch. 13)</td></tr><tr><td>Purpose-Passion-Profit Formula</td><td>Purpose before Passion before Profit (the book’s wording, Ch. 9)</td></tr><tr><td>Fundacao Mestre Bimba / Gaston Acurio</td><td>Fundação Mestre Bimba / Gastón Acurio (as printed)</td></tr><tr><td>Jimma Agriculture Research Centre</td><td>Jimma Agricultural Research Centre (as printed)</td></tr><tr><td>“see also: AlUla, Saudi Arabias”</td><td>Typo fixed: Saudi Arabia</td></tr><tr><td>“ss falconry community”</td><td>Typo fixed: falconry community</td></tr><tr><td>Abu Dhabi (no page numbers)</td><td>Now has pages 74, 250</td></tr></table>
 <h2>Added</h2><table><tr><td>Passion Purpose Index (Section 3)</td><td>One of the book’s ten official frameworks (Appendix A7), missing from the old index</td></tr><tr><td>Luang Prabang: silk-weaving village, 2019</td><td>The book’s main Luang Prabang story</td></tr></table>
 <h2>Rules used</h2>
@@ -47,9 +53,9 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– Great Barrier Reef, Become a Guardian of the Reef campaign, 424–425</p>
 <p class="s">– conservation loop named explicitly in campaign messaging, 424–425</p>
 <p class="m">Barbados, xlvii, 27, 29–32, 89, 348, 351, 355, 360–363</p>
-<p class="s">– rum heritage programme, OTA leakage analysis, 89</p>
-<p class="s">– rum masters, USD 800 per workshop day, 30, 89</p>
-<p class="s">– inter-ministerial coalition, stakeholder alignment, 32–33, 355</p>
+<p class="s">– rum heritage programme, OTA leakage analysis, 26, 30</p>
+<p class="s">– rum masters, USD 800 per workshop day, 30</p>
+<p class="s">– inter-ministerial coalition, stakeholder alignment, 32, 353, 357</p>
 <p class="m">Barcelona, Spain, xiii, xix, xxxi, xli, 461</p>
 <p class="s">– 15.6 million visitors, 1.6 million residents, resident protests, xiii, xxxi, xli</p>
 <p class="m">Bayan-Ölgii Province, Mongolia, 62, 67–68, 71, 74–75, 89, 174</p>
@@ -89,13 +95,13 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– six-country region: Thailand, Viet Nam, Cambodia, Lao PDR, Myanmar, Yunnan Province, xix, 43, 260–261, 278, 350, 354, 405</p>
 <p class="m">Hampshire, England, xvi, xxxiii, 306, 308, 323–324, 328, 332–333, 339, 381</p>
 <p class="s">– chalk streams, River Test, 232, 308, 323–325, 328, 332, 381</p>
-<p class="s">– Houghton Club, restricted membership since 1822, 324</p>
+<p class="s">– Houghton Club, restricted membership since 1822, xxxiii, 306, 323, 339, 381</p>
 <p class="s">– Houghton Club, peer advocacy economy, xvi, 306, 324, 374, 381</p>
 <p class="s">– River Test, Frederic Halford, dry fly heritage, 323–324, 333, 336–337, 342, 381</p>
 <p class="m">Havana, Cuba, xlvi, 33–35</p>
 <p class="s">– cautionary case: music tourism collapse when mass tourism replaced community, 33</p>
 <p class="m">Indonesia, 180, 372–373</p>
-<p class="s">– Marcus, photography advocate, 47 bookings, zero formal arrangement, 390, 401–402, 407</p>
+<p class="s">– Indonesian photography specialist, peer advocate with no formal arrangement, 372–373</p>
 <p class="m">Kaffa, Ethiopia, xxxii, xxxiv, 267</p>
 <p class="s">– Kaffa Biosphere Reserve, wild Coffea arabica forest, xxxiv, 267</p>
 <p class="s"><i>see also</i> Yirgacheffe, Ethiopia</p>
@@ -115,8 +121,8 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– Monarch Butterfly Biosphere Reserve, mini case, 425–426</p>
 <p class="m">Mongolia, 62, 64–65, 67, 69, 74, 121, 174, 177, 180–184</p>
 <p class="s">– eagle hunting heritage, Bayan-Ölgii, GIZ consultancy 2019, 62, 66–67, 70, 74, 457–458</p>
-<p class="s">– dark sky and nomadic wisdom positioning, 62, 65, 74, 174, 177, 180–184</p>
-<p class="s">– purpose-before-passion pivot, GIZ workshop Ulaanbaatar 2019, xlvii, 62, 64, 71, 174, 182, 189</p>
+<p class="s">– dark sky and nomadic wisdom positioning, 62, 65, 174, 177, 180–184</p>
+<p class="s">– purpose-before-passion pivot, GIZ workshop Ulaanbaatar 2019, 62, 64, 174, 182, 189</p>
 <p class="m">Monterey Bay, California, 426–427</p>
 <p class="s">– whale watching industry, founding commercial model for the conservation loop, 426–427</p>
 <p class="m">Morocco, 43, 91–92</p>
@@ -145,7 +151,7 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– Fundação Mestre Bimba, capoeira lineage, Pilgrim mode case, 103, 110–112, 123, 336</p>
 <p class="m">Santorini, Greece, xiii, xxxi, 26</p>
 <p class="s">– over a million cruise passengers a year, infrastructure strain, xiii, xxxi, 26</p>
-<p class="s">– cruise ship economics: gross revenue versus net loss calculation, 81</p>
+<p class="s">– cruise ship economics: gross revenue versus net loss calculation, 26</p>
 <p class="m">Saudi Arabia, xlvii, 44, 238–239, 243–245, 247–248, 256, 264</p>
 <p class="s">– Hafawa, moral obligation of a host, SOAR Strength, 238–239, 241, 243–244, 247–248</p>
 <p class="s"><i>see also</i> AlUla, Saudi Arabia</p>
@@ -155,7 +161,7 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="m">Singapore, 11, 53, 309, 392–393</p>
 <p class="s">– Passion Made Possible, STB and Economic Development Board unified destination brand, 11, 53, 392–393</p>
 <p class="m">Slovenia, 73, 136, 138–139, 144–145, 205–208, 242</p>
-<p class="s">– strategic air connectivity, city pairs for outdoor enthusiasts, xlii, 73, 132</p>
+<p class="s">– strategic air connectivity, city pairs for outdoor enthusiasts, 73</p>
 <p class="s">– apitourism national programme, Radovljica beekeeping museum, 135, 138–139, 206</p>
 <p class="s">– higher per-visitor revenue from entry-level to advanced visitor tiers, xvi, 132, 136, 138–141, 143, 145</p>
 <p class="s">– Carniolan bee, APIMONDIA community connection, 132, 139–142, 205–207, 224, 242</p>
@@ -183,10 +189,10 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– Slovenia national programme, higher revenue at advanced visitor levels, xvi, 136–140, 145</p>
 <p class="s">– APIMONDIA congress, biennial global gathering, 139–142, 206–207, 224</p>
 <p class="s">– Carniolan bee subspecies, geographic irreplaceability, 132, 136–139, 141, 145, 205, 242</p>
-<p class="s">– 4D Model full progression, Slovenia anchor, 205, 242</p>
+<p class="s">– 4D Model full progression, Slovenia anchor, 205</p>
 <p class="s">– Paris urban beekeeping, Opéra Garnier and Notre-Dame monument honey, 142–143</p>
 <p class="m">Astronomy and dark sky tourism, 178, 180–182, 184, 216, 218–219, 221, 228–230, 263–264, 266</p>
-<p class="s">– astrophotographer community, IDA certification system, 204, 218–219, 221, 228, 230, 259, 263, 265</p>
+<p class="s">– astrophotographer community, IDA certification system, 218–219, 221, 228, 230, 259, 263, 265</p>
 <p class="s">– AlUla, Atacama, Aoraki Mackenzie cluster, 216, 228, 230, 256, 259, 263, 265</p>
 <p class="s">– peer-network cluster formation before institutional recognition, 216–217, 224, 226–227, 263, 271–272</p>
 <p class="s">– Gobi Desert, Mongolia: infrastructure gap cautionary example, 177, 216, 228–230</p>
@@ -217,7 +223,7 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– Bayan-Ölgii berkutchi tradition, UNESCO ICH, 62, 67, 70–71, 74</p>
 <p class="s">– IAF global community, 110 associations in 87 countries, 62, 65, 67, 69–70, 74, 250</p>
 <p class="s">– The Eagle Huntress documentary, 2016, 62, 67, 70</p>
-<p class="s">– Mongolia dark sky and nomadic wisdom (same geography), 62, 65, 74, 174, 177, 180–184</p>
+<p class="s">– Mongolia dark sky and nomadic wisdom (same geography), 62, 65, 174, 177, 180–184</p>
 <p class="s">– Abu Dhabi Falconry Heritage Centre, falconry community, 74, 250</p>
 <p class="m">Fine wine heritage, 112, 114–115, 154, 333</p>
 <p class="s">– Bordeaux En Primeur, barrel tastings, Scholar mode case, 112, 114–115, 122–123, 186, 332</p>
@@ -230,7 +236,7 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– St Andrews, Old Course, all four passion modes demonstrated, 102, 116–120, 122, 336, 338</p>
 <p class="s">– Links Trust ballot, pilgrimage to 18th fairway Swilcan Bridge, 100, 102, 116–120, 123, 336, 338</p>
 <p class="m">Jazz and blues heritage, 33, 105, 107–108, 123</p>
-<p class="s">– New Orleans: Jazz Fest, Frenchmen Street, Witness mode, 29, 105, 107–108, 123</p>
+<p class="s">– New Orleans: Jazz Fest, Frenchmen Street, Witness mode, 105, 107–108, 123</p>
 <p class="m">Kiteboarding tourism, 53, 224</p>
 <p class="s">– Bermuda: single-community targeted campaign, Bermuda Tourism Authority, 53</p>
 <p class="m">Martial arts heritage, 153–156, 160–161, 203</p>
@@ -239,14 +245,14 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– Kingston, Jamaica: Tuff Gong, Bob Marley Museum, UNESCO 2018 inscription, 390, 396, 401–403</p>
 <p class="s">– vinyl collector networks, sound system culture, Rastafarian diaspora, 388, 390, 394, 400, 402–404</p>
 <p class="m">Rum and spirits heritage, 27, 29–32, 45–46, 348, 351, 354–355, 360–363</p>
-<p class="s">– Barbados: rum masters, USD 800 per workshop day, 30, 89</p>
-<p class="s">– rum heritage strategy, inter-ministerial coalition, 32, 351–352, 355, 360–361, 363</p>
-<p class="s">– OTA extraction illustrated through rum tourism economics, 27, 89</p>
+<p class="s">– Barbados: rum masters, USD 800 per workshop day, 30</p>
+<p class="s">– rum heritage strategy, inter-ministerial coalition, 32, 352, 355, 360–361, 363</p>
+<p class="s">– OTA extraction illustrated through rum tourism economics, 26, 30</p>
 <p class="m">Sake heritage, 90, 446–447</p>
 <p class="s">– Kobe, Japan: Nada-Gogou Sake District Walk, 446–447</p>
-<p class="m">Surfing heritage, 46–50, 55, 84, 102–103, 115, 133, 261, 376, 398</p>
+<p class="m">Surfing heritage, xxxvi, 46–50, 54–55, 102–103, 115, 133, 158, 261, 457</p>
 <p class="s">– Ericeira, Portugal: World Surfing Reserve, one of 12 globally, 47–50, 54–56, 103, 457</p>
-<p class="s">– coastal development restrictions to protect asset, 48, 50, 55, 115</p>
+<p class="s">– coastal development restrictions to protect asset, 48, 50, 55</p>
 <p class="m">Textile heritage, 4, 10, 70, 150–151, 162–163, 262, 303, 305, 309, 313, 329</p>
 <p class="s">– Rajasthan block printing, Bagru Chhipa community, mordanting knowledge, 153, 159, 163–164, 169</p>
 <p class="s">– Thailand silk heritage, Ban Tha Sawang, Passion Ambassador anchor, xxix, xlii, 303–305, 309, 313, 333</p>
@@ -269,10 +275,10 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– P4: Prompt (design experiences that convert visitors to advocates), xvi, 210, 309, 311, 314, 525</p>
 <p class="s">– P5: Performance (measure retained revenue, repeat rate, referral rate), xvi, 210, 300, 311, 314, 316–317, 524–525</p>
 <p class="s">– sequence is non-negotiable; skipping Perfect before Promote destroys the result, xvi, 210, 303, 305, 311, 314–316, 459, 525</p>
-<p class="s">– published BalancedTourism.com, August 2025, xlvi, 300, 314, 525</p>
+<p class="s">– published BalancedTourism.com, August 2025, 300, 525</p>
 <p class="s">– Thailand Passion Ambassador Initiative national-scale anchor case, xvi, 298, 314</p>
 <p class="m">Community Depth Index, 280, 285, 288–290, 505, 519, 522</p>
-<p class="s">– four dimensions: repeat and referral rates, revenue concentration, community-asset connection, crisis communication capacity, 280–281, 283, 288–289, 522–523</p>
+<p class="s">– four dimensions: repeat and referral rates, revenue concentration, community-asset connection, crisis communication capacity, 280–281, 288–289, 522–523</p>
 <p class="s">– measures destination resilience before a crisis arrives, 205, 277, 279–281, 283, 288, 290, 522–523</p>
 <p class="m">Conservation Loop, 414, 418, 423–430, 439</p>
 <p class="s">– visit fee funds access; transformation converts visitor to advocate; advocacy recruits peers and funds conservation, 418, 423, 427, 429</p>
@@ -283,9 +289,8 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="m">Discovery to Advocacy Arc, xv–xvi, xlvi, 131, 134, 139–140, 145, 175, 189, 505, 510–511</p>
 <p class="s">– four levels: Discovery, Immersion, Mastery, Advocacy, 140</p>
 <p class="s">– Slovenia apitourism anchor: higher per-visitor revenue from Level 1 to Level 4, xvi, 132, 136, 138–141, 143, 145</p>
-<p class="s">– applied to ambassador economy, xvi</p>
 <p class="m">Five-Gate Authenticity Filter, xvi, xlvi, 159, 162–163, 167, 189, 210, 505, 512–513, 515, 525</p>
-<p class="s">– applied before product launch, not after negative reviews, xvi, 5, 14, 138, 159, 210, 505, 512–513, 525</p>
+<p class="s">– applied before product launch, not after negative reviews, xvi, 159, 210, 505, 512–513, 525</p>
 <p class="s">– cross-referenced by mode in Four Modes chapter, 152, 159–161, 163–164, 210, 513, 515</p>
 <p class="s">– Shaolin Temple cautionary case, Rajasthan and Murano mini cases, 159, 161, 163</p>
 <p class="s">– Faroe Islands: Closed for Maintenance policy as Gate applied at governance level, 167</p>
@@ -294,7 +299,7 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– Community Connectors, Content Creators, Experience Enhancers, Revenue Referrers, 393, 396, 398–401, 407–409</p>
 <p class="s">– Kingston Jamaica reggae heritage anchor case, 394, 407</p>
 <p class="m">Four Modes of Passion Travel, 116–117, 505, 508–509</p>
-<p class="s">– Mode 1: Practitioner (travels to do the thing), 86, 89, 94, 103–104, 117–118, 121, 336</p>
+<p class="s">– Mode 1: Practitioner (travels to do the thing), 103–104, 117–118, 121, 336</p>
 <p class="s">– Mode 2: Witness (travels for the practice at its peak expression), 105, 107–108, 116, 118, 121–122</p>
 <p class="s">– Mode 3: Pilgrim (travels to the founding address of the tradition), 109, 111, 114, 117, 119, 121, 124, 152, 336</p>
 <p class="s">– Mode 4: Scholar (travels to access primary knowledge), 112, 114–116, 119, 121, 152, 336</p>
@@ -306,15 +311,15 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– applied across all community identification work, 217, 225, 231, 246, 249, 453, 505</p>
 <p class="s">– PassionExplorer.com applies at scale, 216, 231, 284, 453, 460</p>
 <p class="m">Passion Clusters, xxxviii, 189, 193, 255, 257–259, 261, 263, 269, 279, 284, 288, 474</p>
-<p class="s">– 1+1=3 economics: network effects when destinations serve same community, 81, 258, 269, 271</p>
+<p class="s">– 1+1=3 economics: network effects when destinations serve same community, 258, 269, 271</p>
 <p class="s">– dark sky cluster: AlUla, Atacama, Aoraki Mackenzie anchor, 216, 228, 230, 256, 259, 263, 265</p>
 <p class="s">– coffee circuit: Ethiopia and Colombia mini case, 258, 267–268</p>
-<p class="s">– Mekong MTCO cross-border experience as field reference, 64, 257–258, 260–262</p>
+<p class="s">– Mekong MTCO cross-border experience as field reference, 257–258, 260–262</p>
 <p class="m">Passion Purpose Index, xxxiii, 189, 193, 229, 505, 518–519, 522–523, 526–527</p>
 <p class="s">– companion measurement framework to the Four-Question Tribe Test, 229, 505</p>
 <p class="m">Purpose before Passion before Profit, 173, 175–176, 184, 189, 284</p>
 <p class="s">– sequence: Purpose first, passionate community second, profit as outcome, 175–176, 184</p>
-<p class="s">– reversing the order leads to commodification and asset degradation, 175–176, 196, 209, 299, 314</p>
+<p class="s">– reversing the order leads to commodification and asset degradation, 175–176</p>
 <p class="s">– contrasted with: revenue target first, product second, purpose claimed third, 182, 189</p>
 <p class="s">– Bhutan: Gross National Happiness and Sustainable Development Fee, national-scale proof of concept, 177, 179, 184–186, 244, 445</p>
 <p class="m">SOAR Framework (applied to passion tourism), 240–242, 245–247, 249, 251, 312, 521</p>
@@ -324,19 +329,19 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– Saudi Arabia Hafawa anchor case, 239, 241, 243, 247</p>
 <p class="m">Three Ambassador Tiers, 382, 384, 391, 400–401, 407</p>
 <p class="s">– Tier 1: Peer Recommenders; Tier 2: Community Advocates; Tier 3: Ecosystem Architects, 374, 376, 379, 382–385, 399–400</p>
-<p class="s">– case against cash payment in every tier, 265, 374–375, 379–380, 382–384, 408</p>
+<p class="s">– case against cash payment in every tier, 374–375, 379–380, 382–384, 408</p>
 <p class="s">– Hampshire Houghton Club anchor: restricted, elected membership since 1822, xvi, 374</p>
 <p class="m">Transformation Pyramid, xv, xlv–xlvi, 83–85, 92, 210, 457, 505–507</p>
 <p class="s">– Level 1: Surface Celebration; Level 2: Cultural Curiosity; Level 3: Passionate Participation; Level 4: Deep Immersion; Level 5: Tradition Keeper, 83–84, 95</p>
-<p class="s">– modeled lifetime value multiplier across levels, xxxvii, xlv, 92, 94–96, 138, 225</p>
+<p class="s">– modeled lifetime value multiplier across levels, xlv, 92, 94–96</p>
 <p class="s">– applied to festival design and progression pathway architecture, 83, 85, 210</p>
 <h2>Section 4: Key Concepts</h2>
 <p class="m">Advocate economy, xvi, xxxix, 285, 295, 371, 373, 379–380, 383–385, 401</p>
-<p class="s">– devoted visitors as zero-cost distribution channel, 93, 182, 379, 429</p>
-<p class="s">– peer recommendation versus paid media comparison, 86, 93, 158, 217, 372–373, 381, 516</p>
+<p class="s">– devoted visitors as zero-cost distribution channel, 93</p>
+<p class="s">– peer recommendation versus paid media comparison, 93, 158, 217, 372–373, 381</p>
 <p class="m">Air Connectivity Paradox, 71, 73</p>
 <p class="s">– easy to reach versus worth reaching, 71, 73</p>
-<p class="s">– high-volume routes from wrong markets deliver low-yield visitors, xiv, 122, 424</p>
+<p class="s">– high-volume routes from wrong markets deliver low-yield visitors, 72–73</p>
 <p class="m">Ambassador tier, 391, 400–401, 407</p>
 <p class="s"><i>see also</i> Three Ambassador Tiers</p>
 <p class="m">Community depth, 205, 279–280, 287–288, 290, 310, 505, 519</p>
@@ -346,17 +351,17 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– passionate visitor who funds conservation beyond the visit fee, 420, 422</p>
 <p class="s">– Rwanda gorilla trekkers maintaining funding during COVID, xiv, xxxiv, 282, 286–288, 291, 419–420, 431</p>
 <p class="m">Conversion rate, 96, 140, 143</p>
-<p class="s">– visitors who progress from discovery to advocacy, 82, 96, 143, 309, 315, 383, 385, 407, 409, 453</p>
+<p class="s">– visitors who progress from discovery to advocacy, 96, 309, 315, 383, 385, 407, 409</p>
 <p class="s">– passion-aligned promotion versus demographic campaign comparison, 10</p>
 <p class="m">Destination dependency, 102–103, 107–108, 114–115</p>
-<p class="s">– the specific reason a passionate community must travel to a particular address, 102–103, 107, 111, 114, 197, 526</p>
+<p class="s">– the specific reason a passionate community must travel to a particular address, 102–103, 107, 111, 114</p>
 <p class="s">– varies by passion mode: practitioner, witness, pilgrim, scholar, 102–103, 107–108, 114–115</p>
-<p class="m">Devoted community, 257, 458</p>
-<p class="s">– people organised around a specific passion who make travel decisions based on where that passion is practiced at its highest level, xxxii, 5, 49, 196, 223, 232</p>
-<p class="s">– contrast with demographic segment: passion is identity, not category, 4–5, 10, 223</p>
+<p class="m">Devoted community, xxxii, 257, 269</p>
+<p class="s">– people organised around a specific passion who make travel decisions based on where that passion is practiced at its highest level, xxxii, 223</p>
+<p class="s">– contrast with demographic segment: passion is identity, not category, 4–5, 223</p>
 <p class="s"><i>see also</i> passionate community; tribe</p>
 <p class="m">Devotion dividend, xiv, 28, 505</p>
-<p class="s">– the economic premium generated when a destination serves a devoted passionate community, xiv, 28, 505</p>
+<p class="s">– the economic premium generated when a destination serves a devoted passionate community, xiv, 28</p>
 <p class="s">– Devotion Dividend Calculator, stated-assumption model, xli, xlv, 28</p>
 <p class="m">Economic leakage, xxx, xxxviii, 22, 28, 35, 37, 70, 89, 310, 471</p>
 <p class="s">– revenue lost to OTAs, tour operators, and platform fees before reaching local economy, 28, 37, 70, 89</p>
@@ -371,27 +376,27 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– AI cannot commoditize the irreplaceable physical encounter, xiv, xxxiv–xxxv, 37</p>
 <p class="m">KPI trap, 26–27, 30, 93</p>
 <p class="s">– when annual review metrics reward arrivals, managers cannot act on retained-value evidence, xxxviii, 27, 30</p>
-<p class="s">– metric determines what is optimized for, xxxviii, 30, 56, 84, 384</p>
+<p class="s">– metric determines what is optimized for, xxxviii, 30, 84</p>
 <p class="m">Lifetime value, xlv, 92, 94–95, 175, 225, 259, 269</p>
 <p class="s">– devoted visitor lifetime value: spending plus repeat visits plus referral recruitment, 94–95</p>
-<p class="s">– Transformation Pyramid models multiplier across five levels, xlv, 92, 94–95, 225</p>
+<p class="s">– Transformation Pyramid models multiplier across five levels, xlv, 92, 94–95</p>
 <p class="m">OTA extraction, xiii, xxx, 22, 25, 28, 37, 457</p>
 <p class="s">– 15 to 25 per cent commission on accommodation bookings, xiii, xxx, 22, 25, 28, 457</p>
 <p class="s">– at USD 1 billion revenue and 60 per cent OTA penetration: USD 90 million to USD 150 million annual commission, 25</p>
 <p class="m">Passion cluster, xxxviii, 189, 193, 255, 257–259, 261, 263, 269, 279, 284, 288, 474</p>
 <p class="s">– economic fact about how devoted communities travel across multiple destinations, 216, 230, 256, 258–259, 265–267, 269</p>
 <p class="s"><i>see also</i> Passion Clusters</p>
-<p class="m">Passionate community, 158, 261, 340, 429, 441–442, 450–452</p>
+<p class="m">Passionate community, xxxii, 154, 223, 232, 300</p>
 <p class="s"><i>see also</i> devoted community; tribe</p>
 <p class="m">Quality signal, 49, 165</p>
 <p class="s">– the Houghton Club’s restricted membership as quality signal, xvi, xxxiii, 323–324, 334, 339, 381</p>
-<p class="s">– limited access communicates quality more effectively than promotional campaigns, 49, 165, 259, 339</p>
+<p class="s">– limited access communicates quality more effectively than promotional campaigns, 334, 339</p>
 <p class="m">Regenerative tourism, xl, 439–440, 450–452, 471–473</p>
-<p class="s">– tourism that funds and sustains the assets it depends on, 439–440, 451, 473</p>
+<p class="s">– tourism that funds and sustains the assets it depends on, 439–440, 451</p>
 <p class="s">– Conservation Loop as documented model, 439</p>
 <p class="m">Restricted membership as a quality signal, xvi, 324, 334–335, 381, 442</p>
 <p class="s">– Houghton Club: restricted, elected membership since 1822, xvi, xxxiii, 224, 306, 323–324, 334, 339, 381, 457</p>
-<p class="s">– limited access as strategic positioning, not capacity failure, 72, 120</p>
+<p class="s">– limited access as strategic positioning, not capacity failure, 120</p>
 <p class="m">Retained revenue, xiv, xvi, xxx, xxxiii, 28, 225, 280, 289, 300, 310, 314–316</p>
 <p class="s">– the fraction of visitor spend that remains in the local economy after OTA and operator extractions, xiv, xxx, 26, 28, 310</p>
 <p class="s">– 5Ps Performance metric: measure retained revenue, not arrivals, xvi, 300, 310, 314–315</p>
@@ -399,9 +404,9 @@ ol li{margin-bottom:4px} .pb{page-break-before:always}</style></head><body>
 <p class="s">– chasing the nearest large market rather than the right passionate community, xxxviii, 63, 74, 174–175</p>
 <p class="m">Tribe, 197, 199, 202–203, 209, 223, 231–232, 393, 516–517</p>
 <p class="s">– Four-Question Tribe Test as identification method, 217, 225, 231, 246, 249, 453, 505</p>
-<p class="s">– distinction from demographic segment: tribe is identity, segment is category, 86, 203, 217, 223, 225, 393</p>
+<p class="s">– distinction from demographic segment: tribe is identity, segment is category, 4, 223, 393</p>
 <p class="s"><i>see also</i> devoted community; passionate community</p>
 <p class="m">Volume tourism, 28, 458, 461</p>
-<p class="s">– tourism strategy optimized for arrivals count as primary success metric, xxxviii, 26–27, 69, 73, 244–245, 457–458</p>
+<p class="s">– tourism strategy optimized for arrivals count as primary success metric, xxxviii, 26–27, 69, 245, 457–458</p>
 <p class="s">– structural failure: executing volume tourism well generates the wrong result, xxxii, xxxiv, 26–27, 33, 153, 155, 164, 176</p>
 <p class="s">– compared to passion tourism across economic, political, and environmental dimensions, xxxiv, 458</p></div></body></html>

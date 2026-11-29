@@ -173,3 +173,14 @@ function main() {
 app.doScript(main, ScriptLanguage.JAVASCRIPT, undefined, UndoModes.ENTIRE_SCRIPT, "Add index markers");
 '''
 open('/home/user/scouting/book-index/AddIndexMarkers.jsx','w').write(JSX.replace('__DATA__',js_data))
+import copy
+tdata=copy.deepcopy(data)
+for d in tdata:
+    d['refs']=[]
+    for x in d['subs']: x['refs']=[]
+T=JSX.replace('__DATA__',json.dumps(tdata,ensure_ascii=True)).replace('AddIndexMarkers.jsx','CreateIndexTopics.jsx').replace(
+ 'Adds every index topic and page-reference marker to the open InDesign book.',
+ 'Creates ONLY the index topics (sections, main entries, sub-entries, see-also).\n//  You then add page references by hand: select a word, New Page Reference,\n//  and double-click the topic in the list. See Index_Manual_Guide.xlsx.').replace(
+ '"Done.\\n\\nIndex markers added: " + placed','"Done. All index topics are created.\\nNow add page references with the guide.\\n\\nMarkers added by script: " + placed').replace(
+ '"Add index markers")','"Create index topics")')
+open('/home/user/scouting/book-index/CreateIndexTopics.jsx','w').write(T)

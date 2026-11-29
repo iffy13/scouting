@@ -756,9 +756,14 @@
 "name": "rum heritage programme, OTA leakage analysis",
 "refs": [
 [
-137,
-"89",
-"Barbados"
+74,
+"26",
+"rum heritage"
+],
+[
+78,
+"30",
+"rum heritage"
 ]
 ]
 },
@@ -768,12 +773,7 @@
 [
 78,
 "30",
-"rum"
-],
-[
-137,
-"89",
-"rum"
+"USD 800"
 ]
 ]
 },
@@ -783,17 +783,17 @@
 [
 80,
 "32",
-"rum"
+"Inter-Ministerial"
 ],
 [
-81,
-"33",
-"rum"
+401,
+"353",
+"inter-ministerial"
 ],
 [
-403,
-"355",
-"Barbados"
+405,
+"357",
+"inter-ministerial"
 ]
 ]
 }
@@ -1961,9 +1961,29 @@
 "name": "Houghton Club, restricted membership since 1822",
 "refs": [
 [
-372,
-"324",
+33,
+"xxxiii",
 "Houghton Club"
+],
+[
+354,
+"306",
+"Houghton Club"
+],
+[
+371,
+"323",
+"Houghton Club"
+],
+[
+387,
+"339",
+"Houghton Club"
+],
+[
+429,
+"381",
+"Houghton Fishing Club"
 ]
 ]
 },
@@ -2103,27 +2123,17 @@
 "see": null,
 "subs": [
 {
-"name": "Marcus, photography advocate, 47 bookings, zero formal arrangement",
+"name": "Indonesian photography specialist, peer advocate with no formal arrangement",
 "refs": [
 [
-438,
-"390",
-"Marcus"
+420,
+"372",
+"photography specialist"
 ],
 [
-449,
-"401",
-"Marcus"
-],
-[
-450,
-"402",
-"Marcus"
-],
-[
-455,
-"407",
-"Marcus"
+421,
+"373",
+"Indonesian photography"
 ]
 ]
 }
@@ -2766,11 +2776,6 @@
 "Mongolia"
 ],
 [
-122,
-"74",
-"Mongolia"
-],
-[
 222,
 "174",
 "Mongolia"
@@ -2811,11 +2816,6 @@
 "name": "purpose-before-passion pivot, GIZ workshop Ulaanbaatar 2019",
 "refs": [
 [
-47,
-"xlvii",
-"GIZ"
-],
-[
 110,
 "62",
 "GIZ"
@@ -2823,11 +2823,6 @@
 [
 112,
 "64",
-"Ulaanbaatar"
-],
-[
-119,
-"71",
 "Ulaanbaatar"
 ],
 [
@@ -3881,9 +3876,9 @@
 "name": "cruise ship economics: gross revenue versus net loss calculation",
 "refs": [
 [
-129,
-"81",
-"cruise"
+74,
+"26",
+"cruise passenger"
 ]
 ]
 }
@@ -4226,19 +4221,9 @@
 "name": "strategic air connectivity, city pairs for outdoor enthusiasts",
 "refs": [
 [
-42,
-"xlii",
-"Sloven"
-],
-[
 121,
 "73",
-"SLOVEN"
-],
-[
-180,
-"132",
-"Sloven"
+"AIR CONNECTIVITY"
 ]
 ]
 },
@@ -5034,11 +5019,6 @@
 253,
 "205",
 "APITOURISM"
-],
-[
-290,
-"242",
-"beekeep"
 ]
 ]
 },
@@ -5145,11 +5125,6 @@
 {
 "name": "astrophotographer community, IDA certification system",
 "refs": [
-[
-252,
-"204",
-"certification"
-],
 [
 266,
 "218",
@@ -6331,11 +6306,6 @@
 "Mongolia"
 ],
 [
-122,
-"74",
-"Mongolia"
-],
-[
 222,
 "174",
 "Mongolia"
@@ -6806,11 +6776,6 @@
 "name": "New Orleans: Jazz Fest, Frenchmen Street, Witness mode",
 "refs": [
 [
-77,
-"29",
-"New Orleans"
-],
-[
 153,
 "105",
 "New Orleans"
@@ -7183,12 +7148,7 @@
 [
 78,
 "30",
-"rum"
-],
-[
-137,
-"89",
-"rum"
+"USD 800"
 ]
 ]
 },
@@ -7198,11 +7158,6 @@
 [
 80,
 "32",
-"rum"
-],
-[
-399,
-"351",
 "rum"
 ],
 [
@@ -7236,14 +7191,14 @@
 "name": "OTA extraction illustrated through rum tourism economics",
 "refs": [
 [
-75,
-"27",
-"rum"
+74,
+"26",
+"rum heritage"
 ],
 [
-137,
-"89",
-"rum"
+78,
+"30",
+"rum heritage"
 ]
 ]
 }
@@ -7295,6 +7250,11 @@
 "name": "Surfing heritage",
 "refs": [
 [
+36,
+"xxxvi",
+"surf"
+],
+[
 94,
 "46",
 "surf"
@@ -7320,14 +7280,14 @@
 "Surf"
 ],
 [
-103,
-"55",
+102,
+"54",
 "surf"
 ],
 [
-132,
-"84",
-"Surf"
+103,
+"55",
+"surf"
 ],
 [
 150,
@@ -7350,19 +7310,19 @@
 "surf"
 ],
 [
+206,
+"158",
+"surf"
+],
+[
 309,
 "261",
 "surf"
 ],
 [
-424,
-"376",
-"surf"
-],
-[
-446,
-"398",
-"surf"
+505,
+"457",
+"Surf"
 ]
 ],
 "see": null,
@@ -7434,11 +7394,6 @@
 103,
 "55",
 "Ericeira"
-],
-[
-163,
-"115",
-"surf"
 ]
 ]
 }
@@ -7663,11 +7618,6 @@
 [
 329,
 "281",
-"community depth"
-],
-[
-331,
-"283",
 "community depth"
 ],
 [
@@ -8046,16 +7996,6 @@
 "Sloven"
 ]
 ]
-},
-{
-"name": "applied to ambassador economy",
-"refs": [
-[
-16,
-"xvi",
-"Discovery to Advocacy"
-]
-]
 }
 ]
 },
@@ -8139,21 +8079,6 @@
 16,
 "xvi",
 "Five-Gate"
-],
-[
-53,
-"5",
-"gate"
-],
-[
-62,
-"14",
-"gate"
-],
-[
-186,
-"138",
-"gate"
 ],
 [
 207,
@@ -8410,21 +8335,6 @@
 {
 "name": "Mode 1: Practitioner (travels to do the thing)",
 "refs": [
-[
-134,
-"86",
-"the practitioner"
-],
-[
-137,
-"89",
-"the practitioner"
-],
-[
-142,
-"94",
-"The Practitioner"
-],
 [
 151,
 "103",
@@ -9056,11 +8966,6 @@
 "name": "1+1=3 economics: network effects when destinations serve same community",
 "refs": [
 [
-129,
-"81",
-"network effect"
-],
-[
 306,
 "258",
 "1+1=3"
@@ -9140,11 +9045,6 @@
 {
 "name": "Mekong MTCO cross-border experience as field reference",
 "refs": [
-[
-112,
-"64",
-"cluster"
-],
 [
 305,
 "257",
@@ -9243,26 +9143,6 @@
 [
 224,
 "176",
-"sequence"
-],
-[
-244,
-"196",
-"sequence"
-],
-[
-257,
-"209",
-"Sequence"
-],
-[
-347,
-"299",
-"sequence"
-],
-[
-362,
-"314",
 "sequence"
 ]
 ]
@@ -9886,18 +9766,8 @@
 "name": "published BalancedTourism.com, August 2025",
 "refs": [
 [
-46,
-"xlvi",
-"5Ps"
-],
-[
 348,
 "300",
-"5Ps"
-],
-[
-362,
-"314",
 "5Ps"
 ],
 [
@@ -10020,11 +9890,6 @@
 {
 "name": "case against cash payment in every tier",
 "refs": [
-[
-313,
-"265",
-"Tier"
-],
 [
 422,
 "374",
@@ -10176,11 +10041,6 @@
 "name": "modeled lifetime value multiplier across levels",
 "refs": [
 [
-37,
-"xxxvii",
-"level"
-],
-[
 45,
 "xlv",
 "Transformation Pyramid"
@@ -10203,16 +10063,6 @@
 [
 144,
 "96",
-"level"
-],
-[
-186,
-"138",
-"level"
-],
-[
-273,
-"225",
 "level"
 ]
 ]
@@ -10618,33 +10468,13 @@
 [
 141,
 "93",
-"advoca"
-],
-[
-230,
-"182",
-"advoca"
-],
-[
-427,
-"379",
-"Ambassador"
-],
-[
-477,
-"429",
-"advoca"
+"peer advocacy"
 ]
 ]
 },
 {
 "name": "peer recommendation versus paid media comparison",
 "refs": [
-[
-134,
-"86",
-"peer"
-],
 [
 141,
 "93",
@@ -10674,11 +10504,6 @@
 429,
 "381",
 "PEER"
-],
-[
-564,
-"516",
-"peer"
 ]
 ]
 }
@@ -10721,19 +10546,14 @@
 "name": "high-volume routes from wrong markets deliver low-yield visitors",
 "refs": [
 [
-14,
-"xiv",
-"route"
+120,
+"72",
+"Airline Route"
 ],
 [
-170,
-"122",
-"route"
-],
-[
-472,
-"424",
-"Route"
+121,
+"73",
+"volume routes"
 ]
 ]
 }
@@ -11075,18 +10895,8 @@
 "name": "visitors who progress from discovery to advocacy",
 "refs": [
 [
-130,
-"82",
-"conversion"
-],
-[
 144,
 "96",
-"conversion"
-],
-[
-191,
-"143",
 "conversion"
 ],
 [
@@ -11118,11 +10928,6 @@
 457,
 "409",
 "Conversion"
-],
-[
-501,
-"453",
-"conversion"
 ]
 ]
 },
@@ -11203,16 +11008,6 @@
 162,
 "114",
 "Dependency"
-],
-[
-245,
-"197",
-"dependency"
-],
-[
-574,
-"526",
-"dependency"
 ]
 ]
 },
@@ -11259,14 +11054,19 @@
 "name": "Devoted community",
 "refs": [
 [
-305,
-"257",
-"devoted communit"
+32,
+"xxxii",
+"devoted passionate community"
 ],
 [
-506,
-"458",
-"devoted communit"
+305,
+"257",
+"devoted communities"
+],
+[
+317,
+"269",
+"devoted communities"
 ]
 ],
 "see": "passionate community; tribe",
@@ -11280,28 +11080,8 @@
 "passionate communit"
 ],
 [
-53,
-"5",
-"passionate communit"
-],
-[
-97,
-"49",
-"passionate communit"
-],
-[
-244,
-"196",
-"passionate communit"
-],
-[
 271,
 "223",
-"passionate communit"
-],
-[
-280,
-"232",
 "passionate communit"
 ]
 ]
@@ -11317,11 +11097,6 @@
 [
 53,
 "5",
-"passion"
-],
-[
-58,
-"10",
 "passion"
 ],
 [
@@ -11368,11 +11143,6 @@
 76,
 "28",
 "DEVOTION DIVIDEND"
-],
-[
-553,
-"505",
-"Devotion Dividend"
 ]
 ]
 },
@@ -11770,19 +11540,9 @@
 "metric"
 ],
 [
-104,
-"56",
-"metric"
-],
-[
 132,
 "84",
 "dashboard"
-],
-[
-432,
-"384",
-"metric"
 ]
 ]
 }
@@ -11873,11 +11633,6 @@
 143,
 "95",
 "Lifetime Value"
-],
-[
-273,
-"225",
-"lifetime value"
 ]
 ]
 }
@@ -12109,49 +11864,29 @@
 "name": "Passionate community",
 "refs": [
 [
-206,
-"158",
-"passionate communit"
+32,
+"xxxii",
+"devoted passionate community"
 ],
 [
-309,
-"261",
-"passionate communit"
+202,
+"154",
+"Passionate Community"
 ],
 [
-388,
-"340",
-"passionate communit"
+271,
+"223",
+"passionate community"
 ],
 [
-477,
-"429",
-"passionate communit"
+280,
+"232",
+"passionate community"
 ],
 [
-489,
-"441",
-"passionate communit"
-],
-[
-490,
-"442",
-"passionate communit"
-],
-[
-498,
-"450",
-"passionate communit"
-],
-[
-499,
-"451",
-"passionate communit"
-],
-[
-500,
-"452",
-"passionate communit"
+348,
+"300",
+"passionate community"
 ]
 ],
 "see": "devoted community; tribe",
@@ -12219,19 +11954,9 @@
 "name": "limited access communicates quality more effectively than promotional campaigns",
 "refs": [
 [
-97,
-"49",
-"quality signal"
-],
-[
-213,
-"165",
-"quality signal"
-],
-[
-307,
-"259",
-"quality signal"
+382,
+"334",
+"tightly limited"
 ],
 [
 387,
@@ -12311,11 +12036,6 @@
 [
 499,
 "451",
-"regenerat"
-],
-[
-521,
-"473",
 "regenerat"
 ]
 ]
@@ -12428,11 +12148,6 @@
 {
 "name": "limited access as strategic positioning, not capacity failure",
 "refs": [
-[
-120,
-"72",
-"restrict"
-],
 [
 168,
 "120",
@@ -12774,34 +12489,19 @@
 "name": "distinction from demographic segment: tribe is identity, segment is category",
 "refs": [
 [
-134,
-"86",
-"TRIBE"
-],
-[
-251,
-"203",
-"tribe"
-],
-[
-265,
-"217",
-"Tribe"
+52,
+"4",
+"Passion isn"
 ],
 [
 271,
 "223",
-"tribe"
-],
-[
-273,
-"225",
-"Tribe"
+"That is a tribe"
 ],
 [
 441,
 "393",
-"tribe"
+"Passion Tribes"
 ]
 ]
 }
@@ -12851,16 +12551,6 @@
 [
 117,
 "69",
-"volume"
-],
-[
-121,
-"73",
-"volume"
-],
-[
-292,
-"244",
 "volume"
 ],
 [
