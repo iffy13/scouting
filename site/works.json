@@ -57,13 +57,6 @@
    "video": false
   },
   {
-   "src": "work/09-roblox-void-jump.jpg",
-   "game": "roblox",
-   "title": "Void Jump",
-   "format": "Danger moment",
-   "video": false
-  },
-  {
    "src": "work/10-minecraft-hunted.jpg",
    "game": "minecraft",
    "title": "Hunted",
@@ -96,13 +89,6 @@
    "game": "minecraft",
    "title": "Who's Faster?",
    "format": "VS duel",
-   "video": false
-  },
-  {
-   "src": "work/15-roblox-thin-ice.jpg",
-   "game": "roblox",
-   "title": "Thin Ice",
-   "format": "Danger moment",
    "video": false
   },
   {
@@ -209,13 +195,6 @@
    "title": "Frozen World",
    "format": "Game UI story",
    "video": false
-  },
-  {
-   "src": "work/31-roblox-wave-emote.mp4",
-   "game": "roblox",
-   "title": "Wave emote",
-   "format": "Animation",
-   "video": true
   },
   {
    "src": "work/32-minecraft-no-jumping.jpg",
@@ -327,13 +306,6 @@
    "game": "minecraft",
    "title": "Day 100",
    "format": "Hardcore",
-   "video": false
-  },
-  {
-   "src": "work/49-roblox-toxic-obby.jpg",
-   "game": "roblox",
-   "title": "Toxic Obby",
-   "format": "Danger moment",
    "video": false
   },
   {
