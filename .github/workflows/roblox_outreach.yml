@@ -78,7 +78,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ""   # no separate scout message here, the outreach report covers it
           YT_MAX_QUERIES: "1"      # small top up only; the scout's own runs do the heavy searching
           YT_COMMENTS: "0"
-          WEB_MAX_QUERIES: "2"
+          WEB_MAX_QUERIES: "0"
       - name: Send
         run: python roblox_outreach.py
       - name: Save the leads (also when something failed, so nobody is emailed twice)

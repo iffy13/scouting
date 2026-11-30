@@ -49,7 +49,7 @@ TG_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
 ANTHROPIC_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 MODEL = os.getenv("ROBLOX_SCOUT_MODEL", "claude-haiku-5-5")
 WINDOW = os.getenv("ROBLOX_SCOUT_WINDOW", "w")              # Serper time filter: d = day, w = week, m = month
-MAX_POST_QUERIES = int(os.getenv("ROBLOX_SCOUT_MAX_QUERIES", "24"))
+MAX_POST_QUERIES = int(os.getenv("ROBLOX_SCOUT_MAX_QUERIES", "12"))
 MAX_POST_ALERTS = int(os.getenv("ROBLOX_SCOUT_MAX_ALERTS", "10"))
 MIN_SCORE = int(os.getenv("ROBLOX_SCOUT_MIN_SCORE", "5"))
 YT_MIN_SUBS = int(os.getenv("YT_MIN_SUBS", "1"))
@@ -717,7 +717,7 @@ WEB_QUERIES_MC = [
 ] + [(f'"minecraft server" {place} "contact" -site:minecraft.net', "SERVER")
      for place in ["UK", "Canada", "Australia", "Germany", "Netherlands", "Poland", "Brazil", "Philippines",
                    "Sweden", "Spain", "France", "USA"]]
-WEB_MAX_QUERIES = int(os.getenv("WEB_MAX_QUERIES", "8"))
+WEB_MAX_QUERIES = int(os.getenv("WEB_MAX_QUERIES", "4"))
 WEB_MAX_SITES = int(os.getenv("WEB_MAX_SITES", "40"))
 WEB_SKIP = ("roblox.com", "rbxcdn.com", "youtube.com", "youtu.be", "reddit.com", "fandom.com", "wikipedia.org",
             "x.com", "twitter.com", "facebook.com", "instagram.com", "tiktok.com", "linkedin.com", "medium.com",
@@ -1109,7 +1109,7 @@ def run_emails(seen):
             more, more_chk = youtube_serper_leads(seen, niche)
             got, chk = got + more, chk + more_chk
         leads, checked = leads + got, checked + chk
-    if SERPER_KEY and "--no-web" not in ARGS:
+    if SERPER_KEY and "--no-web" not in ARGS and ("--web" in ARGS or os.getenv("WEB_EVERY_RUN") == "1"):
         more, more_checked = web_leads(seen)
         leads, checked = leads + more, checked + more_checked
     unique, emails = [], set()
