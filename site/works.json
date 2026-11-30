@@ -323,13 +323,6 @@
    "video": true
   },
   {
-   "src": "work/47-roblox-dont-fall.jpg",
-   "game": "roblox",
-   "title": "Don't fall",
-   "format": "Obby challenge",
-   "video": false
-  },
-  {
    "src": "work/48-minecraft-day-100.jpg",
    "game": "minecraft",
    "title": "Day 100",
@@ -394,13 +387,6 @@
   }
  ],
  "beforeAfter": [
-  {
-   "src": "before-after/01-roblox-dont-fall.jpg",
-   "game": "roblox",
-   "title": "Same obby moment, redesigned to earn the click",
-   "format": "",
-   "video": false
-  },
   {
    "src": "before-after/02-minecraft-day-100.jpg",
    "game": "minecraft",

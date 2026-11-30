@@ -184,10 +184,6 @@
       "title": "Panic loop",
       "format": "Animation"
     },
-    "47-roblox-dont-fall.jpg": {
-      "title": "Don't fall",
-      "format": "Obby challenge"
-    },
     "48-minecraft-day-100.jpg": {
       "title": "Day 100",
       "format": "Hardcore"
@@ -226,9 +222,6 @@
     }
   },
   "before-after": {
-    "01-roblox-dont-fall.jpg": {
-      "title": "Same obby moment, redesigned to earn the click"
-    },
     "02-minecraft-day-100.jpg": {
       "title": "Dim landscape becomes a blood moon standoff"
     },
