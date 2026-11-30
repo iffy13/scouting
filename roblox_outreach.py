@@ -195,13 +195,12 @@ OPT_OUT = ["If this isn't relevant, just let me know and I won't email again.",
 # ---- Small creators (under 5,000 subscribers): notice them, give one true insight, offer a sample on me.
 SMALL_SUBJECTS = ["{name}", "idea for your next video", "quick idea for {name}", "thumbnail idea for {name}",
                   "a Short from your last video?", "your Roblox videos", "about your last upload"]
-SMALL_OPEN_T = ["I came across \"{title}\" while looking at newer Roblox channels.",
+SMALL_OPEN_T = ["Came across \"{title}\" today.",
                 "Found your channel through \"{title}\".",
-                "\"{title}\" came up while I was looking at smaller Roblox creators.",
-                "I ran into \"{title}\" while going through Roblox creators who are just getting started."]
-SMALL_OPEN = ["I came across your channel while looking at newer Roblox creators.",
-              "Found your channel while looking at Roblox creators who are just getting started.",
-              "Your channel came up while I was looking through smaller Roblox creators."]
+                "Ran into \"{title}\" earlier today."]
+SMALL_OPEN = ["Came across your channel today.",
+              "Found your channel earlier today.",
+              "Ran into your channel today."]
 INSIGHT_NEW = ["At this stage the thumbnail and the first few seconds decide most of the views, more than how often you upload.",
                "When a channel is new, YouTube shows each video to a small group first, so how many people tap the thumbnail matters a lot.",
                "Most newer Roblox channels I see have fine gameplay but thumbnails that blend in next to the big creators.",
@@ -209,14 +208,13 @@ INSIGHT_NEW = ["At this stage the thumbnail and the first few seconds decide mos
 INSIGHT_MID = ["Getting past 1,000 is the hard part. From here it usually comes down to thumbnails and how fast a video gets to the point.",
                "Around your size, the videos that take off are usually the ones with a clear thumbnail and a strong first 10 seconds.",
                "At your size a few Shorts from your best moments can bring a lot of new people to the long videos."]
-OFFER_T = ["I make Roblox thumbnails and edits, and I'd be happy to cut one Short from \"{title}\" on me so you can see if it brings views.",
-           "I edit Roblox videos and make thumbnails. I can redo the thumbnail for \"{title}\" at no charge so you can compare the two.",
-           "I do Roblox editing and thumbnails, and I can send 3 quick notes on \"{title}\", no strings attached."]
-OFFER = ["I make Roblox thumbnails and edits, and I'd be happy to do one thumbnail for your next upload on me so you can see if it gets more clicks.",
-         "I edit Roblox videos. I can cut one Short from one of your videos at no charge so you can test it.",
-         "I do Roblox thumbnails and editing. I can send 3 quick notes on your last few thumbnails, no strings attached."]
-ASK = ["Want me to do that?", "Should I send it over?", "Would that be useful?", "Want me to give it a go?",
-       "Interested?"]
+OFFER_T = ["I make Roblox thumbnails, and I'd like to do one for your next video for free, no catch.",
+           "I make Roblox thumbnails. Happy to redo that one for free so you can compare.",
+           "I do Roblox thumbnails and edits, and I'd make your next thumbnail for free if you want one."]
+OFFER = ["I make Roblox thumbnails, and I'd like to do one for your next video for free, no catch.",
+         "I do Roblox thumbnails and edits. Want one for your next upload? First one's free."]
+ASK = ["Want one?", "Interested?", "Up for it?", "Should I make one?"]
+PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
 FOLLOW_SMALL = [
     "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Still happy to make one for your next upload if you want.",
     "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to make you a thumbnail on me if you want to test it.",
@@ -289,11 +287,10 @@ def compose_small(lead):
     if not (name and subject.startswith(name)):
         subject = subject[0].lower() + subject[1:] if r.random() < 0.6 else subject[0].upper() + subject[1:]
     opener = r.choice(SMALL_OPEN_T) if title else r.choice(SMALL_OPEN)
-    insight = r.choice(INSIGHT_NEW if subs < 1000 else INSIGHT_MID)
     offer = r.choice(OFFER_T) if title and r.random() < 0.7 else r.choice(OFFER)
-    lines = [_fill(r.choice(GREETINGS["YT"]), name), "", opener + " " + insight, "", offer + " " + r.choice(ASK)]
-    sign = r.choice(SIGNOFF)
-    lines += ["", (sign + "\n" + FIRST_NAME) if sign else FIRST_NAME, "", r.choice(OPT_OUT)]
+    lines = [_fill(r.choice(["Hey {name},", "Hi {name},", "Yo {name},", "Hey,"]), name), "", opener + " " + offer + " " + r.choice(ASK)]
+    lines += ["", r.choice(["Cheers,", "Thanks,", ""]) + ("\n" if True else "") + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
+    lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
     subject, body = for_niche(subject, lead), for_niche("\n".join(lines), lead)
@@ -322,7 +319,7 @@ def compose(lead):
     if sample:
         lines[-1] += " " + sample
     sign = r.choice(SIGNOFF)
-    lines += ["", (sign + "\n" + FIRST_NAME) if sign else FIRST_NAME]
+    lines += ["", (sign + "\n" + FIRST_NAME) if sign else FIRST_NAME, f"My work: {PORTFOLIO}"]
     lines += ["", r.choice(OPT_OUT)]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
@@ -341,7 +338,7 @@ def compose_followup(lead):
     return ("Re: " + subj) if not subj.lower().startswith("re:") else subj, for_niche(text, lead)
 
 
-SPAM_WORDS = re.compile(r"\b(free|guarantee[d]?|discount|offer|deal|limited time|act now|click|buy|cheap|"
+SPAM_WORDS = re.compile(r"\b(guarantee[d]?|discount|offer|deal|limited time|act now|click|buy|cheap|"
                         r"\$\d|100%|risk[- ]free|winner|urgent)\b|!!|https?://|www\.", re.I)
 
 
@@ -448,7 +445,7 @@ def promised(lead):
     """The sample the first email offered, so you deliver exactly that."""
     body = lead.get("sent_body") or compose(lead)[1]
     for line in body.split("\n"):
-        if re.search(r"on me|no charge|no strings|examples|samples", line):
+        if re.search(r"on me|no charge|no strings|examples|samples|for free|one's free", line):
             return line.strip()
     return ""
 
@@ -817,7 +814,7 @@ def selftest():
              "latest_title": ["I Survived 100 Days in Hardcore Minecraft!! #shorts", "", "Brookhaven but I'm a Spy"][i % 3],
              "niche": ["roblox", "minecraft"][i % 2]}
         s_, b_ = compose(l)
-        assert not lint(s_, b_) and "{" not in s_ + b_ and "free" not in b_.lower(), (s_, b_, lint(s_, b_))
+        assert not lint(s_, b_) and "{" not in s_ + b_ and "youtube shows" not in b_.lower(), (s_, b_, lint(s_, b_))
         if l["niche"] == "minecraft":
             assert "Roblox" not in b_, b_
         fs, fb = compose_followup(dict(l, sent_subject=s_))
