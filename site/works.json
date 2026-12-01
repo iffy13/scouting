@@ -22,13 +22,6 @@
       "video": false
     },
     {
-      "src": "work/04-minecraft-max-armor.jpg",
-      "game": "minecraft",
-      "title": "Max armor",
-      "format": "Showcase",
-      "video": false
-    },
-    {
       "src": "work/05-roblox-dont-fall.jpg",
       "game": "roblox",
       "title": "Don't fall",
@@ -148,13 +141,6 @@
       "video": false
     },
     {
-      "src": "work/30-minecraft-one-block.jpg",
-      "game": "minecraft",
-      "title": "One Block",
-      "format": "Game UI story",
-      "video": false
-    },
-    {
       "src": "work/31-minecraft-hunted.jpg",
       "game": "minecraft",
       "title": "Hunted",
@@ -239,34 +225,6 @@
       "video": false
     },
     {
-      "src": "work/43-minecraft-full-diamond.jpg",
-      "game": "minecraft",
-      "title": "Full Diamond",
-      "format": "Showcase",
-      "video": false
-    },
-    {
-      "src": "work/44-minecraft-gold-only.jpg",
-      "game": "minecraft",
-      "title": "Gold Only",
-      "format": "Showcase",
-      "video": false
-    },
-    {
-      "src": "work/45-minecraft-iron-man.jpg",
-      "game": "minecraft",
-      "title": "Iron Man?",
-      "format": "Showcase",
-      "video": false
-    },
-    {
-      "src": "work/46-minecraft-op-sword.jpg",
-      "game": "minecraft",
-      "title": "OP Sword",
-      "format": "Showcase",
-      "video": false
-    },
-    {
       "src": "work/47-roblox-max-level.jpg",
       "game": "roblox",
       "title": "Max Level",
@@ -284,13 +242,6 @@
       "src": "work/49-roblox-new-outfit.jpg",
       "game": "roblox",
       "title": "New Outfit",
-      "format": "Showcase",
-      "video": false
-    },
-    {
-      "src": "work/50-minecraft-nether-king.jpg",
-      "game": "minecraft",
-      "title": "Nether King",
       "format": "Showcase",
       "video": false
     },

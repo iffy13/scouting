@@ -12,10 +12,6 @@
       "title": "Escape in 00:59",
       "format": "Countdown"
     },
-    "04-minecraft-max-armor.jpg": {
-      "title": "Max armor",
-      "format": "Showcase"
-    },
     "05-roblox-dont-fall.jpg": {
       "title": "Don't fall",
       "format": "Obby challenge"
@@ -76,10 +72,6 @@
       "title": "Cave Only",
       "format": "Game UI story"
     },
-    "30-minecraft-one-block.jpg": {
-      "title": "One Block",
-      "format": "Game UI story"
-    },
     "31-minecraft-hunted.jpg": {
       "title": "Hunted",
       "format": "Game UI story"
@@ -128,22 +120,6 @@
       "title": "Hide!",
       "format": "Countdown"
     },
-    "43-minecraft-full-diamond.jpg": {
-      "title": "Full Diamond",
-      "format": "Showcase"
-    },
-    "44-minecraft-gold-only.jpg": {
-      "title": "Gold Only",
-      "format": "Showcase"
-    },
-    "45-minecraft-iron-man.jpg": {
-      "title": "Iron Man?",
-      "format": "Showcase"
-    },
-    "46-minecraft-op-sword.jpg": {
-      "title": "OP Sword",
-      "format": "Showcase"
-    },
     "47-roblox-max-level.jpg": {
       "title": "Max Level",
       "format": "Showcase"
@@ -154,10 +130,6 @@
     },
     "49-roblox-new-outfit.jpg": {
       "title": "New Outfit",
-      "format": "Showcase"
-    },
-    "50-minecraft-nether-king.jpg": {
-      "title": "Nether King",
       "format": "Showcase"
     },
     "51-roblox-toxic-obby.jpg": {
