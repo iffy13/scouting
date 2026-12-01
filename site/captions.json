@@ -240,6 +240,38 @@
     "68-roblox-pet-icon.jpg": {
       "title": "Dragon pet icon",
       "format": "Icon"
+    },
+    "69-roblox-3am-challenge.jpg": {
+      "title": "3AM challenge",
+      "format": "Thumbnail"
+    },
+    "70-roblox-cash-tycoon.jpg": {
+      "title": "Cash tycoon",
+      "format": "Thumbnail"
+    },
+    "71-roblox-tower-climb.jpg": {
+      "title": "Tower climb",
+      "format": "Thumbnail"
+    },
+    "72-roblox-pro-vs-hacker.jpg": {
+      "title": "Pro vs hacker",
+      "format": "Thumbnail"
+    },
+    "73-minecraft-skyblock-100-days.jpg": {
+      "title": "Skyblock 100 days",
+      "format": "Thumbnail"
+    },
+    "74-minecraft-hardcore-hearts.jpg": {
+      "title": "Last heart",
+      "format": "Thumbnail"
+    },
+    "75-roblox-sword-icon.jpg": {
+      "title": "Rainbow sword icon",
+      "format": "Icon"
+    },
+    "76-roblox-egg-hatch.jpg": {
+      "title": "Egg hatch",
+      "format": "Thumbnail"
     }
   },
   "before-after": {
