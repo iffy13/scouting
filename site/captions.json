@@ -13,7 +13,7 @@
       "format": "Game UI story"
     },
     "04-minecraft-don-t-slip.jpg": {
-      "title": "Don'T Slip",
+      "title": "Don’t Slip",
       "format": "Danger moment"
     },
     "05-roblox-who-s-braver.jpg": {
@@ -25,19 +25,15 @@
       "format": "Countdown"
     },
     "07-roblox-don-t-sleep.jpg": {
-      "title": "Don'T Sleep",
+      "title": "Don’t Sleep",
       "format": "Game UI story"
-    },
-    "08-minecraft-op-sword.jpg": {
-      "title": "Op Sword",
-      "format": "Showcase"
     },
     "10-minecraft-hunted.jpg": {
       "title": "Hunted",
       "format": "Game UI story"
     },
     "11-roblox-noob-vs-pro.jpg": {
-      "title": "Noob Vs Pro",
+      "title": "Noob vs Pro",
       "format": "VS duel"
     },
     "12-minecraft-1-block-left.jpg": {
@@ -51,10 +47,6 @@
     "14-minecraft-who-s-faster.jpg": {
       "title": "Who's Faster?",
       "format": "VS duel"
-    },
-    "16-minecraft-full-diamond.jpg": {
-      "title": "Full Diamond",
-      "format": "Showcase"
     },
     "17-roblox-vs-intro.mp4": {
       "title": "VS intro",
@@ -144,17 +136,9 @@
       "title": "Escape in 00:59",
       "format": "Countdown"
     },
-    "40-minecraft-nether-king.jpg": {
-      "title": "Nether King",
-      "format": "Showcase"
-    },
     "41-roblox-hide.jpg": {
       "title": "Hide!",
       "format": "Countdown"
-    },
-    "42-minecraft-iron-man.jpg": {
-      "title": "Iron Man?",
-      "format": "Showcase"
     },
     "43-roblox-lost.jpg": {
       "title": "Lost",
@@ -191,18 +175,6 @@
     "53-roblox-who-s-richer.jpg": {
       "title": "Who's Richer?",
       "format": "VS duel"
-    },
-    "54-minecraft-gold-only.jpg": {
-      "title": "Gold Only",
-      "format": "Showcase"
-    },
-    "55-minecraft-one-block.jpg": {
-      "title": "One Block",
-      "format": "Game UI story"
-    },
-    "56-minecraft-max-armor.jpg": {
-      "title": "Max armor",
-      "format": "Showcase"
     }
   },
   "before-after": {

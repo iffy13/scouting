@@ -24,7 +24,7 @@
   {
    "src": "work/04-minecraft-don-t-slip.jpg",
    "game": "minecraft",
-   "title": "Don'T Slip",
+   "title": "Don’t Slip",
    "format": "Danger moment",
    "video": false
   },
@@ -45,15 +45,8 @@
   {
    "src": "work/07-roblox-don-t-sleep.jpg",
    "game": "roblox",
-   "title": "Don'T Sleep",
+   "title": "Don’t Sleep",
    "format": "Game UI story",
-   "video": false
-  },
-  {
-   "src": "work/08-minecraft-op-sword.jpg",
-   "game": "minecraft",
-   "title": "Op Sword",
-   "format": "Showcase",
    "video": false
   },
   {
@@ -66,7 +59,7 @@
   {
    "src": "work/11-roblox-noob-vs-pro.jpg",
    "game": "roblox",
-   "title": "Noob Vs Pro",
+   "title": "Noob vs Pro",
    "format": "VS duel",
    "video": false
   },
@@ -89,13 +82,6 @@
    "game": "minecraft",
    "title": "Who's Faster?",
    "format": "VS duel",
-   "video": false
-  },
-  {
-   "src": "work/16-minecraft-full-diamond.jpg",
-   "game": "minecraft",
-   "title": "Full Diamond",
-   "format": "Showcase",
    "video": false
   },
   {
@@ -253,24 +239,10 @@
    "video": false
   },
   {
-   "src": "work/40-minecraft-nether-king.jpg",
-   "game": "minecraft",
-   "title": "Nether King",
-   "format": "Showcase",
-   "video": false
-  },
-  {
    "src": "work/41-roblox-hide.jpg",
    "game": "roblox",
    "title": "Hide!",
    "format": "Countdown",
-   "video": false
-  },
-  {
-   "src": "work/42-minecraft-iron-man.jpg",
-   "game": "minecraft",
-   "title": "Iron Man?",
-   "format": "Showcase",
    "video": false
   },
   {
@@ -334,27 +306,6 @@
    "game": "roblox",
    "title": "Who's Richer?",
    "format": "VS duel",
-   "video": false
-  },
-  {
-   "src": "work/54-minecraft-gold-only.jpg",
-   "game": "minecraft",
-   "title": "Gold Only",
-   "format": "Showcase",
-   "video": false
-  },
-  {
-   "src": "work/55-minecraft-one-block.jpg",
-   "game": "minecraft",
-   "title": "One Block",
-   "format": "Game UI story",
-   "video": false
-  },
-  {
-   "src": "work/56-minecraft-max-armor.jpg",
-   "game": "minecraft",
-   "title": "Max armor",
-   "format": "Showcase",
    "video": false
   }
  ],
