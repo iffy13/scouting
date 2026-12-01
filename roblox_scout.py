@@ -1153,6 +1153,8 @@ def devforum_items(seen, per_run=3):
         except Exception as e:
             print(f"devforum search failed ({type(e).__name__}): {q}")
             continue
+        if not data.get("topics"):
+            print(f"devforum search gave no topics for {q!r}; keys: {list(data)[:6]} {str(data)[:160]}")
         blurbs = {p.get("topic_id"): p.get("blurb", "") for p in data.get("posts", [])}
         for t in data.get("topics", []):
             link = f"https://devforum.roblox.com/t/{t.get('slug')}/{t.get('id')}"
@@ -1338,8 +1340,11 @@ def backfill_signals(limit=60):
     if not YOUTUBE_KEY:
         return 0
     allp = load_json("email_leads.json", [])
-    todo = [l for l in allp if l.get("status", "new") == "new" and not l.get("sig") and l.get("channel_id")
-            and str(l.get("source", "")).startswith("youtube")][:limit]
+    todo = [l for l in allp if l.get("status", "new") == "new" and l.get("channel_id")
+            and str(l.get("source", "")).startswith("youtube")
+            and (not l.get("sig") or ("thumb_punch" not in l and l.get("sig_retry", 0) < 2))][:limit]
+    for l in todo:
+        l["sig_retry"] = l.get("sig_retry", 0) + (1 if l.get("sig") else 0)
     if os.getenv("BACKFILL_LIMIT"):
         todo = todo[:int(os.environ["BACKFILL_LIMIT"])]
     for l in todo:
