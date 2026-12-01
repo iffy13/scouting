@@ -272,6 +272,31 @@
     "76-roblox-egg-hatch.jpg": {
       "title": "Egg hatch",
       "format": "Thumbnail"
+    },
+    "77-roblox-stage-dance-loop.mp4": {
+      "title": "Stage dance loop",
+      "format": "Animation",
+      "caption": "The stage key art with a slow camera breathe, sold as a loop for the lobby screen."
+    },
+    "78-roblox-egg-hatch-loop.mp4": {
+      "title": "Egg hatch loop",
+      "format": "Animation",
+      "caption": "A push-in on the egg that settles back out, built to loop behind the hatch button."
+    },
+    "79-roblox-speedrun-pan.mp4": {
+      "title": "Speedrun pan",
+      "format": "Animation",
+      "caption": "A sideways sweep across the speedrun scene, ping-pong so it never cuts."
+    },
+    "80-roblox-cash-tycoon-loop.mp4": {
+      "title": "Cash tycoon loop",
+      "format": "Animation",
+      "caption": "The tycoon key art with a gentle zoom pulse for the game's store page header."
+    },
+    "81-roblox-sword-icon-loop.mp4": {
+      "title": "Sword icon loop",
+      "format": "Animation",
+      "caption": "A slow drift across the rainbow sword icon, framed tight so it reads at 1280x720."
     }
   },
   "before-after": {
