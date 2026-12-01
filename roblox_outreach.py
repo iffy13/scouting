@@ -316,6 +316,96 @@ def is_small(lead):
     return kind_of(lead) == "YT" and isinstance(subs, int) and subs < 5000
 
 
+# ---- Other languages (Portuguese, Spanish, French): the same plain, honest approach, written in their language.
+# No free offer and no price in the first message. Have a native speaker read these before you rely on them.
+LANG_PACK = {
+    "pt": {
+        "name": "Portuguese",
+        "greet": ["Oi {name},", "Olá {name},", "E aí {name},"], "greet0": ["Oi,", "Olá,"],
+        "subjects": ["{name}", "sobre o seu canal", "ideia para o seu próximo vídeo", "miniaturas para o {name}?", "uma pergunta rápida"],
+        "subjects0": ["sobre o seu canal", "ideia para o seu próximo vídeo", "uma pergunta rápida"],
+        "open_t": ["Vi o seu vídeo \"{title}\" hoje.", "Encontrei o seu canal pelo vídeo \"{title}\".", "Dei de cara com \"{title}\" hoje."],
+        "open": ["Encontrei o seu canal hoje.", "Dei de cara com o seu canal hoje."],
+        "thumb_open": ["Vi o seu vídeo \"{title}\" hoje. Na minha opinião, a miniatura não mostra o melhor do vídeo.",
+                       "Encontrei o seu canal pelo vídeo \"{title}\". Acho que a miniatura poderia fazer mais por ele."],
+        "thumb_offer": ["Eu faço miniaturas de {game} e tenho algumas ideias para essa.", "Eu faço miniaturas de {game} e posso mostrar o que eu mudaria."],
+        "offer": ["Eu faço miniaturas e edições de {game} para canais do seu tamanho.", "Eu faço miniaturas de {game}, principalmente para canais menores."],
+        "ask": ["Podemos conversar rapidinho?", "Tem interesse?", "Faz sentido para você?"],
+        "sign": ["Abraço,", "Valeu,", "Obrigado,"], "work": "Meus trabalhos: {p}",
+        "optout": "Se não for do seu interesse, é só responder \"não\" que eu não escrevo mais.",
+        "follow": ["Voltando ao meu e-mail anterior, caso tenha se perdido. Tem interesse?",
+                   "Só passando para ver se você viu a minha mensagem. Faz sentido conversarmos?"],
+    },
+    "es": {
+        "name": "Spanish",
+        "greet": ["Hola {name},", "Qué tal {name},", "Buenas {name},"], "greet0": ["Hola,", "Buenas,"],
+        "subjects": ["{name}", "sobre tu canal", "una idea para tu próximo video", "miniaturas para {name}?", "una pregunta rápida"],
+        "subjects0": ["sobre tu canal", "una idea para tu próximo video", "una pregunta rápida"],
+        "open_t": ["Vi tu video \"{title}\" hoy.", "Llegué a tu canal por el video \"{title}\".", "Me topé con \"{title}\" hoy."],
+        "open": ["Encontré tu canal hoy.", "Me topé con tu canal hoy."],
+        "thumb_open": ["Vi tu video \"{title}\" hoy. En mi opinión, la miniatura no muestra lo mejor del video.",
+                       "Llegué a tu canal por el video \"{title}\". Creo que la miniatura podría hacer más por él."],
+        "thumb_offer": ["Hago miniaturas de {game} y tengo algunas ideas para esa.", "Hago miniaturas de {game} y puedo mostrarte qué cambiaría."],
+        "offer": ["Hago miniaturas y ediciones de {game} para canales de tu tamaño.", "Hago miniaturas de {game}, sobre todo para canales pequeños."],
+        "ask": ["¿Hablamos un momento?", "¿Te interesa?", "¿Tiene sentido para ti?"],
+        "sign": ["Saludos,", "Un abrazo,", "Gracias,"], "work": "Mi trabajo: {p}",
+        "optout": "Si no te interesa, responde \"no\" y no te escribo más.",
+        "follow": ["Retomo mi correo anterior por si se perdió. ¿Te interesa?",
+                   "Paso a ver si viste mi mensaje. ¿Te parece que hablemos?"],
+    },
+    "fr": {
+        "name": "French",
+        "greet": ["Bonjour {name},", "Salut {name},", "Hello {name},"], "greet0": ["Bonjour,", "Salut,"],
+        "subjects": ["{name}", "à propos de votre chaîne", "une idée pour votre prochaine vidéo", "des miniatures pour {name} ?", "une petite question"],
+        "subjects0": ["à propos de votre chaîne", "une idée pour votre prochaine vidéo", "une petite question"],
+        "open_t": ["J'ai vu votre vidéo « {title} » aujourd'hui.", "Je suis arrivé sur votre chaîne grâce à « {title} ».", "Je suis tombé sur « {title} » aujourd'hui."],
+        "open": ["Je suis tombé sur votre chaîne aujourd'hui.", "J'ai découvert votre chaîne aujourd'hui."],
+        "thumb_open": ["J'ai vu votre vidéo « {title} » aujourd'hui. À mon avis, la miniature ne montre pas le meilleur de la vidéo.",
+                       "Je suis arrivé sur votre chaîne grâce à « {title} ». Je pense que la miniature pourrait faire plus pour elle."],
+        "thumb_offer": ["Je fais des miniatures {game} et j'ai quelques idées pour celle-ci.", "Je fais des miniatures {game} et je peux vous montrer ce que je changerais."],
+        "offer": ["Je fais des miniatures et du montage {game} pour des chaînes de votre taille.", "Je fais des miniatures {game}, surtout pour les petites chaînes."],
+        "ask": ["On peut en discuter rapidement ?", "Ça vous intéresse ?", "Est-ce que ça aurait du sens pour vous ?"],
+        "sign": ["Cordialement,", "Bonne journée,", "Merci,"], "work": "Mon travail : {p}",
+        "optout": "Si ça ne vous intéresse pas, répondez simplement « non » et je ne vous écrirai plus.",
+        "follow": ["Je reviens vers vous au cas où mon message précédent se serait perdu. Ça vous intéresse ?",
+                   "Je voulais juste voir si vous aviez vu mon message. Est-ce qu'on pourrait en discuter ?"],
+    },
+}
+GAME_NAME = {"roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
+
+
+def lang_of(lead):
+    return lead.get("lang") if lead.get("lang") in LANG_PACK else ""
+
+
+def compose_lang(lead):
+    P, r = LANG_PACK[lead["lang"]], _rng(lead, "lang")
+    name, title = clean_name(lead), clean_title(lead.get("latest_title", ""))
+    game = GAME_NAME.get(niche_of(lead), "Roblox")
+    greet = r.choice(P["greet"]).replace("{name}", name) if name else r.choice(P["greet0"])
+    subject = r.choice(P["subjects"]).replace("{name}", name) if name else r.choice(P["subjects0"])
+    if title and lead.get("thumb_weak"):
+        opener, offer = r.choice(P["thumb_open"]).replace("{title}", title), r.choice(P["thumb_offer"])
+    elif title:
+        opener, offer = r.choice(P["open_t"]).replace("{title}", title), r.choice(P["offer"])
+    else:
+        opener, offer = r.choice(P["open"]), r.choice(P["offer"])
+    lines = [greet, "", opener + " " + offer.replace("{game}", game) + " " + r.choice(P["ask"]), "",
+             r.choice(P["sign"]) + "\n" + FIRST_NAME, P["work"].replace("{p}", PORTFOLIO), "", P["optout"]]
+    if POSTAL_ADDRESS:
+        lines.append(POSTAL_ADDRESS)
+    return subject, "\n".join(lines)
+
+
+def compose_followup_lang(lead):
+    P, r = LANG_PACK[lead["lang"]], _rng(lead, "followup-lang")
+    text = r.choice(P["follow"]) + "\n\n" + r.choice(P["sign"]) + "\n" + FIRST_NAME + "\n\n" + P["optout"]
+    if POSTAL_ADDRESS:
+        text += "\n" + POSTAL_ADDRESS
+    subj = lead.get("sent_subject") or ""
+    return ("Re: " + subj) if subj and not subj.lower().startswith("re:") else (subj or "Re:"), text
+
+
 def compose_forum(lead):
     r = _rng(lead, "forum")
     post = clean_title(lead.get("post_title", "")) or "for help"
@@ -358,6 +448,8 @@ def compose(lead):
     """(subject, body) for the first email. Same lead always gets the same email, different leads differ."""
     if kind_of(lead) == "FORUM":
         return compose_forum(lead)
+    if lang_of(lead) and kind_of(lead) == "YT":
+        return compose_lang(lead)
     if is_small(lead):
         return compose_small(lead)
     kind, name = kind_of(lead), clean_name(lead)
@@ -386,6 +478,8 @@ def compose(lead):
 
 
 def compose_followup(lead):
+    if lang_of(lead) and kind_of(lead) == "YT":
+        return compose_followup_lang(lead)
     kind = kind_of(lead)
     r = _rng(lead, "followup")
     question = r.choice(QUESTION.get(kind) or QUESTION["CREATOR"])
@@ -398,7 +492,8 @@ def compose_followup(lead):
 
 
 SPAM_WORDS = re.compile(r"\b(guarantee[d]?|discount|offer|deal|limited time|act now|click|buy|cheap|"
-                        r"\$\d|100%|risk[- ]free|winner|urgent)\b|!!|https?://|www\.", re.I)
+                        r"\$\d|100%|risk[- ]free|winner|urgent|gratis|gr[aá]tis|gratuit|garantizado|garantido|garanti|promo[cç][aã]o|"
+                        r"promoci[oó]n|descuento|desconto|remise|urgente|haz clic|clique aqui|cliquez)\b|!!|https?://|www\.", re.I)
 
 
 def lint(subject, body):
@@ -512,6 +607,8 @@ def promised(lead):
 def reply_alert(l, text, mailbox):
     lines = [f"REPLY from [{niche_of(l).title()}] {l.get('channel') or l['email']} ({l['email']}):", "",
              (text or "").strip()[:1500], ""]
+    if lang_of(l):
+        lines += [f"Language: {LANG_PACK[l['lang']]['name']}. Paste their reply to Claude to get it translated and a reply drafted in their language.", ""]
     p = promised(l)
     if p:
         lines += ["What you offered them:", p, ""]

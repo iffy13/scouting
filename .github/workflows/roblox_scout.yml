@@ -20,7 +20,7 @@ on:
       only:
         description: "Which source"
         type: choice
-        options: [both, posts, emails, dm]
+        options: [both, posts, emails, dm, langs]
         default: both
 
 permissions:
@@ -73,6 +73,7 @@ jobs:
           case "$only" in
             posts)  python roblox_scout.py --posts ;;
             emails) python roblox_scout.py --emails ;;
+            langs)  python roblox_scout.py --emails --langs ;;
             dm)     python roblox_scout.py --dm --no-posts --no-email-leads ;;
             dmemails) python roblox_scout.py --dm --no-posts ;;
             *)      python roblox_scout.py --web ;;

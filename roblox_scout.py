@@ -429,6 +429,34 @@ YT_TOPICS_VAL = [
     "valorant lineups", "valorant radiant", "valorant gameplay", "valorant clips", "valorant episode",
     "valorant 1v5", "valorant custom", "valorant tournament", "valorant new agent", "valorant sova",
 ]
+LANGS = [l.strip() for l in os.getenv("SCOUT_LANGS", "pt,es,fr").split(",") if l.strip()]
+LANG_NICHES = ("roblox", "minecraft")
+LANG_REGIONS = {"pt": ["BR", "PT"], "es": ["MX", "AR", "CO", "ES", "CL", "PE"], "fr": ["FR", "CA", "BE"]}
+LANG_NAME = {"pt": "Portuguese", "es": "Spanish", "fr": "French", "en": "English"}
+LANG_TOPICS = {
+    "pt": {"roblox": ["roblox brasil", "roblox história", "roblox engraçado", "roblox obby", "roblox terror", "criando um jogo no roblox",
+                      "roblox tycoon", "roblox adopt me", "roblox brookhaven rp", "roblox blox fruits", "roblox shorts", "roblox roleplay"],
+           "minecraft": ["minecraft sobrevivência", "minecraft servidor", "minecraft mods", "minecraft hardcore", "minecraft série",
+                         "minecraft construção", "minecraft redstone", "minecraft modpack", "minecraft shorts", "minecraft animação",
+                         "minecraft desafio", "minecraft brasil"]},
+    "es": {"roblox": ["roblox español", "roblox historia", "roblox divertido", "roblox obby", "roblox terror", "creando un juego en roblox",
+                      "roblox tycoon", "roblox brookhaven", "roblox adopt me", "roblox shorts", "roblox roleplay", "roblox blox fruits"],
+           "minecraft": ["minecraft supervivencia", "minecraft servidor", "minecraft mods", "minecraft hardcore", "minecraft serie",
+                         "minecraft construcción", "minecraft redstone", "minecraft modpack", "minecraft shorts", "minecraft animación",
+                         "minecraft reto", "minecraft español"]},
+    "fr": {"roblox": ["roblox français", "roblox histoire", "roblox drôle", "roblox obby", "roblox horreur", "créer un jeu roblox",
+                      "roblox tycoon", "roblox brookhaven", "roblox adopt me", "roblox shorts", "roblox roleplay", "roblox blox fruits"],
+           "minecraft": ["minecraft survie", "minecraft serveur", "minecraft mods", "minecraft hardcore", "minecraft série",
+                         "minecraft construction", "minecraft redstone", "minecraft modpack", "minecraft shorts", "minecraft animation",
+                         "minecraft défi", "minecraft français"]},
+}
+
+
+def lang_run():
+    """Language scouting runs three times a day (one run in each 8 hour block) to stay inside the YouTube quota."""
+    return "--langs" in ARGS or datetime.now(timezone.utc).hour % 8 in (5, 6)
+
+
 YT_TOPICS_BY = {"roblox": YT_TOPICS, "minecraft": YT_TOPICS_MC, "fortnite": YT_TOPICS_FN, "valorant": YT_TOPICS_VAL}
 # Popular recent videos whose comment sections are read for small creators (rotated)
 BIG_VIDEO_QUERIES = {
@@ -464,7 +492,13 @@ CHILD = [r"\bi(?:'?m| am) (?:[5-9]|1[0-5])\b", r"\b(?:[5-9]|1[0-5]) ?(?:years? o
          r"\b(?:homework|after school|school holidays?|summer break)\b", r"\bmy (?:mom|mum|dad|mother|father|parents?)\b",
          r"\b(?:1[0-6]|[6-9])\s?(?:yrs?|yr old|y\.?o\.?|years)\b", r"\bi(?:'?m| am) (?:a )?(?:young|teen(?:ager)?|minor|underage)\b",
          r"\b(?:kid|kids|child|children)[- ]friendly\b", r"\bfor (?:kids|children)\b", r"\bborn (?:in )?(?:200[9]|201\d)\b",
-         r"\b(?:2009|201\d)\b.{0,12}\b(?:born|bday|birthday)\b", r"\b(?:he/him|she/her)?\s*\b1[0-5]\s?(?:y|yr|yrs)\b"]
+         r"\b(?:2009|201\d)\b.{0,12}\b(?:born|bday|birthday)\b", r"\b(?:he/him|she/her)?\s*\b1[0-5]\s?(?:y|yr|yrs)\b",
+         # Spanish, Portuguese, French
+         r"\b(?:[6-9]|1[0-5]) a[ñn]os\b", r"\bmi (?:mam[aá]|pap[aá]|madre|padre)\b", r"\b(?:escuela primaria|secundaria|colegio|primaria)\b",
+         r"\bpara ni[ñn]os\b", r"\b(?:[6-9]|1[0-5]) anos\b", r"\b(?:minha m[aã]e|meu pai|meus pais)\b",
+         r"\b(?:ensino fundamental|escola)\b", r"\bpara crian[cç]as\b", r"\bj'ai (?:[6-9]|1[0-5]) ans\b",
+         r"\b(?:[6-9]|1[0-5]) ans\b", r"\b(?:ma (?:maman|m[eè]re)|mon (?:papa|p[eè]re))\b", r"\b(?:coll[eè]ge|[eé]cole primaire)\b",
+         r"\bpour (?:les )?enfants\b"]
 SUBS_RE = re.compile(r"([\d.,]+)\s*([KkMm])?\s+subscribers")
 
 
@@ -473,7 +507,10 @@ SELLER_CHANNEL = [r"\bcommissions?\b", r"\bfor hire\b", r"\bhire me\b", r"\bport
                   r"\b(thumbnail|gfx|graphic|logo|icon) (designer|artist|maker|design)\b", r"\bgfx\b",
                   r"\b(video )?editor for\b", r"\bediting services\b", r"\bmy services\b", r"\bprices?\b", r"\brates\b",
                   r"\border(s|ing)?\b", r"\bdm (me )?for\b", r"\bi (make|do|edit|design|create) (thumbnails|edits|videos|animations|intros|logos) for\b",
-                  r"\bfreelanc", r"\bclients?\b", r"\bstudio services\b", r"\banimator for hire\b"]
+                  r"\bfreelanc", r"\bclients?\b", r"\bstudio services\b", r"\banimator for hire\b",
+                  r"\b(?:encargos|comisiones|portafolio|miniaturas? por encargo|servicios de edici[oó]n)\b",
+                  r"\b(?:portf[oó]lio|encomendas|or[cç]amento|servi[cç]os de edi[cç][aã]o)\b",
+                  r"\b(?:sur commande|tarifs|prestations|services de montage|miniatures? sur)\b"]
 
 
 def is_seller_channel(text):
@@ -522,10 +559,12 @@ def yt_get(path, params):
         return json.load(r)
 
 
-CONTACT_CUE = re.compile(r"business|contact|inquir|enquir|collab|sponsor|partnership|e-?mail|\bmail\b|📧|✉|reach (me|us)", re.I)
+CONTACT_CUE = re.compile(r"business|contact|inquir|enquir|collab|sponsor|partnership|e-?mail|\bmail\b|📧|✉|reach (me|us)|"
+                         r"correo|negocios|propuestas|colaboraci|patrocin|contato|neg[oó]cios|parcerias|publicidade|proposta|"
+                         r"professionnel|partenariat|affaires|courriel|pour toute demande", re.I)
 
 
-def check_channels(cids, last_upload, niche, source, seen, need_word=False):
+def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang="en"):
     """Fetches channel details 50 at a time and keeps small creators with a business email."""
     leads, checked = [], []
     cids = [c for c in dict.fromkeys(cids) if f"yt:{c}" not in seen]
@@ -553,7 +592,7 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False):
             if not emails or not CONTACT_CUE.search(desc):
                 continue  # only addresses the creator presents as a contact; random ones in descriptions bounce
             leads.append({
-                "source": source, "niche": niche, "channel": sn.get("title", ""), "channel_id": cid,
+                "source": source, "niche": niche, "lang": lang, "channel": sn.get("title", ""), "channel_id": cid,
                 "url": f"https://www.youtube.com/channel/{cid}", "email": emails[0], "other_emails": emails[1:],
                 "subscribers": subs, "videos": int(st.get("videoCount", 0) or 0),
                 "country": sn.get("country", ""), "last_upload": (last_upload.get(cid, "") or "")[:10],
@@ -597,16 +636,21 @@ def _slot(n_items, per_run):
     return ((now_.timetuple().tm_yday * 6 + now_.hour // 4) * per_run) % max(1, n_items)
 
 
-def youtube_api_leads(seen, niche="roblox"):
+def youtube_api_leads(seen, niche="roblox", lang="en"):
     after = (datetime.now(timezone.utc) - timedelta(days=YT_RECENT_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     channels, last_upload = [], {}
-    topics = list(YT_TOPICS_BY[niche])
-    k = _slot(len(topics), YT_MAX_QUERIES)
+    topics = list(LANG_TOPICS[lang][niche] if lang != "en" else YT_TOPICS_BY[niche])
+    per = 1 if lang != "en" else YT_MAX_QUERIES
+    k = _slot(len(topics), per)
     topics = topics[k:] + topics[:k]  # each 4 hour run starts where the last one stopped
-    for q in topics[:YT_MAX_QUERIES]:
+    for q in topics[:per]:
+        params = {"part": "snippet", "q": q, "type": "video", "order": "date",
+                  "publishedAfter": after, "maxResults": 50, "relevanceLanguage": lang}
+        if lang != "en":
+            regions = LANG_REGIONS[lang]
+            params["regionCode"] = regions[_slot(len(regions), 1) % len(regions)]
         try:
-            data = yt_get("search", {"part": "snippet", "q": q, "type": "video", "order": "date",
-                                     "publishedAfter": after, "maxResults": 50, "relevanceLanguage": "en"})
+            data = yt_get("search", params)
         except urllib.error.HTTPError as e:
             print(f"YouTube search failed (HTTP {e.code}) for {q}: {e.read()[:200]!r}")
             if e.code in (400, 403):
@@ -618,8 +662,8 @@ def youtube_api_leads(seen, niche="roblox"):
                 continue
             channels.append(cid)
             last_upload.setdefault(cid, it["snippet"].get("publishedAt", ""))
-    print(f"YouTube {niche}: {len(channels)} new channels to check")
-    return check_channels(channels, last_upload, niche, "youtube_api", seen)
+    print(f"YouTube {niche} ({lang}): {len(channels)} new channels to check")
+    return check_channels(channels, last_upload, niche, "youtube_api", seen, lang=lang)
 
 
 def youtube_comment_leads(seen, niche="roblox"):
@@ -1391,13 +1435,20 @@ def run_emails(seen):
         got, chk = [], []
         if YOUTUBE_KEY:
             got, chk = youtube_api_leads(seen, niche)
-            if YT_COMMENTS:
+            if YT_COMMENTS and niche in ("roblox", "minecraft"):
                 more, more_chk = youtube_comment_leads(seen, niche)
                 got, chk = got + more, chk + more_chk
         if not got and SERPER_KEY and YT_SERPER_QUERIES:
             more, more_chk = youtube_serper_leads(seen, niche)
             got, chk = got + more, chk + more_chk
         leads, checked = leads + got, checked + chk
+    if YOUTUBE_KEY and LANGS and lang_run():
+        for lang in LANGS:
+            if lang not in LANG_TOPICS:
+                continue
+            for niche in LANG_NICHES:
+                got, chk = youtube_api_leads(seen, niche, lang)
+                leads, checked = leads + got, checked + chk
     if SERPER_KEY and "--no-web" not in ARGS and ("--web" in ARGS or os.getenv("WEB_EVERY_RUN") == "1"):
         more, more_checked = web_leads(seen)
         leads, checked = leads + more, checked + more_checked
