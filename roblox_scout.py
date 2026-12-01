@@ -1243,7 +1243,10 @@ def reddit_items(seen):
         try:
             data = get_json(f"https://www.reddit.com/r/{sub}/new.json?limit=40", 400_000)
         except Exception as e:
-            print(f"reddit r/{sub} failed ({type(e).__name__})")
+            code = getattr(e, "code", type(e).__name__)
+            rss = board_items(seen, [f"https://www.reddit.com/r/{sub}/new/.rss?limit=40"])
+            print(f"reddit r/{sub} json failed ({code}); rss gave {len(rss)}")
+            out += rss
             continue
         for ch in data.get("data", {}).get("children", []):
             d = ch.get("data", {})
@@ -1274,16 +1277,24 @@ def board_items(seen, urls=None):
                 title = re.sub(r"<[^>]+>|<!\[CDATA\[|\]\]>", "", (re.search(r"<title[^>]*>(.*?)</title>", m, re.S | re.I) or [None, ""])[1]).strip()
                 link = (re.search(r"<link[^>]*href=[\"']([^\"']+)", m, re.I) or re.search(r"<link[^>]*>(.*?)</link>", m, re.S | re.I) or [None, ""])[1].strip()
                 desc = re.sub(r"<[^>]+>|<!\[CDATA\[|\]\]>", " ", (re.search(r"<(?:description|summary|content)[^>]*>(.*?)</(?:description|summary|content)>", m, re.S | re.I) or [None, ""])[1])
-                entries.append((title, link, re.sub(r"\s+", " ", desc)[:400]))
+                when = (re.search(r"<(?:updated|published|pubDate|dc:date)[^>]*>(.*?)</", m, re.S | re.I) or [None, ""])[1].strip()
+                entries.append((title, link, re.sub(r"\s+", " ", desc)[:400], when))
         else:
             for href, text in re.findall(r'<a[^>]+href="([^"#]+)"[^>]*>(.*?)</a>', raw, re.S | re.I):
                 text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
                 full = urllib.parse.urljoin(url, href)
                 if len(text) >= 18 and urllib.parse.urlparse(full).netloc == host and full != url:
-                    entries.append((text, full, ""))
-        for title, link, desc in entries:
+                    entries.append((text, full, "", ""))
+        for title, link, desc, when in entries:
             if link and norm_url(link) not in seen:
-                out.append({"title": title, "snippet": desc, "link": link, "date": ""})
+                date = ""
+                if when:
+                    try:
+                        from email.utils import parsedate_to_datetime
+                        date = rel_date(parsedate_to_datetime(when).timestamp()) if not when[:2].isdigit() or "," in when else rel_date(when)
+                    except Exception:
+                        date = rel_date(when)
+                out.append({"title": title, "snippet": desc, "link": link, "date": date})
     print(f"boards: {len(out)} new entries")
     return out
 
@@ -1302,7 +1313,9 @@ def run_hot(seen):
         if score >= MIN_SCORE and key not in found:
             found[key] = dict(item, score=score, type=kind, key=key)
     ranked = sorted(found.values(), key=lambda x: -x["score"])
-    print(f"hot: {len(items)} posts looked at, {len(ranked)} fresh buyer posts")
+    fresh = sum(1 for i in items if (age_hours(i.get("date", "")) or 0) <= HOT_MAX_AGE)
+    anyage = sum(1 for i in items if rule_score(i, "BUILD")[0] >= MIN_SCORE)
+    print(f"hot: {len(items)} posts looked at, {fresh} within {HOT_MAX_AGE:g}h, {anyage} buyer posts at any age, {len(ranked)} fresh buyer posts")
     return build_leads(ranked, limit=8), keys
 
 
