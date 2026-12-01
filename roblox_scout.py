@@ -56,10 +56,10 @@ MIN_SCORE = int(os.getenv("ROBLOX_SCOUT_MIN_SCORE", "5"))
 YT_MIN_SUBS = int(os.getenv("YT_MIN_SUBS", "1"))
 YT_MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000"))
 MIN_VIDEOS = int(os.getenv("YT_MIN_VIDEOS", "3"))
-YT_MAX_QUERIES = int(os.getenv("YT_MAX_QUERIES", "5"))        # per game; each YouTube search costs 100 of 10,000 daily units
 YT_COMMENT_VIDEOS = int(os.getenv("YT_COMMENT_VIDEOS", "12"))  # big videos per game whose comments are read (1 unit each)
 YT_COMMENTS = os.getenv("YT_COMMENTS", "1").lower() not in ("0", "false", "no")
-NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "roblox,minecraft").split(",") if n.strip()]
+NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "roblox,minecraft,fortnite,valorant").split(",") if n.strip()]
+YT_MAX_QUERIES = int(os.getenv("YT_MAX_QUERIES", "0") or 0) or max(2, 10 // max(1, len(NICHES)))  # per game; each YouTube search costs 100 of 10,000 daily units
 YT_SERPER_QUERIES = int(os.getenv("YT_SERPER_QUERIES", "8"))  # fallback searches when there is no YouTube key
 YT_RECENT_DAYS = int(os.getenv("YT_RECENT_DAYS", "21"))
 STATE_DIR = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
@@ -243,7 +243,17 @@ def niche_of(item):
         return "minecraft"
     if "roblox" in text or any(h in link for h in ROBLOX_HOSTS) or any(s in link for s in ROBLOX_SUBS):
         return "roblox"
+    if "fortnite" in text:
+        return "fortnite"
+    if "valorant" in text:
+        return "valorant"
+    if re.search(r"\bgaming (channel|youtube|content)|\bgaming youtuber|\blet'?s plays?\b|\bgamer\b", text) and \
+            re.search(r"r/(newtubers|thumbnails|youtubers)|forhire|hungryartists|hireanartist", link):
+        return "gaming"
     return ""
+
+
+NICHE_NAME = {"roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
 
 
 def is_roblox(item):
@@ -323,6 +333,21 @@ TEMPLATES["BUILD"] = ("Hey, saw you're putting your game together. When it's rea
 TEMPLATES_MC["BUILD"] = ("Hey, saw you're putting your server together. When it's ready to launch, a trailer and a strong banner "
                          "are what bring the first players. I make those for Minecraft servers and maps, animations too. "
                          "What's the server and when do you plan to open?")
+def swap_game(text, niche):
+    """Reply drafts are written for Roblox and Minecraft; other games get the same text with the game name swapped."""
+    if niche in ("roblox", ""):
+        return text
+    name = NICHE_NAME.get(niche, niche.title())
+    text = re.sub(r"\s*\(R6 and R15[^)]*\)", "", text).replace("rig are you using", "style are you after").replace("R6 and R15", "")
+    return text.replace("Roblox", name)
+
+
+def template_for(kind, niche):
+    if niche == "minecraft":
+        return TEMPLATES_MC.get(kind) or TEMPLATES[kind]
+    return swap_game(TEMPLATES[kind], niche)
+
+
 LABEL = {"BUILD": "Building a game or server (pitch a trailer, icon, thumbnails)", "ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
          "LAUNCH": "Game or server launched, no players yet", "YTER": "YouTuber needs editing"}
 
@@ -392,13 +417,29 @@ YT_TOPICS_MC = [
     "minecraft bedrock", "minecraft create mod", "minecraft 100 days", "minecraft cobblemon", "minecraft tutorial",
     "minecraft devlog", "making a minecraft server", "minecraft plugin", "minecraft lifesteal", "minecraft trolling",
 ]
-YT_TOPICS_BY = {"roblox": YT_TOPICS, "minecraft": YT_TOPICS_MC}
+YT_TOPICS_FN = [
+    "fortnite funny moments", "fortnite zero build", "fortnite creative", "fortnite chapter", "fortnite ranked",
+    "fortnite montage", "fortnite shorts", "fortnite tips", "fortnite challenge", "fortnite season",
+    "fortnite skins", "fortnite custom game", "fortnite lets play", "fortnite clips", "fortnite 1v1",
+    "fortnite map code", "fortnite UEFN", "fortnite reload", "fortnite OG", "fortnite tournament",
+]
+YT_TOPICS_VAL = [
+    "valorant ranked", "valorant highlights", "valorant montage", "valorant clutch", "valorant tips",
+    "valorant funny moments", "valorant shorts", "valorant agent guide", "valorant immortal", "valorant ace",
+    "valorant lineups", "valorant radiant", "valorant gameplay", "valorant clips", "valorant episode",
+    "valorant 1v5", "valorant custom", "valorant tournament", "valorant new agent", "valorant sova",
+]
+YT_TOPICS_BY = {"roblox": YT_TOPICS, "minecraft": YT_TOPICS_MC, "fortnite": YT_TOPICS_FN, "valorant": YT_TOPICS_VAL}
 # Popular recent videos whose comment sections are read for small creators (rotated)
 BIG_VIDEO_QUERIES = {
     "roblox": ["roblox", "roblox brookhaven", "roblox funny", "roblox obby", "roblox horror", "roblox story",
                "roblox update", "roblox new game", "roblox challenge", "roblox animation"],
     "minecraft": ["minecraft", "minecraft smp", "minecraft hardcore", "minecraft manhunt", "minecraft mods",
                   "minecraft animation", "minecraft challenge", "minecraft but", "minecraft update", "minecraft 100 days"],
+    "fortnite": ["fortnite", "fortnite funny", "fortnite zero build", "fortnite season", "fortnite montage",
+                 "fortnite challenge", "fortnite creative", "fortnite chapter", "fortnite ranked", "fortnite clips"],
+    "valorant": ["valorant", "valorant highlights", "valorant ranked", "valorant montage", "valorant clutch",
+                 "valorant funny", "valorant tips", "valorant agent", "valorant ace", "valorant episode"],
 }
 YT_SERPER = [
     'site:youtube.com roblox "@gmail.com" "business"',
@@ -1088,13 +1129,27 @@ DEVFORUM_QUERIES = ["[Hiring] order:latest", "looking for scripter order:latest"
                     "starting a new game team order:latest"]
 
 
+def rel_date(ts):
+    """'3 hours ago' from an ISO time or unix seconds, the form the rest of the scout understands."""
+    try:
+        t = datetime.fromtimestamp(float(ts), timezone.utc) if isinstance(ts, (int, float)) else datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except Exception:
+        return ""
+    mins = max(0, int((datetime.now(timezone.utc) - t).total_seconds() // 60))
+    return f"{mins} minutes ago" if mins < 60 else (f"{mins // 60} hours ago" if mins < 2880 else f"{mins // 1440} days ago")
+
+
+def get_json(url, limit=600_000):
+    return json.loads(signals.get_bytes(url, 15, limit).decode("utf-8", "ignore") or "{}")
+
+
 def devforum_items(seen, per_run=3):
     """The DevForum's own search (Discourse) costs no Serper credits. Results look like search results so the same rules apply."""
     out = []
     k = _slot(len(DEVFORUM_QUERIES), per_run)
     for q in (DEVFORUM_QUERIES[k:] + DEVFORUM_QUERIES[:k])[:per_run]:
         try:
-            data = json.loads(fetch("https://devforum.roblox.com/search.json?" + urllib.parse.urlencode({"q": q}), 200_000) or "{}")
+            data = get_json("https://devforum.roblox.com/search.json?" + urllib.parse.urlencode({"q": q}))
         except Exception as e:
             print(f"devforum search failed ({type(e).__name__}): {q}")
             continue
@@ -1104,9 +1159,34 @@ def devforum_items(seen, per_run=3):
             if norm_url(link) in seen:
                 continue
             out.append({"title": t.get("title", "") + " - Developer Forum", "snippet": blurbs.get(t.get("id"), ""),
-                        "link": link, "date": (t.get("created_at") or "")[:10]})
+                        "link": link, "date": rel_date(t.get("created_at") or "")})
     print(f"devforum search: {len(out)} topics")
     return out
+
+
+def build_leads(ranked, limit=None):
+    """Judges and drafts replies for scored posts, adds how to contact the poster, newest first."""
+    limit = limit or MAX_POST_ALERTS
+    leads = []
+    for item in ranked[:limit * 3]:
+        judged = ai_judge(item)
+        if judged:
+            if judged.get("type") == "SKIP" or judged["fit"] < 5:
+                continue
+            kind = judged["type"] if judged.get("type") in TEMPLATES else item["type"]
+            lead = dict(item, type=kind, fit=judged["fit"], who=judged.get("who", ""), budget=judged.get("budget", ""),
+                        summary=judged.get("summary", ""), reply=judged.get("reply") or template_for(kind, niche_of(item)))
+        else:
+            lead = dict(item, fit=min(10, item["score"]), who="", budget="", summary="",
+                        reply=template_for(item["type"], niche_of(item)))
+        leads.append(lead)
+        if len(leads) >= limit:
+            break
+    leads.sort(key=lambda x: (age_hours(x.get("date", "")) or 999, -x["fit"]))
+    for lead in leads:
+        if not DRY or os.getenv("FORUM_CONTACTS_DRY") == "1":
+            lead["contact"] = signals.forum_contact(lead["link"])
+    return leads
 
 
 def run_posts(seen):
@@ -1144,26 +1224,84 @@ def run_posts(seen):
                 found[key] = dict(item, score=score, type=kind, key=key)
     ranked = sorted(found.values(), key=lambda x: -x["score"])
     print(f"posts: {len(ranked)} candidates after rules")
-    leads = []
-    for item in ranked[:MAX_POST_ALERTS * 3]:
-        judged = ai_judge(item)
-        if judged:
-            if judged.get("type") == "SKIP" or judged["fit"] < 5:
-                continue
-            kind = judged["type"] if judged.get("type") in TEMPLATES else item["type"]
-            lead = dict(item, type=kind, fit=judged["fit"], who=judged.get("who", ""), budget=judged.get("budget", ""),
-                        summary=judged.get("summary", ""), reply=judged.get("reply") or TEMPLATES[kind])
-        else:
-            tpl = TEMPLATES_MC if niche_of(item) == "minecraft" else TEMPLATES
-            lead = dict(item, fit=min(10, item["score"]), who="", budget="", summary="", reply=tpl[item["type"]])
-        leads.append(lead)
-        if len(leads) >= MAX_POST_ALERTS:
-            break
-    leads.sort(key=lambda x: (age_hours(x.get("date", "")) or 999, -x["fit"]))
-    for lead in leads:
-        if not DRY or os.getenv("FORUM_CONTACTS_DRY") == "1":
-            lead["contact"] = signals.forum_contact(lead["link"])
+    leads = build_leads(ranked)
     return leads, [i["key"] for i in ranked], stopped
+
+
+# ---- hot scan: free sources every 2 hours, an instant Telegram ping for fresh buyer posts
+HOT_SUBS = ("forhire", "gameDevClassifieds", "HungryArtists", "hireanartist", "robloxgamedev", "ROBLOXStudio",
+            "RobloxDevelopers", "admincraft", "NewTubers", "thumbnails", "Fortnite_Creative", "VALORANT")
+HOT_MAX_AGE = float(os.getenv("HOT_MAX_AGE_HOURS", "8"))
+BOARD_URLS = [u.strip() for u in os.getenv("SCOUT_BOARD_URLS", "").splitlines() if u.strip().startswith("http")]
+
+
+def reddit_items(seen):
+    out = []
+    for sub in HOT_SUBS:
+        try:
+            data = get_json(f"https://www.reddit.com/r/{sub}/new.json?limit=40", 400_000)
+        except Exception as e:
+            print(f"reddit r/{sub} failed ({type(e).__name__})")
+            continue
+        for ch in data.get("data", {}).get("children", []):
+            d = ch.get("data", {})
+            link = "https://www.reddit.com" + d.get("permalink", "")
+            if d.get("permalink") and norm_url(link) not in seen:
+                out.append({"title": d.get("title", ""), "snippet": (d.get("selftext") or "")[:600], "link": link,
+                            "date": rel_date(d.get("created_utc", 0))})
+    print(f"reddit: {len(out)} new posts")
+    return out
+
+
+ITEM_RE = re.compile(r"<(?:item|entry)\b.*?</(?:item|entry)>", re.S | re.I)
+
+
+def board_items(seen, urls=None):
+    """Job boards and forum sections you list in SCOUT_BOARD_URLS (one URL per line). RSS/Atom, or a plain page whose links are post titles."""
+    out = []
+    for url in (BOARD_URLS if urls is None else urls):
+        try:
+            raw = signals.get_bytes(url, 15, 600_000).decode("utf-8", "ignore")
+        except Exception as e:
+            print(f"board failed ({type(e).__name__}): {host_of(url)}")
+            continue
+        host = urllib.parse.urlparse(url).netloc
+        entries = []
+        if re.search(r"<(rss|feed)\b", raw[:500], re.I):
+            for m in ITEM_RE.findall(raw):
+                title = re.sub(r"<[^>]+>|<!\[CDATA\[|\]\]>", "", (re.search(r"<title[^>]*>(.*?)</title>", m, re.S | re.I) or [None, ""])[1]).strip()
+                link = (re.search(r"<link[^>]*href=[\"']([^\"']+)", m, re.I) or re.search(r"<link[^>]*>(.*?)</link>", m, re.S | re.I) or [None, ""])[1].strip()
+                desc = re.sub(r"<[^>]+>|<!\[CDATA\[|\]\]>", " ", (re.search(r"<(?:description|summary|content)[^>]*>(.*?)</(?:description|summary|content)>", m, re.S | re.I) or [None, ""])[1])
+                entries.append((title, link, re.sub(r"\s+", " ", desc)[:400]))
+        else:
+            for href, text in re.findall(r'<a[^>]+href="([^"#]+)"[^>]*>(.*?)</a>', raw, re.S | re.I):
+                text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
+                full = urllib.parse.urljoin(url, href)
+                if len(text) >= 18 and urllib.parse.urlparse(full).netloc == host and full != url:
+                    entries.append((text, full, ""))
+        for title, link, desc in entries:
+            if link and norm_url(link) not in seen:
+                out.append({"title": title, "snippet": desc, "link": link, "date": ""})
+    print(f"boards: {len(out)} new entries")
+    return out
+
+
+def run_hot(seen):
+    """Free sources only (no Serper credits): the DevForum, Reddit and your own board list. Only fresh buyer posts are sent."""
+    items = devforum_items(seen, per_run=len(DEVFORUM_QUERIES)) + reddit_items(seen) + board_items(seen)
+    found, keys = {}, []
+    for item in items:
+        key = norm_url(item["link"])
+        keys.append(key)
+        age = age_hours(item.get("date", ""))
+        if age is not None and age > HOT_MAX_AGE:
+            continue
+        score, kind = rule_score(item, "BUILD")
+        if score >= MIN_SCORE and key not in found:
+            found[key] = dict(item, score=score, type=kind, key=key)
+    ranked = sorted(found.values(), key=lambda x: -x["score"])
+    print(f"hot: {len(items)} posts looked at, {len(ranked)} fresh buyer posts")
+    return build_leads(ranked, limit=8), keys
 
 
 def forum_dm(lead):
@@ -1172,7 +1310,7 @@ def forum_dm(lead):
     where = {"devforum.roblox.com": " on the DevForum", "reddit.com": " on Reddit"}.get(host, f" on {host}" if host else "")
     post = re.sub(BOILERPLATE, "", lead.get("title", "")).strip()
     post = re.sub(r"^\[[^\]]*\]\s*", "", post)[:70]
-    game = "Minecraft" if niche_of(lead) == "minecraft" else "Roblox"
+    game = NICHE_NAME.get(niche_of(lead) or "roblox", "Roblox")
     what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
             "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails"}.get(lead.get("type"), f"{game} animations and trailers")
     return (f"Hey, saw your post \"{post}\"{where}. I make {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
@@ -1271,7 +1409,30 @@ def save_email_leads(new):
     return len(allp)
 
 
+def main_hot():
+    seen = prune(load_json("seen.json", {}))
+    now = datetime.now(timezone.utc).isoformat()
+    leads, keys = run_hot(seen)
+    for i, lead in enumerate(leads, 1):
+        text = "FRESH BUYER POST. Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
+        if DRY:
+            print(text)
+        else:
+            digest.urgent(text)
+    if not DRY:
+        fl = forum_email_leads(leads)
+        if fl:
+            save_email_leads(fl)
+        for k in keys:
+            seen[k] = now
+        save_json("seen.json", seen)
+        digest.bump(buyer_posts=len(leads), forum_emails=len(fl))
+    print(f"hot scan done: {len(leads)} alerts")
+
+
 def main():
+    if "--hot" in ARGS:
+        return main_hot()
     if not SERPER_KEY and not YOUTUBE_KEY:
         sys.exit("SERPER_API_KEY is missing (and no YOUTUBE_API_KEY either)")
     do_posts = "--emails" not in ARGS and "--no-posts" not in ARGS

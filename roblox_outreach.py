@@ -43,7 +43,9 @@ MIN_GAP = float(os.getenv("ROBLOX_MIN_GAP", "3") or 3)
 MAX_GAP = float(os.getenv("ROBLOX_MAX_GAP", "7") or 7)
 FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
-MC_SHARE = float(os.getenv("MINECRAFT_SHARE", "0.65") or 0.65)
+# Share of the daily sends per game, adults first. Set NICHE_SHARES like "minecraft:40,roblox:20,fortnite:20,valorant:20".
+NICHE_SHARES = {k.strip(): float(v) / 100 for k, v in (p.split(":") for p in
+                os.getenv("NICHE_SHARES", "minecraft:40,roblox:20,fortnite:20,valorant:20").split(",") if ":" in p)}
 FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
@@ -277,11 +279,23 @@ MC_SWAPS = [("(R6 and R15)", "(Blender rigs)"), ("R6 and R15", "Blender"), ("Rob
             ("game pages", "server lists"), ("the game page", "the listing")]
 
 
+OTHER_GAMES = {"fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
+
+
 def for_niche(text, lead):
-    if niche_of(lead) != "minecraft":
+    n = niche_of(lead)
+    if n == "minecraft":
+        for a, b in MC_SWAPS:
+            text = text.replace(a, b)
         return text
-    for a, b in MC_SWAPS:
-        text = text.replace(a, b)
+    if n in OTHER_GAMES:
+        g = OTHER_GAMES[n]
+        for a, b in [("(R6 and R15)", ""), ("R6 and R15", "character"), ("Roblox UGC creators", f"{g} creators"),
+                     ("Roblox UGC shops", f"{g} creators"), ("Roblox items", f"{g} content"),
+                     ("teams making Roblox games", f"teams making {g} content"), ("Roblox studios", f"{g} teams"),
+                     ("Roblox", g), ("roblox", g.lower()), ("game pages", "channel pages"), ("the game page", "your channel")]:
+            text = text.replace(a, b)
+        return re.sub(r"[ ]{2,}", " ", text).replace(" ,", ",")
     return text
 
 
@@ -751,10 +765,10 @@ def run():
             return 0   # studios, servers and agencies: businesses run by adults, with budgets
         return 2 if subs < 1000 else 1   # the tiniest channels are the most likely to be run by young people
     fresh.sort(key=lambda l: (tier(l), -(l.get("need") or 0), l.get("found", "")))
-    # Split the day between the games (MINECRAFT_SHARE, default half). When one game has no leads waiting,
+    # Split the day between the games (NICHE_SHARES). When one game has no leads waiting,
     # the other one uses the free places so the daily total is still reached.
     today = now().date().isoformat()
-    share = {"minecraft": MC_SHARE, "roblox": 1 - MC_SHARE}
+    share = NICHE_SHARES
     done = {n: sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today and niche_of(l) == n) for n in share}
     queue = {n: [l for l in fresh if niche_of(l) == n] for n in share}
 

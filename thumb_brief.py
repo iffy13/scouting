@@ -20,7 +20,13 @@ STYLE = {
     "minecraft": ("Minecraft blocky voxel style, cinematic shader lighting with volumetric light, "
                   "high detail 3D render, strong colored rim light, shallow depth of field, ultra saturated"),
 }
-GAME = {"roblox": "Roblox", "minecraft": "Minecraft"}
+STYLE["fortnite"] = ("Fortnite 3D render, vibrant stylised characters, dramatic cinematic lighting with a strong colored rim light, "
+                     "shallow depth of field, ultra saturated")
+STYLE["valorant"] = ("Valorant style stylised 3D agent render, sharp dramatic lighting, strong neon rim light, "
+                     "high contrast, shallow depth of field")
+STYLE["gaming"] = ("gaming YouTube thumbnail, one clear subject, dramatic lighting, strong colored rim light, "
+                   "shallow depth of field, ultra saturated")
+GAME = {"roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
 
 # (name, trigger words, composition, color pair, focal and emotion, word options)
 CONCEPTS = [

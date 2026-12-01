@@ -1,0 +1,55 @@
+name: Roblox hot posts
+
+# Every 2 hours: reads the DevForum search, the hiring and request subreddits and the job boards you list, using free
+# sources only (no Serper credits). Any FRESH post from someone looking to hire goes straight to your Telegram with
+# a draft reply and how to reach them. The first good reply usually wins the job.
+# Add job boards or forum sections as the repository variable SCOUT_BOARD_URLS (one address per line, RSS or a page of post links).
+on:
+  schedule:
+    - cron: "11 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (print only, nothing to Telegram, save nothing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roblox-scout
+  cancel-in-progress: false
+
+jobs:
+  hot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SCOUT_BOARD_URLS: ${{ vars.SCOUT_BOARD_URLS }}
+      HOT_MAX_AGE_HOURS: ${{ vars.HOT_MAX_AGE_HOURS || '8' }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        run: pip install pillow
+      - name: Restore what was already seen
+        uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Hot scan
+        run: python roblox_scout.py --hot
+      - name: Save state (also when something failed, so nobody is alerted twice)
+        if: always() && inputs.dry_run != true
+        uses: actions/cache/save@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
