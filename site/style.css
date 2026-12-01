@@ -19,7 +19,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--stage); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
-img { max-width: 100%; }
+img { max-width: 100%; height: auto; }
 [hidden] { display: none !important; }
 .wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 section { padding-block: 56px; }
@@ -57,7 +57,7 @@ a { color: inherit; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--mute); font-size: 14px; }
 .facts span::before { content: "\25A0  "; color: var(--gold); }
 .hero-shot { margin: 0; min-width: 0; transform: rotate(1.2deg); }
-.hero-shot img { width: 100%; border-radius: 12px; box-shadow: 0 0 0 6px #fff, 0 24px 60px rgba(0,0,0,.6); display: block; }
+.hero-shot img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 6px #fff, 0 24px 60px rgba(0,0,0,.6); display: block; }
 .hero-shot .vid { position: relative; display: block; }
 .hero-shot .vid img { cursor: pointer; }
 .play { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
