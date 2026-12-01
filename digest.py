@@ -24,7 +24,7 @@ TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TG_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
 FILE = lambda: os.path.join(STATE_DIR, "digest.txt")
 STATS = lambda: os.path.join(STATE_DIR, "digest_stats.json")
-COUNTERS = [("buyer_posts", "Buyer posts found"), ("email_leads", "New email leads"),
+COUNTERS = [("buyer_posts", "Buyer posts found"), ("dm_leads", "Creators to DM"), ("email_leads", "New email leads"),
             ("emails_sent", "First emails sent"), ("followups", "Follow ups sent"),
             ("replies", "Replies"), ("bounces", "Bounces")]
 

@@ -43,7 +43,8 @@ MIN_GAP = float(os.getenv("ROBLOX_MIN_GAP", "3") or 3)
 MAX_GAP = float(os.getenv("ROBLOX_MAX_GAP", "7") or 7)
 FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
-MC_SHARE = float(os.getenv("MINECRAFT_SHARE", "0.5") or 0.5)
+MC_SHARE = float(os.getenv("MINECRAFT_SHARE", "0.65") or 0.65)
+FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
 FORGE_URL = os.getenv("FORGE_URL", "https://claude.ai/artifact/FAULCnxRfbjwF5EuuNBo9g")
@@ -78,6 +79,8 @@ def kind_of(lead):
     src = lead.get("source", "")
     if src.startswith("youtube"):
         return "YT"
+    if src == "forum":
+        return "FORUM"
     return {"web_studio": "STUDIO", "web_agency": "AGENCY", "web_ugc": "UGC", "web_edu": "EDU",
             "web_server": "SERVER"}.get(src, "CREATOR")
 
@@ -191,16 +194,15 @@ OPT_OUT = ["If this isn't relevant, just let me know and I won't email again.",
            "Not relevant? Just reply no and I'll leave it there.",
            "If you'd rather not hear from me, a quick reply is enough and I won't write again."]
 
-# ---- Small creators (under 5,000 subscribers): notice them, give one true insight, offer a sample on me.
+# ---- Small creators (under 5,000 subscribers): notice them, give one true insight, offer to talk it through, no price in the first message.
 SMALL_SUBJECTS = ["{name}", "idea for your next video", "quick idea for {name}", "thumbnail idea for {name}",
                   "a Short from your last video?", "your Roblox videos", "about your last upload"]
-SMALL_OPEN_T = ["I came across \"{title}\" while looking at newer Roblox channels.",
+SMALL_OPEN_T = ["Came across \"{title}\" today.",
                 "Found your channel through \"{title}\".",
-                "\"{title}\" came up while I was looking at smaller Roblox creators.",
-                "I ran into \"{title}\" while going through Roblox creators who are just getting started."]
-SMALL_OPEN = ["I came across your channel while looking at newer Roblox creators.",
-              "Found your channel while looking at Roblox creators who are just getting started.",
-              "Your channel came up while I was looking through smaller Roblox creators."]
+                "Ran into \"{title}\" earlier today."]
+SMALL_OPEN = ["Came across your channel today.",
+              "Found your channel earlier today.",
+              "Ran into your channel today."]
 INSIGHT_NEW = ["At this stage the thumbnail and the first few seconds decide most of the views, more than how often you upload.",
                "When a channel is new, YouTube shows each video to a small group first, so how many people tap the thumbnail matters a lot.",
                "Most newer Roblox channels I see have fine gameplay but thumbnails that blend in next to the big creators.",
@@ -208,21 +210,41 @@ INSIGHT_NEW = ["At this stage the thumbnail and the first few seconds decide mos
 INSIGHT_MID = ["Getting past 1,000 is the hard part. From here it usually comes down to thumbnails and how fast a video gets to the point.",
                "Around your size, the videos that take off are usually the ones with a clear thumbnail and a strong first 10 seconds.",
                "At your size a few Shorts from your best moments can bring a lot of new people to the long videos."]
-OFFER_T = ["I make Roblox thumbnails and edits, and I'd be happy to cut one Short from \"{title}\" on me so you can see if it brings views.",
-           "I edit Roblox videos and make thumbnails. I can redo the thumbnail for \"{title}\" at no charge so you can compare the two.",
-           "I do Roblox editing and thumbnails, and I can send 3 quick notes on \"{title}\", no strings attached."]
-OFFER = ["I make Roblox thumbnails and edits, and I'd be happy to do one thumbnail for your next upload on me so you can see if it gets more clicks.",
-         "I edit Roblox videos. I can cut one Short from one of your videos at no charge so you can test it.",
-         "I do Roblox thumbnails and editing. I can send 3 quick notes on your last few thumbnails, no strings attached."]
-ASK = ["Want me to do that?", "Should I send it over?", "Would that be useful?", "Want me to give it a go?",
-       "Interested?"]
+OFFER_T = ["I make Roblox thumbnails for channels around your size, and I have a few ideas for how I'd change that one.",
+           "I make Roblox thumbnails and edits. I think a different thumbnail could do a lot for that video.",
+           "I do Roblox thumbnails and edits, and I'd approach that thumbnail differently."]
+OFFER = ["I make Roblox thumbnails and edits for channels around your size.",
+         "I do Roblox thumbnails and edits, mostly for newer channels."]
+THUMB_OPEN = ["Came across \"{title}\" today. In my opinion the thumbnail doesn't show off the video as well as it could.",
+              "Found your channel through \"{title}\". The thumbnail could do more for it, I think.",
+              "Ran into \"{title}\" earlier today. I think the thumbnail is holding that video back a bit."]
+THUMB_OFFER = ["I make Roblox thumbnails, and I have a few ideas for that one.",
+               "I make Roblox thumbnails and could show you what I'd change."]
+FORUM_SUBJECTS = ["your post", "about your post", "saw your post", "quick question about your post"]
+FORUM_OPEN = ["Saw your post \"{post}\"{where}.",
+              "Read your post \"{post}\"{where}.",
+              "Came across your post \"{post}\"{where}."]
+FORUM_OFFER = {
+    "ANIM": "I make Roblox animations (R6 and R15) and could take this on.",
+    "VIDEO": "I make Roblox trailers and cinematics and could take this on.",
+    "THUMB": "I make Roblox thumbnails and game icons and could take this on.",
+    "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players.",
+    "YTER": "I edit Roblox videos and make thumbnails and could take this on.",
+    "BUILD": "I make Roblox trailers, icons and thumbnails for games like yours, for when it's ready to launch.",
+}
+FORUM_ASK = ["Is it still open?", "Still looking?", "Happy to quote once I know what you need."]
+FORUM_ASK_BUILD = ["Are you planning a trailer or icon for launch?", "Do you have a launch date in mind?", "Is a trailer on your list yet?"]
+FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
+                "Just checking back in case my note got buried. Still looking for help with this?"]
+ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
+PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
 FOLLOW_SMALL = [
-    "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Still happy to make one for your next upload if you want.",
-    "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to make you a thumbnail on me if you want to test it.",
-    "Small tip: a Short made from the best 20 seconds of each video brings new viewers back to the long one. I can make the first one if you want.",
+    "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Happy to talk it through if you want.",
+    "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to talk it through if you want.",
+    "Small tip: a Short made from the best 20 seconds of each video brings new viewers back to the long one. Happy to talk it through if you want.",
 ]
-SERVER_OFFER = ["If it helps, I can put together a 15 second clip for your listing at no charge so you can see if it brings more joins.",
-                "Happy to make a short clip for the server listing on me, so you can test it before deciding anything.",
+SERVER_OFFER = ["If it helps, I can send a couple of examples of trailers and clips I've made for servers.",
+                "Happy to share a few examples of server clips I've made.",
                 ""]
 
 FOLLOW_UPS = [
@@ -280,6 +302,24 @@ def is_small(lead):
     return kind_of(lead) == "YT" and isinstance(subs, int) and subs < 5000
 
 
+def compose_forum(lead):
+    r = _rng(lead, "forum")
+    post = clean_title(lead.get("post_title", "")) or "for help"
+    host = (lead.get("url") or "").split("/")[2].replace("www.", "") if "//" in (lead.get("url") or "") else ""
+    where = {"devforum.roblox.com": " on the DevForum", "reddit.com": " on Reddit"}.get(host, f" on {host}" if host else "")
+    opener = r.choice(FORUM_OPEN).replace("{post}", post).replace("{where}", where)
+    if post == "for help":
+        opener = "Saw your post" + where + "."
+    offer = FORUM_OFFER.get(lead.get("post_type"), "I make Roblox animations, trailers and thumbnails, and could take this on.")
+    lines = [r.choice(["Hey,", "Hi,", "Hey there,"]), "", opener + " " + offer + " " + r.choice(FORUM_ASK_BUILD if lead.get("post_type") == "BUILD" else FORUM_ASK), "",
+             r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
+    lines = [l.lstrip("\n") for l in lines]
+    if POSTAL_ADDRESS:
+        lines.append(POSTAL_ADDRESS)
+    subject = r.choice(FORUM_SUBJECTS)
+    return for_niche(subject, lead), for_niche("\n".join(lines), lead).replace("{post}", post)
+
+
 def compose_small(lead):
     name, r = clean_name(lead), _rng(lead, "small")
     title = clean_title(lead.get("latest_title", ""))
@@ -288,11 +328,12 @@ def compose_small(lead):
     if not (name and subject.startswith(name)):
         subject = subject[0].lower() + subject[1:] if r.random() < 0.6 else subject[0].upper() + subject[1:]
     opener = r.choice(SMALL_OPEN_T) if title else r.choice(SMALL_OPEN)
-    insight = r.choice(INSIGHT_NEW if subs < 1000 else INSIGHT_MID)
     offer = r.choice(OFFER_T) if title and r.random() < 0.7 else r.choice(OFFER)
-    lines = [_fill(r.choice(GREETINGS["YT"]), name), "", opener + " " + insight, "", offer + " " + r.choice(ASK)]
-    sign = r.choice(SIGNOFF)
-    lines += ["", (sign + "\n" + FIRST_NAME) if sign else FIRST_NAME, "", r.choice(OPT_OUT)]
+    if title and lead.get("thumb_weak"):  # their own latest thumbnails scored plain: say so, and offer to redo one
+        opener, offer = r.choice(THUMB_OPEN), r.choice(THUMB_OFFER)
+    lines = [_fill(r.choice(["Hey {name},", "Hi {name},", "Yo {name},", "Hey,"]), name), "", opener + " " + offer + " " + r.choice(ASK)]
+    lines += ["", r.choice(["Cheers,", "Thanks,", ""]) + ("\n" if True else "") + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
+    lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
     subject, body = for_niche(subject, lead), for_niche("\n".join(lines), lead)
@@ -301,6 +342,8 @@ def compose_small(lead):
 
 def compose(lead):
     """(subject, body) for the first email. Same lead always gets the same email, different leads differ."""
+    if kind_of(lead) == "FORUM":
+        return compose_forum(lead)
     if is_small(lead):
         return compose_small(lead)
     kind, name = kind_of(lead), clean_name(lead)
@@ -321,7 +364,7 @@ def compose(lead):
     if sample:
         lines[-1] += " " + sample
     sign = r.choice(SIGNOFF)
-    lines += ["", (sign + "\n" + FIRST_NAME) if sign else FIRST_NAME]
+    lines += ["", (sign + "\n" + FIRST_NAME) if sign else FIRST_NAME, f"My work: {PORTFOLIO}"]
     lines += ["", r.choice(OPT_OUT)]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
@@ -331,8 +374,8 @@ def compose(lead):
 def compose_followup(lead):
     kind = kind_of(lead)
     r = _rng(lead, "followup")
-    question = r.choice(QUESTION[kind])
-    body = r.choice(FOLLOW_SMALL) if is_small(lead) else r.choice(FOLLOW_UPS).format(question=question)
+    question = r.choice(QUESTION.get(kind) or QUESTION["CREATOR"])
+    body = r.choice(FORUM_FOLLOW) if kind == "FORUM" else r.choice(FOLLOW_SMALL) if is_small(lead) else r.choice(FOLLOW_UPS).format(question=question)
     sign = r.choice(FU_SIGN)
     text = body + "\n\n" + ((sign + "\n" + FIRST_NAME) if sign else FIRST_NAME)
     text += "\n\n" + r.choice(OPT_OUT) + (("\n" + POSTAL_ADDRESS) if POSTAL_ADDRESS else "")
@@ -340,7 +383,7 @@ def compose_followup(lead):
     return ("Re: " + subj) if not subj.lower().startswith("re:") else subj, for_niche(text, lead)
 
 
-SPAM_WORDS = re.compile(r"\b(free|guarantee[d]?|discount|offer|deal|limited time|act now|click|buy|cheap|"
+SPAM_WORDS = re.compile(r"\b(guarantee[d]?|discount|offer|deal|limited time|act now|click|buy|cheap|"
                         r"\$\d|100%|risk[- ]free|winner|urgent)\b|!!|https?://|www\.", re.I)
 
 
@@ -447,7 +490,7 @@ def promised(lead):
     """The sample the first email offered, so you deliver exactly that."""
     body = lead.get("sent_body") or compose(lead)[1]
     for line in body.split("\n"):
-        if re.search(r"on me|no charge|no strings|examples|samples", line):
+        if re.search(r"on me|no charge|no strings|examples|samples|for free|one's free", line):
             return line.strip()
     return ""
 
@@ -470,6 +513,48 @@ def reply_alert(l, text, mailbox):
     lines += [f"Make the sample in Thumbnail Forge: {FORGE_URL}",
               f"Reply from {mailbox}, ideally within a few hours. No more automatic emails go to them."]
     return "\n".join(lines)
+
+
+_verifier = None
+_dns_ok = None
+
+
+def dns_works():
+    global _dns_ok
+    if _dns_ok is None:
+        try:
+            import dns.resolver
+            _dns_ok = len(dns.resolver.resolve("gmail.com", "MX", lifetime=8)) > 0
+        except Exception:
+            _dns_ok = False
+        print(f"DNS check: {'working' if _dns_ok else 'NOT working, mail server checks skipped'}")
+    return _dns_ok
+
+
+def verify_address(lead):
+    """(ok, reason). Syntax, disposable domains and a DNS mail check always; MillionVerifier too when its key is
+    set, and then only addresses it calls valid are emailed. The verdict is kept on the lead."""
+    global _verifier
+    if lead.get("verdict") == "valid":
+        return True, "valid"
+    try:
+        import asyncio
+        if _verifier is None:
+            from verifier.email_verifier import EmailVerifier
+            _verifier = EmailVerifier()
+        res = asyncio.run(_verifier.verify(lead["email"]))
+    except Exception as e:
+        print(f"verify failed for {mask(lead['email'])}: {type(e).__name__}")
+        return False, "could not verify"
+    if res.get("reason") == "no_mx_records" and not dns_works():
+        return True, "DNS unavailable here, address not checked"  # never block everyone because DNS is down
+    lead["verdict"] = res.get("verdict")
+    strict = bool(os.getenv("MILLION_VERIFIER_API_KEY"))
+    if res.get("verdict") == "valid":
+        return True, res.get("reason", "valid")
+    if res.get("verdict") == "catchall" and not strict:
+        return True, "catch-all domain"
+    return False, f"{res.get('verdict')}: {res.get('reason', '')}"
 
 
 def sent_today(leads):
@@ -589,14 +674,29 @@ def run():
         save_leads(leads)
 
     budget = max(0, min(PER_RUN, DAILY_CAP - sent_today(leads)))
-    # Safety stop: a high bounce rate is what gets a domain blacklisted. Look at the last 40 first emails.
-    recent = sorted((l for l in leads if l.get("sent_at")), key=lambda l: l["sent_at"])[-40:]
-    bounced = sum(1 for l in recent if l.get("status") == "bounced")
-    if len(recent) >= 20 and bounced / len(recent) > BOUNCE_LIMIT:
-        digest.urgent(f"Roblox outreach PAUSED: {bounced} of the last {len(recent)} emails bounced "
-                 f"({bounced * 100 // len(recent)}%). Sending more would damage your domain. Tell Claude so the lead "
-                 f"filter can be fixed; it restarts by itself once the rate is back under {int(BOUNCE_LIMIT * 100)}%.")
+    # Safety stop: a high bounce rate is what gets a domain blacklisted. Count only emails sent since the current
+    # lead checks went live, so a fix gives a fresh start instead of staying paused forever.
+    meta = {}
+    try:
+        meta = json.load(open(os.path.join(STATE_DIR, "outreach_meta.json")))
+    except Exception:
+        pass
+    if meta.get("filter_version") != FILTER_VERSION:
+        meta = {"filter_version": FILTER_VERSION, "since": now().isoformat(), "paused_alerted": False}
+    since = meta["since"]
+    recent = sorted((l for l in leads if l.get("sent_at") and l["sent_at"] >= since), key=lambda l: l["sent_at"])[-40:]
+    bounced_leads = [l for l in recent if l.get("status") == "bounced"]
+    if len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT:
+        if not meta.get("paused_alerted"):
+            detail = "\n".join(f"- {l['email']} ({l.get('source', '?')})" for l in bounced_leads[:10])
+            digest.urgent(f"Roblox outreach PAUSED: {len(bounced_leads)} of the last {len(recent)} emails bounced "
+                          f"({len(bounced_leads) * 100 // len(recent)}%). Sending more would damage your domain.\n"
+                          f"Bounced:\n{detail}\nTell Claude so the lead checks can be tightened.")
+            meta["paused_alerted"] = True
         budget = 0
+    if not DRY:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        json.dump(meta, open(os.path.join(STATE_DIR, "outreach_meta.json"), "w"))
     if budget == 0:
         print("daily cap reached")
 
@@ -643,12 +743,14 @@ def run():
     emailed = {l["email"] for l in leads if l.get("status") not in (None, "new")}
     fresh = [l for l in leads if l.get("status", "new") == "new" and l["email"] not in emailed]
     def tier(l):
-        """Smallest creators first: under 1,000 subs, then 1,000 to 5,000, then web leads, then 5,000 to 10,000."""
+        """Forum posters first, then web leads (adult businesses), then channels of 1,000 to 10,000, then under 1,000."""
         subs = l.get("subscribers")
+        if l.get("source") == "forum":
+            return -1  # someone who posted that they need this: first in the queue
         if not isinstance(subs, int):
-            return 2
-        return 0 if subs < 1000 else (1 if subs < 5000 else 3)
-    fresh.sort(key=lambda l: (tier(l), l.get("found", "")))
+            return 0   # studios, servers and agencies: businesses run by adults, with budgets
+        return 2 if subs < 1000 else 1   # the tiniest channels are the most likely to be run by young people
+    fresh.sort(key=lambda l: (tier(l), -(l.get("need") or 0), l.get("found", "")))
     # Split the day between the games (MINECRAFT_SHARE, default half). When one game has no leads waiting,
     # the other one uses the free places so the daily total is still reached.
     today = now().date().isoformat()
@@ -669,6 +771,13 @@ def run():
         l = next_lead()
         if l is None:
             break
+        ok, why = verify_address(l)
+        if not ok:
+            l["status"] = "invalid"; l["invalid_reason"] = why
+            print(f"skipped {mask(l['email'])}: {why}")
+            if not DRY:
+                save_leads(leads)
+            continue
         subject, body = compose(l)
         probs = lint(subject, body)
         if probs:
@@ -752,7 +861,7 @@ def selftest():
              "latest_title": ["I Survived 100 Days in Hardcore Minecraft!! #shorts", "", "Brookhaven but I'm a Spy"][i % 3],
              "niche": ["roblox", "minecraft"][i % 2]}
         s_, b_ = compose(l)
-        assert not lint(s_, b_) and "{" not in s_ + b_ and "free" not in b_.lower(), (s_, b_, lint(s_, b_))
+        assert not lint(s_, b_) and "{" not in s_ + b_ and "youtube shows" not in b_.lower(), (s_, b_, lint(s_, b_))
         if l["niche"] == "minecraft":
             assert "Roblox" not in b_, b_
         fs, fb = compose_followup(dict(l, sent_subject=s_))
@@ -768,7 +877,7 @@ def selftest():
     a = reply_alert({"email": "p@gmail.com", "channel": "PixelPete", "source": "youtube_api", "subscribers": 240,
                      "latest_title": "Brookhaven but I'm a Spy", "latest_video_id": "abc123", "niche": "roblox"},
                     "yes please!", "me@x.com")
-    assert "i.ytimg.com/vi/abc123/maxresdefault.jpg" in a and "What you offered them" in a and FORGE_URL in a, a
+    assert "i.ytimg.com/vi/abc123/maxresdefault.jpg" in a and FORGE_URL in a, a
     from thumb_brief import brief
     b = brief("I Survived 100 Days in Hardcore Minecraft!", "minecraft")
     assert "Survival hero" in b and "No text" in b and "VS split" not in b, b

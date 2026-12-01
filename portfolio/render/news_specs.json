@@ -1,0 +1,8 @@
+[
+ {"name":"popcorn-prerelease","spec":{"tpl":"news","seed":7,"world":"day","hero":{"kind":"mc","look":"popcorn","face":"scared","pose":"point"},
+  "items":[{"c":"#3ad8ff","e":"#2aa8ff","x":2.6,"y":4.0,"z":0,"s":1.6,"r":0.5},{"c":"#7a4aff","e":"#5a2aff","x":4.6,"y":2.2,"z":-1,"s":1.2,"r":0.9},{"c":"#3dff6a","x":1.6,"y":1.4,"z":1,"s":0.9,"r":1.4}],
+  "badge":"BUGS !","badgeX":560,"badgeY":110,"title":"PRÉ-RELEASE","title2":"2 !","title2Size":170,"title2Gap":150,"titleY":400,"sub":"TOUT CE QUI CHANGE","subX":990,"subY":655}},
+ {"name":"popcorn-snapshot","spec":{"tpl":"news","seed":9,"world":"sunset","rays":"rgba(255,200,120,.25)","hero":{"kind":"mc","look":"popcorn","face":"cool","pose":"point"},
+  "items":[{"c":"#ff8a3a","e":"#ff5a1a","x":2.8,"y":3.6,"z":0,"s":1.7,"r":0.4},{"c":"#ffd21f","e":"#ffb000","x":4.8,"y":1.8,"z":-1,"s":1.1,"r":1.1},{"c":"#ff3dd0","x":1.8,"y":1.2,"z":1,"s":0.9,"r":0.7}],
+  "badge":"NEW","badgeX":560,"badgeY":110,"title":"NOUVELLE","title2":"SNAPSHOT","title2Size":124,"title2Gap":125,"titleY":410,"title2Fill":["#ffd27a","#ff8a1a"],"sub":"LES NOUVEAUTÉS","subBg":"#ff5a1a","subX":1000,"subY":655}}
+]

@@ -42,6 +42,7 @@ jobs:
       SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MILLION_VERIFIER_API_KEY: ${{ secrets.MILLION_VERIFIER_API_KEY }}
       GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
       DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
       ROBLOX_MAILBOX: ${{ vars.ROBLOX_MAILBOX }}
@@ -77,7 +78,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ""   # no separate scout message here, the outreach report covers it
           YT_MAX_QUERIES: "1"      # small top up only; the scout's own runs do the heavy searching
           YT_COMMENTS: "0"
-          WEB_MAX_QUERIES: "2"
+          WEB_MAX_QUERIES: "0"
       - name: Send
         run: python roblox_outreach.py
       - name: Save the leads (also when something failed, so nobody is emailed twice)

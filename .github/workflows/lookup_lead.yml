@@ -1,0 +1,36 @@
+name: Look up a lead
+
+# Prints the channel name and public channel link of saved leads whose channel name contains the given text.
+# Emails are never printed (this repository's logs are public).
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Part of the channel name"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Find the lead
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          q = os.environ["NAME"].lower()
+          leads = json.load(open("roblox_scout_state/email_leads.json"))
+          hits = [l for l in leads if q in (l.get("channel") or "").lower()]
+          for l in hits:
+              print(f"{l.get('channel')} | {l.get('url')} | {l.get('subscribers')} subs | status: {l.get('status', 'new')}")
+          print(f"{len(hits)} match(es)")
+          PY

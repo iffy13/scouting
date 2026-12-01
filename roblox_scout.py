@@ -32,6 +32,7 @@ Run:  python roblox_scout.py                 both sources
 """
 import csv
 import digest
+import signals
 import json
 import os
 import re
@@ -49,7 +50,7 @@ TG_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
 ANTHROPIC_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 MODEL = os.getenv("ROBLOX_SCOUT_MODEL", "claude-haiku-5-5")
 WINDOW = os.getenv("ROBLOX_SCOUT_WINDOW", "w")              # Serper time filter: d = day, w = week, m = month
-MAX_POST_QUERIES = int(os.getenv("ROBLOX_SCOUT_MAX_QUERIES", "24"))
+MAX_POST_QUERIES = int(os.getenv("ROBLOX_SCOUT_MAX_QUERIES", "12"))
 MAX_POST_ALERTS = int(os.getenv("ROBLOX_SCOUT_MAX_ALERTS", "10"))
 MIN_SCORE = int(os.getenv("ROBLOX_SCOUT_MIN_SCORE", "5"))
 YT_MIN_SUBS = int(os.getenv("YT_MIN_SUBS", "1"))
@@ -68,6 +69,15 @@ DRY = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes") or "--dry" in ARG
 # =========================================================================== source 1: posts
 # (search, lead type it usually finds). Add your own with ROBLOX_SCOUT_EXTRA, one per line as: TYPE|search
 POST_QUERIES = [
+    # People building games and servers (recruiting builders, scripters, devs): they will need a trailer and an icon
+    ('site:devforum.roblox.com intitle:"looking for" builder OR scripter OR modeler OR developer "my game" OR "our game"', "BUILD"),
+    ('site:devforum.roblox.com intitle:hiring scripter OR builder OR developer OR modeler "new game" OR "upcoming game"', "BUILD"),
+    ('site:reddit.com/r/robloxgamedev "[hiring]" OR "looking for" scripter OR builder OR modeler "my game"', "BUILD"),
+    ('site:reddit.com/r/gameDevClassifieds "[hiring]" OR "[paid]" roblox scripter OR builder OR modeler', "BUILD"),
+    ('site:reddit.com/r/admincraft "looking for" builder OR developer OR staff "my server" OR "our server"', "BUILD"),
+    ('site:reddit.com/r/Minecraft_Servers OR site:reddit.com/r/minecraftbuddies "looking for" builders OR developers "my server" OR "our server"', "BUILD"),
+    ('site:spigotmc.org OR site:builtbybit.com intitle:"looking for" OR hiring builder OR developer "server" minecraft', "BUILD"),
+    ('site:devforum.roblox.com "starting a new game" OR "making a new game" "looking for" team', "BUILD"),
     # Subreddits where BUYERS must tag their post [Hiring] or [Paid]: almost no sellers in these results
     ('site:reddit.com/r/forhire "[hiring]" roblox', "ANIM"),
     ('site:reddit.com/r/gameDevClassifieds "[paid]" OR "[hiring]" roblox', "ANIM"),
@@ -137,6 +147,10 @@ BUYER = [r"\[\s*(hiring|paid|recruiting|task)\s*\]", r"^\s*hiring\b", r"\bhiring
          r"\bneed(s|ed|ing)? (an?|someone|somebody|some(one)? to|help (with|making))\b", r"\bwho can (make|animate|edit|do|create)\b",
          r"\b(will|willing to|can|i'?ll) pay\b", r"\bpaying (in )?(\$|usd|robux|\d)", r"\bbudget\b", r"\bseeking (an?|experienced)\b",
          r"\brecruiting\b", r"\bpay(ment)? (is|of|will be|per)\b", r"\bper animation\b"]
+# People building a game or server who are recruiting developers, builders, scripters or modelers. They did not ask for our
+# service, but a game that is coming together needs a trailer, an icon and thumbnails, so they are worth a short pitch.
+BUILD_ROLE = r"\b(builders?|scripters?|programmers?|coders?|modell?ers?|developers?|devs?|3d artists?|ui (designers?|artists?)|vfx artists?|map makers?|world builders?|plugin devs?|java devs?|server staff|team members?)\b"
+BUILD_PROJECT = r"\b(my|our|the|a|new) (upcoming |new |small |indie |passion |dream )?(roblox |minecraft )?(game|project|experience|server|smp|network|survival|rpg|simulator|tycoon|obby|map|modpack|studio|team)\b"
 # Any sign that the author is SELLING removes the post. These are other freelancers, not buyers.
 SELLER = [r"\bfor hire\b", r"\[\s*(fh|for hire|offering|selling|available)\s*\]", r"\bhire me\b",
           r"\bcommissions? (are )?(open|available)\b", r"\b(open|available) for (commissions?|work|hire|projects?|orders)\b",
@@ -179,7 +193,7 @@ def age_hours(date_text):
     m = re.search(r"(\d+)\s*(minute|hour|day|week|month)s?\s+ago", t)
     if m:
         return int(m.group(1)) * {"minute": 1 / 60, "hour": 1, "day": 24, "week": 168, "month": 720}[m.group(2)]
-    for fmt in ("%b %d, %Y", "%B %d, %Y", "%d %b %Y"):
+    for fmt in ("%b %d, %Y", "%B %d, %Y", "%d %b %Y", "%Y-%m-%d"):
         try:
             d = datetime.strptime(date_text.strip(), fmt).replace(tzinfo=timezone.utc)
             return max(0.0, (datetime.now(timezone.utc) - d).total_seconds() / 3600)
@@ -262,6 +276,10 @@ def rule_score(item, hint):
     need = min(6, sum(w for p, w in NEED if re.search(p, text, re.I)))
     struggling = bool(re.search(NO_PLAYERS, text, re.I)) and bool(re.search(r"\b(my|our) (first |new |own )?(roblox |minecraft )?(game|experience|server|smp|network)\b", text, re.I))
     buyer = _hits(BUYER, text)
+    seeking = bool(re.search(r"\b(looking for|we need|i need|need an?|needed|hiring|seeking|recruiting|wanted)\b", text, re.I))
+    if need == 0 and (buyer or seeking) and re.search(BUILD_ROLE, text, re.I) and re.search(BUILD_PROJECT, text, re.I):
+        score = 3 + min(2, buyer + (1 if seeking else 0)) + recency_bonus(item.get("date", "")) + DOMAIN_BONUS.get(host_of(item.get("link", "")), 0)
+        return (score - 7 if _hits(UNPAID, text) else score), "BUILD"
     if need == 0 or (buyer == 0 and not struggling):
         return 0, None
     score = need + min(6, 3 * buyer) + (3 if struggling else 0) + recency_bonus(item.get("date", ""))
@@ -283,7 +301,7 @@ TEMPLATES = {
                "never tests the game with more players. A short trailer for Shorts and TikTok plus a stronger "
                "icon usually helps more than ads at the start. What is the game link? Happy to give honest feedback."),
     "YTER": ("Hey, I edit Roblox videos and make thumbnails and animated intros for smaller channels. If you "
-             "share your channel I can do one thumbnail or a short edit as a sample so you can see if it fits."),
+             "share your channel I can tell you what I would change on a thumbnail or an edit."),
 }
 TEMPLATES_MC = {
     "ANIM": ("Hey, I make Minecraft animations in Blender (characters, mobs, cinematics) and can send a few samples "
@@ -297,9 +315,15 @@ TEMPLATES_MC = {
                "past. A 30 second trailer for the server lists, TikTok and Shorts usually helps more than paid ads at "
                "the start. What kind of server is it? Happy to give honest feedback."),
     "YTER": ("Hey, I edit Minecraft videos and make thumbnails and animated intros for smaller channels. If you share "
-             "your channel I can do one thumbnail or a short edit as a sample so you can see if it fits."),
+             "your channel I can tell you what I would change on a thumbnail or an edit."),
 }
-LABEL = {"ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
+TEMPLATES["BUILD"] = ("Hey, saw you're putting your game together. When it's ready to launch, a trailer, a strong icon and "
+                      "thumbnails are what bring the first players. I make those for Roblox games, animations too. "
+                      "What's the game and when do you plan to release?")
+TEMPLATES_MC["BUILD"] = ("Hey, saw you're putting your server together. When it's ready to launch, a trailer and a strong banner "
+                         "are what bring the first players. I make those for Minecraft servers and maps, animations too. "
+                         "What's the server and when do you plan to open?")
+LABEL = {"BUILD": "Building a game or server (pitch a trailer, icon, thumbnails)", "ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
          "LAUNCH": "Game or server launched, no players yet", "YTER": "YouTuber needs editing"}
 
 SYSTEM_PROMPT = """You help Samuel, a freelancer who sells Roblox and Minecraft animations, game and server trailers and cinematics,
@@ -308,7 +332,7 @@ Reply with JSON only, no other text, with these keys:
 fit: 0 to 10, how likely the poster would pay Samuel for this. The poster must be a BUYER. Score 0 for anyone
 selling or advertising their own services (animators, editors, GFX or thumbnail artists, portfolios, commissions open),
 and 0 to 2 for closed or filled jobs, tutorials, unpaid or profit share only requests, and anyone who looks under 16.
-type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, SKIP
+type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, BUILD, SKIP (BUILD = recruiting developers, builders or scripters for their own game or server; pitch a trailer, icon or thumbnails)
 who: solo dev, small team, studio, youtuber or other
 budget: the budget or pay if stated, else empty
 summary: at most 20 words on what they need
@@ -393,7 +417,13 @@ BAD_EMAIL = re.compile(r"noreply|no-reply|example\.|@youtube|@google|@roblox|sup
 CHILD = [r"\bi(?:'?m| am) (?:[5-9]|1[0-5])\b", r"\b(?:[5-9]|1[0-5]) ?(?:years? old|yo|y/o)\b",
          r"\bmy (?:mom|mum|dad|mother|father|parents?) (?:runs|manages|helps|uploads)",
          r"\bparent(?:s|al)? (?:email|managed|supervised)", r"\bkid(?:s)? channel\b", r"\bi(?:'?m| am) a kid\b",
-         r"\bage (?:[5-9]|1[0-5])\b", r"\bgrade [1-9]\b"]
+         r"\bage (?:[5-9]|1[0-5])\b", r"\bgrade [1-9]\b",
+         # softer signs: school, parents, teen, "kid" content. When in doubt the channel is skipped.
+         r"\b(?:middle|elementary|primary|junior high|high) ?school\b", r"\b(?:6th|7th|8th|9th|10th) grade\b",
+         r"\b(?:homework|after school|school holidays?|summer break)\b", r"\bmy (?:mom|mum|dad|mother|father|parents?)\b",
+         r"\b(?:1[0-6]|[6-9])\s?(?:yrs?|yr old|y\.?o\.?|years)\b", r"\bi(?:'?m| am) (?:a )?(?:young|teen(?:ager)?|minor|underage)\b",
+         r"\b(?:kid|kids|child|children)[- ]friendly\b", r"\bfor (?:kids|children)\b", r"\bborn (?:in )?(?:200[9]|201\d)\b",
+         r"\b(?:2009|201\d)\b.{0,12}\b(?:born|bday|birthday)\b", r"\b(?:he/him|she/her)?\s*\b1[0-5]\s?(?:y|yr|yrs)\b"]
 SUBS_RE = re.compile(r"([\d.,]+)\s*([KkMm])?\s+subscribers")
 
 
@@ -451,6 +481,9 @@ def yt_get(path, params):
         return json.load(r)
 
 
+CONTACT_CUE = re.compile(r"business|contact|inquir|enquir|collab|sponsor|partnership|e-?mail|\bmail\b|📧|✉|reach (me|us)", re.I)
+
+
 def check_channels(cids, last_upload, niche, source, seen, need_word=False):
     """Fetches channel details 50 at a time and keeps small creators with a business email."""
     leads, checked = [], []
@@ -473,11 +506,11 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False):
                 continue
             if need_word and niche not in words:
                 continue  # commenters must actually make content about this game
-            if looks_like_child(desc) or sn.get("madeForKids") or is_seller_channel(sn.get("title", "") + " " + desc):
+            if looks_like_child(sn.get("title", "") + " " + desc) or sn.get("madeForKids") or is_seller_channel(sn.get("title", "") + " " + desc):
                 continue
             emails = [e for e in find_emails(desc) if usable_email(e)]
-            if not emails:
-                continue
+            if not emails or not CONTACT_CUE.search(desc):
+                continue  # only addresses the creator presents as a contact; random ones in descriptions bounce
             leads.append({
                 "source": source, "niche": niche, "channel": sn.get("title", ""), "channel_id": cid,
                 "url": f"https://www.youtube.com/channel/{cid}", "email": emails[0], "other_emails": emails[1:],
@@ -497,8 +530,8 @@ def add_latest_video(lead):
     if not pl:
         return
     try:
-        items = yt_get("playlistItems", {"part": "contentDetails,snippet", "playlistId": pl, "maxResults": 3}).get("items", [])
-        ids = [i["contentDetails"]["videoId"] for i in items]
+        items = yt_get("playlistItems", {"part": "contentDetails,snippet", "playlistId": pl, "maxResults": 10}).get("items", [])
+        ids = [i["contentDetails"]["videoId"] for i in items[:3]]
         if not ids:
             return
         stats = {v["id"]: int(v.get("statistics", {}).get("viewCount", 0) or 0)
@@ -512,6 +545,10 @@ def add_latest_video(lead):
     lead["latest_views"] = stats.get(ids[0], 0)
     lead["avg_views"] = sum(stats.values()) // max(1, len(stats))
     lead["last_upload"] = lead.get("last_upload") or (items[0]["contentDetails"].get("videoPublishedAt") or "")[:10]
+    try:
+        signals.add_signals(lead, items)
+    except Exception as e:
+        print(f"signals failed: {type(e).__name__}")
 
 
 def _slot(n_items, per_run):
@@ -714,7 +751,7 @@ WEB_QUERIES_MC = [
 ] + [(f'"minecraft server" {place} "contact" -site:minecraft.net', "SERVER")
      for place in ["UK", "Canada", "Australia", "Germany", "Netherlands", "Poland", "Brazil", "Philippines",
                    "Sweden", "Spain", "France", "USA"]]
-WEB_MAX_QUERIES = int(os.getenv("WEB_MAX_QUERIES", "8"))
+WEB_MAX_QUERIES = int(os.getenv("WEB_MAX_QUERIES", "4"))
 WEB_MAX_SITES = int(os.getenv("WEB_MAX_SITES", "40"))
 WEB_SKIP = ("roblox.com", "rbxcdn.com", "youtube.com", "youtu.be", "reddit.com", "fandom.com", "wikipedia.org",
             "x.com", "twitter.com", "facebook.com", "instagram.com", "tiktok.com", "linkedin.com", "medium.com",
@@ -865,6 +902,102 @@ def web_leads(seen):
                       "videos": "", "country": "", "last_upload": "", "angle": WEB_ANGLE[kind], "key": key})
     return leads, checked
 
+# =========================================================================== source 4: DM leads (Threads, Instagram, TikTok)
+# Small creators who show a growth goal in their bio. Found through Google, sent to the digest with a DM opener in
+# their language. Nothing is sent to them automatically.
+DM_QUERIES = [
+    'site:threads.net minecraft "road to 1k"', 'site:threads.net roblox "road to 1k"',
+    'site:instagram.com minecraft "road to 1k"', 'site:instagram.com roblox "road to 1k"',
+    'site:tiktok.com/@ minecraft "road to 1k"', 'site:tiktok.com/@ roblox "road to 1k"',
+    'site:threads.net minecraft youtuber OR streamer "small creator"', 'site:threads.net roblox youtuber OR streamer',
+    'site:threads.net minecraft "objectif 1k" OR "vers les 1k"', 'site:instagram.com minecraft "objectif 1k" OR "abonnés"',
+    'site:threads.net roblox OR minecraft "rumbo a los 1k" OR "rumbo a los 1000"', 'site:instagram.com roblox OR minecraft "rumo aos 1k" OR "rumo aos mil"',
+    'site:instagram.com minecraft "content creator" "road to"', 'site:tiktok.com/@ minecraft "small creator" youtube',
+    'site:threads.net minecraft "twitch" "road to"', 'site:instagram.com roblox "youtuber" "road to"',
+]
+DM_PER_RUN = int(os.getenv("DM_QUERIES_PER_RUN", "4"))
+LANG_WORDS = {
+    "fr": r"\b(le|la|les|des|une|qui|sur|ce|pour|avec|je|abonnés|vidéos|monde|aux|du|mes|chaîne)\b",
+    "es": r"\b(el|los|las|una|que|por|para|con|del|mis|videos|rumbo|suscriptores|hacia|mi|canal|juegos)\b",
+    "pt": r"\b(o|os|as|uma|que|por|para|com|do|da|meus|vídeos|rumo|inscritos|aos|sem|meu|minha|não|canal)\b",
+    "de": r"\b(der|die|das|und|ich|mit|für|auf|ein|eine|videos)\b",
+}
+
+
+LANG_STRONG = {"fr": r"objectif|abonnés|chaîne|vers les", "es": r"rumbo a|suscriptores|seguidores de|mi canal",
+               "pt": r"rumo a|inscritos|meu canal|sem intimidade|seguidores no", "de": r"abonnenten|mein kanal"}
+
+
+def guess_lang(text):
+    t = (text or "").lower()
+    scores = {k: len(re.findall(v, t)) + 2 * len(re.findall(LANG_STRONG[k], t)) for k, v in LANG_WORDS.items()}
+    best = max(scores, key=scores.get)
+    return best if scores[best] >= 2 else "en"
+
+
+def dm_opener(lang, niche, kind):
+    game = niche.title()
+    what = {"stream": {"en": "Do you stream mostly, or post videos too?", "fr": "Tu streames surtout, ou tu postes aussi des vidéos ?",
+                       "es": "¿Haces más streams o también subes videos?", "pt": "Você faz mais live ou também posta vídeos?",
+                       "de": "Streamst du hauptsächlich oder machst du auch Videos?"},
+            "video": {"en": "What kind of videos are you working on right now?", "fr": "Tu bosses sur quel genre de vidéos en ce moment ?",
+                      "es": "¿Qué tipo de videos estás haciendo ahora?", "pt": "Que tipo de vídeo você está fazendo agora?",
+                      "de": "An was für Videos arbeitest du gerade?"}}[kind]
+    hi = {"en": f"Hey! Saw your {game} stuff and the road to 1K, love it 🙌", "fr": f"Salut ! J'ai vu ton contenu {game} et ton objectif 1K, trop bien 🙌",
+          "es": f"¡Hola! Vi tu contenido de {game} y tu meta de 1K, me encanta 🙌", "pt": f"Oi! Vi seu conteúdo de {game} e a meta de 1K, curti muito 🙌",
+          "de": f"Hey! Hab deinen {game} Content und dein 1K Ziel gesehen, richtig cool 🙌"}
+    return f"{hi.get(lang, hi['en'])} {what.get(lang, what['en'])}"
+
+
+def dm_leads(seen):
+    out, checked = [], []
+    k = _slot(len(DM_QUERIES), DM_PER_RUN)
+    for q in (DM_QUERIES[k:] + DM_QUERIES[:k])[:DM_PER_RUN]:
+        try:
+            results = serper(q, window="m")
+        except Exception as e:
+            print(f"dm search failed ({e}): {q}")
+            if isinstance(e, urllib.error.HTTPError):
+                break
+            continue
+        for item in results:
+            link = item.get("link", "")
+            m = re.search(r"(threads\.(?:net|com)|instagram\.com|tiktok\.com)/@?([A-Za-z0-9._]{2,30})", link)
+            if not m or m.group(2).lower() in ("p", "reel", "reels", "explore", "stories", "tag", "search", "discover", "music"):
+                continue
+            platform = {"threads.net": "Threads", "threads.com": "Threads", "instagram.com": "Instagram", "tiktok.com": "TikTok"}[m.group(1)]
+            handle = m.group(2).rstrip(".")
+            key = f"dm:{platform.lower()}:{handle.lower()}"
+            text = f"{item.get('title', '')} {item.get('snippet', '')}"
+            checked.append(key)
+            if key in seen or any(o["key"] == key for o in out):
+                continue
+            niche = "minecraft" if "minecraft" in text.lower() else ("roblox" if "roblox" in text.lower() else "")
+            if not niche or looks_like_child(text) or is_seller_channel(text):
+                continue
+            fm = re.search(r"([\d.,]+)\s*([KkMm])?\s*(followers|abonnés|seguidores|follower)", text, re.I)
+            followers = None
+            if fm:
+                followers = int(float(fm.group(1).replace(",", "")) * {"k": 1000, "m": 1000000}.get((fm.group(2) or "").lower(), 1))
+                if followers > 10000:
+                    continue
+            kind = "stream" if re.search(r"twitch|stream|live", text, re.I) else "video"
+            lang = guess_lang(text)
+            url = f"https://www.threads.net/@{handle}" if platform == "Threads" else (f"https://www.instagram.com/{handle}" if platform == "Instagram" else f"https://www.tiktok.com/@{handle}")
+            out.append({"key": key, "platform": platform, "handle": handle, "url": url, "niche": niche, "lang": lang,
+                        "followers": followers, "bio": re.sub(r"\s+", " ", item.get("snippet", ""))[:200], "opener": dm_opener(lang, niche, kind)})
+    return out, checked
+
+
+def format_dm(leads):
+    lines = [f"{len(leads)} small creators to DM (Threads, Instagram, TikTok). Follow them first, then send the opener."]
+    for i, l in enumerate(leads, 1):
+        f = f"{l['followers']:,} followers" if l["followers"] else "followers not shown"
+        lines.append(f"\n{i}. [{l['niche'].title()}] @{l['handle']} on {l['platform']} ({f}, {l['lang'].upper()})\n{l['url']}\n"
+                     f"Bio: {l['bio']}\nOpener: {l['opener']}")
+    return "\n".join(lines)
+
+
 # =========================================================================== shared plumbing
 def serper_balance():
     """Credits left on the Serper account, or None when it cannot be read."""
@@ -928,7 +1061,9 @@ def format_post(n, lead):
                                   f"budget {lead['budget']}" if lead.get("budget") else "", when) if x)
     return (f"{(niche_of(lead) or 'roblox').title()} lead {n}: {LABEL.get(lead['type'], lead['type'])}\n"
             f"Fit {lead['fit']}/10 on {host_of(lead['link'])}" + (f", {extra}" if extra else "") + "\n\n"
-            f"{lead.get('summary') or lead.get('title', '')}\n{lead['link']}\n\n"
+            f"{lead.get('summary') or lead.get('title', '')}\n{lead['link']}\n"
+            + ((signals.contact_line(lead.get("contact") or {}) + "\n") if (lead.get("contact") or {}) else "")
+            + (f"\nMessage to send (Discord or DM):\n{forum_dm(lead)}\n" if (lead.get("contact") or {}).get("discord") or (lead.get("contact") or {}).get("dm_link") else "") + "\n"
             f"Draft reply:\n{lead['reply']}")
 
 
@@ -948,6 +1083,32 @@ def format_emails(leads, total):
 
 
 # =========================================================================== runs
+DEVFORUM_QUERIES = ["[Hiring] order:latest", "looking for scripter order:latest", "looking for builder order:latest",
+                    "looking for modeler order:latest", "need animator order:latest", "trailer thumbnail icon order:latest",
+                    "starting a new game team order:latest"]
+
+
+def devforum_items(seen, per_run=3):
+    """The DevForum's own search (Discourse) costs no Serper credits. Results look like search results so the same rules apply."""
+    out = []
+    k = _slot(len(DEVFORUM_QUERIES), per_run)
+    for q in (DEVFORUM_QUERIES[k:] + DEVFORUM_QUERIES[:k])[:per_run]:
+        try:
+            data = json.loads(fetch("https://devforum.roblox.com/search.json?" + urllib.parse.urlencode({"q": q}), 200_000) or "{}")
+        except Exception as e:
+            print(f"devforum search failed ({type(e).__name__}): {q}")
+            continue
+        blurbs = {p.get("topic_id"): p.get("blurb", "") for p in data.get("posts", [])}
+        for t in data.get("topics", []):
+            link = f"https://devforum.roblox.com/t/{t.get('slug')}/{t.get('id')}"
+            if norm_url(link) in seen:
+                continue
+            out.append({"title": t.get("title", "") + " - Developer Forum", "snippet": blurbs.get(t.get("id"), ""),
+                        "link": link, "date": (t.get("created_at") or "")[:10]})
+    print(f"devforum search: {len(out)} topics")
+    return out
+
+
 def run_posts(seen):
     queries = list(POST_QUERIES)
     for line in os.getenv("ROBLOX_SCOUT_EXTRA", "").splitlines():
@@ -955,6 +1116,11 @@ def run_posts(seen):
             kind, q = line.split("|", 1)
             queries.append((q.strip(), kind.strip().upper()))
     found, titles, stopped = {}, set(), None
+    for item in devforum_items(seen):
+        key = norm_url(item["link"])
+        score, kind = rule_score(item, "BUILD")
+        if score >= MIN_SCORE and key not in found:
+            found[key] = dict(item, score=score, type=kind, key=key)
     if len(queries) > MAX_POST_QUERIES:  # rotate: the two posts runs a day cover the whole list between them
         half = (datetime.now(timezone.utc).timetuple().tm_yday * 2 + datetime.now(timezone.utc).hour // 12) % 2
         queries = queries[half::2] + queries[1 - half::2]
@@ -994,11 +1160,75 @@ def run_posts(seen):
         if len(leads) >= MAX_POST_ALERTS:
             break
     leads.sort(key=lambda x: (age_hours(x.get("date", "")) or 999, -x["fit"]))
+    for lead in leads:
+        if not DRY or os.getenv("FORUM_CONTACTS_DRY") == "1":
+            lead["contact"] = signals.forum_contact(lead["link"])
     return leads, [i["key"] for i in ranked], stopped
+
+
+def forum_dm(lead):
+    """A short first message to send by hand to someone who posted that they need help: no price, no free offer."""
+    host = host_of(lead.get("link", ""))
+    where = {"devforum.roblox.com": " on the DevForum", "reddit.com": " on Reddit"}.get(host, f" on {host}" if host else "")
+    post = re.sub(BOILERPLATE, "", lead.get("title", "")).strip()
+    post = re.sub(r"^\[[^\]]*\]\s*", "", post)[:70]
+    game = "Minecraft" if niche_of(lead) == "minecraft" else "Roblox"
+    what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
+            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails"}.get(lead.get("type"), f"{game} animations and trailers")
+    return (f"Hey, saw your post \"{post}\"{where}. I make {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
+            + ("Are you planning a trailer or icon for launch? I'll send a quote once I know." if lead.get("type") == "BUILD" else
+               "What exactly do you need and by when? I'll send a quote once I know."))
+
+
+def forum_email_leads(posts):
+    """A poster who published an email in their post or profile becomes an email lead for the outreach."""
+    out = []
+    for p in posts:
+        c = p.get("contact") or {}
+        e = (c.get("email") or "").lower()
+        if not e or not usable_email(e):
+            continue
+        out.append({"source": "forum", "niche": niche_of(p) or "roblox", "channel": c.get("profile", ""),
+                    "channel_id": c.get("profile", ""), "url": p["link"], "email": e, "subscribers": None,
+                    "post_title": re.sub(BOILERPLATE, "", p.get("title", "")).strip()[:90], "post_type": p.get("type", ""),
+                    "angle": LABEL.get(p.get("type"), "Buyer post"), "key": "forum:" + p["key"], "need": 9})
+    return out
+
+
+def backfill_signals(limit=60):
+    """Adds thumbnail and activity signals to waiting leads that were saved before the signals existed."""
+    if not YOUTUBE_KEY:
+        return 0
+    allp = load_json("email_leads.json", [])
+    todo = [l for l in allp if l.get("status", "new") == "new" and not l.get("sig") and l.get("channel_id")
+            and str(l.get("source", "")).startswith("youtube")][:limit]
+    if os.getenv("BACKFILL_LIMIT"):
+        todo = todo[:int(os.environ["BACKFILL_LIMIT"])]
+    for l in todo:
+        try:
+            ch = yt_get("channels", {"part": "snippet,contentDetails", "id": l["channel_id"]}).get("items", [])
+            pl = ch[0]["contentDetails"]["relatedPlaylists"]["uploads"] if ch else ""
+            if ch and (looks_like_child(ch[0]["snippet"].get("title", "") + " " + ch[0]["snippet"].get("description", ""))
+                       or ch[0]["snippet"].get("madeForKids")):
+                l["status"] = "skipped"      # possibly run by a child: never emailed
+                l["skip_reason"] = "age"
+                l["sig"] = 1
+                continue
+            items = yt_get("playlistItems", {"part": "contentDetails,snippet", "playlistId": pl, "maxResults": 10}).get("items", []) if pl else []
+            signals.add_signals(l, items)
+        except Exception as e:
+            l["sig"] = 1  # do not retry a channel that fails
+            print(f"backfill failed: {type(e).__name__}")
+    if todo and not DRY:
+        save_json("email_leads.json", allp)
+    print(f"signals added to {len(todo)} waiting leads; weak thumbnails: {sum(1 for l in todo if l.get('thumb_weak'))}; "
+          f"skipped as possibly young: {sum(1 for l in todo if l.get('skip_reason') == 'age')}")
+    return len(todo)
 
 
 def run_emails(seen):
     leads, checked = [], []
+    backfill_signals()
     for niche in NICHES:
         got, chk = [], []
         if YOUTUBE_KEY:
@@ -1010,7 +1240,7 @@ def run_emails(seen):
             more, more_chk = youtube_serper_leads(seen, niche)
             got, chk = got + more, chk + more_chk
         leads, checked = leads + got, checked + chk
-    if SERPER_KEY and "--no-web" not in ARGS:
+    if SERPER_KEY and "--no-web" not in ARGS and ("--web" in ARGS or os.getenv("WEB_EVERY_RUN") == "1"):
         more, more_checked = web_leads(seen)
         leads, checked = leads + more, checked + more_checked
     unique, emails = [], set()
@@ -1044,8 +1274,8 @@ def save_email_leads(new):
 def main():
     if not SERPER_KEY and not YOUTUBE_KEY:
         sys.exit("SERPER_API_KEY is missing (and no YOUTUBE_API_KEY either)")
-    do_posts = "--emails" not in ARGS
-    do_emails = "--posts" not in ARGS
+    do_posts = "--emails" not in ARGS and "--no-posts" not in ARGS
+    do_emails = "--posts" not in ARGS and "--no-email-leads" not in ARGS
     seen = prune(load_json("seen.json", {}))
     now = datetime.now(timezone.utc).isoformat()
     posts, email_leads, stopped, total = [], [], None, len(load_json("email_leads.json", []))
@@ -1062,6 +1292,10 @@ def main():
         posts, checked, stopped = run_posts(seen)
         if posts:
             if not DRY:
+                fl = forum_email_leads(posts)
+                if fl:
+                    total = save_email_leads(fl)
+                    digest.bump(forum_emails=len(fl))
                 digest.add(f"{len(posts)} buyer posts (people hiring or needing help). Reply on the post or DM them",
                            "\n\n".join(format_post(i, lead) for i, lead in enumerate(posts, 1)))
                 digest.bump(buyer_posts=len(posts))
@@ -1070,6 +1304,17 @@ def main():
         if not DRY:
             for k in checked:
                 seen[k] = now
+    dm = []
+    if (do_posts or "--dm" in ARGS) and SERPER_KEY and not stopped and (balance is None or balance >= 60) and DM_PER_RUN:
+        dm, checked = dm_leads(seen)
+        if not DRY:
+            for k in checked:
+                seen[k] = now
+            if dm:
+                digest.add("DM leads", format_dm(dm))
+                digest.bump(dm_leads=len(dm))
+        else:
+            print(format_dm(dm))
     if do_emails and not stopped:
         email_leads, checked = run_emails(seen)
         if not DRY:
@@ -1081,7 +1326,7 @@ def main():
             digest.bump(email_leads=len(email_leads))
 
     src = "YouTube API" if YOUTUBE_KEY else "Serper search (add YOUTUBE_API_KEY for more and better email leads)"
-    summary = (f"Scout finished ({' + '.join(n.title() for n in NICHES)}).\nPost leads: {len(posts)}\nNew email leads: {len(email_leads)} "
+    summary = (f"Scout finished ({' + '.join(n.title() for n in NICHES)}).\nPost leads: {len(posts)}\nDM leads: {len(dm)}\nNew email leads: {len(email_leads)} "
                f"(total saved: {total})\nEmail source: {src}")
     if balance is not None:
         summary += f"\nSerper credits left: {balance}" + ("  (LOW: top up at serper.dev)" if balance < 300 else "")
@@ -1159,6 +1404,12 @@ def selftest():
     assert s_ >= MIN_SCORE and k_ == "LAUNCH", (s_, k_)
     assert "Server owner" in angle_for("Our SMP server, join now", "minecraft")
     assert "Server owner" not in angle_for("Minecraft SMP videos weekly", "minecraft")
+    assert CONTACT_CUE.search("Business inquiries: x@gmail.com") and not CONTACT_CUE.search("i love roblox x@gmail.com")
+    assert guess_lang("Capt'ain qui navigue sur ce Monde cubique ! Minecraft Guides pour les abonnés") == "fr"
+    assert guess_lang("Minecraft guides, updates and memes. Road to 1K") == "en"
+    assert guess_lang("Rumo aos 1k yt:mascote_YT. Sem intimidade!! #humor #roblox #edit") == "pt"
+    assert guess_lang("Rumbo a los 1000 suscriptores, roblox") == "es"
+    assert "Salut" in dm_opener("fr", "minecraft", "stream") and "streames" in dm_opener("fr", "minecraft", "stream")
     assert not usable_email("email us") and not usable_email("ads@invenglobal.com", "www.invenglobal.com")
     assert not usable_email("hi@marclou.com", "trustmrr.com") and usable_email("hello@bloxforge.com", "bloxforge.com")
     assert usable_email("tom.biz@gmail.com", "linktr.ee") and not usable_email("press@studio.com", "studio.com")

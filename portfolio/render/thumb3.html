@@ -218,6 +218,7 @@ const MC = {
   shadow: { skin: "#d9a07a", skinDark: "#a87050", hair: "#2a2a30", hairDark: "#14141a", eye: "#9a3dff", shirt: "#3a2e3a", shirt2: "#241c24", trim: "#c8a030", belt: "#111", pants: "#3a3442", pants2: "#4a4454", shoe: "#5a5260", shoe2: "#2a2430" },
   ocean:  { skin: "#e8b48a", skinDark: "#c08a60", hair: "#2a6aff", hairDark: "#1a4ad0", eye: "#00e0ff", shirt: "#00b8c8", shirt2: "#008a98", trim: "#ffffff", belt: "#0a2a4a", pants: "#0a2a4a", pants2: "#1a3a5a", shoe: "#ffffff", shoe2: "#c0d0e0" },
   royal:  { skin: "#6a4028", skinDark: "#4a2a18", hair: "#ffd21f", hairDark: "#c8a010", eye: "#ff3a46", shirt: "#7a1a2a", shirt2: "#5a0a1a", trim: "#ffd21f", belt: "#111", pants: "#1a1a2a", pants2: "#2a2a3a", shoe: "#ffd21f", shoe2: "#a88010" },
+  popcorn:{ skin: "#f6d2b4", skinDark: "#d8a888", hair: "#ffd85a", hairDark: "#e0a820", eye: "#3aa0ff", shirt: "#f4f4f8", shirt2: "#d8dce8", trim: "#ffd21f", belt: "#2a3a8a", pants: "#2a3a8a", pants2: "#3a4a9a", shoe: "#ffffff", shoe2: "#c8ccd8" },
   miner:  { skin: "#e0a880", skinDark: "#b07850", hair: "#6a4020", hairDark: "#4a2a10", eye: "#2a52c8", shirt: "#6a6a72", shirt2: "#4a4a52", trim: "#ffb000", belt: "#3a2a18", pants: "#3a3a8a", pants2: "#4a4a9a", shoe: "#3a2a18", shoe2: "#241a10" },
 };
 const ARMOR = { netherite: { armor: "#4a4250", armor2: "#2e2834", armorTrim: "#e0b040" }, diamond: { armor: "#4fe0e8", armor2: "#2ab0c0", armorTrim: "#ffffff" }, gold: { armor: "#ffd24a", armor2: "#e0a820", armorTrim: "#fff2a0" }, iron: { armor: "#d8d8e0", armor2: "#a8a8b4", armorTrim: "#6a6a7a" } };
@@ -338,6 +339,26 @@ const TPL = {
     ctx.drawImage(outlined(hero, 11), right ? -180 : 70, 10);
     text(sp.label, right ? 1210 : 70, 250, { font: "Anton", size: sp.labelSize || (sp.label.length > 9 ? 92 : 120), align: right ? "right" : "left", fill: sp.labelColor || "#ff2020", strokes: [[12, "#fff"], [5, "#000"]], rot: right ? 14 : -16, drop: 8 });
     if (right) curvedArrow(1030, 320, 1050, 560, 640, 520); else curvedArrow(250, 300, 230, 560, 520, 520);
+  },
+  news(sp) {
+    // Minecraft news / update thumbnail: blurred world, burst, floating new items, character pointing at them
+    paintWorld(sp.world || "day", [0, 6, 16], null, 5);
+    ctx.save(); ctx.globalCompositeOperation = "screen"; burst(880, 360, "rgba(0,0,0,0)", sp.rays || "rgba(255,230,140,.22)", 24); ctx.restore();
+    const items = characterLayer(() => { const g = new THREE.Group();
+      const blk = (col, emi, x, y, z, s, r) => { const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshStandardMaterial({ map: canvasTex(8, 8, gg => { rect(gg, col, 0, 0, 8, 8); rect(gg, "rgba(255,255,255,.25)", 0, 0, 8, 1); rect(gg, "rgba(0,0,0,.2)", 0, 7, 8, 1); rect(gg, "rgba(255,255,255,.18)", 2, 2, 2, 2); rect(gg, "rgba(0,0,0,.15)", 5, 4, 2, 2); }, true), emissive: new THREE.Color(emi || 0x000000), emissiveIntensity: emi ? .6 : 0, roughness: .5 })); m.position.set(x, y, z); m.rotation.set(r, r * 1.3, r * .4); g.add(m); };
+      (sp.items || []).forEach(it => blk(it.c, it.e, it.x, it.y, it.z, it.s, it.r)); return g; },
+      { pos: [0, 2.5, 12], look: [0, 2.3, 0], fov: 36 }, { rimA: 0xffffff, rimB: 0xffe08a, k: 2.6 });
+    ctx.drawImage(outlined(items, 7), 0, 0);
+    const hero = characterLayer(() => { const c = buildChar(sp.hero, { ra: -.35, raz: 2.0, la: .1, laz: .15, hy: .35, hz: -.05 }); c.rotation.y = .3; return c; },
+      { pos: [0.4, 2.85, 5.6], look: [0, 2.75, 0], fov: 38 }, { rimA: 0x7ad0ff, rimB: 0xffd27a, k: 2.7 });
+    ctx.drawImage(outlined(hero, 11), sp.heroX ?? -330, 60);
+    if (sp.badge) { ctx.save(); ctx.translate(sp.badgeX ?? 900, sp.badgeY ?? 120); ctx.rotate(.12);
+      ctx.fillStyle = "#ff2a2a"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 8; ctx.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r = i % 2 ? 78 : 96; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 14; ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = '900 italic 50px "Rubik", sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(sp.badge, 0, 2); ctx.restore(); }
+    text(sp.title, sp.textX ?? 1235, sp.titleY ?? 430, { font: "Rubik", weight: 900, size: sp.titleSize || 118, align: "right", skew: .16, fill: sp.titleFill || ["#ffffff", "#dff1ff"], strokes: [[16, "#0a1a3a"]], rot: -4 });
+    if (sp.title2) text(sp.title2, sp.textX ?? 1235, (sp.titleY ?? 430) + (sp.title2Gap ?? 118), { font: "Rubik", weight: 900, size: sp.title2Size || 130, align: "right", skew: .16, fill: sp.title2Fill || ["#fff27a", "#ffb000"], strokes: [[16, "#0a1a3a"]], rot: -4 });
+    if (sp.sub) label(sp.sub, sp.subX ?? 960, sp.subY ?? 655, { font: "Lilita One", size: 44, padX: 24, bg: sp.subBg || "#2a7aff", color: "#fff", stroke: 4, strokeColor: "#0a1a3a", r: 40, rot: -4, border: 7 });
+    vignette(.4);
   },
   danger(sp) {
     const hz = { lava: ["#ff5a00", "#ffd84a", "#7a1200"], acid: ["#3aff3a", "#d8ff6a", "#0a5a10"], void: ["#5a2aff", "#d0a8ff", "#120430"], ice: ["#4ab8ff", "#e0f6ff", "#0a3a6a"] }[sp.hazard] || ["#ff5a00", "#ffd84a", "#7a1200"];
