@@ -26,7 +26,14 @@
   if (wall || ba) {
     fetch("works.json", { cache: "no-store" }).then(r => r.json()).then(data => {
       if (wall) {
-        (data.work || []).filter(keep).forEach((w, i) => {
+        let s = 20261201;
+        const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+        const pool = (data.work || []).filter(keep);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(rnd() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        pool.forEach((w, i) => {
           const f = document.createElement("figure");
           f.className = "piece";
           f.dataset.game = w.game;

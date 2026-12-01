@@ -175,6 +175,103 @@
     "53-roblox-who-s-richer.jpg": {
       "title": "Who's Richer?",
       "format": "VS duel"
+    },
+    "54-roblox-night-stand.jpg": {
+      "title": "Night stand",
+      "format": "Thumbnail"
+    },
+    "55-roblox-stage-dance.jpg": {
+      "title": "Stage dance",
+      "format": "Animation"
+    },
+    "56-roblox-pizza-delivery.jpg": {
+      "title": "Pizza delivery",
+      "format": "Thumbnail"
+    },
+    "57-roblox-basketball-pose.jpg": {
+      "title": "Basketball pose",
+      "format": "Thumbnail"
+    },
+    "58-roblox-omnitrix-vfx.mp4": {
+      "title": "Omnitrix VFX",
+      "format": "Animation",
+      "caption": "A wrist device lights up and slams a glowing silhouette onto the arm, built as an in-game VFX pass."
+    },
+    "59-roblox-combat-vfx.mp4": {
+      "title": "Combat slashes",
+      "format": "Animation",
+      "caption": "Red slash arcs and impact flashes layered over a bright baseplate combat rig."
+    },
+    "60-roblox-sword-combo.mp4": {
+      "title": "Sword combo",
+      "format": "Animation",
+      "caption": "A sword trail rig with a full three-hit combo, trails and hit sparks included."
+    },
+    "61-roblox-ground-slam.mp4": {
+      "title": "Ground slam",
+      "format": "Animation",
+      "caption": "A jump, a flip, and a slam that cracks the floor. Short and punchy."
+    },
+    "62-roblox-spark-vfx.mp4": {
+      "title": "Spark aura",
+      "format": "Animation",
+      "caption": "A headphones character wrapped in electric sparks, testing how far the glow can push."
+    },
+    "63-roblox-speedrun.jpg": {
+      "title": "Speedrun",
+      "format": "Thumbnail"
+    },
+    "64-roblox-base-attacked.jpg": {
+      "title": "Base raided",
+      "format": "Thumbnail"
+    },
+    "65-roblox-lucky-block.jpg": {
+      "title": "Lucky block",
+      "format": "Thumbnail"
+    },
+    "66-roblox-trade.jpg": {
+      "title": "Fair trade?",
+      "format": "Thumbnail"
+    },
+    "67-minecraft-speedrun-vs-hunter.jpg": {
+      "title": "Speedrun vs hunter",
+      "format": "Thumbnail"
+    },
+    "68-roblox-pet-icon.jpg": {
+      "title": "Dragon pet icon",
+      "format": "Icon"
+    },
+    "69-roblox-3am-challenge.jpg": {
+      "title": "3AM challenge",
+      "format": "Thumbnail"
+    },
+    "70-roblox-cash-tycoon.jpg": {
+      "title": "Cash tycoon",
+      "format": "Thumbnail"
+    },
+    "71-roblox-tower-climb.jpg": {
+      "title": "Tower climb",
+      "format": "Thumbnail"
+    },
+    "72-roblox-pro-vs-hacker.jpg": {
+      "title": "Pro vs hacker",
+      "format": "Thumbnail"
+    },
+    "73-minecraft-skyblock-100-days.jpg": {
+      "title": "Skyblock 100 days",
+      "format": "Thumbnail"
+    },
+    "74-minecraft-hardcore-hearts.jpg": {
+      "title": "Last heart",
+      "format": "Thumbnail"
+    },
+    "75-roblox-sword-icon.jpg": {
+      "title": "Rainbow sword icon",
+      "format": "Icon"
+    },
+    "76-roblox-egg-hatch.jpg": {
+      "title": "Egg hatch",
+      "format": "Thumbnail"
     }
   },
   "before-after": {
