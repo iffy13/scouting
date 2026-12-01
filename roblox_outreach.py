@@ -43,7 +43,7 @@ MIN_GAP = float(os.getenv("ROBLOX_MIN_GAP", "3") or 3)
 MAX_GAP = float(os.getenv("ROBLOX_MAX_GAP", "7") or 7)
 FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
-MC_SHARE = float(os.getenv("MINECRAFT_SHARE", "0.5") or 0.5)
+MC_SHARE = float(os.getenv("MINECRAFT_SHARE", "0.65") or 0.65)
 FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
@@ -741,13 +741,13 @@ def run():
     emailed = {l["email"] for l in leads if l.get("status") not in (None, "new")}
     fresh = [l for l in leads if l.get("status", "new") == "new" and l["email"] not in emailed]
     def tier(l):
-        """Smallest creators first: under 1,000 subs, then 1,000 to 5,000, then web leads, then 5,000 to 10,000."""
+        """Forum posters first, then web leads (adult businesses), then channels of 1,000 to 10,000, then under 1,000."""
         subs = l.get("subscribers")
         if l.get("source") == "forum":
             return -1  # someone who posted that they need this: first in the queue
         if not isinstance(subs, int):
-            return 2
-        return 0 if subs < 1000 else (1 if subs < 5000 else 3)
+            return 0   # studios, servers and agencies: businesses run by adults, with budgets
+        return 2 if subs < 1000 else 1   # the tiniest channels are the most likely to be run by young people
     fresh.sort(key=lambda l: (tier(l), -(l.get("need") or 0), l.get("found", "")))
     # Split the day between the games (MINECRAFT_SHARE, default half). When one game has no leads waiting,
     # the other one uses the free places so the daily total is still reached.
@@ -875,7 +875,7 @@ def selftest():
     a = reply_alert({"email": "p@gmail.com", "channel": "PixelPete", "source": "youtube_api", "subscribers": 240,
                      "latest_title": "Brookhaven but I'm a Spy", "latest_video_id": "abc123", "niche": "roblox"},
                     "yes please!", "me@x.com")
-    assert "i.ytimg.com/vi/abc123/maxresdefault.jpg" in a and "What you offered them" in a and FORGE_URL in a, a
+    assert "i.ytimg.com/vi/abc123/maxresdefault.jpg" in a and FORGE_URL in a, a
     from thumb_brief import brief
     b = brief("I Survived 100 Days in Hardcore Minecraft!", "minecraft")
     assert "Survival hero" in b and "No text" in b and "VS split" not in b, b

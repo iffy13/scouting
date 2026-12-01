@@ -394,7 +394,13 @@ BAD_EMAIL = re.compile(r"noreply|no-reply|example\.|@youtube|@google|@roblox|sup
 CHILD = [r"\bi(?:'?m| am) (?:[5-9]|1[0-5])\b", r"\b(?:[5-9]|1[0-5]) ?(?:years? old|yo|y/o)\b",
          r"\bmy (?:mom|mum|dad|mother|father|parents?) (?:runs|manages|helps|uploads)",
          r"\bparent(?:s|al)? (?:email|managed|supervised)", r"\bkid(?:s)? channel\b", r"\bi(?:'?m| am) a kid\b",
-         r"\bage (?:[5-9]|1[0-5])\b", r"\bgrade [1-9]\b"]
+         r"\bage (?:[5-9]|1[0-5])\b", r"\bgrade [1-9]\b",
+         # softer signs: school, parents, teen, "kid" content. When in doubt the channel is skipped.
+         r"\b(?:middle|elementary|primary|junior high|high) ?school\b", r"\b(?:6th|7th|8th|9th|10th) grade\b",
+         r"\b(?:homework|after school|school holidays?|summer break)\b", r"\bmy (?:mom|mum|dad|mother|father|parents?)\b",
+         r"\b(?:1[0-6]|[6-9])\s?(?:yrs?|yr old|y\.?o\.?|years)\b", r"\bi(?:'?m| am) (?:a )?(?:young|teen(?:ager)?|minor|underage)\b",
+         r"\b(?:kid|kids|child|children)[- ]friendly\b", r"\bfor (?:kids|children)\b", r"\bborn (?:in )?(?:200[9]|201\d)\b",
+         r"\b(?:2009|201\d)\b.{0,12}\b(?:born|bday|birthday)\b", r"\b(?:he/him|she/her)?\s*\b1[0-5]\s?(?:y|yr|yrs)\b"]
 SUBS_RE = re.compile(r"([\d.,]+)\s*([KkMm])?\s+subscribers")
 
 
@@ -477,7 +483,7 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False):
                 continue
             if need_word and niche not in words:
                 continue  # commenters must actually make content about this game
-            if looks_like_child(desc) or sn.get("madeForKids") or is_seller_channel(sn.get("title", "") + " " + desc):
+            if looks_like_child(sn.get("title", "") + " " + desc) or sn.get("madeForKids") or is_seller_channel(sn.get("title", "") + " " + desc):
                 continue
             emails = [e for e in find_emails(desc) if usable_email(e)]
             if not emails or not CONTACT_CUE.search(desc):
@@ -1134,17 +1140,25 @@ def forum_email_leads(posts):
     return out
 
 
-def backfill_signals(limit=40):
+def backfill_signals(limit=60):
     """Adds thumbnail and activity signals to waiting leads that were saved before the signals existed."""
     if not YOUTUBE_KEY:
         return 0
     allp = load_json("email_leads.json", [])
     todo = [l for l in allp if l.get("status", "new") == "new" and not l.get("sig") and l.get("channel_id")
             and str(l.get("source", "")).startswith("youtube")][:limit]
+    if os.getenv("BACKFILL_LIMIT"):
+        todo = todo[:int(os.environ["BACKFILL_LIMIT"])]
     for l in todo:
         try:
-            ch = yt_get("channels", {"part": "contentDetails", "id": l["channel_id"]}).get("items", [])
+            ch = yt_get("channels", {"part": "snippet,contentDetails", "id": l["channel_id"]}).get("items", [])
             pl = ch[0]["contentDetails"]["relatedPlaylists"]["uploads"] if ch else ""
+            if ch and (looks_like_child(ch[0]["snippet"].get("title", "") + " " + ch[0]["snippet"].get("description", ""))
+                       or ch[0]["snippet"].get("madeForKids")):
+                l["status"] = "skipped"      # possibly run by a child: never emailed
+                l["skip_reason"] = "age"
+                l["sig"] = 1
+                continue
             items = yt_get("playlistItems", {"part": "contentDetails,snippet", "playlistId": pl, "maxResults": 10}).get("items", []) if pl else []
             signals.add_signals(l, items)
         except Exception as e:
@@ -1152,7 +1166,8 @@ def backfill_signals(limit=40):
             print(f"backfill failed: {type(e).__name__}")
     if todo and not DRY:
         save_json("email_leads.json", allp)
-    print(f"signals added to {len(todo)} waiting leads; weak thumbnails: {sum(1 for l in todo if l.get('thumb_weak'))}")
+    print(f"signals added to {len(todo)} waiting leads; weak thumbnails: {sum(1 for l in todo if l.get('thumb_weak'))}; "
+          f"skipped as possibly young: {sum(1 for l in todo if l.get('skip_reason') == 'age')}")
     return len(todo)
 
 
