@@ -1301,7 +1301,9 @@ def board_items(seen, urls=None):
 
 def run_hot(seen):
     """Free sources only (no Serper credits): the DevForum, Reddit and your own board list. Only fresh buyer posts are sent."""
-    items = devforum_items(seen, per_run=len(DEVFORUM_QUERIES)) + reddit_items(seen) + board_items(seen)
+    items = devforum_items(seen, per_run=len(DEVFORUM_QUERIES)) + board_items(seen)
+    if os.getenv("HOT_REDDIT") == "1":   # Reddit answers 403 to GitHub's servers, so it is off unless a proxy makes it work
+        items += reddit_items(seen)
     found, keys = {}, []
     for item in items:
         key = norm_url(item["link"])
