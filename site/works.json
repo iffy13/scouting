@@ -346,6 +346,42 @@
       "video": true,
       "poster": "frames/62-roblox-spark-vfx.jpg",
       "caption": "A headphones character wrapped in electric sparks, testing how far the glow can push."
+    },
+    {
+      "src": "work/63-roblox-speedrun.jpg",
+      "game": "roblox",
+      "title": "Speedrun",
+      "format": "Thumbnail"
+    },
+    {
+      "src": "work/64-roblox-base-attacked.jpg",
+      "game": "roblox",
+      "title": "Base raided",
+      "format": "Thumbnail"
+    },
+    {
+      "src": "work/65-roblox-lucky-block.jpg",
+      "game": "roblox",
+      "title": "Lucky block",
+      "format": "Thumbnail"
+    },
+    {
+      "src": "work/66-roblox-trade.jpg",
+      "game": "roblox",
+      "title": "Fair trade?",
+      "format": "Thumbnail"
+    },
+    {
+      "src": "work/67-minecraft-speedrun-vs-hunter.jpg",
+      "game": "minecraft",
+      "title": "Speedrun vs hunter",
+      "format": "Thumbnail"
+    },
+    {
+      "src": "work/68-roblox-pet-icon.jpg",
+      "game": "roblox",
+      "title": "Dragon pet icon",
+      "format": "Icon"
     }
   ],
   "beforeAfter": [

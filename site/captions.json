@@ -216,6 +216,30 @@
       "title": "Spark aura",
       "format": "Animation",
       "caption": "A headphones character wrapped in electric sparks, testing how far the glow can push."
+    },
+    "63-roblox-speedrun.jpg": {
+      "title": "Speedrun",
+      "format": "Thumbnail"
+    },
+    "64-roblox-base-attacked.jpg": {
+      "title": "Base raided",
+      "format": "Thumbnail"
+    },
+    "65-roblox-lucky-block.jpg": {
+      "title": "Lucky block",
+      "format": "Thumbnail"
+    },
+    "66-roblox-trade.jpg": {
+      "title": "Fair trade?",
+      "format": "Thumbnail"
+    },
+    "67-minecraft-speedrun-vs-hunter.jpg": {
+      "title": "Speedrun vs hunter",
+      "format": "Thumbnail"
+    },
+    "68-roblox-pet-icon.jpg": {
+      "title": "Dragon pet icon",
+      "format": "Icon"
     }
   },
   "before-after": {
