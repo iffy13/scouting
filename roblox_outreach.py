@@ -230,8 +230,10 @@ FORUM_OFFER = {
     "THUMB": "I make Roblox thumbnails and game icons and could take this on.",
     "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players.",
     "YTER": "I edit Roblox videos and make thumbnails and could take this on.",
+    "BUILD": "I make Roblox trailers, icons and thumbnails for games like yours, for when it's ready to launch.",
 }
 FORUM_ASK = ["Is it still open?", "Still looking?", "Happy to quote once I know what you need."]
+FORUM_ASK_BUILD = ["Are you planning a trailer or icon for launch?", "Do you have a launch date in mind?", "Is a trailer on your list yet?"]
 FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
                 "Just checking back in case my note got buried. Still looking for help with this?"]
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
@@ -309,7 +311,7 @@ def compose_forum(lead):
     if post == "for help":
         opener = "Saw your post" + where + "."
     offer = FORUM_OFFER.get(lead.get("post_type"), "I make Roblox animations, trailers and thumbnails, and could take this on.")
-    lines = [r.choice(["Hey,", "Hi,", "Hey there,"]), "", opener + " " + offer + " " + r.choice(FORUM_ASK), "",
+    lines = [r.choice(["Hey,", "Hi,", "Hey there,"]), "", opener + " " + offer + " " + r.choice(FORUM_ASK_BUILD if lead.get("post_type") == "BUILD" else FORUM_ASK), "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:

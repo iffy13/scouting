@@ -69,6 +69,15 @@ DRY = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes") or "--dry" in ARG
 # =========================================================================== source 1: posts
 # (search, lead type it usually finds). Add your own with ROBLOX_SCOUT_EXTRA, one per line as: TYPE|search
 POST_QUERIES = [
+    # People building games and servers (recruiting builders, scripters, devs): they will need a trailer and an icon
+    ('site:devforum.roblox.com intitle:"looking for" builder OR scripter OR modeler OR developer "my game" OR "our game"', "BUILD"),
+    ('site:devforum.roblox.com intitle:hiring scripter OR builder OR developer OR modeler "new game" OR "upcoming game"', "BUILD"),
+    ('site:reddit.com/r/robloxgamedev "[hiring]" OR "looking for" scripter OR builder OR modeler "my game"', "BUILD"),
+    ('site:reddit.com/r/gameDevClassifieds "[hiring]" OR "[paid]" roblox scripter OR builder OR modeler', "BUILD"),
+    ('site:reddit.com/r/admincraft "looking for" builder OR developer OR staff "my server" OR "our server"', "BUILD"),
+    ('site:reddit.com/r/Minecraft_Servers OR site:reddit.com/r/minecraftbuddies "looking for" builders OR developers "my server" OR "our server"', "BUILD"),
+    ('site:spigotmc.org OR site:builtbybit.com intitle:"looking for" OR hiring builder OR developer "server" minecraft', "BUILD"),
+    ('site:devforum.roblox.com "starting a new game" OR "making a new game" "looking for" team', "BUILD"),
     # Subreddits where BUYERS must tag their post [Hiring] or [Paid]: almost no sellers in these results
     ('site:reddit.com/r/forhire "[hiring]" roblox', "ANIM"),
     ('site:reddit.com/r/gameDevClassifieds "[paid]" OR "[hiring]" roblox', "ANIM"),
@@ -138,6 +147,10 @@ BUYER = [r"\[\s*(hiring|paid|recruiting|task)\s*\]", r"^\s*hiring\b", r"\bhiring
          r"\bneed(s|ed|ing)? (an?|someone|somebody|some(one)? to|help (with|making))\b", r"\bwho can (make|animate|edit|do|create)\b",
          r"\b(will|willing to|can|i'?ll) pay\b", r"\bpaying (in )?(\$|usd|robux|\d)", r"\bbudget\b", r"\bseeking (an?|experienced)\b",
          r"\brecruiting\b", r"\bpay(ment)? (is|of|will be|per)\b", r"\bper animation\b"]
+# People building a game or server who are recruiting developers, builders, scripters or modelers. They did not ask for our
+# service, but a game that is coming together needs a trailer, an icon and thumbnails, so they are worth a short pitch.
+BUILD_ROLE = r"\b(builders?|scripters?|programmers?|coders?|modell?ers?|developers?|devs?|3d artists?|ui (designers?|artists?)|vfx artists?|map makers?|world builders?|plugin devs?|java devs?|server staff|team members?)\b"
+BUILD_PROJECT = r"\b(my|our|the|a|new) (upcoming |new |small |indie |passion |dream )?(roblox |minecraft )?(game|project|experience|server|smp|network|survival|rpg|simulator|tycoon|obby|map|modpack|studio|team)\b"
 # Any sign that the author is SELLING removes the post. These are other freelancers, not buyers.
 SELLER = [r"\bfor hire\b", r"\[\s*(fh|for hire|offering|selling|available)\s*\]", r"\bhire me\b",
           r"\bcommissions? (are )?(open|available)\b", r"\b(open|available) for (commissions?|work|hire|projects?|orders)\b",
@@ -180,7 +193,7 @@ def age_hours(date_text):
     m = re.search(r"(\d+)\s*(minute|hour|day|week|month)s?\s+ago", t)
     if m:
         return int(m.group(1)) * {"minute": 1 / 60, "hour": 1, "day": 24, "week": 168, "month": 720}[m.group(2)]
-    for fmt in ("%b %d, %Y", "%B %d, %Y", "%d %b %Y"):
+    for fmt in ("%b %d, %Y", "%B %d, %Y", "%d %b %Y", "%Y-%m-%d"):
         try:
             d = datetime.strptime(date_text.strip(), fmt).replace(tzinfo=timezone.utc)
             return max(0.0, (datetime.now(timezone.utc) - d).total_seconds() / 3600)
@@ -263,6 +276,10 @@ def rule_score(item, hint):
     need = min(6, sum(w for p, w in NEED if re.search(p, text, re.I)))
     struggling = bool(re.search(NO_PLAYERS, text, re.I)) and bool(re.search(r"\b(my|our) (first |new |own )?(roblox |minecraft )?(game|experience|server|smp|network)\b", text, re.I))
     buyer = _hits(BUYER, text)
+    seeking = bool(re.search(r"\b(looking for|we need|i need|need an?|needed|hiring|seeking|recruiting|wanted)\b", text, re.I))
+    if need == 0 and (buyer or seeking) and re.search(BUILD_ROLE, text, re.I) and re.search(BUILD_PROJECT, text, re.I):
+        score = 3 + min(2, buyer + (1 if seeking else 0)) + recency_bonus(item.get("date", "")) + DOMAIN_BONUS.get(host_of(item.get("link", "")), 0)
+        return (score - 7 if _hits(UNPAID, text) else score), "BUILD"
     if need == 0 or (buyer == 0 and not struggling):
         return 0, None
     score = need + min(6, 3 * buyer) + (3 if struggling else 0) + recency_bonus(item.get("date", ""))
@@ -284,7 +301,7 @@ TEMPLATES = {
                "never tests the game with more players. A short trailer for Shorts and TikTok plus a stronger "
                "icon usually helps more than ads at the start. What is the game link? Happy to give honest feedback."),
     "YTER": ("Hey, I edit Roblox videos and make thumbnails and animated intros for smaller channels. If you "
-             "share your channel I can do one thumbnail or a short edit as a sample so you can see if it fits."),
+             "share your channel I can tell you what I would change on a thumbnail or an edit."),
 }
 TEMPLATES_MC = {
     "ANIM": ("Hey, I make Minecraft animations in Blender (characters, mobs, cinematics) and can send a few samples "
@@ -298,9 +315,15 @@ TEMPLATES_MC = {
                "past. A 30 second trailer for the server lists, TikTok and Shorts usually helps more than paid ads at "
                "the start. What kind of server is it? Happy to give honest feedback."),
     "YTER": ("Hey, I edit Minecraft videos and make thumbnails and animated intros for smaller channels. If you share "
-             "your channel I can do one thumbnail or a short edit as a sample so you can see if it fits."),
+             "your channel I can tell you what I would change on a thumbnail or an edit."),
 }
-LABEL = {"ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
+TEMPLATES["BUILD"] = ("Hey, saw you're putting your game together. When it's ready to launch, a trailer, a strong icon and "
+                      "thumbnails are what bring the first players. I make those for Roblox games, animations too. "
+                      "What's the game and when do you plan to release?")
+TEMPLATES_MC["BUILD"] = ("Hey, saw you're putting your server together. When it's ready to launch, a trailer and a strong banner "
+                         "are what bring the first players. I make those for Minecraft servers and maps, animations too. "
+                         "What's the server and when do you plan to open?")
+LABEL = {"BUILD": "Building a game or server (pitch a trailer, icon, thumbnails)", "ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
          "LAUNCH": "Game or server launched, no players yet", "YTER": "YouTuber needs editing"}
 
 SYSTEM_PROMPT = """You help Samuel, a freelancer who sells Roblox and Minecraft animations, game and server trailers and cinematics,
@@ -309,7 +332,7 @@ Reply with JSON only, no other text, with these keys:
 fit: 0 to 10, how likely the poster would pay Samuel for this. The poster must be a BUYER. Score 0 for anyone
 selling or advertising their own services (animators, editors, GFX or thumbnail artists, portfolios, commissions open),
 and 0 to 2 for closed or filled jobs, tutorials, unpaid or profit share only requests, and anyone who looks under 16.
-type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, SKIP
+type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, BUILD, SKIP (BUILD = recruiting developers, builders or scripters for their own game or server; pitch a trailer, icon or thumbnails)
 who: solo dev, small team, studio, youtuber or other
 budget: the budget or pay if stated, else empty
 summary: at most 20 words on what they need
@@ -1060,6 +1083,32 @@ def format_emails(leads, total):
 
 
 # =========================================================================== runs
+DEVFORUM_QUERIES = ["[Hiring] order:latest", "looking for scripter order:latest", "looking for builder order:latest",
+                    "looking for modeler order:latest", "need animator order:latest", "trailer thumbnail icon order:latest",
+                    "starting a new game team order:latest"]
+
+
+def devforum_items(seen, per_run=3):
+    """The DevForum's own search (Discourse) costs no Serper credits. Results look like search results so the same rules apply."""
+    out = []
+    k = _slot(len(DEVFORUM_QUERIES), per_run)
+    for q in (DEVFORUM_QUERIES[k:] + DEVFORUM_QUERIES[:k])[:per_run]:
+        try:
+            data = json.loads(fetch("https://devforum.roblox.com/search.json?" + urllib.parse.urlencode({"q": q}), 200_000) or "{}")
+        except Exception as e:
+            print(f"devforum search failed ({type(e).__name__}): {q}")
+            continue
+        blurbs = {p.get("topic_id"): p.get("blurb", "") for p in data.get("posts", [])}
+        for t in data.get("topics", []):
+            link = f"https://devforum.roblox.com/t/{t.get('slug')}/{t.get('id')}"
+            if norm_url(link) in seen:
+                continue
+            out.append({"title": t.get("title", "") + " - Developer Forum", "snippet": blurbs.get(t.get("id"), ""),
+                        "link": link, "date": (t.get("created_at") or "")[:10]})
+    print(f"devforum search: {len(out)} topics")
+    return out
+
+
 def run_posts(seen):
     queries = list(POST_QUERIES)
     for line in os.getenv("ROBLOX_SCOUT_EXTRA", "").splitlines():
@@ -1067,6 +1116,11 @@ def run_posts(seen):
             kind, q = line.split("|", 1)
             queries.append((q.strip(), kind.strip().upper()))
     found, titles, stopped = {}, set(), None
+    for item in devforum_items(seen):
+        key = norm_url(item["link"])
+        score, kind = rule_score(item, "BUILD")
+        if score >= MIN_SCORE and key not in found:
+            found[key] = dict(item, score=score, type=kind, key=key)
     if len(queries) > MAX_POST_QUERIES:  # rotate: the two posts runs a day cover the whole list between them
         half = (datetime.now(timezone.utc).timetuple().tm_yday * 2 + datetime.now(timezone.utc).hour // 12) % 2
         queries = queries[half::2] + queries[1 - half::2]
@@ -1120,9 +1174,10 @@ def forum_dm(lead):
     post = re.sub(r"^\[[^\]]*\]\s*", "", post)[:70]
     game = "Minecraft" if niche_of(lead) == "minecraft" else "Roblox"
     what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
-            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails"}.get(lead.get("type"), f"{game} animations and trailers")
+            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails"}.get(lead.get("type"), f"{game} animations and trailers")
     return (f"Hey, saw your post \"{post}\"{where}. I make {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
-            f"What exactly do you need and by when? I'll send a quote once I know.")
+            + ("Are you planning a trailer or icon for launch? I'll send a quote once I know." if lead.get("type") == "BUILD" else
+               "What exactly do you need and by when? I'll send a quote once I know."))
 
 
 def forum_email_leads(posts):
