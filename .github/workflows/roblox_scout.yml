@@ -53,6 +53,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install packages
+        run: pip install pillow
       - name: Restore what was already seen and the saved email leads
         uses: actions/cache/restore@v4
         with:
