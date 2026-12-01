@@ -79,6 +79,8 @@ def kind_of(lead):
     src = lead.get("source", "")
     if src.startswith("youtube"):
         return "YT"
+    if src == "forum":
+        return "FORUM"
     return {"web_studio": "STUDIO", "web_agency": "AGENCY", "web_ugc": "UGC", "web_edu": "EDU",
             "web_server": "SERVER"}.get(src, "CREATOR")
 
@@ -213,6 +215,25 @@ OFFER_T = ["I make Roblox thumbnails, and I'd like to do one for your next video
            "I do Roblox thumbnails and edits, and I'd make your next thumbnail for free if you want one."]
 OFFER = ["I make Roblox thumbnails, and I'd like to do one for your next video for free, no catch.",
          "I do Roblox thumbnails and edits. Want one for your next upload? First one's free."]
+THUMB_OPEN = ["Came across \"{title}\" today. In my opinion the thumbnail doesn't show off the video as well as it could.",
+              "Found your channel through \"{title}\". The thumbnail could do more for it, I think.",
+              "Ran into \"{title}\" earlier today. I think the thumbnail is holding that video back a bit."]
+THUMB_OFFER = ["I make Roblox thumbnails. Happy to redo that one for free so you can compare.",
+               "I make Roblox thumbnails, and I'd redo that one for free, no catch, so you can see the difference."]
+FORUM_SUBJECTS = ["your post", "about your post", "saw your post", "quick question about your post"]
+FORUM_OPEN = ["Saw your post \"{post}\"{where}.",
+              "Read your post \"{post}\"{where}.",
+              "Came across your post \"{post}\"{where}."]
+FORUM_OFFER = {
+    "ANIM": "I make Roblox animations (R6 and R15), and I'd do a short sample for free so you can see if the style fits.",
+    "VIDEO": "I make Roblox trailers and cinematics, and I'd do a short sample for free so you can see if the style fits.",
+    "THUMB": "I make Roblox thumbnails and game icons, and I'd make one for free so you can see if the style fits.",
+    "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players, and I'd do a free sample.",
+    "YTER": "I edit Roblox videos and make thumbnails, and I'd do a free sample on one of your clips.",
+}
+FORUM_ASK = ["Still looking?", "Want me to send one over?", "Is that still open?"]
+FORUM_FOLLOW = ["Following up on my note about your post. Still happy to make a free sample if you're still looking.",
+                "Just checking back in case my note got buried. The free sample offer for your project stands."]
 ASK = ["Want one?", "Interested?", "Up for it?", "Should I make one?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
 FOLLOW_SMALL = [
@@ -279,6 +300,24 @@ def is_small(lead):
     return kind_of(lead) == "YT" and isinstance(subs, int) and subs < 5000
 
 
+def compose_forum(lead):
+    r = _rng(lead, "forum")
+    post = clean_title(lead.get("post_title", "")) or "for help"
+    host = (lead.get("url") or "").split("/")[2].replace("www.", "") if "//" in (lead.get("url") or "") else ""
+    where = {"devforum.roblox.com": " on the DevForum", "reddit.com": " on Reddit"}.get(host, f" on {host}" if host else "")
+    opener = r.choice(FORUM_OPEN).replace("{post}", post).replace("{where}", where)
+    if post == "for help":
+        opener = "Saw your post" + where + "."
+    offer = FORUM_OFFER.get(lead.get("post_type"), "I make Roblox animations, trailers and thumbnails, and I'd do a free sample so you can see if the style fits.")
+    lines = [r.choice(["Hey,", "Hi,", "Hey there,"]), "", opener + " " + offer + " " + r.choice(FORUM_ASK), "",
+             r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
+    lines = [l.lstrip("\n") for l in lines]
+    if POSTAL_ADDRESS:
+        lines.append(POSTAL_ADDRESS)
+    subject = r.choice(FORUM_SUBJECTS)
+    return for_niche(subject, lead), for_niche("\n".join(lines), lead).replace("{post}", post)
+
+
 def compose_small(lead):
     name, r = clean_name(lead), _rng(lead, "small")
     title = clean_title(lead.get("latest_title", ""))
@@ -288,6 +327,8 @@ def compose_small(lead):
         subject = subject[0].lower() + subject[1:] if r.random() < 0.6 else subject[0].upper() + subject[1:]
     opener = r.choice(SMALL_OPEN_T) if title else r.choice(SMALL_OPEN)
     offer = r.choice(OFFER_T) if title and r.random() < 0.7 else r.choice(OFFER)
+    if title and lead.get("thumb_weak"):  # their own latest thumbnails scored plain: say so, and offer to redo one
+        opener, offer = r.choice(THUMB_OPEN), r.choice(THUMB_OFFER)
     lines = [_fill(r.choice(["Hey {name},", "Hi {name},", "Yo {name},", "Hey,"]), name), "", opener + " " + offer + " " + r.choice(ASK)]
     lines += ["", r.choice(["Cheers,", "Thanks,", ""]) + ("\n" if True else "") + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
@@ -299,6 +340,8 @@ def compose_small(lead):
 
 def compose(lead):
     """(subject, body) for the first email. Same lead always gets the same email, different leads differ."""
+    if kind_of(lead) == "FORUM":
+        return compose_forum(lead)
     if is_small(lead):
         return compose_small(lead)
     kind, name = kind_of(lead), clean_name(lead)
@@ -329,8 +372,8 @@ def compose(lead):
 def compose_followup(lead):
     kind = kind_of(lead)
     r = _rng(lead, "followup")
-    question = r.choice(QUESTION[kind])
-    body = r.choice(FOLLOW_SMALL) if is_small(lead) else r.choice(FOLLOW_UPS).format(question=question)
+    question = r.choice(QUESTION.get(kind) or QUESTION["CREATOR"])
+    body = r.choice(FORUM_FOLLOW) if kind == "FORUM" else r.choice(FOLLOW_SMALL) if is_small(lead) else r.choice(FOLLOW_UPS).format(question=question)
     sign = r.choice(FU_SIGN)
     text = body + "\n\n" + ((sign + "\n" + FIRST_NAME) if sign else FIRST_NAME)
     text += "\n\n" + r.choice(OPT_OUT) + (("\n" + POSTAL_ADDRESS) if POSTAL_ADDRESS else "")
@@ -700,10 +743,12 @@ def run():
     def tier(l):
         """Smallest creators first: under 1,000 subs, then 1,000 to 5,000, then web leads, then 5,000 to 10,000."""
         subs = l.get("subscribers")
+        if l.get("source") == "forum":
+            return -1  # someone who posted that they need this: first in the queue
         if not isinstance(subs, int):
             return 2
         return 0 if subs < 1000 else (1 if subs < 5000 else 3)
-    fresh.sort(key=lambda l: (tier(l), l.get("found", "")))
+    fresh.sort(key=lambda l: (tier(l), -(l.get("need") or 0), l.get("found", "")))
     # Split the day between the games (MINECRAFT_SHARE, default half). When one game has no leads waiting,
     # the other one uses the free places so the daily total is still reached.
     today = now().date().isoformat()

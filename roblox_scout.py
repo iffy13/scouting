@@ -32,6 +32,7 @@ Run:  python roblox_scout.py                 both sources
 """
 import csv
 import digest
+import signals
 import json
 import os
 import re
@@ -500,8 +501,8 @@ def add_latest_video(lead):
     if not pl:
         return
     try:
-        items = yt_get("playlistItems", {"part": "contentDetails,snippet", "playlistId": pl, "maxResults": 3}).get("items", [])
-        ids = [i["contentDetails"]["videoId"] for i in items]
+        items = yt_get("playlistItems", {"part": "contentDetails,snippet", "playlistId": pl, "maxResults": 10}).get("items", [])
+        ids = [i["contentDetails"]["videoId"] for i in items[:3]]
         if not ids:
             return
         stats = {v["id"]: int(v.get("statistics", {}).get("viewCount", 0) or 0)
@@ -515,6 +516,10 @@ def add_latest_video(lead):
     lead["latest_views"] = stats.get(ids[0], 0)
     lead["avg_views"] = sum(stats.values()) // max(1, len(stats))
     lead["last_upload"] = lead.get("last_upload") or (items[0]["contentDetails"].get("videoPublishedAt") or "")[:10]
+    try:
+        signals.add_signals(lead, items)
+    except Exception as e:
+        print(f"signals failed: {type(e).__name__}")
 
 
 def _slot(n_items, per_run):
@@ -1027,7 +1032,8 @@ def format_post(n, lead):
                                   f"budget {lead['budget']}" if lead.get("budget") else "", when) if x)
     return (f"{(niche_of(lead) or 'roblox').title()} lead {n}: {LABEL.get(lead['type'], lead['type'])}\n"
             f"Fit {lead['fit']}/10 on {host_of(lead['link'])}" + (f", {extra}" if extra else "") + "\n\n"
-            f"{lead.get('summary') or lead.get('title', '')}\n{lead['link']}\n\n"
+            f"{lead.get('summary') or lead.get('title', '')}\n{lead['link']}\n"
+            + ((signals.contact_line(lead.get("contact") or {}) + "\n") if (lead.get("contact") or {}) else "") + "\n"
             f"Draft reply:\n{lead['reply']}")
 
 
@@ -1093,11 +1099,52 @@ def run_posts(seen):
         if len(leads) >= MAX_POST_ALERTS:
             break
     leads.sort(key=lambda x: (age_hours(x.get("date", "")) or 999, -x["fit"]))
+    for lead in leads:
+        if not DRY or os.getenv("FORUM_CONTACTS_DRY") == "1":
+            lead["contact"] = signals.forum_contact(lead["link"])
     return leads, [i["key"] for i in ranked], stopped
+
+
+def forum_email_leads(posts):
+    """A poster who published an email in their post or profile becomes an email lead for the outreach."""
+    out = []
+    for p in posts:
+        c = p.get("contact") or {}
+        e = (c.get("email") or "").lower()
+        if not e or not usable_email(e):
+            continue
+        out.append({"source": "forum", "niche": niche_of(p) or "roblox", "channel": c.get("profile", ""),
+                    "channel_id": c.get("profile", ""), "url": p["link"], "email": e, "subscribers": None,
+                    "post_title": re.sub(BOILERPLATE, "", p.get("title", "")).strip()[:90], "post_type": p.get("type", ""),
+                    "angle": LABEL.get(p.get("type"), "Buyer post"), "key": "forum:" + p["key"], "need": 9})
+    return out
+
+
+def backfill_signals(limit=40):
+    """Adds thumbnail and activity signals to waiting leads that were saved before the signals existed."""
+    if not YOUTUBE_KEY:
+        return 0
+    allp = load_json("email_leads.json", [])
+    todo = [l for l in allp if l.get("status", "new") == "new" and not l.get("sig") and l.get("channel_id")
+            and str(l.get("source", "")).startswith("youtube")][:limit]
+    for l in todo:
+        try:
+            ch = yt_get("channels", {"part": "contentDetails", "id": l["channel_id"]}).get("items", [])
+            pl = ch[0]["contentDetails"]["relatedPlaylists"]["uploads"] if ch else ""
+            items = yt_get("playlistItems", {"part": "contentDetails,snippet", "playlistId": pl, "maxResults": 10}).get("items", []) if pl else []
+            signals.add_signals(l, items)
+        except Exception as e:
+            l["sig"] = 1  # do not retry a channel that fails
+            print(f"backfill failed: {type(e).__name__}")
+    if todo and not DRY:
+        save_json("email_leads.json", allp)
+    print(f"signals added to {len(todo)} waiting leads; weak thumbnails: {sum(1 for l in todo if l.get('thumb_weak'))}")
+    return len(todo)
 
 
 def run_emails(seen):
     leads, checked = [], []
+    backfill_signals()
     for niche in NICHES:
         got, chk = [], []
         if YOUTUBE_KEY:
@@ -1161,6 +1208,10 @@ def main():
         posts, checked, stopped = run_posts(seen)
         if posts:
             if not DRY:
+                fl = forum_email_leads(posts)
+                if fl:
+                    total = save_email_leads(fl)
+                    digest.bump(forum_emails=len(fl))
                 digest.add(f"{len(posts)} buyer posts (people hiring or needing help). Reply on the post or DM them",
                            "\n\n".join(format_post(i, lead) for i, lead in enumerate(posts, 1)))
                 digest.bump(buyer_posts=len(posts))
