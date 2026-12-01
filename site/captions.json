@@ -175,6 +175,47 @@
     "53-roblox-who-s-richer.jpg": {
       "title": "Who's Richer?",
       "format": "VS duel"
+    },
+    "54-roblox-night-stand.jpg": {
+      "title": "Night stand",
+      "format": "Thumbnail"
+    },
+    "55-roblox-stage-dance.jpg": {
+      "title": "Stage dance",
+      "format": "Animation"
+    },
+    "56-roblox-pizza-delivery.jpg": {
+      "title": "Pizza delivery",
+      "format": "Thumbnail"
+    },
+    "57-roblox-basketball-pose.jpg": {
+      "title": "Basketball pose",
+      "format": "Thumbnail"
+    },
+    "58-roblox-omnitrix-vfx.mp4": {
+      "title": "Omnitrix VFX",
+      "format": "Animation",
+      "caption": "A wrist device lights up and slams a glowing silhouette onto the arm, built as an in-game VFX pass."
+    },
+    "59-roblox-combat-vfx.mp4": {
+      "title": "Combat slashes",
+      "format": "Animation",
+      "caption": "Red slash arcs and impact flashes layered over a bright baseplate combat rig."
+    },
+    "60-roblox-sword-combo.mp4": {
+      "title": "Sword combo",
+      "format": "Animation",
+      "caption": "A sword trail rig with a full three-hit combo, trails and hit sparks included."
+    },
+    "61-roblox-ground-slam.mp4": {
+      "title": "Ground slam",
+      "format": "Animation",
+      "caption": "A jump, a flip, and a slam that cracks the floor. Short and punchy."
+    },
+    "62-roblox-spark-vfx.mp4": {
+      "title": "Spark aura",
+      "format": "Animation",
+      "caption": "A headphones character wrapped in electric sparks, testing how far the glow can push."
     }
   },
   "before-after": {
