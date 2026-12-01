@@ -194,7 +194,7 @@ OPT_OUT = ["If this isn't relevant, just let me know and I won't email again.",
            "Not relevant? Just reply no and I'll leave it there.",
            "If you'd rather not hear from me, a quick reply is enough and I won't write again."]
 
-# ---- Small creators (under 5,000 subscribers): notice them, give one true insight, offer a sample on me.
+# ---- Small creators (under 5,000 subscribers): notice them, give one true insight, offer to talk it through, no price in the first message.
 SMALL_SUBJECTS = ["{name}", "idea for your next video", "quick idea for {name}", "thumbnail idea for {name}",
                   "a Short from your last video?", "your Roblox videos", "about your last upload"]
 SMALL_OPEN_T = ["Came across \"{title}\" today.",
@@ -210,39 +210,39 @@ INSIGHT_NEW = ["At this stage the thumbnail and the first few seconds decide mos
 INSIGHT_MID = ["Getting past 1,000 is the hard part. From here it usually comes down to thumbnails and how fast a video gets to the point.",
                "Around your size, the videos that take off are usually the ones with a clear thumbnail and a strong first 10 seconds.",
                "At your size a few Shorts from your best moments can bring a lot of new people to the long videos."]
-OFFER_T = ["I make Roblox thumbnails, and I'd like to do one for your next video for free, no catch.",
-           "I make Roblox thumbnails. Happy to redo that one for free so you can compare.",
-           "I do Roblox thumbnails and edits, and I'd make your next thumbnail for free if you want one."]
-OFFER = ["I make Roblox thumbnails, and I'd like to do one for your next video for free, no catch.",
-         "I do Roblox thumbnails and edits. Want one for your next upload? First one's free."]
+OFFER_T = ["I make Roblox thumbnails for channels around your size, and I have a few ideas for how I'd change that one.",
+           "I make Roblox thumbnails and edits. I think a different thumbnail could do a lot for that video.",
+           "I do Roblox thumbnails and edits, and I'd approach that thumbnail differently."]
+OFFER = ["I make Roblox thumbnails and edits for channels around your size.",
+         "I do Roblox thumbnails and edits, mostly for newer channels."]
 THUMB_OPEN = ["Came across \"{title}\" today. In my opinion the thumbnail doesn't show off the video as well as it could.",
               "Found your channel through \"{title}\". The thumbnail could do more for it, I think.",
               "Ran into \"{title}\" earlier today. I think the thumbnail is holding that video back a bit."]
-THUMB_OFFER = ["I make Roblox thumbnails. Happy to redo that one for free so you can compare.",
-               "I make Roblox thumbnails, and I'd redo that one for free, no catch, so you can see the difference."]
+THUMB_OFFER = ["I make Roblox thumbnails, and I have a few ideas for that one.",
+               "I make Roblox thumbnails and could show you what I'd change."]
 FORUM_SUBJECTS = ["your post", "about your post", "saw your post", "quick question about your post"]
 FORUM_OPEN = ["Saw your post \"{post}\"{where}.",
               "Read your post \"{post}\"{where}.",
               "Came across your post \"{post}\"{where}."]
 FORUM_OFFER = {
-    "ANIM": "I make Roblox animations (R6 and R15), and I'd do a short sample for free so you can see if the style fits.",
-    "VIDEO": "I make Roblox trailers and cinematics, and I'd do a short sample for free so you can see if the style fits.",
-    "THUMB": "I make Roblox thumbnails and game icons, and I'd make one for free so you can see if the style fits.",
-    "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players, and I'd do a free sample.",
-    "YTER": "I edit Roblox videos and make thumbnails, and I'd do a free sample on one of your clips.",
+    "ANIM": "I make Roblox animations (R6 and R15) and could take this on.",
+    "VIDEO": "I make Roblox trailers and cinematics and could take this on.",
+    "THUMB": "I make Roblox thumbnails and game icons and could take this on.",
+    "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players.",
+    "YTER": "I edit Roblox videos and make thumbnails and could take this on.",
 }
-FORUM_ASK = ["Still looking?", "Want me to send one over?", "Is that still open?"]
-FORUM_FOLLOW = ["Following up on my note about your post. Still happy to make a free sample if you're still looking.",
-                "Just checking back in case my note got buried. The free sample offer for your project stands."]
-ASK = ["Want one?", "Interested?", "Up for it?", "Should I make one?"]
+FORUM_ASK = ["Is it still open?", "Still looking?", "Happy to quote once I know what you need."]
+FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
+                "Just checking back in case my note got buried. Still looking for help with this?"]
+ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
 FOLLOW_SMALL = [
-    "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Still happy to make one for your next upload if you want.",
-    "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to make you a thumbnail on me if you want to test it.",
-    "Small tip: a Short made from the best 20 seconds of each video brings new viewers back to the long one. I can make the first one if you want.",
+    "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Happy to talk it through if you want.",
+    "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to talk it through if you want.",
+    "Small tip: a Short made from the best 20 seconds of each video brings new viewers back to the long one. Happy to talk it through if you want.",
 ]
-SERVER_OFFER = ["If it helps, I can put together a 15 second clip for your listing at no charge so you can see if it brings more joins.",
-                "Happy to make a short clip for the server listing on me, so you can test it before deciding anything.",
+SERVER_OFFER = ["If it helps, I can send a couple of examples of trailers and clips I've made for servers.",
+                "Happy to share a few examples of server clips I've made.",
                 ""]
 
 FOLLOW_UPS = [
@@ -308,7 +308,7 @@ def compose_forum(lead):
     opener = r.choice(FORUM_OPEN).replace("{post}", post).replace("{where}", where)
     if post == "for help":
         opener = "Saw your post" + where + "."
-    offer = FORUM_OFFER.get(lead.get("post_type"), "I make Roblox animations, trailers and thumbnails, and I'd do a free sample so you can see if the style fits.")
+    offer = FORUM_OFFER.get(lead.get("post_type"), "I make Roblox animations, trailers and thumbnails, and could take this on.")
     lines = [r.choice(["Hey,", "Hi,", "Hey there,"]), "", opener + " " + offer + " " + r.choice(FORUM_ASK), "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]

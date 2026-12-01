@@ -1033,7 +1033,8 @@ def format_post(n, lead):
     return (f"{(niche_of(lead) or 'roblox').title()} lead {n}: {LABEL.get(lead['type'], lead['type'])}\n"
             f"Fit {lead['fit']}/10 on {host_of(lead['link'])}" + (f", {extra}" if extra else "") + "\n\n"
             f"{lead.get('summary') or lead.get('title', '')}\n{lead['link']}\n"
-            + ((signals.contact_line(lead.get("contact") or {}) + "\n") if (lead.get("contact") or {}) else "") + "\n"
+            + ((signals.contact_line(lead.get("contact") or {}) + "\n") if (lead.get("contact") or {}) else "")
+            + (f"\nMessage to send (Discord or DM):\n{forum_dm(lead)}\n" if (lead.get("contact") or {}).get("discord") or (lead.get("contact") or {}).get("dm_link") else "") + "\n"
             f"Draft reply:\n{lead['reply']}")
 
 
@@ -1103,6 +1104,19 @@ def run_posts(seen):
         if not DRY or os.getenv("FORUM_CONTACTS_DRY") == "1":
             lead["contact"] = signals.forum_contact(lead["link"])
     return leads, [i["key"] for i in ranked], stopped
+
+
+def forum_dm(lead):
+    """A short first message to send by hand to someone who posted that they need help: no price, no free offer."""
+    host = host_of(lead.get("link", ""))
+    where = {"devforum.roblox.com": " on the DevForum", "reddit.com": " on Reddit"}.get(host, f" on {host}" if host else "")
+    post = re.sub(BOILERPLATE, "", lead.get("title", "")).strip()
+    post = re.sub(r"^\[[^\]]*\]\s*", "", post)[:70]
+    game = "Minecraft" if niche_of(lead) == "minecraft" else "Roblox"
+    what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
+            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails"}.get(lead.get("type"), f"{game} animations and trailers")
+    return (f"Hey, saw your post \"{post}\"{where}. I make {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
+            f"What exactly do you need and by when? I'll send a quote once I know.")
 
 
 def forum_email_leads(posts):
