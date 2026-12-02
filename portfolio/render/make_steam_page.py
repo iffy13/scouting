@@ -10,6 +10,8 @@ in roblox_outreach.unreal_ready(). Opening that is a separate, deliberate step.
 import os
 import shutil
 
+from enhance_refs import PIECES
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
 OUT = os.path.join(HERE, "out_steam")
@@ -21,6 +23,20 @@ GAMES = [
     ("starfall-drifters", "Starfall Drifters", "Space roguelike", "Big planet, tight ship, enemies and lasers. Reads in one glance, even as a 231 px capsule."),
 ]
 FILES = ["board.jpg", "hero.jpg", "header.jpg", "capsule.jpg", "small.jpg", "vertical.jpg", "library.jpg", "logo.png", "shot2.jpg", "shot3.jpg", "trailer.mp4"]
+
+
+def gallery(kinds, heading, eyebrow, lede):
+    figs = "".join(
+        f'<figure><img src="steam/work/{slug}.jpg" alt="{title}: Steam {kind.lower()}" loading="lazy" data-zoom>'
+        f'<figcaption><span class="name">{title}</span><span class="tag">{kind}</span></figcaption></figure>'
+        for slug, title, kind in PIECES if kind in kinds)
+    return f'''
+  <section aria-labelledby="{eyebrow}-h">
+    <p class="eyebrow">{eyebrow}</p>
+    <h2 id="{eyebrow}-h">{heading}</h2>
+    <p class="lede" style="margin-top:12px">{lede}</p>
+    <div class="mason">{figs}</div>
+  </section>'''
 
 
 def poster(gid):
@@ -86,7 +102,7 @@ PAGE = """<!doctype html>
     <div class="copy">
       <p class="eyebrow">For Steam developers</p>
       <h1 id="h1">Your store page gets <span class="hl">one capsule</span> to win the click</h1>
-      <p class="lede">Capsules, library art, logos and short trailers for Steam pages, made to Valve's sizes. Below is a full pack for four invented games, so you can judge the whole kit.</p>
+      <p class="lede">Capsules, library art, logos and short trailers for Steam pages, made to Valve's sizes. Below: Steam key art, pack boards, and a full pack with trailer for four invented games.</p>
       <div class="ctas"><a class="btn" href="#contact">First piece free</a><a class="btn ghost" href="#neon-overdrive">See the packs</a></div>
       <div class="facts"><span>Every Steam size</span><span>Transparent logo PNG</span><span>Concept trailer</span><span>USD or R$</span></div>
     </div>
@@ -104,9 +120,16 @@ PAGE = """<!doctype html>
       <li><b>Short trailer.</b> A camera move, a few title beats, the logo reveal.</li>
       <li><b>Pack board.</b> Everything on one sheet to approve in a single look.</li>
     </ul>
+  </section>
+@@KEYART@@
+@@BOARDS@@
+  <section aria-labelledby="concepts-h">
+    <p class="eyebrow">Full packs, start to finish</p>
+    <h2 id="concepts-h">Four invented games, every asset</h2>
+    <p class="lede" style="margin-top:12px">To show the whole kit in one place I made four games that don't exist, each with a complete Steam pack and a trailer.</p>
     <div class="honest">
-      <p class="eyebrow">Where I'm new</p>
-      <p>The four games on this page are invented, so there is no client work behind them and no wishlist or conversion numbers. I haven't shipped Steam art for a live game yet. They are stylised 3D scenes with painted logos. If your game is hand-painted 2D, send a reference and I'll tell you straight whether I'm the right fit. The first piece is free, so you judge the file, not my claims.</p>
+      <p class="eyebrow">About these four</p>
+      <p>They are invented, so there are no wishlist or conversion numbers behind them. They are stylised 3D scenes with painted logos. If your game is hand-painted 2D, judge me on the key art above and send a reference, and I'll tell you straight whether I'm the right fit. The first piece is free, so you judge the file, not my claims.</p>
     </div>
   </section>
 @@SECTIONS@@
@@ -135,7 +158,7 @@ PAGE = """<!doctype html>
   </section>
 </main>
 
-<footer class="wrap">Iffy Studio &middot; Game art, animation and thumbnails. The games shown are fictional concepts. Steam is a trademark of Valve Corporation; not affiliated with Valve, Roblox Corporation or Mojang.</footer>
+<footer class="wrap">Iffy Studio &middot; Game art, animation and thumbnails. Four of the packs shown are invented games. Steam is a trademark of Valve Corporation; not affiliated with Valve, Roblox Corporation or Mojang.</footer>
 
 <dialog id="viewer"><img id="viewerImg" alt=""><video id="viewerVid" muted loop playsinline controls hidden></video><button type="button" id="close">Close</button></dialog>
 <script src="config.js"></script>
@@ -153,7 +176,9 @@ def main():
             src = os.path.join(OUT, gid, f)
             if os.path.exists(src):
                 shutil.copy2(src, os.path.join(dst, f))
-    html = PAGE.replace("@@SECTIONS@@", "".join(section(*g) for g in GAMES))
+    html = PAGE.replace("@@KEYART@@", gallery({"Key art"}, "Steam key art and capsules", "Steam work", "Header and capsule art with the logo built in, from cozy to creepy to chaotic. Tap any piece to see it large."))
+    html = html.replace("@@BOARDS@@", gallery({"Pack board", "Concept options"}, "Pack boards and concept options", "Presentation", "Logo, main capsule, vertical capsule and small capsule on one sheet, so a team can approve the whole page in a single look."))
+    html = html.replace("@@SECTIONS@@", "".join(section(*g) for g in GAMES))
     with open(os.path.join(SITE, "steam.html"), "w") as fh:
         fh.write(html)
     print("wrote site/steam.html with", len(GAMES), "games")
