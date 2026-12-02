@@ -5,7 +5,7 @@ name: Roblox outreach
 # 3 to 7 minutes apart. Everything that was sent and every reply goes to your Telegram.
 # Pause it: set the repository variable ROBLOX_OUTREACH_PAUSED to true.
 on:
-  schedule:                   # GitHub skips many scheduled runs, so there are 8 slots; the daily cap (50) stops it sending more
+  schedule:                   # GitHub skips many scheduled runs, so there are 8 slots; the daily cap (70) stops it sending more
     - cron: "13 7 * * *"      # 08:13 Madrid/Paris, 03:13 Sao Paulo
     - cron: "43 9 * * *"      # 10:43 Madrid/Paris, 06:43 Sao Paulo
     - cron: "13 11 * * *"     # 12:13 Madrid/Paris
@@ -50,7 +50,7 @@ jobs:
       DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
       ROBLOX_MAILBOX: ${{ vars.ROBLOX_MAILBOX }}
       YT_MAX_SUBS: ${{ vars.YT_MAX_SUBS || '10000' }}
-      ROBLOX_DAILY_CAP: ${{ vars.ROBLOX_DAILY_CAP || '50' }}
+      ROBLOX_DAILY_CAP: ${{ vars.ROBLOX_DAILY_CAP || '70' }}
       ROBLOX_PER_RUN: ${{ vars.ROBLOX_PER_RUN || '10' }}
       ROBLOX_OUTREACH_PAUSED: ${{ vars.ROBLOX_OUTREACH_PAUSED || 'false' }}
       DRY_RUN: ${{ inputs.dry_run }}

@@ -58,7 +58,7 @@ YT_MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000"))
 MIN_VIDEOS = int(os.getenv("YT_MIN_VIDEOS", "3"))
 YT_COMMENT_VIDEOS = int(os.getenv("YT_COMMENT_VIDEOS", "12"))  # big videos per game whose comments are read (1 unit each)
 YT_COMMENTS = os.getenv("YT_COMMENTS", "1").lower() not in ("0", "false", "no")
-NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "roblox,minecraft,fortnite,valorant").split(",") if n.strip()]
+NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "roblox,minecraft,fortnite,valorant,unreal").split(",") if n.strip()]
 YT_MAX_QUERIES = int(os.getenv("YT_MAX_QUERIES", "0") or 0) or max(2, 10 // max(1, len(NICHES)))  # per game; each YouTube search costs 100 of 10,000 daily units
 YT_SERPER_QUERIES = int(os.getenv("YT_SERPER_QUERIES", "8"))  # fallback searches when there is no YouTube key
 YT_RECENT_DAYS = int(os.getenv("YT_RECENT_DAYS", "21"))
@@ -274,7 +274,7 @@ def niche_of(item):
     return ""
 
 
-NICHE_NAME = {"roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
+NICHE_NAME = {"unreal": "Unreal Engine", "roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
 
 
 def is_roblox(item):
@@ -492,7 +492,16 @@ def lang_run():
     return "--langs" in ARGS or datetime.now(timezone.utc).hour % 8 in (5, 6)
 
 
-YT_TOPICS_BY = {"roblox": YT_TOPICS, "minecraft": YT_TOPICS_MC, "fortnite": YT_TOPICS_FN, "valorant": YT_TOPICS_VAL}
+YT_TOPICS_UE = [
+    "unreal engine devlog", "unreal engine 5 indie game devlog", "my first game unreal engine 5", "solo dev unreal engine",
+    "indie game devlog steam page", "unreal engine 5 horror game devlog", "unreal engine 5 survival game dev",
+    "making a game in unreal engine 5", "unreal engine game trailer indie", "unreal engine 5 gameplay prototype",
+    "unreal engine indie game wishlist", "unreal engine 5 fps game devlog", "unreal engine rpg devlog",
+    "unreal engine 5 blueprint game devlog", "unreal engine steam release devlog", "one year making a game unreal",
+    "unreal engine 5 stylized game devlog", "unreal engine multiplayer game devlog", "indie game release steam unreal",
+    "unreal engine 5 demo steam next fest",
+]
+YT_TOPICS_BY = {"unreal": YT_TOPICS_UE, "roblox": YT_TOPICS, "minecraft": YT_TOPICS_MC, "fortnite": YT_TOPICS_FN, "valorant": YT_TOPICS_VAL}
 # Popular recent videos whose comment sections are read for small creators (rotated)
 BIG_VIDEO_QUERIES = {
     "roblox": ["roblox", "roblox brookhaven", "roblox funny", "roblox obby", "roblox horror", "roblox story",
@@ -501,6 +510,7 @@ BIG_VIDEO_QUERIES = {
                   "minecraft animation", "minecraft challenge", "minecraft but", "minecraft update", "minecraft 100 days"],
     "fortnite": ["fortnite", "fortnite funny", "fortnite zero build", "fortnite season", "fortnite montage",
                  "fortnite challenge", "fortnite creative", "fortnite chapter", "fortnite ranked", "fortnite clips"],
+    "unreal": ["unreal engine", "unreal engine devlog", "unreal engine 5", "indie game devlog", "made a game unreal engine"],
     "valorant": ["valorant", "valorant highlights", "valorant ranked", "valorant montage", "valorant clutch",
                  "valorant funny", "valorant tips", "valorant agent", "valorant ace", "valorant episode"],
 }
@@ -576,6 +586,8 @@ def parse_subs(text):
 
 def angle_for(text, niche="roblox"):
     t = (text or "").lower()
+    if niche == "unreal":
+        return "Indie game dev: offer Steam capsule and key art, a trailer, or 3D characters"
     if niche == "minecraft" and re.search(r"\bserver\b|\bnetwork\b|\bip:|join (us|our)|play\.\w+\.\w+", t):
         return "Server owner: offer a server trailer, banner or promo clips"
     if re.search(r"devlog|making a (roblox |minecraft )?(game|mod|server)|my game|studio|developer|\bdev\b|modpack|\bmod\b", t):
@@ -675,7 +687,7 @@ def youtube_api_leads(seen, niche="roblox", lang="en"):
     after = (datetime.now(timezone.utc) - timedelta(days=YT_RECENT_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     channels, last_upload = [], {}
     topics = list(LANG_TOPICS[lang][niche] if lang != "en" else YT_TOPICS_BY[niche])
-    per = 1 if lang != "en" else YT_MAX_QUERIES
+    per = 1 if lang != "en" else (YT_MAX_QUERIES if os.getenv("YT_MAX_QUERIES") else {"unreal": 3, "minecraft": 2}.get(niche, 1))
     k = _slot(len(topics), per)
     topics = topics[k:] + topics[:k]  # each 4 hour run starts where the last one stopped
     for q in topics[:per]:
@@ -1429,6 +1441,85 @@ def forum_email_leads(posts):
     return out
 
 
+# ---- Steam: indie games coming soon or just released, with a public support email, and what their page is missing
+STEAM_BIG = ("electronic arts", "ubisoft", "activision", "sony", "microsoft", "bandai", "square enix", "capcom", "sega",
+             "bethesda", "2k", "take-two", "nintendo", "valve", "tencent", "netease", "embracer", "annapurna", "devolver", "team17",
+             "paradox", "focus", "nacon", "thq", "warner", "konami", "koei", "wb games", "xbox", "playstation")
+STEAM_PER_RUN = int(os.getenv("STEAM_APPS_PER_RUN", "20"))
+
+
+def steam_app_ids(offset):
+    url = ("https://store.steampowered.com/search/results/?query&start=%d&count=50&filter=comingsoon&category1=998&infinite=1" % offset)
+    data = json.loads(signals.get_bytes(url, 20, 900_000).decode("utf-8", "ignore") or "{}")
+    return list(dict.fromkeys(re.findall(r'data-ds-appid="(\d+)"', data.get("results_html", ""))))
+
+
+def steam_details(appid):
+    url = f"https://store.steampowered.com/api/appdetails?appids={appid}&cc=us&l=english"
+    d = json.loads(signals.get_bytes(url, 20, 600_000).decode("utf-8", "ignore") or "{}").get(str(appid), {})
+    return d.get("data") if d.get("success") else None
+
+
+def steam_lead(app):
+    """A lead from Steam app data, or None. Pure function (no network) so it can be tested."""
+    if not app or app.get("type") != "game":
+        return None
+    devs, pubs = app.get("developers") or [], app.get("publishers") or []
+    names = " ".join(devs + pubs).lower()
+    if not devs or any(b in names for b in STEAM_BIG):
+        return None
+    if pubs and pubs[0].strip().lower() != devs[0].strip().lower():
+        return None   # published by someone else: the publisher handles marketing
+    support = (app.get("support_info") or {})
+    email = (support.get("email") or "").strip().lower()
+    web = (app.get("website") or "").strip()
+    if not usable_email(email):
+        email = ""
+    movies, shots = len(app.get("movies") or []), len(app.get("screenshots") or [])
+    text = " ".join(str(app.get(k) or "") for k in ("short_description", "about_the_game", "detailed_description")).lower()
+    reqs = json.dumps(app.get("pc_requirements") or "").lower()
+    ue = "unreal" in text or "unreal" in reqs
+    release = (app.get("release_date") or {})
+    need = (3 if movies == 0 else 0) + (1 if shots < 6 else 0) + (2 if ue else 0) + (1 if release.get("coming_soon") else 0)
+    return {"source": "steam", "niche": "unreal", "lang": "en", "channel": devs[0], "game": app.get("name", ""),
+            "channel_id": str(app.get("steam_appid", "")), "url": f"https://store.steampowered.com/app/{app.get('steam_appid')}/",
+            "email": email, "website": web, "subscribers": None, "movies": movies, "screenshots": shots, "unreal": ue,
+            "coming_soon": bool(release.get("coming_soon")), "need": need, "key": f"steam:{app.get('steam_appid')}",
+            "angle": ("No trailer on the Steam page" if movies == 0 else "Steam page: capsule, key art or trailer refresh")}
+
+
+def steam_leads(seen):
+    leads, checked = [], []
+    try:
+        offset = (_slot(40, 1) % 40) * 50
+        ids = [i for i in steam_app_ids(offset) if f"steam:{i}" not in seen][:STEAM_PER_RUN]
+    except Exception as e:
+        print(f"steam list failed ({type(e).__name__})")
+        return [], []
+    for appid in ids:
+        checked.append(f"steam:{appid}")
+        try:
+            lead = steam_lead(steam_details(appid))
+        except Exception as e:
+            print(f"steam app {appid} failed ({type(e).__name__})")
+            continue
+        time.sleep(1.2)
+        if not lead:
+            continue
+        if not lead["email"] and lead["website"] and not any(h in lead["website"] for h in ("steampowered", "twitter.com", "x.com", "discord", "youtube", "facebook", "instagram")):
+            try:
+                host = urllib.parse.urlparse(lead["website"]).netloc
+                emails, _ = page_emails(fetch(lead["website"]))
+                emails = [e for e in emails if usable_email(e, host)]
+                lead["email"] = best_email(emails, host) if emails else ""
+            except Exception:
+                pass
+        if lead["email"]:
+            leads.append(lead)
+    print(f"steam: {len(ids)} games checked, {len(leads)} with an email; {sum(1 for l in leads if l['movies'] == 0)} have no trailer")
+    return leads, checked
+
+
 def backfill_signals(limit=60):
     """Adds thumbnail and activity signals to waiting leads that were saved before the signals existed."""
     if not YOUTUBE_KEY:
@@ -1477,6 +1568,12 @@ def run_emails(seen):
             more, more_chk = youtube_serper_leads(seen, niche)
             got, chk = got + more, chk + more_chk
         leads, checked = leads + got, checked + chk
+    if os.getenv("STEAM_SCOUT", "1") != "0":
+        try:
+            more, more_chk = steam_leads(seen)
+            leads, checked = leads + more, checked + more_chk
+        except Exception as e:
+            print(f"steam scout failed ({type(e).__name__})")
     if YOUTUBE_KEY and LANGS and lang_run():
         for lang in LANGS:
             if lang not in LANG_TOPICS:
