@@ -30,7 +30,7 @@ def img(n, label):
 
 REELS = {
     "index": [NOIR, UNEX, img("76-roblox-egg-hatch", "Egg Hatch · Roblox thumbnail"), img("74-minecraft-hardcore-hearts", "Last Heart · Minecraft thumbnail"),
-              ("img", "steam/work/golem-crafter.jpg", "Golem Crafter · Steam key art")],
+              ("img", "steam/work/president-simulator.jpg", "President Simulator · Steam capsule")],
     "games": [img("76-roblox-egg-hatch", "Egg Hatch · Roblox thumbnail"), img("65-roblox-lucky-block", "Lucky Block · Roblox thumbnail"), NOIR,
               img("70-roblox-cash-tycoon", "Cash Tycoon · Roblox thumbnail"), img("71-roblox-tower-climb", "Tower Climb · Roblox thumbnail"),
               img("68-roblox-pet-icon", "Pet icon · Roblox")],
@@ -41,7 +41,9 @@ REELS = {
                    img("64-roblox-base-attacked", "Base Raided · YouTube thumbnail"), img("67-minecraft-speedrun-vs-hunter", "Speedrun vs Hunter · YouTube thumbnail"),
                    img("69-roblox-3am-challenge", "3AM Challenge · YouTube thumbnail")],
     "animation": [NOIR, CLOSE, LAVA],
-    "steam": [UNEX, ("img", "steam/work/golem-crafter.jpg", "Golem Crafter · Steam key art"), TRAKS, ("img", "steam/work/undertide.jpg", "Undertide · Steam key art"), TOILET],
+    "steam": [("img", "steam/work/president-simulator.jpg", "President Simulator · Steam capsule"), ("img", "steam/work/golem-crafter.jpg", "Golem Crafter · Steam capsule"),
+              ("img", "steam/work/mini-tank-mayhem.jpg", "Mini Tank Mayhem · Steam capsule"), ("img", "steam/work/giga-digger.jpg", "Giga Digger · Steam capsule"),
+              UNEX, ("img", "steam/work/dungeons-of-paint.jpg", "Dungeons of Paint · Steam capsule")],
 }
 
 
