@@ -91,7 +91,10 @@
       if (media.tagName === "VIDEO") {
         vi.hidden = true;
         vv.hidden = false;
-        vv.src = media.currentSrc || media.src;
+        const full = media.dataset.full;
+        vv.src = full || media.currentSrc || media.src;
+        vv.muted = !full;
+        vv.loop = !full;
         vv.play().catch(() => {});
       } else {
         vv.hidden = true;
@@ -105,6 +108,7 @@
     const close = document.getElementById("close");
     if (close) close.addEventListener("click", () => { dlg.close ? dlg.close() : dlg.removeAttribute("open"); });
     dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", () => { vv.pause(); vv.removeAttribute("src"); vv.load(); });
   }
 
   const copy = document.getElementById("copy");
@@ -128,5 +132,38 @@
   if (playBtn) playBtn.addEventListener("click", () => {
     const v = document.getElementById("leadVid");
     if (v) { v.play().catch(() => {}); }
+  });
+
+  /* hero reel: auto-advancing best work, dots, swipe; stops for reduced motion, hover, focus and hidden tabs */
+  document.querySelectorAll("[data-reel]").forEach(reel => {
+    const slides = [...reel.querySelectorAll(".slide")], label = reel.querySelector(".reel-label"), box = reel.querySelector(".reel-dots");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let i = 0, timer = null, paused = false, swiped = false, x0 = null;
+    slides.forEach((s, k) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "reel-dot"; b.setAttribute("aria-label", "Show " + s.dataset.label);
+      b.addEventListener("click", () => { show(k); restart(); });
+      box.appendChild(b);
+      const v = s.querySelector("video");
+      if (v) { s.classList.add("is-video"); if (!v.dataset.full) s.classList.add("silent"); }
+    });
+    const dots = [...box.children];
+    function show(n) {
+      i = (n + slides.length) % slides.length;
+      slides.forEach((s, k) => {
+        const on = k === i, v = s.querySelector("video");
+        s.classList.toggle("is-on", on); s.setAttribute("aria-hidden", String(!on));
+        if (v) { if (on) { v.preload = "auto"; if (!reduce) v.play().catch(() => {}); } else v.pause(); }
+      });
+      dots.forEach((d, k) => d.setAttribute("aria-current", String(k === i)));
+      label.textContent = slides[i].dataset.label;
+    }
+    function restart() { clearInterval(timer); if (reduce || slides.length < 2) return; timer = setInterval(() => { if (!paused && !document.hidden) show(i + 1); }, 5500); }
+    ["mouseenter", "focusin"].forEach(t => reel.addEventListener(t, () => { paused = true; }));
+    ["mouseleave", "focusout"].forEach(t => reel.addEventListener(t, () => { paused = false; }));
+    reel.addEventListener("pointerdown", e => { x0 = e.clientX; swiped = false; });
+    reel.addEventListener("pointerup", e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) { swiped = true; show(i + (e.clientX < x0 ? 1 : -1)); restart(); } x0 = null; });
+    reel.addEventListener("click", e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+    show(0); restart();
   });
 })();

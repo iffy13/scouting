@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Puts a reel of that page's best work in the hero of every portfolio page.
+
+   python3 make_hero_reels.py
+
+Edit REELS below to change what leads each page (best first). Each slide is
+  ("img", src, label)                          a still, opens large on click
+  ("vid", preview, poster, label, full)        a short silent loop; click opens `full` with sound
+Previews live in site/hero (cut from the full pieces). The block replaces the page's first <figure class="hero-shot">
+and is safe to run again. gaming.html fills its own hero from the Fortnite and Valorant gallery, so it is left alone.
+"""
+import os
+import re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SITE = os.path.join(HERE, "..", "..", "site")
+
+NOIR = ("vid", "hero/noir.mp4", "hero/noir.jpg", "Noir cinematic · Roblox animation", "animation/noir-cinematic.mp4")
+UNEX = ("vid", "hero/unextinction.mp4", "hero/unextinction.jpg", "UNEXTINCTION · Steam trailer", "steam/trailers/unextinction.mp4")
+TRAKS = ("vid", "hero/traks.mp4", "hero/traks.jpg", "TRAKS · Steam trailer", "steam/trailers/traks.mp4")
+TOILET = ("vid", "hero/toilet.mp4", "hero/toilet.jpg", "Toilet Empire Story · Steam trailer", "steam/trailers/toilet-empire-story.mp4")
+CLOSE = ("vid", "animation/close-combat.mp4", "animation/close-combat.jpg", "Close combat · Roblox animation", None)
+LAVA = ("vid", "animation/lava-arena-fight.mp4", "animation/lava-arena-fight.jpg", "Lava arena fight · Roblox animation", None)
+NETHERITE = ("vid", "work/22-minecraft-netherite-showcase.mp4", "frames/22-minecraft-netherite-showcase.jpg", "Netherite showcase · Minecraft animation", None)
+
+
+def img(n, label):
+    return ("img", f"work/{n}.jpg", label)
+
+
+REELS = {
+    "index": [NOIR, UNEX, img("76-roblox-egg-hatch", "Egg Hatch · Roblox thumbnail"), img("74-minecraft-hardcore-hearts", "Last Heart · Minecraft thumbnail"),
+              ("img", "steam/work/golem-crafter.jpg", "Golem Crafter · Steam key art")],
+    "games": [img("76-roblox-egg-hatch", "Egg Hatch · Roblox thumbnail"), img("65-roblox-lucky-block", "Lucky Block · Roblox thumbnail"), NOIR,
+              img("70-roblox-cash-tycoon", "Cash Tycoon · Roblox thumbnail"), img("71-roblox-tower-climb", "Tower Climb · Roblox thumbnail"),
+              img("68-roblox-pet-icon", "Pet icon · Roblox")],
+    "minecraft": [img("74-minecraft-hardcore-hearts", "Last Heart · Minecraft thumbnail"), img("67-minecraft-speedrun-vs-hunter", "Speedrun vs Hunter · Minecraft thumbnail"),
+                  img("73-minecraft-skyblock-100-days", "Skyblock 100 Days · Minecraft thumbnail"), NETHERITE,
+                  img("36-minecraft-server-new-season", "New Season · Minecraft server key art")],
+    "thumbnails": [img("63-roblox-speedrun", "Speedrun · YouTube thumbnail"), img("66-roblox-trade", "Trade? · YouTube thumbnail"), img("72-roblox-pro-vs-hacker", "Pro vs Hacker · YouTube thumbnail"),
+                   img("64-roblox-base-attacked", "Base Raided · YouTube thumbnail"), img("67-minecraft-speedrun-vs-hunter", "Speedrun vs Hunter · YouTube thumbnail"),
+                   img("69-roblox-3am-challenge", "3AM Challenge · YouTube thumbnail")],
+    "animation": [NOIR, CLOSE, LAVA],
+    "steam": [UNEX, ("img", "steam/work/golem-crafter.jpg", "Golem Crafter · Steam key art"), TRAKS, ("img", "steam/work/undertide.jpg", "Undertide · Steam key art"), TOILET],
+}
+
+
+def slide(s, first):
+    kind = s[0]
+    if kind == "img":
+        _, src, label = s
+        load = "" if first else ' loading="lazy"'
+        return (f'<div class="slide" data-label="{label}"><img src="{src}" alt="{label}" width="1280" height="720"{load} data-zoom></div>')
+    _, src, poster, label, full = s
+    fullattr = f' data-full="{full}"' if full else ""
+    pre = "metadata" if first else "none"
+    return (f'<div class="slide" data-label="{label}"><video src="{src}" poster="{poster}" muted loop playsinline preload="{pre}" aria-label="{label}"{fullattr} data-zoom></video></div>')
+
+
+def reel(slides):
+    body = "\n        ".join(slide(s, i == 0) for i, s in enumerate(slides))
+    return ('<figure class="hero-shot reel" data-reel aria-roledescription="carousel" aria-label="Best work">\n'
+            '      <div class="reel-stage">\n        ' + body + '\n      </div>\n'
+            '      <figcaption class="reel-bar"><span class="reel-label"></span><span class="reel-dots" role="group" aria-label="Choose a piece"></span></figcaption>\n'
+            '    </figure>')
+
+
+def apply(page):
+    """Put the reel in one page's hero (used by make_steam_page.py, which rewrites steam.html from a template)."""
+    if True:
+        slides = REELS[page]
+        path = os.path.join(SITE, page + ".html")
+        s = open(path).read()
+        new, n = re.subn(r'<figure class="hero-shot[^"]*"[^>]*>.*?</figure>', lambda m: reel(slides), s, count=1, flags=re.S)
+        assert n == 1, f"hero figure not found in {page}.html"
+        missing = [x[1] for x in slides if not os.path.exists(os.path.join(SITE, x[1]))]
+        assert not missing, f"missing files for {page}: {missing}"
+        open(path, "w").write(new)
+        print(f"{page}: {len(slides)} slides")
+
+
+def main():
+    for page in REELS:
+        apply(page)
+
+
+if __name__ == "__main__":
+    main()

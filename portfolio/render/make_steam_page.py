@@ -211,6 +211,8 @@ def main():
     html = html.replace("@@SECTIONS@@", "".join(section(*g) for g in GAMES))
     with open(os.path.join(SITE, "steam.html"), "w") as fh:
         fh.write(html)
+    import make_hero_reels
+    make_hero_reels.apply("steam")
     print("wrote site/steam.html with", len(GAMES), "games")
 
 
