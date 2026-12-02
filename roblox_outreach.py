@@ -715,10 +715,38 @@ def dns_works():
     return _dns_ok
 
 
+MAIN_PROVIDERS = ("gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "yahoo.com", "icloud.com", "live.com", "msn.com",
+                  "aol.com", "proton.me", "protonmail.com", "gmx.com", "yandex.com", "mail.com", "me.com")
+
+
+def typo_domain(email):
+    """True for a mistyped big-provider domain (gmai.com, gmial.com, gmail.co, hotmial.com): these bounce or hit spam traps."""
+    dom = (email or "").lower().rsplit("@", 1)[-1]
+    if dom in MAIN_PROVIDERS or "." not in dom:
+        return False
+    def dist(a, b):
+        # Damerau-Levenshtein distance of at most 1 is enough here
+        if abs(len(a) - len(b)) > 1:
+            return 2
+        i = 0
+        while i < min(len(a), len(b)) and a[i] == b[i]:
+            i += 1
+        if a[i:] == b[i:]:
+            return 0
+        if a[i + 1:] == b[i + 1:] or a[i + 1:] == b[i:] or a[i:] == b[i + 1:]:
+            return 1
+        if len(a) == len(b) and a[i] == b[i + 1:i + 2] and a[i + 1:i + 2] == b[i] and a[i + 2:] == b[i + 2:]:
+            return 1
+        return 2
+    return any(dist(dom, p) == 1 for p in MAIN_PROVIDERS)
+
+
 def verify_address(lead):
     """(ok, reason). Syntax, disposable domains and a DNS mail check always; MillionVerifier too when its key is
     set, and then only addresses it calls valid are emailed. The verdict is kept on the lead."""
     global _verifier
+    if typo_domain(lead.get("email", "")):
+        return False, "mistyped provider domain"
     if lead.get("verdict") == "valid":
         return True, "valid"
     try:
