@@ -97,7 +97,7 @@ a { color: inherit; }
 .piece img:hover, .piece video:hover { transform: translateY(-3px); }
 .piece figcaption { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .piece .name { font-weight: 600; }
-.tag { font: 500 11.5px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--stage); background: var(--gold); padding: 3px 8px; border-radius: 5px; white-space: nowrap; }
+.tag { font: 500 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--stage); background: var(--gold); padding: 3px 8px; border-radius: 5px; white-space: nowrap; }
 .tag.mc { background: var(--green); }
 
 /* big video cards */
@@ -117,7 +117,7 @@ a { color: inherit; }
 .mason figcaption { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding-top: 8px; }
 .mason .name { font-weight: 600; font-size: 15px; }
 @media (max-width: 900px) { .mason { columns: 2; } }
-@media (max-width: 560px) { .mason { columns: 1; } }
+@media (max-width: 560px) { .mason { column-gap: 10px; } .mason figure { margin-bottom: 12px; } .mason figcaption { flex-direction: column; align-items: flex-start; gap: 4px; } .mason.one { columns: 1; } }
 
 /* before after */
 .ba { display: grid; gap: 22px; }
@@ -182,4 +182,27 @@ dialog button { position: absolute; top: 10px; right: 10px; font: 700 14px var(-
   .top { flex-wrap: wrap; }
   .nav { order: 3; flex-wrap: nowrap; overflow-x: auto; width: 100%; margin-left: 0; scrollbar-width: none; }
   .nav::-webkit-scrollbar { display: none; }
+}
+
+/* ---- phones and tablets: comfortable touch targets, a nav that shows every link, swipe rows instead of long stacks ---- */
+dialog img, dialog video { max-height: 90vh; object-fit: contain; }
+dialog button { min-height: 44px; min-width: 44px; padding: 10px 16px; }
+footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+@media (pointer: coarse) {
+  .btn, .chip, .nav a { min-height: 44px; }
+  .nav a, .chip, .btn { display: inline-flex; align-items: center; }
+  .logo { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (max-width: 620px) {
+  .nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; }
+  .nav a { justify-content: center; text-align: center; background: var(--panel); border: 1px solid var(--line); min-height: 44px; padding: 8px 6px; font-size: 14px; line-height: 1.2; }
+  .nav a[aria-current="page"] { border-color: var(--gold); box-shadow: none; }
+  .tag, .buyer .go, .eyebrow { font-size: 12px; }
+  h1 { font-size: clamp(32px, 9.6vw, 44px); }
+  section { padding-block: 40px; }
+  .wall.swipe { display: flex; overflow-x: auto; gap: 12px; margin-inline: -16px; padding-inline: 16px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .wall.swipe::-webkit-scrollbar { display: none; }
+  .wall.swipe .piece { flex: 0 0 82%; scroll-snap-align: start; }
+  .vidcard video { aspect-ratio: 16 / 9; }
+  .mail { gap: 8px; } .mail code { font-size: 14px; }
 }

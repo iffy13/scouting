@@ -29,7 +29,7 @@ GAMES = [
 FILES = ["board.jpg", "hero.jpg", "header.jpg", "capsule.jpg", "small.jpg", "vertical.jpg", "library.jpg", "logo.png", "shot2.jpg", "shot3.jpg"]
 
 
-def gallery(kinds, heading, eyebrow, lede):
+def gallery(kinds, heading, eyebrow, lede, cls="mason"):
     figs = "".join(
         f'<figure><img src="steam/work/{slug}.jpg" alt="{title}: Steam {kind.lower()}" loading="lazy" data-zoom>'
         f'<figcaption><span class="name">{title}</span><span class="tag">{kind}</span></figcaption></figure>'
@@ -39,7 +39,7 @@ def gallery(kinds, heading, eyebrow, lede):
     <p class="eyebrow">{eyebrow}</p>
     <h2 id="{eyebrow}-h">{heading}</h2>
     <p class="lede" style="margin-top:12px">{lede}</p>
-    <div class="mason">{figs}</div>
+    <div class="{cls}">{figs}</div>
   </section>'''
 
 
@@ -74,7 +74,7 @@ def section(gid, title, genre, blurb):
   <section id="{gid}" aria-labelledby="{gid}-h">
     <div class="head"><div><p class="eyebrow">{genre}</p><h2 id="{gid}-h">{title}</h2></div><p class="lede" style="max-width:40ch">{blurb}</p></div>
     <div class="ba" style="margin-top:22px"><img src="{d}/board.jpg" alt="{title} Steam pack: logo, main capsule, vertical capsule and small capsule" loading="lazy" data-zoom></div>
-    <div class="wall" style="margin-top:22px">
+    <div class="wall swipe" style="margin-top:22px">
       <figure class="piece"><img src="{d}/hero.jpg" alt="{title} library hero, no text" loading="lazy" data-zoom><figcaption><span class="name">Library hero</span><span class="tag">3840 x 1240</span></figcaption></figure>
       <figure class="piece"><img src="{d}/header.jpg" alt="{title} header capsule" loading="lazy" data-zoom><figcaption><span class="name">Header capsule</span><span class="tag">460 x 215</span></figcaption></figure>
       <figure class="piece"><img src="{d}/shot2.jpg" alt="{title} store page still" loading="lazy" data-zoom><figcaption><span class="name">Store page still</span><span class="tag">1920 x 1080</span></figcaption></figure>
@@ -207,7 +207,7 @@ def main():
                 shutil.copy2(src, os.path.join(dst, "trailer.mp4"))
                 break
     html = PAGE.replace("@@TRAILERS@@", trailers_section()).replace("@@KEYART@@", gallery({"Key art"}, "Steam key art and capsules", "Steam work", "Header and capsule art with the logo built in, from cozy to creepy to chaotic. Tap any piece to see it large."))
-    html = html.replace("@@BOARDS@@", gallery({"Pack board", "Concept options"}, "Pack boards and concept options", "Presentation", "Logo, main capsule, vertical capsule and small capsule on one sheet, so a team can approve the whole page in a single look."))
+    html = html.replace("@@BOARDS@@", gallery({"Pack board", "Concept options"}, "Pack boards and concept options", "Presentation", "Logo, main capsule, vertical capsule and small capsule on one sheet, so a team can approve the whole page in a single look.", "mason one"))
     html = html.replace("@@SECTIONS@@", "".join(section(*g) for g in GAMES))
     with open(os.path.join(SITE, "steam.html"), "w") as fh:
         fh.write(html)
