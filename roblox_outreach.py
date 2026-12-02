@@ -257,6 +257,15 @@ FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
 STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
+PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html"}
+
+
+def link_for(lead):
+    """The portfolio page for this lead's own game, so a Roblox buyer lands on Roblox work and a Minecraft buyer on Minecraft work."""
+    if os.getenv("PORTFOLIO_URL") and not os.getenv("PORTFOLIO_PAGES"):
+        return PORTFOLIO
+    page = "steam.html" if lead.get("source") == "steam" else PAGE_FOR.get(lead.get("niche") or "roblox", "thumbnails.html")
+    return PORTFOLIO.rstrip("/") + "/" + page
 FOLLOW_SMALL = [
     "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Happy to talk it through if you want.",
     "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to talk it through if you want.",
@@ -408,7 +417,7 @@ def compose_lang(lead):
     else:
         opener, offer = r.choice(P["open"]), r.choice(P["offer"])
     lines = [greet, "", opener + " " + offer.replace("{game}", game) + " " + r.choice(P["ask"]), "",
-             r.choice(P["sign"]) + "\n" + FIRST_NAME, P["work"].replace("{p}", PORTFOLIO), "", P["optout"]]
+             r.choice(P["sign"]) + "\n" + FIRST_NAME, P["work"].replace("{p}", link_for(lead)), "", P["optout"]]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
     return subject, "\n".join(lines)
@@ -460,7 +469,7 @@ def compose_gamedev(lead):
         opener = r.choice(GD_OPEN_YT).replace("{title}", title) if title else r.choice(GD_OPEN_YT0)
         greet = r.choice(["Hey {name},", "Hi {name},"]).replace("{name}", name) if name else r.choice(["Hey,", "Hi,"])
     lines = [greet, "", opener + " " + r.choice(GD_OFFER) + " " + r.choice(GD_ASK), "",
-             r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {STEAM_PORTFOLIO}", "", r.choice(OPT_OUT)]
+             r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
@@ -486,7 +495,7 @@ def compose_forum(lead):
         opener = "Saw your post" + where + "."
     offer = FORUM_OFFER.get(lead.get("post_type"), "I make Roblox animations, trailers and thumbnails, and could take this on.")
     lines = [r.choice(["Hey,", "Hi,", "Hey there,"]), "", opener + " " + offer + " " + r.choice(FORUM_ASK_BUILD if lead.get("post_type") == "BUILD" else FORUM_ASK), "",
-             r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
+             r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
@@ -506,7 +515,7 @@ def compose_small(lead):
     if title and lead.get("thumb_weak"):  # their own latest thumbnails scored plain: say so, and offer to redo one
         opener, offer = r.choice(THUMB_OPEN), r.choice(THUMB_OFFER)
     lines = [_fill(r.choice(["Hey {name},", "Hi {name},", "Yo {name},", "Hey,"]), name), "", opener + " " + offer + " " + r.choice(ASK)]
-    lines += ["", r.choice(["Cheers,", "Thanks,", ""]) + ("\n" if True else "") + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
+    lines += ["", r.choice(["Cheers,", "Thanks,", ""]) + ("\n" if True else "") + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
@@ -542,7 +551,7 @@ def compose(lead):
     if sample:
         lines[-1] += " " + sample
     sign = r.choice(SIGNOFF)
-    lines += ["", (sign + "\n" + FIRST_NAME) if sign else FIRST_NAME, f"My work: {PORTFOLIO}"]
+    lines += ["", (sign + "\n" + FIRST_NAME) if sign else FIRST_NAME, f"My work: {link_for(lead)}"]
     lines += ["", r.choice(OPT_OUT)]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
