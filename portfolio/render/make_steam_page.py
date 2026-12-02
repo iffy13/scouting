@@ -21,6 +21,9 @@ GAMES = [
     ("hollow-lantern", "Hollow Lantern", "Dark fantasy adventure", "A lone figure, one warm light, a forest that wants her back. Moody without going muddy."),
     ("mossglen", "Mossglen", "Cozy farming sim", "Golden hour, soft shapes, a friendly logo. Built to make a scroll stop and relax."),
     ("starfall-drifters", "Starfall Drifters", "Space roguelike", "Big planet, tight ship, enemies and lasers. Reads in one glance, even as a 231 px capsule."),
+    ("ember-deck", "Ember Deck", "Roguelike deckbuilder", "A table, a hand of cards and one burning hero card. Warm light, readable card art, a logo that sits on the cards."),
+    ("pale-corridor", "Pale Corridor", "Survival horror", "Long hall, flickering lights, something too tall at the far end. Restraint over gore, with a glitch logo."),
+    ("skyhop", "Skyhop", "Cozy platformer", "Floating islands, a round hero mid-hop, coins and a far-off castle. Bright, friendly and easy to read small."),
 ]
 FILES = ["board.jpg", "hero.jpg", "header.jpg", "capsule.jpg", "small.jpg", "vertical.jpg", "library.jpg", "logo.png", "shot2.jpg", "shot3.jpg"]
 
@@ -102,7 +105,7 @@ PAGE = """<!doctype html>
     <div class="copy">
       <p class="eyebrow">For Steam developers</p>
       <h1 id="h1">Your store page gets <span class="hl">one capsule</span> to win the click</h1>
-      <p class="lede">Capsules, library art, logos and short trailers for Steam pages, made to Valve's sizes. Below: Steam key art, pack boards, and a full pack with trailer for four invented games.</p>
+      <p class="lede">Capsules, library art, logos and short trailers for Steam pages, made to Valve's sizes. Below: Steam key art, pack boards, and a full pack with trailer for seven invented games.</p>
       <div class="ctas"><a class="btn" href="#contact">First piece free</a><a class="btn ghost" href="#neon-overdrive">See the packs</a></div>
       <div class="facts"><span>Every Steam size</span><span>Transparent logo PNG</span><span>Concept trailer</span><span>USD or R$</span></div>
     </div>
@@ -125,11 +128,11 @@ PAGE = """<!doctype html>
 @@BOARDS@@
   <section aria-labelledby="concepts-h">
     <p class="eyebrow">Full packs, start to finish</p>
-    <h2 id="concepts-h">Four invented games, every asset</h2>
-    <p class="lede" style="margin-top:12px">To show the whole kit in one place I made four games that don't exist, each with a complete Steam pack and a trailer.</p>
+    <h2 id="concepts-h">Seven invented games, every asset</h2>
+    <p class="lede" style="margin-top:12px">To show the whole kit in one place I made seven games that don't exist, across racing, fantasy, farming, space, deckbuilding, horror and platforming. Each has a complete Steam pack and a trailer with sound.</p>
     <div class="honest">
-      <p class="eyebrow">About these four</p>
-      <p>They are invented, so there are no wishlist or conversion numbers behind them. They are stylised 3D scenes with painted logos. If your game is hand-painted 2D, judge me on the key art above and send a reference, and I'll tell you straight whether I'm the right fit. The first piece is free, so you judge the file, not my claims.</p>
+      <p class="eyebrow">About these seven</p>
+      <p>They are invented, so there are no wishlist or conversion numbers behind them. The soundtracks are synthesised, simple scores made for the concept trailers. They are stylised 3D scenes with painted logos. If your game is hand-painted 2D, judge me on the key art above and send a reference, and I'll tell you straight whether I'm the right fit. The first piece is free, so you judge the file, not my claims.</p>
     </div>
   </section>
 @@SECTIONS@@
@@ -158,7 +161,7 @@ PAGE = """<!doctype html>
   </section>
 </main>
 
-<footer class="wrap">Iffy Studio &middot; Game art, animation and thumbnails. Four of the packs shown are invented games. Steam is a trademark of Valve Corporation; not affiliated with Valve, Roblox Corporation or Mojang.</footer>
+<footer class="wrap">Iffy Studio &middot; Game art, animation and thumbnails. Seven of the packs shown are invented games. Steam is a trademark of Valve Corporation; not affiliated with Valve, Roblox Corporation or Mojang.</footer>
 
 <dialog id="viewer"><img id="viewerImg" alt=""><video id="viewerVid" muted loop playsinline controls hidden></video><button type="button" id="close">Close</button></dialog>
 <script src="config.js"></script>

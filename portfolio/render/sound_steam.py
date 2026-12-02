@@ -366,7 +366,124 @@ def neon_overdrive():
     return m.render(decay=2.4, wet=0.9)
 
 
-SCORES = {"hollow-lantern": hollow_lantern, "mossglen": mossglen, "starfall-drifters": starfall_drifters, "neon-overdrive": neon_overdrive}
+
+def ember_deck():
+    m = Mix()
+    t = np.arange(N) / SR
+    chords = [[146.83, 174.61, 220.0], [116.54, 146.83, 174.61], [174.61, 220.0, 261.63], [110.0, 138.59, 164.81], [146.83, 174.61, 220.0]]
+    for i, ch in enumerate(chords):
+        m.add(pad(ch, 4.2, cut=1300, detune=0.005), i * 3.0 - 0.3 if i else 0.0, g=0.22, send=0.5)
+        m.add(lp(saw(ch[0] / 2, 3.2, 8), 400) * np.minimum(1, tt(3.2) / 0.6) * np.minimum(1, np.maximum(0, 3.2 - tt(3.2)) / 0.6), i * 3.0, g=0.3)
+    tones = [[293.66, 349.23, 440.0, 587.33], [233.08, 293.66, 349.23, 466.16], [349.23, 440.0, 523.25, 698.46], [220.0, 277.18, 329.63, 440.0], [293.66, 349.23, 440.0, 587.33]]
+    for i in range(int(12.4 / 0.375)):
+        t0 = 1.0 + i * 0.375
+        if t0 >= 12.4:
+            break
+        f = tones[min(int(t0 // 3), 4)][[0, 1, 2, 3, 2, 1, 2, 1][i % 8]]
+        m.add(pluck(f, 1.5), t0, pan=-0.3 if i % 2 else 0.3, g=0.17, send=0.6)
+    for b in range(int((12.2 - 4.0) / 0.75) + 1):
+        t0 = 4.0 + b * 0.75
+        d = kick() * 1.0
+        m.add(lp(d, 160), t0, g=1.1 if b % 4 == 0 else 0.7, send=0.3)
+    rs = RS(14)
+    for _ in range(46):
+        m.add(bp(noise(0.04, int(rs.rand() * 1e6)), 900, 5000) * env(0.04, 0.008, 0.0005), rs.rand() * 12, pan=rs.rand() - 0.5, g=0.09, send=0.1)
+    for t0 in (1.0, 5.0, 8.6):
+        m.add(whoosh(1.2, 4), t0 - 0.35, g=0.16, send=0.4)
+        for j in range(3):
+            m.add(bp(noise(0.18, 50 + j), 1200, 6000) * env(0.18, 0.05, 0.002), t0 + 0.1 + j * 0.11, pan=-0.4 + j * 0.4, g=0.22, send=0.2)
+    m.add(riser(2.2), 10.4, g=0.26, send=0.3)
+    m.add(boom(), 12.6, g=0.95, send=0.5)
+    m.add(crash(2.4), 12.6, g=0.16, send=0.6)
+    for f in (293.66, 440.0, 587.33):
+        m.add(bell(f, 3.4), 12.6, g=0.15, send=1.0)
+    m.add(pad([146.83, 220.0, 293.66, 349.23], 3.4, cut=1500), 12.6, g=0.3, send=0.6)
+    return m.render(decay=3.0, wet=0.95)
+
+
+def pale_corridor():
+    m = Mix()
+    t = np.arange(N) / SR
+    low = lp(sine(55, T) + 0.8 * sine(77.8, T) + 0.5 * sine(41.2, T), 220)
+    m.add(low * np.minimum(1, t / 2.5) * (0.7 + 0.3 * slow_mod(21, 0.3)), 0, g=0.5)
+    flick = (slow_mod(5, 4) > 0.55).astype(float)
+    flick = lp(flick, 40, 1)
+    m.add(lp(saw(100, T, 8), 700) * flick * 0.12 * np.minimum(1, t / 1.5), 0, g=0.5)
+    rs = RS(8)
+    for _ in range(34):
+        m.add(hp(noise(0.012, int(rs.rand() * 1e6)), 1500) * env(0.012, 0.003, 0.0003), rs.rand() * 11.5, pan=rs.rand() * 1.2 - 0.6, g=0.12)
+    for tint in (3000.0,):
+        for t0, d in ((4.6, 1.4), (8.2, 1.0)):
+            m.add(sine(7100, d) * np.sin(np.pi * tt(d) / d) ** 2, t0, g=0.02, send=0.2)
+    # heartbeat that speeds up, stops before the stinger
+    t0, per = 1.0, 1.05
+    while t0 < 10.8:
+        th = lp(kick(), 90)
+        m.add(th, t0, g=0.9, send=0.3)
+        m.add(th, t0 + 0.2, g=0.55, send=0.3)
+        per = max(0.52, per - 0.028)
+        t0 += per
+    # footsteps approaching
+    for i in range(10):
+        t0 = 3.0 + i * 0.92
+        step = (lp(noise(0.2, 60 + i), 380) * env(0.2, 0.035, 0.002) + sine(68, 0.2) * env(0.2, 0.06))
+        m.add(step, t0, pan=0.1 * (-1) ** i, g=0.1 + 0.05 * i, send=0.5)
+    m.add(bp(noise(2.0, 17), 1800, 5200) * np.sin(np.pi * tt(2.0) / 2.0) ** 2 * 0.5, 5.9, pan=0.5, g=0.2, send=0.5)
+    for t0 in (1.0, 5.2, 8.6):
+        m.add(whoosh(1.5, 6), t0 - 0.4, g=0.1, send=0.5)
+    m.add(riser(1.5, 3), 9.4, g=0.2, send=0.3)
+    stinger = sum(lp(saw(f, 1.0, 12), 3500) for f in (220.0, 233.08, 311.13, 329.63)) * env(1.0, 0.3, 0.003)
+    m.add(stinger, 10.9, g=0.2, send=0.6)
+    m.add(boom(3.2) * 0.6, 10.9, g=0.7, send=0.4)
+    # a held breath, then the logo hit
+    m.add(boom(3.4), 12.6, g=1.0, send=0.6)
+    m.add(pad([55, 77.8, 110, 155.6], 3.4, cut=500), 12.6, g=0.28, send=0.5)
+    m.add(bell(220.0, 3.4), 12.6, g=0.12, send=1.0)
+    m.add(bell(233.08, 3.4), 12.65, g=0.1, send=1.0)
+    return m.render(decay=3.6, wet=1.1)
+
+
+def skyhop():
+    m = Mix()
+    beat = 0.525
+    chords = [[261.63, 329.63, 392.0, 523.25], [196.0, 246.94, 293.66, 392.0], [220.0, 261.63, 329.63, 440.0], [174.61, 220.0, 261.63, 349.23]]
+    roots = [65.41, 49.0, 55.0, 43.65]
+    for i in range(int(12.6 / (beat / 2))):
+        t0 = i * beat / 2
+        if i % 2 == 0 or i % 4 == 3:
+            m.add(lp(saw(roots[int(t0 // (beat * 4)) % 4] * 2, 0.3, 8), 700) * env(0.3, 0.12, 0.003), t0, g=0.3)
+    pat = [0, 1, 2, 3, 2, 1, 3, 2]
+    for i in range(int(12.6 / (beat / 2))):
+        t0 = i * beat / 2
+        ch = chords[int(t0 // (beat * 4)) % 4]
+        m.add(pluck(ch[pat[i % 8]] * 2, 0.9), t0, pan=-0.3 if i % 2 else 0.3, g=0.17, send=0.3)
+    for b in range(int(12.6 / beat)):
+        t0 = b * beat
+        m.add(lp(kick(), 200), t0, g=0.55)
+        if t0 >= beat * 4:
+            m.add(hat(0.08, 0.015, 4), t0 + beat / 2, pan=0.3, g=0.09)
+            if b % 2:
+                m.add(clap(), t0, g=0.35, send=0.3)
+    for i, c in enumerate([0, 1, 2, 3, 0, 1]):
+        m.add(pad(chords[c][:3], beat * 4 + 0.6, kind="sine", cut=1400), max(0, i * beat * 4 - 0.2), g=0.12, send=0.4)
+    for t0 in (3.2, 3.7, 4.2, 8.3, 8.7, 9.1, 9.5):
+        m.add(bell(1318.5, 0.7) * 0.7, t0, pan=0.4, g=0.12, send=0.5)
+        m.add(bell(1975.5, 0.9), t0 + 0.07, pan=0.4, g=0.1, send=0.5)
+    for t0 in (1.6, 4.9, 7.4, 10.2):
+        m.add(sweep(300, 950, 0.16) * env(0.16, 0.1, 0.004), t0, g=0.2, send=0.2)
+    for t0 in (1.0, 5.0, 8.6):
+        m.add(whoosh(1.2, 8), t0 - 0.35, g=0.13, send=0.3)
+        for j, f in enumerate([523.25, 659.26, 783.99, 1046.5]):
+            m.add(pluck(f, 1.0), t0 + j * 0.07, g=0.1, send=0.7)
+    m.add(riser(2.0, 5), 10.6, g=0.16, send=0.3)
+    m.add(boom() * 0.4, 12.6, g=0.7, send=0.4)
+    m.add(crash(2.0), 12.6, g=0.12, send=0.6)
+    for f in (523.25, 659.26, 783.99, 1046.5, 1318.5):
+        m.add(bell(f, 3.2), 12.6, g=0.12, send=1.0)
+    m.add(pad([261.63, 329.63, 392.0, 523.25], 3.4, kind="sine", cut=1600), 12.6, g=0.22, send=0.5)
+    return m.render(decay=2.0, wet=0.8)
+
+SCORES = {"hollow-lantern": hollow_lantern, "mossglen": mossglen, "starfall-drifters": starfall_drifters, "neon-overdrive": neon_overdrive, "ember-deck": ember_deck, "pale-corridor": pale_corridor, "skyhop": skyhop}
 
 
 def main(games):
