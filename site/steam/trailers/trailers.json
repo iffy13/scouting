@@ -1,0 +1,34 @@
+[
+ {
+  "slug": "trailer-1-jungle-survival",
+  "title": "Jungle survival game",
+  "caption": "Cinematic reveal trailer.",
+  "seconds": 48,
+  "mp4": "steam/trailers/trailer-1-jungle-survival.mp4",
+  "poster": "steam/trailers/trailer-1-jungle-survival.jpg"
+ },
+ {
+  "slug": "trailer-2-pixel-office-sim",
+  "title": "Pixel-art office sim",
+  "caption": "Full gameplay trailer.",
+  "seconds": 175,
+  "mp4": "steam/trailers/trailer-2-pixel-office-sim.mp4",
+  "poster": "steam/trailers/trailer-2-pixel-office-sim.jpg"
+ },
+ {
+  "slug": "trailer-3-zombie-survival",
+  "title": "Zombie survival game",
+  "caption": "Action trailer.",
+  "seconds": 34,
+  "mp4": "steam/trailers/trailer-3-zombie-survival.mp4",
+  "poster": "steam/trailers/trailer-3-zombie-survival.jpg"
+ },
+ {
+  "slug": "trailer-4-traks",
+  "title": "TRAKS",
+  "caption": "Racing track-builder trailer.",
+  "seconds": 56,
+  "mp4": "steam/trailers/trailer-4-traks.mp4",
+  "poster": "steam/trailers/trailer-4-traks.jpg"
+ }
+]

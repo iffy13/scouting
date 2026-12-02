@@ -7,6 +7,7 @@ Add a game: add it to GAMES below (and to the engine in steam.html / run_steam.j
 The steam pieces live in site/steam and are NOT in works.json, so they do not open the Unreal / Steam email hold
 in roblox_outreach.unreal_ready(). Opening that is a separate, deliberate step.
 """
+import json
 import os
 import shutil
 
@@ -39,6 +40,24 @@ def gallery(kinds, heading, eyebrow, lede):
     <h2 id="{eyebrow}-h">{heading}</h2>
     <p class="lede" style="margin-top:12px">{lede}</p>
     <div class="mason">{figs}</div>
+  </section>'''
+
+
+def trailers_section():
+    """The full-length trailers listed in site/steam/trailers/trailers.json (written by add_trailers.py)."""
+    try:
+        items = json.load(open(os.path.join(SITE, "steam", "trailers", "trailers.json")))
+    except Exception:
+        return ""
+    cards = "".join(
+        f'''<figure class="vidcard"><video src="{t["mp4"]}" poster="{t["poster"]}" controls playsinline preload="none" aria-label="Trailer: {t["title"]}"></video>
+        <div class="meta"><b>{t["title"]}</b><span>{t["seconds"] // 60}:{t["seconds"] % 60:02d}</span></div><p class="cap">{t["caption"]}</p></figure>''' for t in items)
+    return f'''
+  <section id="trailers" aria-labelledby="trailers-h">
+    <p class="eyebrow">Steam trailers</p>
+    <h2 id="trailers-h">Trailers with sound</h2>
+    <p class="lede" style="margin-top:12px">Trailers for indie games. Press play, they have sound.</p>
+    <div class="videos" style="margin-top:22px">{cards}</div>
   </section>'''
 
 
@@ -113,6 +132,7 @@ PAGE = """<!doctype html>
     <figure class="hero-shot"><img src="steam/neon-overdrive/capsule.jpg" alt="Main capsule for the concept game Neon Overdrive" width="1232" height="706"></figure>
   </section>
 
+@@TRAILERS@@
   <section aria-labelledby="make-h">
     <p class="eyebrow">What I make</p>
     <h2 id="make-h">The whole page, not one image</h2>
@@ -186,7 +206,7 @@ def main():
             if os.path.exists(src):
                 shutil.copy2(src, os.path.join(dst, "trailer.mp4"))
                 break
-    html = PAGE.replace("@@KEYART@@", gallery({"Key art"}, "Steam key art and capsules", "Steam work", "Header and capsule art with the logo built in, from cozy to creepy to chaotic. Tap any piece to see it large."))
+    html = PAGE.replace("@@TRAILERS@@", trailers_section()).replace("@@KEYART@@", gallery({"Key art"}, "Steam key art and capsules", "Steam work", "Header and capsule art with the logo built in, from cozy to creepy to chaotic. Tap any piece to see it large."))
     html = html.replace("@@BOARDS@@", gallery({"Pack board", "Concept options"}, "Pack boards and concept options", "Presentation", "Logo, main capsule, vertical capsule and small capsule on one sheet, so a team can approve the whole page in a single look."))
     html = html.replace("@@SECTIONS@@", "".join(section(*g) for g in GAMES))
     with open(os.path.join(SITE, "steam.html"), "w") as fh:
