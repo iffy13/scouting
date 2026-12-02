@@ -2,7 +2,7 @@
 """Builds site/works.json from the images in site/work and site/before-after.
 
 Add a piece: put an image (or an .mp4 animation) in site/work (or site/before-after). Name it game-title-words.jpg, for example
-roblox-tower-of-doom.jpg, minecraft-100-days-skyblock.png, unreal-hollow-pines-capsule.jpg, steam-capsule-space-farm.png, key-art-dark-fantasy.jpg or 3d-orc-character.jpg (unreal, steam, key-art and 3d show under the Unreal and Steam filter). Files are shown in name order, so start a name with
+roblox-tower-of-doom.jpg, minecraft-100-days-skyblock.png, unreal-hollow-pines-capsule.jpg, steam-capsule-space-farm.png, key-art-dark-fantasy.jpg or 3d-orc-character.jpg (unreal, steam, key-art and 3d show under the Unreal and Steam filter). Name a file fortnite-… or valorant-… and the Fortnite and Valorant page and its menu link appear by themselves. Files are shown in name order, so start a name with
 a number (01-, 02-) to choose the order. For a nicer title or a format label, add the file to captions.json.
 """
 import json
@@ -11,7 +11,7 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = re.compile(r"\.(jpe?g|png|webp|gif|mp4|webm)$", re.I)
-GAMES = ("roblox", "minecraft", "unreal", "steam", "key-art", "3d")
+GAMES = ("roblox", "minecraft", "unreal", "steam", "key-art", "3d", "fortnite", "valorant", "gaming")
 
 
 def auto(name):

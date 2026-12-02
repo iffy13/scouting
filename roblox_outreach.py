@@ -260,11 +260,23 @@ STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/ste
 PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html"}
 
 
+def gaming_ready():
+    """The Fortnite and Valorant page is only linked once it has 3 or more pieces to show."""
+    try:
+        works = json.load(open("site/works.json")).get("work", [])
+    except Exception:
+        return False
+    return sum(1 for w in works if (w.get("game") or "").lower() in ("fortnite", "valorant", "gaming")) >= 3
+
+
 def link_for(lead):
     """The portfolio page for this lead's own game, so a Roblox buyer lands on Roblox work and a Minecraft buyer on Minecraft work."""
     if os.getenv("PORTFOLIO_URL") and not os.getenv("PORTFOLIO_PAGES"):
         return PORTFOLIO
-    page = "steam.html" if lead.get("source") == "steam" else PAGE_FOR.get(lead.get("niche") or "roblox", "thumbnails.html")
+    niche = lead.get("niche") or "roblox"
+    page = "steam.html" if lead.get("source") == "steam" else PAGE_FOR.get(niche, "thumbnails.html")
+    if niche in ("fortnite", "valorant", "gaming") and gaming_ready():
+        page = "gaming.html"
     return PORTFOLIO.rstrip("/") + "/" + page
 FOLLOW_SMALL = [
     "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Happy to talk it through if you want.",

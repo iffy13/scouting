@@ -2,6 +2,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const cfg = window.IFTY || {};
   const GAMEDEV = new Set(["unreal", "steam", "key-art", "3d"]);
+  const GAMING = new Set(["fortnite", "valorant", "gaming"]);
   document.querySelectorAll("[data-discord]").forEach(el => {
     if (cfg.discord) el.textContent = cfg.discord;
     else { const holder = el.closest(".dc"); if (holder) holder.hidden = true; }
@@ -12,6 +13,10 @@
     if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page");
   });
 
+  fetch("works.json", { cache: "no-store" }).then(r => r.json()).then(d => {
+    if ((d.work || []).some(w => GAMING.has(w.game))) document.querySelectorAll('[data-needs="gaming"]').forEach(el => { el.hidden = false; });
+  }).catch(() => {});
+
   const page = document.body.dataset.gallery || "all";
   const skip = document.body.dataset.skip || "";
   const wall = document.getElementById("wall");
@@ -21,6 +26,7 @@
     if (page === "roblox") return w.game === "roblox" && !w.video;
     if (page === "minecraft") return w.game === "minecraft" && !w.video;
     if (page === "channel") return !w.video;
+    if (page === "gaming") return GAMING.has(w.game) && !w.video;
     return true;
   };
 
@@ -30,6 +36,7 @@
         let s = 20261201;
         const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
         const pool = (data.work || []).filter(keep);
+        const hs = document.getElementById("heroShot"); if (hs && pool[0]) { hs.querySelector("img").src = pool[0].src; hs.hidden = false; }
         const gd = document.getElementById("chip-gamedev"); if (gd) gd.hidden = !(data.work || []).some(w => GAMEDEV.has(w.game));
         for (let i = pool.length - 1; i > 0; i--) {
           const j = Math.floor(rnd() * (i + 1));
@@ -39,7 +46,7 @@
           const f = document.createElement("figure");
           f.className = "piece";
           f.dataset.game = w.game;
-          const label = w.game === "minecraft" ? "Minecraft" : (w.game === "roblox" ? "Roblox" : (GAMEDEV.has(w.game) ? "Unreal & Steam" : ""));
+          const label = w.game === "minecraft" ? "Minecraft" : (w.game === "roblox" ? "Roblox" : (GAMEDEV.has(w.game) ? "Unreal & Steam" : (w.game === "fortnite" ? "Fortnite" : (w.game === "valorant" ? "Valorant" : ""))));
           const media = w.video
             ? `<video src="${esc(w.src)}" muted loop playsinline autoplay preload="metadata" aria-label="${esc((label ? label + " animation: " : "Animation: ") + w.title)}" data-zoom></video>`
             : `<img src="${esc(w.src)}" alt="${esc((label ? label + " thumbnail: " : "Thumbnail: ") + w.title)}" loading="${i < 4 ? "eager" : "lazy"}" data-zoom>`;
