@@ -273,7 +273,7 @@ function neon() {
   const city = new THREE.Group(); S.add(city);
   for (let i = 0; i < 42; i++) { put(city, new THREE.BoxGeometry(.28, .03, 3), B(0xfff5c8, { fog: true }), 0, .03, 8 - i * 7); [-3.7, 3.7].forEach(x => put(city, new THREE.BoxGeometry(.2, .03, 3), B(0xff6af0), x, .03, 8 - i * 7)); }
   // mountains
-  for (let i = 0; i < 14; i++) { const s = 50 + r() * 70, m = put(city, new THREE.ConeGeometry(s, s * .7, 4), M("#2a0b4a", { e: 0x4a0f7a, ei: .5 }), (i - 7) * 52 + (r() - .5) * 20, s * .3, -300 - r() * 40, 0, r() * 3, 0); m.castShadow = false; const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0xff5af0 })); e.position.copy(m.position); e.rotation.copy(m.rotation); S.add(e); }
+  for (let i = 0; i < 14; i++) { const s = 50 + r() * 70, m = put(S, new THREE.ConeGeometry(s, s * .7, 4), M("#2a0b4a", { e: 0x4a0f7a, ei: .5 }), (i - 7) * 52 + (r() - .5) * 20, s * .3, -300 - r() * 40, 0, r() * 3, 0); m.castShadow = false; const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0xff5af0 })); e.position.copy(m.position); e.rotation.copy(m.rotation); S.add(e); }
   // neon city
   const winTex = pal => tex(cvs(128, 256, (g, w, h) => { g.fillStyle = "#0a0516"; g.fillRect(0, 0, w, h); for (let y = 6; y < h - 6; y += 14) for (let x = 6; x < w - 6; x += 14) if (r() < .55) { g.fillStyle = pal[Math.floor(r() * pal.length)]; g.fillRect(x, y, 8, 8); } }));
   const pals = [["#2ae6ff", "#7af0ff", "#ffffff"], ["#ff4fa3", "#ff9ad0", "#ffe14a"], ["#b36bff", "#2ae6ff", "#ff4fa3"]].map(winTex);
@@ -599,6 +599,7 @@ function board() { // the "Steam pack" presentation board: logo + main capsule +
   fr(cap, 80, 330, 900, 516); fr(ver, 1110, 170, 410, 491); fr(sml, 1110, 692, 410, 154);
   return out.toDataURL("image/jpeg", .93);
 }
+window.pickAt = (cam, w, h, t, nx, ny) => { renderGL(w, h, cam, t); const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera); return rc.intersectObjects(G.S.children, true).slice(0, 4).map(h => ({ type: h.object.geometry && h.object.geometry.type, pos: h.object.position.toArray().map(v => +v.toFixed(1)), parent: h.object.parent.type, dist: +h.distance.toFixed(1), params: String(JSON.stringify(h.object.geometry && h.object.geometry.parameters)).slice(0, 120) })); };
 window.renderCustom = (cam, w, h, t) => { renderGL(w, h, cam, t); return out.toDataURL("image/jpeg", .92); };
 window.renderAsset = (name, q = .92) => {
   if (name === "board") return board();
