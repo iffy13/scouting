@@ -94,6 +94,7 @@ PAGE = """<!doctype html>
     <a href="games.html">Roblox</a>
     <a href="minecraft.html">Minecraft</a>
     <a href="steam.html">Steam &amp; Unreal</a>
+    <a href="gaming.html" data-needs="gaming" hidden>Fortnite &amp; Valorant</a>
     <a href="thumbnails.html">YouTube</a>
     <a href="animation.html">Animation</a>
   </nav>
