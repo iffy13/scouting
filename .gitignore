@@ -19,3 +19,5 @@ smtp_accounts.json
 roblox_scout_state/
 roblox_leads_today.json
 roblox_email_leads.csv*
+node_modules/
+portfolio/render/out_steam/
