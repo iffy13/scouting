@@ -69,6 +69,11 @@ DRY = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes") or "--dry" in ARG
 # =========================================================================== source 1: posts
 # (search, lead type it usually finds). Add your own with ROBLOX_SCOUT_EXTRA, one per line as: TYPE|search
 POST_QUERIES = [
+    # Game development: scripting, server setup, plugins, fixes (people who are paying)
+    ('site:devforum.roblox.com intitle:hiring scripter OR programmer OR "game developer" paid', "DEV"),
+    ('site:reddit.com/r/robloxgamedev OR site:reddit.com/r/forhire "[hiring]" roblox scripter OR programmer OR developer paid', "DEV"),
+    ('site:reddit.com/r/admincraft OR site:reddit.com/r/forhire "[hiring]" minecraft plugin OR "server setup" OR developer OR "discord bot" paid', "DEV"),
+    ('site:spigotmc.org OR site:builtbybit.com OR site:mc-market.org "looking for" OR hiring "plugin developer" OR "server setup" OR "bug fix" paid', "DEV"),
     # Characters, accessories, clothing, UGC items, rigs and 3D models
     ('site:devforum.roblox.com intitle:hiring OR "looking for" modeler OR "3d artist" OR "character artist" OR "accessory" OR "ugc"', "MODEL"),
     ('site:devforum.roblox.com intitle:"looking for" OR hiring "clothing designer" OR "shirt" OR "hair" OR "avatar" OR "character model"', "MODEL"),
@@ -146,13 +151,17 @@ NEED = [(r"\banimat(or|ors|ion|ions|e)\b", 3), (r"\btrailer\b", 3), (r"\bcinemat
         (r"\bvfx\b", 1), (r"\bmoon animator\b", 2), (r"\bblender\b", 1),
         (r"\b(character|avatar|npc|mob|boss) (model|models|design|designs|creation|artist)\b", 3),
         (r"\b(accessor(y|ies)|ugc( items?)?|clothing|clothes|shirts?|pants|hair|hats?|skins?|cosmetics?)\b", 2),
+        (r"\b(scripter|scripters|scripting|programmer|programmers|lua|game dev(eloper)?s?|game development|plugin dev(eloper)?s?|"
+         r"plugins?|mod(s)? (dev|fix|developer)|server setup|set ?up (a |my |our )?(minecraft |roblox )?server|discord bot|bug ?fix(es|ing)?|"
+         r"anti ?cheat|datastore|lag fix|system|ui (designer|design)|map ?maker|builder)\b", 2),
         (r"\b(3d )?(model|models|modell?er|modell?ing|rig|rigging|rigger)\b", 2), (r"\bcustom (character|avatar|skin|model)s?\b", 3),
         (r"no players|0 players|zero players|nobody plays|no one plays|get (more )?players|player count", 3)]
 # A post is only a lead when its author is BUYING. One of these must be present.
 BUYER = [r"\[\s*(hiring|paid|recruiting|task)\s*\]", r"^\s*hiring\b", r"\bhiring (an?|some|for|\d|experienced|skilled)",
          r"\bis hiring\b", r"\bwe(?:'re| are) hiring\b", r"\bnow hiring\b",
          r"\blooking for (an?|some|someone|somebody|\d+|experienced|skilled|talented|good|reliable)\b(?! (work|job|clients?|commissions?|customers|buyers|projects?|gigs?))",
-         r"\bneed(s|ed|ing)? (an?|someone|somebody|some(one)? to|help (with|making))\b", r"\bwho can (make|animate|edit|do|create)\b",
+         r"\bneed(s|ed|ing)? (an?|someone|somebody|some(one)? to|help (with|making))\b",
+         r"\bneed(s|ed)? help (setting|fixing|building|creating|developing|scripting|setting up)\b", r"\bwho can (make|animate|edit|do|create)\b",
          r"\b(will|willing to|can|i'?ll) pay\b", r"\bpaying (in )?(\$|usd|robux|\d)", r"\bbudget\b", r"\bseeking (an?|experienced)\b",
          r"\brecruiting\b", r"\bpay(ment)? (is|of|will be|per)\b", r"\bper animation\b"]
 # People building a game or server who are recruiting developers, builders, scripters or modelers. They did not ask for our
@@ -242,6 +251,8 @@ def classify(text, hint):
         return "ANIM"
     if re.search(r"character|avatar|accessor|ugc|clothing|clothes|shirt|pants|hair|\bhat|skin|cosmetic|\bmodel|modell?er|\brig|npc|\bmob\b", t):
         return "MODEL"
+    if re.search(r"script|program|\blua\b|develop|plugin|\bmods?\b|server setup|set ?up|discord bot|bug|anti ?cheat|datastore|lag|\bsystem|\bui\b|map ?maker|builder", t):
+        return "DEV"
     return hint
 
 
@@ -302,6 +313,11 @@ def rule_score(item, hint):
         return (score - 7 if _hits(UNPAID, text) else score), "BUILD"
     if need == 0 or (buyer == 0 and not struggling):
         return 0, None
+    kind = classify(text, hint)
+    if kind == "DEV" and (not re.search(r"\bhiring\b|\[paid\]|\bpaid\b|\bpay(ing|ment)?\b|\bbudget\b|\$\s?\d|\brobux\b|\bcommission\b|"
+                                        r"looking for (an?|someone|somebody|some)\b|\bseeking\b|\brecruit", text, re.I)
+                          or re.search(r"\bhow (do|can|to|would)\b|\bwhy (is|does|doesn'?t|won'?t|isn'?t)\b|\b(error|not working|help me)\b", clean_text(item)[1], re.I)):
+        return 0, None   # a hobbyist asking a question, not a buyer
     score = need + min(6, 3 * buyer) + (3 if struggling else 0) + recency_bonus(item.get("date", ""))
     score += DOMAIN_BONUS.get(host_of(item.get("link", "")), 0)
     if _hits(UNPAID, text):
@@ -337,6 +353,10 @@ TEMPLATES_MC = {
     "YTER": ("Hey, I edit Minecraft videos and make thumbnails and animated intros for smaller channels. If you share "
              "your channel I can tell you what I would change on a thumbnail or an edit."),
 }
+TEMPLATES["DEV"] = ("Hey, my team and I do Roblox game development: scripting, game systems, UI and building. "
+                    "What do you need built or fixed, and what's your timeline?")
+TEMPLATES_MC["DEV"] = ("Hey, my team and I handle Minecraft server setup, plugin and mod work, fixes and builds. "
+                       "What do you need done, and what's the setup (Java or Bedrock, version)?")
 TEMPLATES["MODEL"] = ("Hey, I make Roblox characters, accessories and 3D models (Blender, rigged if you need it). "
                       "What do you need made, and what is it for?")
 TEMPLATES_MC["MODEL"] = ("Hey, I make Minecraft skins, custom character and mob models and Blender renders. "
@@ -362,7 +382,7 @@ def template_for(kind, niche):
     return swap_game(TEMPLATES[kind], niche)
 
 
-LABEL = {"MODEL": "Needs characters, accessories or 3D models",
+LABEL = {"DEV": "Needs game development (scripting, server setup, plugins, fixes)", "MODEL": "Needs characters, accessories or 3D models",
          "BUILD": "Building a game or server and hiring dev roles (pitch trailer, icon, thumbnails, or your dev work if you offer it)", "ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
          "LAUNCH": "Game or server launched, no players yet", "YTER": "YouTuber needs editing"}
 
@@ -372,7 +392,7 @@ Reply with JSON only, no other text, with these keys:
 fit: 0 to 10, how likely the poster would pay Samuel for this. The poster must be a BUYER. Score 0 for anyone
 selling or advertising their own services (animators, editors, GFX or thumbnail artists, portfolios, commissions open),
 and 0 to 2 for closed or filled jobs, tutorials, unpaid or profit share only requests, and anyone who looks under 16.
-type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, MODEL, BUILD, SKIP (MODEL = wants custom characters, avatars, accessories, clothing, UGC items, rigs or 3D models made) (BUILD = recruiting developers, builders or scripters for their own game or server; pitch a trailer, icon or thumbnails)
+type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, MODEL, DEV, BUILD, SKIP (DEV = pays for scripting, game development, server setup, plugins, mods, bug fixes, Discord bots; not a hobbyist asking how to do something) (MODEL = wants custom characters, avatars, accessories, clothing, UGC items, rigs or 3D models made) (BUILD = recruiting developers, builders or scripters for their own game or server; pitch a trailer, icon or thumbnails)
 who: solo dev, small team, studio, youtuber or other
 budget: the budget or pay if stated, else empty
 summary: at most 20 words on what they need
@@ -1183,7 +1203,7 @@ def format_emails(leads, total):
 
 
 # =========================================================================== runs
-DEVFORUM_QUERIES = ["looking for 3d artist order:latest", "need accessory ugc order:latest", "character model rig order:latest", "[Hiring] order:latest", "looking for scripter order:latest", "looking for builder order:latest",
+DEVFORUM_QUERIES = ["hiring programmer paid order:latest", "need scripter paid order:latest", "looking for 3d artist order:latest", "need accessory ugc order:latest", "character model rig order:latest", "[Hiring] order:latest", "looking for scripter order:latest", "looking for builder order:latest",
                     "looking for modeler order:latest", "need animator order:latest", "trailer thumbnail icon order:latest",
                     "starting a new game team order:latest"]
 
@@ -1388,7 +1408,7 @@ def forum_dm(lead):
     post = re.sub(r"^\[[^\]]*\]\s*", "", post)[:70]
     game = NICHE_NAME.get(niche_of(lead) or "roblox", "Roblox")
     what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
-            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails", "MODEL": f"{game} characters, accessories and 3D models"}.get(lead.get("type"), f"{game} animations and trailers")
+            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails", "MODEL": f"{game} characters, accessories and 3D models", "DEV": f"{game} game development"}.get(lead.get("type"), f"{game} animations and trailers")
     return (f"Hey, saw your post \"{post}\"{where}. I make {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
             + ("Are you planning a trailer or icon for launch? I'll send a quote once I know." if lead.get("type") == "BUILD" else
                "What exactly do you need and by when? I'll send a quote once I know."))
