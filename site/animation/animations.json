@@ -1,0 +1,79 @@
+[
+ {
+  "slug": "noir-cinematic",
+  "title": "Noir cinematic",
+  "caption": "A cinematic Roblox short: rain, night street, a diner and a poker table. Animation by Iffy Studio.",
+  "group": "showcase",
+  "seconds": 109,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/noir-cinematic.mp4",
+  "poster": "animation/noir-cinematic.jpg"
+ },
+ {
+  "slug": "close-combat",
+  "title": "Close combat",
+  "caption": "A tight two-character fight with grapples and hits under open sky. Animation by Iffy Studio.",
+  "group": "showcase",
+  "seconds": 12,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/close-combat.mp4",
+  "poster": "animation/close-combat.jpg"
+ },
+ {
+  "slug": "lava-arena-fight",
+  "title": "Lava arena fight",
+  "caption": "A fast anime-style fight on a platform over lava. Animation by Iffy Studio.",
+  "group": "showcase",
+  "seconds": 16,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/lava-arena-fight.mp4",
+  "poster": "animation/lava-arena-fight.jpg"
+ },
+ {
+  "slug": "combat-hit-test",
+  "title": "Combat hit test",
+  "caption": "Attacks, hit reactions and damage numbers on a test stage. Animation by Iffy Studio.",
+  "group": "showcase",
+  "seconds": 23,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/combat-hit-test.mp4",
+  "poster": "animation/combat-hit-test.jpg"
+ },
+ {
+  "slug": "combo-hit-counter",
+  "title": "Combo hit counter",
+  "caption": "A short combo clip with a hit counter and a screen flash. Animation by Iffy Studio.",
+  "group": "showcase",
+  "seconds": 6,
+  "vertical": false,
+  "audio": false,
+  "mp4": "animation/combo-hit-counter.mp4",
+  "poster": "animation/combo-hit-counter.jpg"
+ },
+ {
+  "slug": "rig-in-blender",
+  "title": "Rig in Blender",
+  "caption": "The character rig in Blender, posed and keyed. A look at the process.",
+  "group": "process",
+  "seconds": 15,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/rig-in-blender.mp4",
+  "poster": "animation/rig-in-blender.jpg"
+ },
+ {
+  "slug": "rig-test-vertical",
+  "title": "Rig test, vertical",
+  "caption": "A rig test framed for Shorts and Reels. Vertical 9:16.",
+  "group": "process",
+  "seconds": 15,
+  "vertical": true,
+  "audio": true,
+  "mp4": "animation/rig-test-vertical.mp4",
+  "poster": "animation/rig-test-vertical.jpg"
+ }
+]
