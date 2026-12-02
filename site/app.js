@@ -1,6 +1,7 @@
 (() => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const cfg = window.IFTY || {};
+  const GAMEDEV = new Set(["unreal", "steam", "key-art", "3d"]);
   document.querySelectorAll("[data-discord]").forEach(el => {
     if (cfg.discord) el.textContent = cfg.discord;
     else { const holder = el.closest(".dc"); if (holder) holder.hidden = true; }
@@ -29,6 +30,7 @@
         let s = 20261201;
         const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
         const pool = (data.work || []).filter(keep);
+        const gd = document.getElementById("chip-gamedev"); if (gd) gd.hidden = !(data.work || []).some(w => GAMEDEV.has(w.game));
         for (let i = pool.length - 1; i > 0; i--) {
           const j = Math.floor(rnd() * (i + 1));
           [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -37,7 +39,7 @@
           const f = document.createElement("figure");
           f.className = "piece";
           f.dataset.game = w.game;
-          const label = w.game === "minecraft" ? "Minecraft" : (w.game === "roblox" ? "Roblox" : "");
+          const label = w.game === "minecraft" ? "Minecraft" : (w.game === "roblox" ? "Roblox" : (GAMEDEV.has(w.game) ? "Unreal & Steam" : ""));
           const media = w.video
             ? `<video src="${esc(w.src)}" muted loop playsinline autoplay preload="metadata" aria-label="${esc((label ? label + " animation: " : "Animation: ") + w.title)}" data-zoom></video>`
             : `<img src="${esc(w.src)}" alt="${esc((label ? label + " thumbnail: " : "Thumbnail: ") + w.title)}" loading="${i < 4 ? "eager" : "lazy"}" data-zoom>`;
@@ -68,7 +70,7 @@
     chips.forEach(x => x.setAttribute("aria-pressed", String(x === c)));
     document.querySelectorAll("#wall .piece").forEach(p => {
       const f = c.dataset.f;
-      p.hidden = f !== "all" && (f === "video" ? !p.querySelector("video") : p.dataset.game !== f);
+      p.hidden = f !== "all" && (f === "video" ? !p.querySelector("video") : f === "gamedev" ? !GAMEDEV.has(p.dataset.game) : p.dataset.game !== f);
     });
   }));
 
