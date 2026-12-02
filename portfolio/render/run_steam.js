@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const { execSync } = require('child_process');
 (async () => {
   const args = process.argv.slice(2); const flags = args.filter(a => a.startsWith('--')); const pos = args.filter(a => !a.startsWith('--'));
-  const ALL = ['hollow-lantern', 'mossglen', 'starfall-drifters', 'neon-overdrive'];
+  const ALL = ['hollow-lantern', 'mossglen', 'starfall-drifters', 'neon-overdrive', 'ember-deck', 'pale-corridor', 'skyhop'];
   const games = !pos[0] || pos[0] === 'all' ? ALL : pos[0].split(',');
   const assets = !pos[1] || pos[1] === 'all' ? ['header', 'capsule', 'small', 'vertical', 'library', 'hero', 'logo', 'board', 'shot1', 'shot2', 'shot3'] : pos[1] === 'none' ? [] : pos[1].split(',');
   const trailer = flags.includes('--trailer'); const nf = +(flags.find(f => f.startsWith('--frames=')) || '--frames=384').split('=')[1];
