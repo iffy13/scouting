@@ -69,6 +69,11 @@ DRY = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes") or "--dry" in ARG
 # =========================================================================== source 1: posts
 # (search, lead type it usually finds). Add your own with ROBLOX_SCOUT_EXTRA, one per line as: TYPE|search
 POST_QUERIES = [
+    # Characters, accessories, clothing, UGC items, rigs and 3D models
+    ('site:devforum.roblox.com intitle:hiring OR "looking for" modeler OR "3d artist" OR "character artist" OR "accessory" OR "ugc"', "MODEL"),
+    ('site:devforum.roblox.com intitle:"looking for" OR hiring "clothing designer" OR "shirt" OR "hair" OR "avatar" OR "character model"', "MODEL"),
+    ('site:reddit.com/r/forhire OR site:reddit.com/r/gameDevClassifieds "[hiring]" roblox modeler OR "3d artist" OR character OR accessories', "MODEL"),
+    ('site:reddit.com/r/forhire OR site:reddit.com/r/HungryArtists "[hiring]" minecraft skin OR "custom model" OR "3d model" OR mob', "MODEL"),
     # People building games and servers (recruiting builders, scripters, devs): they will need a trailer and an icon
     ('site:devforum.roblox.com intitle:"looking for" builder OR scripter OR modeler OR developer "my game" OR "our game"', "BUILD"),
     ('site:devforum.roblox.com intitle:hiring scripter OR builder OR developer OR modeler "new game" OR "upcoming game"', "BUILD"),
@@ -139,6 +144,9 @@ NEED = [(r"\banimat(or|ors|ion|ions|e)\b", 3), (r"\btrailer\b", 3), (r"\bcinemat
         (r"\bthumbnails?\b", 2), (r"\bgame icon", 2), (r"\bvideo editor\b", 3), (r"\bediting\b", 1),
         (r"\beditor\b", 1), (r"\bshowcase video", 2), (r"\bpromo(tional)? video", 2), (r"\bemotes?\b", 2),
         (r"\bvfx\b", 1), (r"\bmoon animator\b", 2), (r"\bblender\b", 1),
+        (r"\b(character|avatar|npc|mob|boss) (model|models|design|designs|creation|artist)\b", 3),
+        (r"\b(accessor(y|ies)|ugc( items?)?|clothing|clothes|shirts?|pants|hair|hats?|skins?|cosmetics?)\b", 2),
+        (r"\b(3d )?(model|models|modell?er|modell?ing|rig|rigging|rigger)\b", 2), (r"\bcustom (character|avatar|skin|model)s?\b", 3),
         (r"no players|0 players|zero players|nobody plays|no one plays|get (more )?players|player count", 3)]
 # A post is only a lead when its author is BUYING. One of these must be present.
 BUYER = [r"\[\s*(hiring|paid|recruiting|task)\s*\]", r"^\s*hiring\b", r"\bhiring (an?|some|for|\d|experienced|skilled)",
@@ -232,6 +240,8 @@ def classify(text, hint):
         return "THUMB"
     if re.search(r"animat|emote", t):
         return "ANIM"
+    if re.search(r"character|avatar|accessor|ugc|clothing|clothes|shirt|pants|hair|\bhat|skin|cosmetic|\bmodel|modell?er|\brig|npc|\bmob\b", t):
+        return "MODEL"
     return hint
 
 
@@ -327,6 +337,10 @@ TEMPLATES_MC = {
     "YTER": ("Hey, I edit Minecraft videos and make thumbnails and animated intros for smaller channels. If you share "
              "your channel I can tell you what I would change on a thumbnail or an edit."),
 }
+TEMPLATES["MODEL"] = ("Hey, I make Roblox characters, accessories and 3D models (Blender, rigged if you need it). "
+                      "What do you need made, and what is it for?")
+TEMPLATES_MC["MODEL"] = ("Hey, I make Minecraft skins, custom character and mob models and Blender renders. "
+                         "What do you need made, and what is it for?")
 TEMPLATES["BUILD"] = ("Hey, saw you're putting your game together. When it's ready to launch, a trailer, a strong icon and "
                       "thumbnails are what bring the first players. I make those for Roblox games, animations too. "
                       "What's the game and when do you plan to release?")
@@ -348,7 +362,8 @@ def template_for(kind, niche):
     return swap_game(TEMPLATES[kind], niche)
 
 
-LABEL = {"BUILD": "Building a game or server (pitch a trailer, icon, thumbnails)", "ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
+LABEL = {"MODEL": "Needs characters, accessories or 3D models",
+         "BUILD": "Building a game or server and hiring dev roles (pitch trailer, icon, thumbnails, or your dev work if you offer it)", "ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
          "LAUNCH": "Game or server launched, no players yet", "YTER": "YouTuber needs editing"}
 
 SYSTEM_PROMPT = """You help Samuel, a freelancer who sells Roblox and Minecraft animations, game and server trailers and cinematics,
@@ -357,7 +372,7 @@ Reply with JSON only, no other text, with these keys:
 fit: 0 to 10, how likely the poster would pay Samuel for this. The poster must be a BUYER. Score 0 for anyone
 selling or advertising their own services (animators, editors, GFX or thumbnail artists, portfolios, commissions open),
 and 0 to 2 for closed or filled jobs, tutorials, unpaid or profit share only requests, and anyone who looks under 16.
-type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, BUILD, SKIP (BUILD = recruiting developers, builders or scripters for their own game or server; pitch a trailer, icon or thumbnails)
+type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, MODEL, BUILD, SKIP (MODEL = wants custom characters, avatars, accessories, clothing, UGC items, rigs or 3D models made) (BUILD = recruiting developers, builders or scripters for their own game or server; pitch a trailer, icon or thumbnails)
 who: solo dev, small team, studio, youtuber or other
 budget: the budget or pay if stated, else empty
 summary: at most 20 words on what they need
@@ -1168,7 +1183,7 @@ def format_emails(leads, total):
 
 
 # =========================================================================== runs
-DEVFORUM_QUERIES = ["[Hiring] order:latest", "looking for scripter order:latest", "looking for builder order:latest",
+DEVFORUM_QUERIES = ["looking for 3d artist order:latest", "need accessory ugc order:latest", "character model rig order:latest", "[Hiring] order:latest", "looking for scripter order:latest", "looking for builder order:latest",
                     "looking for modeler order:latest", "need animator order:latest", "trailer thumbnail icon order:latest",
                     "starting a new game team order:latest"]
 
@@ -1373,7 +1388,7 @@ def forum_dm(lead):
     post = re.sub(r"^\[[^\]]*\]\s*", "", post)[:70]
     game = NICHE_NAME.get(niche_of(lead) or "roblox", "Roblox")
     what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
-            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails"}.get(lead.get("type"), f"{game} animations and trailers")
+            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails", "MODEL": f"{game} characters, accessories and 3D models"}.get(lead.get("type"), f"{game} animations and trailers")
     return (f"Hey, saw your post \"{post}\"{where}. I make {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
             + ("Are you planning a trailer or icon for launch? I'll send a quote once I know." if lead.get("type") == "BUILD" else
                "What exactly do you need and by when? I'll send a quote once I know."))

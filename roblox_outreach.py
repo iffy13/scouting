@@ -233,6 +233,7 @@ FORUM_OFFER = {
     "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players.",
     "YTER": "I edit Roblox videos and make thumbnails and could take this on.",
     "BUILD": "I make Roblox trailers, icons and thumbnails for games like yours, for when it's ready to launch.",
+    "MODEL": "I make Roblox characters, accessories and 3D models and could take this on.",
 }
 FORUM_ASK = ["Is it still open?", "Still looking?", "Happy to quote once I know what you need."]
 FORUM_ASK_BUILD = ["Are you planning a trailer or icon for launch?", "Do you have a launch date in mind?", "Is a trailer on your list yet?"]
