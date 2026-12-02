@@ -22,7 +22,7 @@ GAMES = [
     ("mossglen", "Mossglen", "Cozy farming sim", "Golden hour, soft shapes, a friendly logo. Built to make a scroll stop and relax."),
     ("starfall-drifters", "Starfall Drifters", "Space roguelike", "Big planet, tight ship, enemies and lasers. Reads in one glance, even as a 231 px capsule."),
 ]
-FILES = ["board.jpg", "hero.jpg", "header.jpg", "capsule.jpg", "small.jpg", "vertical.jpg", "library.jpg", "logo.png", "shot2.jpg", "shot3.jpg", "trailer.mp4"]
+FILES = ["board.jpg", "hero.jpg", "header.jpg", "capsule.jpg", "small.jpg", "vertical.jpg", "library.jpg", "logo.png", "shot2.jpg", "shot3.jpg"]
 
 
 def gallery(kinds, heading, eyebrow, lede):
@@ -46,8 +46,8 @@ def poster(gid):
 def section(gid, title, genre, blurb):
     d = f"steam/{gid}"
     has_trailer = os.path.exists(os.path.join(SITE, d, "trailer.mp4"))
-    vid = (f'''<figure class="vidcard"><video src="{d}/trailer.mp4" poster="{d}/capsule.jpg" controls muted loop playsinline preload="metadata" aria-label="Concept trailer for {title}"></video>
-        <div class="meta"><b>Concept trailer</b><span>16 s, silent</span></div><p class="cap">Camera move, title beats and logo reveal, cut for a fictional game.</p></figure>''' if has_trailer else "")
+    vid = (f'''<figure class="vidcard"><video src="{d}/trailer.mp4" poster="{d}/capsule.jpg" controls loop playsinline preload="metadata" aria-label="Concept trailer for {title}"></video>
+        <div class="meta"><b>Concept trailer</b><span>16 s, with sound</span></div><p class="cap">Camera move, title beats, logo reveal and a synthesised score, cut for a fictional game.</p></figure>''' if has_trailer else "")
     return f'''
   <section id="{gid}" aria-labelledby="{gid}-h">
     <div class="head"><div><p class="eyebrow">{genre}</p><h2 id="{gid}-h">{title}</h2></div><p class="lede" style="max-width:40ch">{blurb}</p></div>
@@ -176,6 +176,12 @@ def main():
             src = os.path.join(OUT, gid, f)
             if os.path.exists(src):
                 shutil.copy2(src, os.path.join(dst, f))
+        # the trailer: prefer the version with sound, fall back to the silent render
+        for name in ("trailer_sound.mp4", "trailer.mp4"):
+            src = os.path.join(OUT, gid, name)
+            if os.path.exists(src):
+                shutil.copy2(src, os.path.join(dst, "trailer.mp4"))
+                break
     html = PAGE.replace("@@KEYART@@", gallery({"Key art"}, "Steam key art and capsules", "Steam work", "Header and capsule art with the logo built in, from cozy to creepy to chaotic. Tap any piece to see it large."))
     html = html.replace("@@BOARDS@@", gallery({"Pack board", "Concept options"}, "Pack boards and concept options", "Presentation", "Logo, main capsule, vertical capsule and small capsule on one sheet, so a team can approve the whole page in a single look."))
     html = html.replace("@@SECTIONS@@", "".join(section(*g) for g in GAMES))
