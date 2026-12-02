@@ -39,6 +39,18 @@ FIRST_NAME = SENDER_NAME.split()[0]
 POSTAL_ADDRESS = os.getenv("POSTAL_ADDRESS", "").strip()
 DAILY_CAP = int(os.getenv("ROBLOX_DAILY_CAP", "70") or 70)
 PER_RUN = int(os.getenv("ROBLOX_PER_RUN", "10") or 10)
+RAMP_START = os.getenv("ROBLOX_RAMP_START", "2026-12-03")   # the day the cap started rising from 50 towards DAILY_CAP
+
+
+def todays_cap():
+    """Raises the daily limit slowly (50, then +5 a day) so a mailbox that sent 50 a day is not suddenly sending 70."""
+    try:
+        days = (datetime.now(timezone.utc).date() - datetime.fromisoformat(RAMP_START).date()).days
+    except Exception:
+        return DAILY_CAP
+    return max(1, min(DAILY_CAP, 50 + 5 * max(0, days)))
+
+
 MIN_GAP = float(os.getenv("ROBLOX_MIN_GAP", "3") or 3)
 MAX_GAP = float(os.getenv("ROBLOX_MAX_GAP", "7") or 7)
 FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
@@ -767,6 +779,19 @@ def domain_report(mailbox):
     return domain, ok, "\n".join(lines)
 
 
+
+def unreal_ready():
+    """Game developer emails link to your portfolio, so they only go out once it shows Unreal / Steam / 3D work
+    (3 or more pieces in site/works.json with game set to unreal, steam, key-art or 3d), or UNREAL_READY=1."""
+    if os.getenv("UNREAL_READY") == "1":
+        return True
+    try:
+        works = json.load(open("site/works.json")).get("work", [])
+    except Exception:
+        return False
+    return sum(1 for w in works if (w.get("game") or "").lower() in ("unreal", "steam", "key-art", "3d")) >= 3
+
+
 # =========================================================================== run
 def run():
     leads = load_leads()
@@ -845,7 +870,7 @@ def run():
     if not DRY:
         save_leads(leads)
 
-    budget = max(0, min(PER_RUN, DAILY_CAP - sent_today(leads)))
+    budget = max(0, min(PER_RUN, todays_cap() - sent_today(leads)))
     # Safety stop: a high bounce rate is what gets a domain blacklisted. Count only emails sent since the current
     # lead checks went live, so a fix gives a fresh start instead of staying paused forever.
     meta = {}
@@ -881,7 +906,7 @@ def run():
                                              thread_id=l.get("thread_id") if follow else None,
                                              in_reply_to=l.get("message_id") if follow else None)
         if DRY:
-            print(f"--- would send to {l['email']}\nSubject: {subject}\n\n{body}\n")
+            print(f"--- would send to {mask(l['email'])} [{kind_of(l)}/{niche_of(l)}]\nSubject: {subject}\n\n{body}\n")
             return True
         if not res:
             return svc.last_failure  # 'no_capacity' stops the run, 'rejected' skips this lead
@@ -928,13 +953,18 @@ def run():
     today = now().date().isoformat()
     share = NICHE_SHARES
     done = {n: sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today and niche_of(l) == n) for n in share}
+    if not unreal_ready():
+        held = sum(1 for l in fresh if kind_of(l) == "GAMEDEV")
+        fresh = [l for l in fresh if kind_of(l) != "GAMEDEV"]
+        share = {k: v for k, v in share.items() if k != "unreal"}
+        print(f"game developer emails held until the portfolio shows Unreal / Steam work ({held} waiting)")
     queue = {n: [l for l in fresh if niche_of(l) == n] for n in share}
 
     def next_lead():
         open_ = [n for n in share if queue[n]]
         if not open_:
             return None
-        under = [n for n in open_ if done[n] < round(DAILY_CAP * share[n])]
+        under = [n for n in open_ if done[n] < round(todays_cap() * share[n])]
         pick = min(under or open_, key=lambda n: done[n] / max(share[n], 0.01))
         done[pick] += 1
         return queue[pick].pop(0)
