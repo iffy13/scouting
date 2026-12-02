@@ -256,6 +256,7 @@ FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
                 "Just checking back in case my note got buried. Still looking for help with this?"]
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
+STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
 FOLLOW_SMALL = [
     "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Happy to talk it through if you want.",
     "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to talk it through if you want.",
@@ -459,7 +460,7 @@ def compose_gamedev(lead):
         opener = r.choice(GD_OPEN_YT).replace("{title}", title) if title else r.choice(GD_OPEN_YT0)
         greet = r.choice(["Hey {name},", "Hi {name},"]).replace("{name}", name) if name else r.choice(["Hey,", "Hi,"])
     lines = [greet, "", opener + " " + r.choice(GD_OFFER) + " " + r.choice(GD_ASK), "",
-             r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {PORTFOLIO}", "", r.choice(OPT_OUT)]
+             r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {STEAM_PORTFOLIO}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
@@ -816,8 +817,15 @@ def unreal_ready():
     try:
         works = json.load(open("site/works.json")).get("work", [])
     except Exception:
+        works = []
+    if sum(1 for w in works if (w.get("game") or "").lower() in ("unreal", "steam", "key-art", "3d")) >= 3:
+        return True
+    try:   # the dedicated Steam page: three or more key art pieces or packs
+        pieces = [f for f in os.listdir("site/steam/work") if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
+        packs = [d for d in os.listdir("site/steam") if os.path.isdir(os.path.join("site/steam", d)) and d != "work"]
+    except Exception:
         return False
-    return sum(1 for w in works if (w.get("game") or "").lower() in ("unreal", "steam", "key-art", "3d")) >= 3
+    return (len(pieces) + len(packs)) >= 3 and os.path.exists("site/steam.html")
 
 
 # =========================================================================== run
