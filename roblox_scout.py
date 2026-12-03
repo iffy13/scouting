@@ -70,6 +70,7 @@ DRY = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes") or "--dry" in ARG
 # =========================================================================== source 1: posts
 # (search, lead type it usually finds). Add your own with ROBLOX_SCOUT_EXTRA, one per line as: TYPE|search
 POST_QUERIES = [
+    ('site:kickstarter.com/projects "video game" OR "indie game" "Unreal Engine" OR "Steam" -"board game" -"card game"', "BUILD"),
     # Paid contract art and game work on job and request boards (listings are buyers by definition)
     ('site:artstation.com/jobs contract OR freelance "3D character artist" OR "trailer" OR "key art" OR "capsule" OR "environment artist"', "ART"),
     ('site:gamedev.net OR site:gamesindustry.biz contract OR freelance artist OR animator OR "trailer" "Unreal Engine"', "MODEL"),
@@ -327,6 +328,8 @@ def rule_score(item, hint):
         return 0, None
     need = min(6, sum(w for p, w in NEED if re.search(p, text, re.I)))
     link = item.get("link", "").lower()
+    if "kickstarter.com/projects" in link and niche_of(item) == "unreal" and not is_seller(item):
+        return 6 + recency_bonus(item.get("date", "")), "BUILD"   # a live crowdfunded game: budget, deadline and a gap to fill
     if any(h in link for h in JOB_HOSTS) and not JOB_PROFILE.search(link) and not is_seller(item):
         contract = bool(re.search(CONTRACT, text, re.I))
         if need == 0 or (re.search(r"\bfull[- ]time\b", text, re.I) and not contract) or _hits(UNPAID, text):
@@ -1678,7 +1681,7 @@ def format_game_lead(l):
 def run_game_sources(seen):
     """Kickstarter campaigns and busy Roblox games. Alerts for you to message, and an email lead when they published an email."""
     leads, checked = [], []
-    k, kc = game_sources.kickstarter_leads(seen)
+    k, kc = game_sources.kickstarter_leads(seen) if os.getenv("KICKSTARTER_DIRECT") == "1" else ([], [])
     r, rc = game_sources.roblox_game_leads(seen, _slot(len(game_sources.ROBLOX_QUERIES), 1), is_young=looks_like_child)
     leads = [l for l in k if l["need"] >= 3][:5] + [l for l in r if l["need"] >= 3][:5]
     return leads, kc + rc
