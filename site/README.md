@@ -36,3 +36,6 @@ Locally: `python site/build.py` rebuilds `works.json`, then serve `site/` with a
 ## Steam packs
 `steam.html` is written by `portfolio/render/make_steam_page.py` from the renders in `portfolio/render/out_steam` (see `portfolio/render/run_steam.js`).
 The pieces live in `site/steam/` and are deliberately not in `works.json`, so they do not open the Unreal / Steam email hold in `roblox_outreach.unreal_ready()`.
+
+## Site icon
+The browser-tab icon (gold tile, dark "IS" in the logo font) is made by `portfolio/render/make_favicon.py` and linked from every page's head. Re-run it to change the letters (`ICON_TEXT=...`). Browsers cache icons hard, so a new one can take a while to appear.

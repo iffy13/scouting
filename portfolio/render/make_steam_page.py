@@ -215,6 +215,8 @@ def main():
     make_hero_reels.apply("steam")
     import contactbar
     contactbar.ensure(os.path.join(SITE, "steam.html"))
+    import make_favicon
+    make_favicon.ensure(os.path.join(SITE, "steam.html"))
     print("wrote site/steam.html with", len(GAMES), "games")
 
 
