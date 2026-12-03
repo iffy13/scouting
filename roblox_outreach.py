@@ -39,6 +39,8 @@ FIRST_NAME = SENDER_NAME.split()[0]
 POSTAL_ADDRESS = os.getenv("POSTAL_ADDRESS", "").strip()
 DAILY_CAP = int(os.getenv("ROBLOX_DAILY_CAP", "70") or 70)
 PER_RUN = int(os.getenv("ROBLOX_PER_RUN", "10") or 10)
+SEND_FROM_HOUR = int(os.getenv("ROBLOX_SEND_FROM_HOUR", "6") or 6)     # UTC: no first emails at night in the countries we write to
+SEND_TO_HOUR = int(os.getenv("ROBLOX_SEND_TO_HOUR", "22") or 22)
 RAMP_START = os.getenv("ROBLOX_RAMP_START", "2026-12-03")   # the day the cap started rising from 50 towards DAILY_CAP
 
 
@@ -955,6 +957,9 @@ def run():
         save_leads(leads)
 
     budget = max(0, min(PER_RUN, todays_cap() - sent_today(leads)))
+    if budget and not (SEND_FROM_HOUR <= now().hour < SEND_TO_HOUR):
+        budget = 0
+        print("outside sending hours")
     # Safety stop: a high bounce rate is what gets a domain blacklisted. Count only emails sent since the current
     # lead checks went live, so a fix gives a fresh start instead of staying paused forever.
     meta = {}

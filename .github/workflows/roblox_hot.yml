@@ -13,16 +13,48 @@ on:
         description: "Dry run (print only, nothing to Telegram, save nothing)"
         type: boolean
         default: false
+      chain:
+        description: "Started by the previous run (leave off)"
+        type: boolean
+        default: false
+      parent:
+        description: "Run that started this one (leave empty)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
-
-concurrency:
-  group: roblox-scout
-  cancel-in-progress: false
+  actions: write
 
 jobs:
+  guard:
+    # Skips a scheduled or chain-started run when another run of this workflow started or finished in the last 60 minutes,
+    # so the schedule and the self-restarting chain never double up (YouTube and Serper have daily limits).
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.g.outputs.skip }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHAIN: ${{ inputs.chain }}
+          PARENT: ${{ inputs.parent }}
+        run: |
+          skip=false
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "$CHAIN" = "true" ]; then
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/roblox_hot.yml/runs?per_page=15" \
+              --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }} and (.id|tostring) != \"${PARENT:-0}\" and .conclusion != \"cancelled\" and .conclusion != \"skipped\" and ((.status != \"completed\") or ((.updated_at|fromdateiso8601) > (now - 3600))))] | length")
+            [ "${n:-0}" -gt 0 ] && skip=true
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "another run is recent: $skip"
+
   hot:
+    needs: guard
+    if: needs.guard.outputs.skip != 'true'
+    concurrency:
+      group: roblox-scout
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -53,3 +85,23 @@ jobs:
         with:
           path: roblox_scout_state
           key: roblox-scout-v2-${{ github.run_id }}
+
+  next:
+    # GitHub often skips scheduled runs. After a real run this job waits, then starts the next one, so the work keeps going.
+    # It sleeps outside the job that holds the shared queue, so the other workflows are not blocked while it waits.
+    needs: [guard, hot]
+    if: always() && needs.hot.result != 'skipped' && inputs.dry_run != true && vars.ROBLOX_CHAIN != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Wait, then start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          delay=100
+          echo "waiting $delay minutes"
+          sleep $((delay * 60))
+          gh workflow run roblox_hot.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f chain=true -f parent="${{ github.run_id }}" -f dry_run=false

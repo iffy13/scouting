@@ -533,8 +533,21 @@ LANG_TOPICS = {
 
 
 def lang_run():
-    """Language scouting runs three times a day (one run in each 8 hour block) to stay inside the YouTube quota."""
-    return "--langs" in ARGS or datetime.now(timezone.utc).hour % 8 in (5, 6)
+    """Language scouting runs about three times a day (at least 7 hours apart) to stay inside the YouTube quota."""
+    if "--langs" in ARGS:
+        return True
+    path = os.path.join(STATE_DIR, "last_lang.txt")
+    try:
+        last = float(open(path).read().strip() or 0)
+    except Exception:
+        last = 0
+    now = datetime.now(timezone.utc).timestamp()
+    if now - last < 7 * 3600:
+        return False
+    if not DRY:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        open(path, "w").write(str(now))
+    return True
 
 
 YT_TOPICS_UE = [

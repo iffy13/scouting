@@ -17,21 +17,53 @@ on:
         description: "Dry run (print only, nothing to Telegram, save nothing)"
         type: boolean
         default: false
+      chain:
+        description: "Started by the previous run (leave off)"
+        type: boolean
+        default: false
+      parent:
+        description: "Run that started this one (leave empty)"
+        type: string
+        default: ""
       only:
         description: "Which source"
         type: choice
-        options: [both, posts, emails, dm, langs]
+        options: [both, posts, emails, dm, langs, auto]
         default: both
 
 permissions:
   contents: read
-
-concurrency:
-  group: roblox-scout
-  cancel-in-progress: false
+  actions: write
 
 jobs:
+  guard:
+    # Skips a scheduled or chain-started run when another run of this workflow started or finished in the last 100 minutes,
+    # so the schedule and the self-restarting chain never double up (YouTube and Serper have daily limits).
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.g.outputs.skip }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHAIN: ${{ inputs.chain }}
+          PARENT: ${{ inputs.parent }}
+        run: |
+          skip=false
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "$CHAIN" = "true" ]; then
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/roblox_scout.yml/runs?per_page=15" \
+              --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }} and (.id|tostring) != \"${PARENT:-0}\" and .conclusion != \"cancelled\" and .conclusion != \"skipped\" and ((.status != \"completed\") or ((.updated_at|fromdateiso8601) > (now - 6000))))] | length")
+            [ "${n:-0}" -gt 0 ] && skip=true
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "another run is recent: $skip"
+
   scout:
+    needs: guard
+    if: needs.guard.outputs.skip != 'true'
+    concurrency:
+      group: roblox-scout
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -64,11 +96,19 @@ jobs:
       - name: Run Roblox scout
         run: |
           only="${{ inputs.only }}"
-          if [ -z "$only" ]; then
-            h=$(date -u +%H)
-            # Free YouTube scouting every run. Paid Serper searches only twice a day to save credits:
-            # hiring posts and web leads in the morning, Threads/Instagram/TikTok creators in the evening.
-            case "$h" in 09|10) only=both ;; 21|22) only=dmemails ;; *) only=emails ;; esac
+          if [ -z "$only" ] || [ "$only" = "auto" ]; then
+            # Free YouTube scouting every run. The paid Serper searches run about twice a day, whenever 11 hours have passed since
+            # the last paid run (alternating hiring posts and web leads with Threads, Instagram and TikTok creators). The clock is
+            # kept in the saved state, so it works however late GitHub starts the runs.
+            mkdir -p roblox_scout_state
+            last=$(cat roblox_scout_state/last_paid.txt 2>/dev/null || echo 0); now=$(date +%s)
+            if [ $((now - last)) -ge 39600 ]; then
+              kind=$(cat roblox_scout_state/last_paid_kind.txt 2>/dev/null || echo dmemails)
+              if [ "$kind" = "both" ]; then only=dmemails; else only=both; fi
+              echo "$now" > roblox_scout_state/last_paid.txt; echo "$only" > roblox_scout_state/last_paid_kind.txt
+            else
+              only=emails
+            fi
           fi
           case "$only" in
             posts)  python roblox_scout.py --posts ;;
@@ -100,3 +140,23 @@ jobs:
             roblox_email_leads.csv.enc
           retention-days: 30
           if-no-files-found: ignore
+
+  next:
+    # GitHub often skips scheduled runs. After a real run this job waits, then starts the next one, so the work keeps going.
+    # It sleeps outside the job that holds the shared queue, so the other workflows are not blocked while it waits.
+    needs: [guard, scout]
+    if: always() && needs.scout.result != 'skipped' && inputs.dry_run != true && vars.ROBLOX_CHAIN != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Wait, then start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          delay=240
+          echo "waiting $delay minutes"
+          sleep $((delay * 60))
+          gh workflow run roblox_scout.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f chain=true -f parent="${{ github.run_id }}" -f dry_run=false -f only=auto
