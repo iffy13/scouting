@@ -321,11 +321,28 @@ def is_seller(item):
     return _hits(SELLER, text) > 0 or _hits(SELLER, title) > 0
 
 
+# Posts that look like hiring to a keyword match but are not someone buying our services.
+NOT_BUYER = re.compile(r"\b(investors?|investment|investing|funding|fundraising|venture|angel|seed round|co-?founders?|business partners?|"
+                       r"looking for (an? )?(partners?|publishers?)|publishers?|publishing deal|join (my|our|the) (team|project|studio)|"
+                       r"feedback|critique|rate my|review my|play ?testers?|beta test|testers?|volunteers?|student project|school project|"
+                       r"for fun|hobby (project|game)|portfolio piece)\b", re.I)
+PAYMENT = re.compile(r"\b(hiring|\[paid\]|paid|pay(ing|ment)?|budget|salary|compensat\w*|per (hour|day|week|month|project|piece|asset|animation|thumbnail|task)|"
+                     r"usd|robux|commissions?)\b|\$\s?\d", re.I)
+
+
+STRICT_PAY = re.compile(r"\b(\[paid\]|paid|pay(ing|ment)?|budget|salary|compensat\w*|per (hour|day|week|month|project|piece|asset|animation|thumbnail|task)|"
+                        r"usd|robux|commissions?)\b|\$\s?\d", re.I)
+
+
 def rule_score(item, hint):
     """Returns (score, type) or (0, None) when the result is not a BUYER lead."""
     text, _ = clean_text(item)
     if not is_roblox(item) or is_seller(item):
         return 0, None
+    if NOT_BUYER.search(text):
+        return 0, None    # an investor, co-founder, feedback or team-up post: not someone buying a service
+    if _hits(UNPAID, text) and not STRICT_PAY.search(text):
+        return 0, None    # revenue share, volunteer or exposure only
     need = min(6, sum(w for p, w in NEED if re.search(p, text, re.I)))
     link = item.get("link", "").lower()
     if "kickstarter.com/projects" in link and niche_of(item) == "unreal" and not is_seller(item):
@@ -338,14 +355,13 @@ def rule_score(item, hint):
     struggling = bool(re.search(NO_PLAYERS, text, re.I)) and bool(re.search(r"\b(my|our) (first |new |own )?(roblox |minecraft )?(game|experience|server|smp|network)\b", text, re.I))
     buyer = _hits(BUYER, text)
     seeking = bool(re.search(r"\b(looking for|we need|i need|need an?|needed|hiring|seeking|recruiting|wanted)\b", text, re.I))
-    if need == 0 and (buyer or seeking) and re.search(BUILD_ROLE, text, re.I) and re.search(BUILD_PROJECT, text, re.I):
+    if need == 0 and (buyer or seeking) and STRICT_PAY.search(text) and re.search(BUILD_ROLE, text, re.I) and re.search(BUILD_PROJECT, text, re.I):
         score = 3 + min(2, buyer + (1 if seeking else 0)) + recency_bonus(item.get("date", "")) + DOMAIN_BONUS.get(host_of(item.get("link", "")), 0)
         return (score - 7 if _hits(UNPAID, text) else score), "BUILD"
     if need == 0 or (buyer == 0 and not struggling):
         return 0, None
     kind = classify(text, hint)
-    if kind == "DEV" and (not re.search(r"\bhiring\b|\[paid\]|\bpaid\b|\bpay(ing|ment)?\b|\bbudget\b|\$\s?\d|\brobux\b|\bcommission\b|"
-                                        r"looking for (an?|someone|somebody|some)\b|\bseeking\b|\brecruit", text, re.I)
+    if kind == "DEV" and (not STRICT_PAY.search(text)
                           or re.search(r"\bhow (do|can|to|would)\b|\bwhy (is|does|doesn'?t|won'?t|isn'?t)\b|\b(error|not working|help me)\b", clean_text(item)[1], re.I)):
         return 0, None   # a hobbyist asking a question, not a buyer
     score = need + min(6, 3 * buyer) + (3 if struggling else 0) + recency_bonus(item.get("date", ""))
@@ -1245,13 +1261,26 @@ def telegram(text):
         print(f"telegram failed: {e}")
 
 
+def why_matched(lead):
+    text = f"{lead.get('title', '')} {lead.get('snippet', '')}"
+    hits = []
+    for p, w in NEED:
+        m = re.search(p, text, re.I)
+        if m and m.group(0).lower() not in hits:
+            hits.append(m.group(0).lower())
+    paid = "yes" if PAYMENT.search(text) else "not stated"
+    return f"Matched on: {', '.join(hits[:5]) or lead.get('type', '')} | pay or budget mentioned: {paid}"
+
+
 def format_post(n, lead):
     when = age_text(lead.get("date", ""))
     extra = ", ".join(x for x in (f"by a {lead['who']}" if lead.get("who") else "",
                                   f"budget {lead['budget']}" if lead.get("budget") else "", when) if x)
     return (f"{(niche_of(lead) or 'roblox').title()} lead {n}: {LABEL.get(lead['type'], lead['type'])}\n"
             f"Fit {lead['fit']}/10 on {host_of(lead['link'])}" + (f", {extra}" if extra else "") + "\n\n"
-            f"{lead.get('summary') or lead.get('title', '')}\n{lead['link']}\n"
+            f"{lead.get('summary') or lead.get('title', '')}\n"
+            + (f"Their words: \"{re.sub(chr(10), ' ', lead.get('snippet', ''))[:240]}\"\n" if lead.get("snippet") else "")
+            + f"{why_matched(lead)}\n{lead['link']}\n"
             + ((signals.contact_line(lead.get("contact") or {}) + "\n") if (lead.get("contact") or {}) else "")
             + (f"\nMessage to send (Discord or DM):\n{forum_dm(lead)}\n" if (lead.get("contact") or {}).get("discord") or (lead.get("contact") or {}).get("dm_link") else "") + "\n"
             f"Draft reply:\n{lead['reply']}")
@@ -1497,9 +1526,11 @@ def forum_email_leads(posts):
         e = (c.get("email") or "").lower()
         if not e or not usable_email(e):
             continue
+        if p.get("type") in ("BUILD", "DEV") or not PAYMENT.search(f"{p.get('title', '')} {p.get('snippet', '')}"):
+            continue   # these only ever come to you as an alert: they need a person to read the post first
         out.append({"source": "forum", "niche": niche_of(p) or "roblox", "channel": c.get("profile", ""),
                     "channel_id": c.get("profile", ""), "url": p["link"], "email": e, "subscribers": None,
-                    "post_title": re.sub(BOILERPLATE, "", p.get("title", "")).strip()[:90], "post_type": p.get("type", ""),
+                    "post_title": re.sub(BOILERPLATE, "", p.get("title", "")).strip()[:90], "post_type": p.get("type", ""), "forum_checked": True,
                     "angle": LABEL.get(p.get("type"), "Buyer post"), "key": "forum:" + p["key"], "need": 9})
     return out
 

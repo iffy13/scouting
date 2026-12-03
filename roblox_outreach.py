@@ -1026,6 +1026,10 @@ def run():
             break
 
     # 3. first emails to new leads
+    for l in leads:   # forum leads queued before the stricter filter: nobody has read those posts, so they are not emailed
+        if l.get("source") == "forum" and l.get("status", "new") == "new" and not l.get("forum_checked"):
+            l["status"] = "skipped"
+            l["skip_reason"] = "forum post was not checked by the stricter filter"
     emailed = {l["email"] for l in leads if l.get("status") not in (None, "new")}
     fresh = [l for l in leads if l.get("status", "new") == "new" and l["email"] not in emailed]
     def tier(l):
