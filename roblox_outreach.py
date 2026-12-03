@@ -91,7 +91,7 @@ def niche_of(lead):
 
 def kind_of(lead):
     src = lead.get("source", "")
-    if src == "steam" or (src.startswith("youtube") and lead.get("niche") == "unreal"):
+    if src in ("steam", "kickstarter", "roblox_game") or (src.startswith("youtube") and lead.get("niche") == "unreal"):
         return "GAMEDEV"
     if src.startswith("youtube"):
         return "YT"
@@ -458,6 +458,16 @@ GD_OFFER = ["My team and I make Steam capsule and key art, trailers and 3D chara
             "We make Steam capsule art, game trailers and 3D characters for indie developers."]
 GD_ASK = ["Is a trailer or capsule art on your list before launch?", "Is that something you're planning?", "Is any of that on your list?",
           "Would any of that be useful for the launch?"]
+GD_SUBJECTS_KS = ["{game}", "about {game}", "your Kickstarter", "a question about {game}"]
+GD_OPEN_KS = ["Saw {game} on Kickstarter.", "Came across {game} on Kickstarter today.", "Found the {game} campaign while browsing Kickstarter games."]
+GD_NOTE_NO_VIDEO = ["I noticed the campaign page doesn't have a video yet.", "It looks like there's no video on the page yet."]
+GD_OFFER_KS = ["My team and I make game trailers, key art and 3D characters for indie developers.",
+               "We make trailers, key art and 3D characters for indie games."]
+GD_SUBJECTS_RBX = ["{game}", "about {game}", "a question about {game}", "{game} on Roblox"]
+GD_OPEN_RBX = ["Saw {game} on Roblox.", "Came across {game} on Roblox today.", "Found {game} while looking at busy Roblox games."]
+GD_NOTE_ICON = ["In my opinion the icon could do more for it.", "I think the icon is holding it back a bit."]
+GD_OFFER_RBX = ["My team and I make Roblox game icons and thumbnails, trailers and 3D characters.",
+                "We make icons, thumbnails, trailers and 3D characters for Roblox games."]
 GD_FOLLOW = ["Following up on my note about {game}. Is a trailer or capsule art on your list?",
              "Just checking back in case my note got buried. Is any of that useful for {game}?"]
 
@@ -467,7 +477,22 @@ def compose_gamedev(lead):
     game = (lead.get("game") or "").strip()
     name = clean_name(lead)
     title = clean_title(lead.get("latest_title", ""))
-    if lead.get("source") == "steam" and game:
+    if lead.get("source") == "kickstarter" and game:
+        subject = r.choice(GD_SUBJECTS_KS).replace("{game}", game)
+        opener = r.choice(GD_OPEN_KS).replace("{game}", game)
+        if lead.get("video") is False:
+            opener += " " + r.choice(GD_NOTE_NO_VIDEO)
+        greet = r.choice(["Hey,", "Hi,", "Hey there,"])
+        offer = r.choice(GD_OFFER_KS)
+    elif lead.get("source") == "roblox_game" and game:
+        subject = r.choice(GD_SUBJECTS_RBX).replace("{game}", game)
+        opener = r.choice(GD_OPEN_RBX).replace("{game}", game)
+        if lead.get("weak_icon"):
+            opener += " " + r.choice(GD_NOTE_ICON)
+        greet = r.choice(["Hey,", "Hi,", "Hey there,"])
+        offer = r.choice(GD_OFFER_RBX)
+        ask = r.choice(["Is any of that on your list for the next update?", "Would any of that be useful for the next update?", "Is any of that something you're planning?"])
+    elif lead.get("source") == "steam" and game:
         subject = r.choice(GD_SUBJECTS).replace("{game}", game)
         opener = r.choice(GD_OPEN_STEAM).replace("{game}", game)
         if lead.get("movies") == 0:
@@ -480,7 +505,9 @@ def compose_gamedev(lead):
         subject = r.choice(subjects).replace("{name}", name)
         opener = r.choice(GD_OPEN_YT).replace("{title}", title) if title else r.choice(GD_OPEN_YT0)
         greet = r.choice(["Hey {name},", "Hi {name},"]).replace("{name}", name) if name else r.choice(["Hey,", "Hi,"])
-    lines = [greet, "", opener + " " + r.choice(GD_OFFER) + " " + r.choice(GD_ASK), "",
+    offer = locals().get("offer") or r.choice(GD_OFFER)
+    ask = locals().get("ask") or r.choice(GD_ASK)
+    lines = [greet, "", opener + " " + offer + " " + ask, "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:

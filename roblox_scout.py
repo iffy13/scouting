@@ -33,6 +33,7 @@ Run:  python roblox_scout.py                 both sources
 import csv
 import digest
 import signals
+import game_sources
 import json
 import os
 import re
@@ -69,6 +70,13 @@ DRY = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes") or "--dry" in ARG
 # =========================================================================== source 1: posts
 # (search, lead type it usually finds). Add your own with ROBLOX_SCOUT_EXTRA, one per line as: TYPE|search
 POST_QUERIES = [
+    # Paid contract art and game work on job and request boards (listings are buyers by definition)
+    ('site:artstation.com/jobs contract OR freelance "3D character artist" OR "trailer" OR "key art" OR "capsule" OR "environment artist"', "ART"),
+    ('site:gamedev.net OR site:gamesindustry.biz contract OR freelance artist OR animator OR "trailer" "Unreal Engine"', "MODEL"),
+    ('site:freelancer.com/projects "Unreal Engine" trailer OR "3D character" OR "key art" OR "capsule art" OR "game art"', "VIDEO"),
+    ('site:peopleperhour.com/freelance-jobs "game trailer" OR "3D character" OR "Steam" art OR "Unreal"', "ART"),
+    ('site:upwork.com/freelance-jobs "Steam capsule" OR "key art" OR "game trailer" OR "Unreal Engine" artist OR animator', "ART"),
+    ('"looking for" OR "need" OR hiring "Steam capsule art" OR "key art" OR "game trailer" OR "3D character artist" indie game site:x.com', "ART"),
     # Game development: scripting, server setup, plugins, fixes (people who are paying)
     ('site:devforum.roblox.com intitle:hiring scripter OR programmer OR "game developer" paid', "DEV"),
     ('site:reddit.com/r/robloxgamedev OR site:reddit.com/r/forhire "[hiring]" roblox scripter OR programmer OR developer paid', "DEV"),
@@ -145,7 +153,10 @@ ROBLOX_SUBS = ("/r/robloxgamedev", "/r/roblox", "/r/robloxdevelopers")
 MC_HOSTS = ("spigotmc.org", "builtbybit.com", "mc-market.org", "planetminecraft.com", "minecraftforum.net",
             "curseforge.com/minecraft", "modrinth.com")
 MC_SUBS = ("/r/admincraft", "/r/minecraft", "/r/minecraftbuddies", "/r/feedthebeast", "/r/minecraftserver")
-NEED = [(r"\banimat(or|ors|ion|ions|e)\b", 3), (r"\btrailer\b", 3), (r"\bcinematic", 2), (r"\bcutscene", 2),
+NEED = [(r"\bcapsule art\b", 3), (r"\bkey art\b", 3), (r"\bsteam (page|store|capsule|assets?)\b", 2), (r"\bgame art(ist)?\b", 2),
+        (r"\bconcept (art|artist)s?\b", 2), (r"\b(environment|technical|vfx|ui|ux|prop|hard[- ]surface|character|3d) artists?\b", 3),
+        (r"\b3d (model|modell?er|animator|generalist|artist)s?\b", 2),
+        (r"\banimat(or|ors|ion|ions|e)\b", 3), (r"\btrailer\b", 3), (r"\bcinematic", 2), (r"\bcutscene", 2),
         (r"\bthumbnails?\b", 2), (r"\bgame icon", 2), (r"\bvideo editor\b", 3), (r"\bediting\b", 1),
         (r"\beditor\b", 1), (r"\bshowcase video", 2), (r"\bpromo(tional)? video", 2), (r"\bemotes?\b", 2),
         (r"\bvfx\b", 1), (r"\bmoon animator\b", 2), (r"\bblender\b", 1),
@@ -156,6 +167,11 @@ NEED = [(r"\banimat(or|ors|ion|ions|e)\b", 3), (r"\btrailer\b", 3), (r"\bcinemat
          r"anti ?cheat|datastore|lag fix|system|ui (designer|design)|map ?maker|builder)\b", 2),
         (r"\b(3d )?(model|models|modell?er|modell?ing|rig|rigging|rigger)\b", 2), (r"\bcustom (character|avatar|skin|model)s?\b", 3),
         (r"no players|0 players|zero players|nobody plays|no one plays|get (more )?players|player count", 3)]
+# Contract and freelance postings on job and request boards are buyers by definition: someone posted a paid need.
+JOB_HOSTS = ("artstation.com/jobs", "gamedev.net", "freelancer.com", "peopleperhour.com", "upwork.com", "gamesindustry.biz",
+             "workwithindies.com", "remotegamejobs.com", "itch.io/jobs", "guru.com", "indiegamejobs", "gamejobs.co")
+CONTRACT = r"\b(contract|freelance|freelancer|part[- ]time|short[- ]term|gig|one[- ]off|project[- ]based|commission|budget|per (hour|day|project|piece|asset)|\$\s?\d|usd|paid)\b"
+JOB_PROFILE = re.compile(r"/(u|profile|profiles|freelancers?|users?|portfolio|artists?)/", re.I)
 # A post is only a lead when its author is BUYING. One of these must be present.
 BUYER = [r"\[\s*(hiring|paid|recruiting|task)\s*\]", r"^\s*hiring\b", r"\bhiring (an?|some|for|\d|experienced|skilled)",
          r"\bis hiring\b", r"\bwe(?:'re| are) hiring\b", r"\bnow hiring\b",
@@ -245,9 +261,11 @@ def classify(text, hint):
         return "YTER"
     if re.search(r"trailer|cinematic|cutscene|showcase video|promo(tional)? video", t):
         return "VIDEO"
+    if re.search(r"capsule art|key art|steam (page|store|capsule)|concept art|game art|\blogo\b|ui artist|illustrat", t):
+        return "ART"
     if re.search(r"thumbnail|game icon", t):
         return "THUMB"
-    if re.search(r"animat|emote", t):
+    if re.search(r"animat|\bemotes?\b", t):
         return "ANIM"
     if re.search(r"character|avatar|accessor|ugc|clothing|clothes|shirt|pants|hair|\bhat|skin|cosmetic|\bmodel|modell?er|\brig|npc|\bmob\b", t):
         return "MODEL"
@@ -271,6 +289,9 @@ def niche_of(item):
     if re.search(r"\bgaming (channel|youtube|content)|\bgaming youtuber|\blet'?s plays?\b|\bgamer\b", text) and \
             re.search(r"r/(newtubers|thumbnails|youtubers)|forhire|hungryartists|hireanartist", link):
         return "gaming"
+    if re.search(r"unreal engine|\bue[45]\b|\bsteam\b.{0,40}(page|capsule|release|launch|store)|indie (game|dev|studio)|video game|"
+                 r"game (studio|trailer|artist|developer|art)|capsule art|key art|3d character|steam capsule", text):
+        return "unreal"
     return ""
 
 
@@ -305,6 +326,12 @@ def rule_score(item, hint):
     if not is_roblox(item) or is_seller(item):
         return 0, None
     need = min(6, sum(w for p, w in NEED if re.search(p, text, re.I)))
+    link = item.get("link", "").lower()
+    if any(h in link for h in JOB_HOSTS) and not JOB_PROFILE.search(link) and not is_seller(item):
+        contract = bool(re.search(CONTRACT, text, re.I))
+        if need == 0 or (re.search(r"\bfull[- ]time\b", text, re.I) and not contract) or _hits(UNPAID, text):
+            return 0, None
+        return need + 3 + (2 if contract else 0) + recency_bonus(item.get("date", "")), classify(text, "ART")
     struggling = bool(re.search(NO_PLAYERS, text, re.I)) and bool(re.search(r"\b(my|our) (first |new |own )?(roblox |minecraft )?(game|experience|server|smp|network)\b", text, re.I))
     buyer = _hits(BUYER, text)
     seeking = bool(re.search(r"\b(looking for|we need|i need|need an?|needed|hiring|seeking|recruiting|wanted)\b", text, re.I))
@@ -357,6 +384,8 @@ TEMPLATES["DEV"] = ("Hey, my team and I do Roblox game development: scripting, g
                     "What do you need built or fixed, and what's your timeline?")
 TEMPLATES_MC["DEV"] = ("Hey, my team and I handle Minecraft server setup, plugin and mod work, fixes and builds. "
                        "What do you need done, and what's the setup (Java or Bedrock, version)?")
+TEMPLATES["ART"] = ("Hey, I make game key art, logos and store page graphics. Could you send the game page or a few screenshots, and tell me which assets you need?")
+TEMPLATES_MC["ART"] = TEMPLATES["ART"]
 TEMPLATES["MODEL"] = ("Hey, I make Roblox characters, accessories and 3D models (Blender, rigged if you need it). "
                       "What do you need made, and what is it for?")
 TEMPLATES_MC["MODEL"] = ("Hey, I make Minecraft skins, custom character and mob models and Blender renders. "
@@ -376,13 +405,26 @@ def swap_game(text, niche):
     return text.replace("Roblox", name)
 
 
+TEMPLATES_UE = {
+    "ART": "Hey, my team and I make Steam capsule and key art, logos and store page graphics for indie games. Could you send the Steam page or a few screenshots, and tell me which assets you need?",
+    "VIDEO": "Hey, my team and I make game trailers and cinematics, including Unreal Engine ones, for Steam pages and socials. What's the game, how long should the trailer be, and when's the release?",
+    "MODEL": "Hey, my team and I make 3D characters, modelled, textured and rigged to be game-ready for Unreal Engine. What's the character, what style, and how many do you need?",
+    "ANIM": "Hey, my team and I do character animation for Unreal Engine games and cinematics. What rig are you on, and how many animations do you need?",
+    "DEV": "Hey, my team and I do Unreal Engine game development. What do you need built or fixed, and what's your timeline?",
+    "BUILD": "Hey, my team and I make Steam capsule and key art, trailers and 3D characters for indie games. Which of those is on your list before launch?",
+}
+TEMPLATES_UE["THUMB"] = TEMPLATES_UE["LAUNCH"] = TEMPLATES_UE["YTER"] = TEMPLATES_UE["BUILD"]
+
+
 def template_for(kind, niche):
+    if niche == "unreal":
+        return TEMPLATES_UE.get(kind) or TEMPLATES_UE["BUILD"]
     if niche == "minecraft":
         return TEMPLATES_MC.get(kind) or TEMPLATES[kind]
     return swap_game(TEMPLATES[kind], niche)
 
 
-LABEL = {"DEV": "Needs game development (scripting, server setup, plugins, fixes)", "MODEL": "Needs characters, accessories or 3D models",
+LABEL = {"ART": "Needs game art (capsule, key art, concept, logo)", "DEV": "Needs game development (scripting, server setup, plugins, fixes)", "MODEL": "Needs characters, accessories or 3D models",
          "BUILD": "Building a game or server and hiring dev roles (pitch trailer, icon, thumbnails, or your dev work if you offer it)", "ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
          "LAUNCH": "Game or server launched, no players yet", "YTER": "YouTuber needs editing"}
 
@@ -392,7 +434,7 @@ Reply with JSON only, no other text, with these keys:
 fit: 0 to 10, how likely the poster would pay Samuel for this. The poster must be a BUYER. Score 0 for anyone
 selling or advertising their own services (animators, editors, GFX or thumbnail artists, portfolios, commissions open),
 and 0 to 2 for closed or filled jobs, tutorials, unpaid or profit share only requests, and anyone who looks under 16.
-type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, MODEL, DEV, BUILD, SKIP (DEV = pays for scripting, game development, server setup, plugins, mods, bug fixes, Discord bots; not a hobbyist asking how to do something) (MODEL = wants custom characters, avatars, accessories, clothing, UGC items, rigs or 3D models made) (BUILD = recruiting developers, builders or scripters for their own game or server; pitch a trailer, icon or thumbnails)
+type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, MODEL, DEV, BUILD, ART, SKIP (ART = capsule art, key art, concept art, logos, store page graphics) (DEV = pays for scripting, game development, server setup, plugins, mods, bug fixes, Discord bots; not a hobbyist asking how to do something) (MODEL = wants custom characters, avatars, accessories, clothing, UGC items, rigs or 3D models made) (BUILD = recruiting developers, builders or scripters for their own game or server; pitch a trailer, icon or thumbnails)
 who: solo dev, small team, studio, youtuber or other
 budget: the budget or pay if stated, else empty
 summary: at most 20 words on what they need
@@ -1419,6 +1461,11 @@ def forum_dm(lead):
     post = re.sub(BOILERPLATE, "", lead.get("title", "")).strip()
     post = re.sub(r"^\[[^\]]*\]\s*", "", post)[:70]
     game = NICHE_NAME.get(niche_of(lead) or "roblox", "Roblox")
+    if niche_of(lead) == "unreal":
+        what = {"ART": "Steam capsule and key art", "VIDEO": "game trailers", "MODEL": "3D characters", "ANIM": "character animation",
+                "DEV": "Unreal Engine development"}.get(lead.get("type"), "Steam capsule art, trailers and 3D characters")
+        return (f"Hey, saw your post \"{post}\"{where}. My team and I make {what} for indie games. My work: "
+                f"{os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}/steam.html. What exactly do you need and by when? I'll send a quote once I know.")
     what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
             "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails", "MODEL": f"{game} characters, accessories and 3D models", "DEV": f"{game} game development"}.get(lead.get("type"), f"{game} animations and trailers")
     return (f"Hey, saw your post \"{post}\"{where}. I make {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
@@ -1612,6 +1659,47 @@ def save_email_leads(new):
     return len(allp)
 
 
+def format_game_lead(l):
+    link = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
+    if l["source"] == "kickstarter":
+        stats = f"${l['pledged']:,} pledged of ${l['goal']:,}, {l['backers']} backers, " + ("a video on the page" if l["video"] else "no video on the page")
+        msg = (f"Hey, congrats on the campaign for {l['game']}. My team and I make trailers, key art and 3D characters for indie games. "
+               f"My work: {link}/steam.html. Is a trailer or new key art on your list before the campaign ends?")
+        return (f"[Kickstarter] {l['game']} by {l['channel']}\n{stats}\n{l['url']}\n\nMessage to send on Kickstarter:\n{msg}")
+    contact = " | ".join(x for x in (f"email {l['email']}" if l.get("email") else "", f"Discord {l['discord']}" if l.get("discord") else "",
+                                    f"X @{l['twitter']}" if l.get("twitter") else "", l.get("youtube", "")) if x)
+    stats = f"{l['visits']:,} visits, {l['playing']:,} playing now, " + ("plain icon" if l["weak_icon"] else "icon looks fine")
+    msg = (f"Hey, saw {l['game']} on Roblox. My team and I make game icons and thumbnails, trailers and 3D characters. "
+           f"My work: {link}/games.html. Is any of that on your list for the next update?")
+    return (f"[Roblox] {l['game']} ({l['creator_type'].lower()}: {l['channel']})\n{stats}\n{l['url']}\nOwner: {l['creator_url']}"
+            + (f"\nContact: {contact}" if contact else "") + f"\n\nMessage to send:\n{msg}")
+
+
+def run_game_sources(seen):
+    """Kickstarter campaigns and busy Roblox games. Alerts for you to message, and an email lead when they published an email."""
+    leads, checked = [], []
+    k, kc = game_sources.kickstarter_leads(seen)
+    r, rc = game_sources.roblox_game_leads(seen, _slot(len(game_sources.ROBLOX_QUERIES), 1), is_young=looks_like_child)
+    leads = [l for l in k if l["need"] >= 3][:5] + [l for l in r if l["need"] >= 3][:5]
+    return leads, kc + rc
+
+
+def main_game_sources(seen, now):
+    leads, checked = run_game_sources(seen)
+    if DRY:
+        print("\n\n".join(format_game_lead(l) for l in leads))
+        return 0
+    emails = [l for l in leads if l.get("email") and usable_email(l["email"])]
+    if emails:
+        save_email_leads(emails)
+    for key in checked:
+        seen[key] = now
+    if leads:
+        digest.add(f"Game leads: {len(leads)} Kickstarter campaigns and busy Roblox games to message", "\n\n".join(format_game_lead(l) for l in leads))
+        digest.bump(game_leads=len(leads))
+    return len(leads)
+
+
 def main_hot():
     seen = prune(load_json("seen.json", {}))
     now = datetime.now(timezone.utc).isoformat()
@@ -1689,6 +1777,12 @@ def main():
             digest.add("Email leads", format_emails(email_leads, total))
             digest.bump(email_leads=len(email_leads))
 
+    if do_emails and not stopped and os.getenv("GAME_SOURCES", "1") != "0":
+        try:
+            n_game = main_game_sources(seen, now)
+            print(f"Game leads (Kickstarter and Roblox games): {n_game}")
+        except Exception as e:
+            print(f"game sources failed ({type(e).__name__})")
     src = "YouTube API" if YOUTUBE_KEY else "Serper search (add YOUTUBE_API_KEY for more and better email leads)"
     summary = (f"Scout finished ({' + '.join(n.title() for n in NICHES)}).\nPost leads: {len(posts)}\nDM leads: {len(dm)}\nNew email leads: {len(email_leads)} "
                f"(total saved: {total})\nEmail source: {src}")
