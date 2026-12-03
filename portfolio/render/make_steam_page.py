@@ -217,6 +217,8 @@ def main():
     contactbar.ensure(os.path.join(SITE, "steam.html"))
     import make_favicon
     make_favicon.ensure(os.path.join(SITE, "steam.html"))
+    import make_previews
+    make_previews.apply("steam")
     print("wrote site/steam.html with", len(GAMES), "games")
 
 

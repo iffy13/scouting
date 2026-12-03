@@ -5,11 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Steam capsules, library art and trailers | Iffy Studio</title>
 <meta name="description" content="Steam capsule art, library hero, logo and short trailers for indie games, made to Valve's sizes. First piece free.">
-<meta property="og:title" content="Steam art by Iffy Studio">
-<meta property="og:description" content="Capsules, library art and trailers for Steam indie games.">
-<meta property="og:image" content="https://iffy13.github.io/scouting/steam/neon-overdrive/capsule.jpg">
+<!-- social:start -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Iffy Studio">
+<meta property="og:title" content="Steam capsules, key art and trailers | Iffy Studio">
+<meta property="og:description" content="Capsules, library art, logos and trailers made to Valve's sizes. First piece free. DM iffy_studio on Discord.">
 <meta property="og:url" content="https://iffy13.github.io/scouting/steam.html">
+<meta property="og:image" content="https://iffy13.github.io/scouting/og/steam.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="President Simulator Steam capsule">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Steam capsules, key art and trailers | Iffy Studio">
+<meta name="twitter:description" content="Capsules, library art, logos and trailers made to Valve's sizes. First piece free. DM iffy_studio on Discord.">
+<meta name="twitter:image" content="https://iffy13.github.io/scouting/og/steam.jpg">
+<!-- social:end -->
 <link rel="canonical" href="https://iffy13.github.io/scouting/steam.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,6 +51,7 @@
   <span class="cb-item" data-kind="discord"><span class="cb-k">Discord</span><code>iffy_studio</code><button class="cb-copy" type="button" aria-label="Copy Discord username">Copy</button></span>
   <span class="cb-item" data-kind="email"><span class="cb-k">Email</span><code>samuel@iffystudio.site</code><button class="cb-copy" type="button" aria-label="Copy email address">Copy</button></span>
   <span class="cb-item" data-kind="gmail" hidden><span class="cb-k">Gmail</span><code></code><button class="cb-copy" type="button" aria-label="Copy Gmail address">Copy</button></span>
+  <a class="cb-brief btn small" data-brief data-topic="Steam art or trailer" href="mailto:samuel@iffystudio.site">Send a brief</a>
 </aside>
 
 
@@ -238,6 +249,7 @@
         <button class="btn small" id="copy" type="button">Copy email</button>
         <span class="dc">Discord <code data-discord>@iffy</code></span>
       </div>
+      <p class="brief-row"><a class="btn" data-brief data-topic="Steam art or trailer" href="mailto:samuel@iffystudio.site">Send a brief by email</a><span class="small-note">Opens your email app with the questions already filled in.</span></p>
       <p class="small-note" id="copyNote" role="status">Quotes in USD.</p>
     </div>
   </section>
@@ -248,5 +260,10 @@
 <dialog id="viewer"><img id="viewerImg" alt=""><video id="viewerVid" muted loop playsinline controls hidden></video><button type="button" id="close">Close</button></dialog>
 <script src="config.js"></script>
 <script src="app.js" defer></script>
+
+<div class="stickybar" id="stickybar" aria-label="Contact">
+  <button class="sb-discord" type="button" aria-label="Copy Discord username"><span class="sb-k">Discord</span> <code>iffy_studio</code> <span class="sb-copy">Copy</span></button>
+  <a class="sb-brief btn" data-brief data-topic="Steam art or trailer" href="mailto:samuel@iffystudio.site">Send a brief</a>
+</div>
 </body>
 </html>

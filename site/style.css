@@ -233,3 +233,19 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .cb-copy { font: 700 13px var(--font-body); background: var(--ink); color: var(--stage); border: 0; border-radius: 999px; padding: 0 14px; min-height: 40px; cursor: pointer; }
 .cb-copy:active { transform: translateY(1px); }
 @media (max-width: 620px) { .contactbar { gap: 8px; } .cb-label { width: 100%; } .cb-item { width: 100%; justify-content: space-between; } .cb-item code { flex: 1; } }
+
+/* ---- "Send a brief" button and the sticky contact bar on phones ---- */
+.cb-brief { margin-left: auto; text-decoration: none; min-height: 44px; }
+.brief-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0; }
+.stickybar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 8px; padding: 10px max(12px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(13,14,20,.94); border-top: 1px solid var(--line); backdrop-filter: blur(8px); }
+.sb-discord { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 14px; font: 600 14px var(--font-body); color: var(--ink); background: rgba(88,101,242,.22); border: 1px solid #5865f2; border-radius: 12px; cursor: pointer; }
+.sb-discord code { font: 500 14px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-k { color: var(--mute); font-size: 12px; }
+.sb-copy { font-weight: 700; font-size: 13px; background: var(--ink); color: var(--stage); border-radius: 999px; padding: 4px 10px; }
+.sb-brief { min-height: 48px; text-decoration: none; justify-content: center; white-space: nowrap; }
+@media (max-width: 720px) {
+  .stickybar.on { display: flex; }
+  body.has-sticky { padding-bottom: 76px; }
+  .cb-brief { width: 100%; margin-left: 0; justify-content: center; }
+}
+@media print { .stickybar { display: none !important; } }

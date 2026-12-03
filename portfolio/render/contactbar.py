@@ -23,19 +23,44 @@ BAR = '''
 '''
 
 
+TOPICS = {"index": "Game art", "games": "Roblox art", "minecraft": "Minecraft art", "steam": "Steam art or trailer", "thumbnails": "YouTube thumbnails",
+          "animation": "Roblox animation", "gaming": "Fortnite / Valorant thumbnails"}
+
+BRIEF_TOP = '  <a class="cb-brief btn small" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief</a>\n'
+BRIEF_ROW = '      <p class="brief-row"><a class="btn" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief by email</a><span class="small-note">Opens your email app with the questions already filled in.</span></p>\n'
+STICKY = '''
+<div class="stickybar" id="stickybar" aria-label="Contact">
+  <button class="sb-discord" type="button" aria-label="Copy Discord username"><span class="sb-k">Discord</span> <code>iffy_studio</code> <span class="sb-copy">Copy</span></button>
+  <a class="sb-brief btn" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief</a>
+</div>
+'''
+
+
 def ensure(path):
+    """Add whatever is missing: contact bar, brief buttons, sticky phone bar. Safe to run again."""
+    page = os.path.basename(path)[:-5]
+    topic = TOPICS.get(page, "Game art")
     s = open(path).read()
-    if 'class="contactbar' in s:
-        return False
-    assert s.count("</header>") == 1, f"expected one header in {path}"
-    open(path, "w").write(s.replace("</header>", "</header>" + BAR, 1))
-    return True
+    o = s
+    if 'class="contactbar' not in s:
+        assert s.count("</header>") == 1, f"expected one header in {path}"
+        s = s.replace("</header>", "</header>" + BAR, 1)
+    if "cb-brief" not in s:
+        s = s.replace("</aside>", BRIEF_TOP.format(topic=topic) + "</aside>", 1)
+    if "brief-row" not in s and '<p class="small-note" id="copyNote"' in s:
+        s = s.replace('      <p class="small-note" id="copyNote"', BRIEF_ROW.format(topic=topic) + '      <p class="small-note" id="copyNote"', 1)
+    if "stickybar" not in s:
+        assert s.count("</body>") == 1
+        s = s.replace("</body>", STICKY.format(topic=topic) + "</body>", 1)
+    if s != o:
+        open(path, "w").write(s)
+    return s != o
 
 
 def main():
     for p in PAGES:
         path = os.path.join(SITE, p + ".html")
-        print(p, "added" if ensure(path) else "already there")
+        print(p, "updated" if ensure(path) else "already there")
 
 
 if __name__ == "__main__":

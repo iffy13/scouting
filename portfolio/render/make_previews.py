@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Makes the link-preview cards (what Discord, WhatsApp, X and others show when the link is pasted) and writes the
+matching meta tags into every page.
+
+   python3 make_previews.py
+   OG_BASE=https://portfolio.iffystudio.site python3 make_previews.py     (after a custom domain is live)
+
+One 1200x630 card per page in site/og/, built from that page's best work, with the page headline, the Iffy Studio mark
+and the Discord handle. Edit PAGES to change the picture, headline or text. Messaging apps cache previews, so after
+changing a card, paste the link with a new ending (for example ?v=2) to see the new one straight away.
+"""
+import os
+import re
+
+from PIL import Image, ImageDraw, ImageFont
+
+import make_favicon
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SITE = os.path.join(HERE, "..", "..", "site")
+BASE = os.environ.get("OG_BASE", "https://iffy13.github.io/scouting").rstrip("/")
+DISCORD = "iffy_studio"
+W, H = 1200, 630
+INTER_BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
+
+TRIPTYCH = ["work/76-roblox-egg-hatch.jpg", "work/74-minecraft-hardcore-hearts.jpg", "steam/work/president-simulator.jpg"]
+PAGES = {
+    "index": dict(src=TRIPTYCH, head="Art that makes people click play", title="Iffy Studio | Game art, trailers and thumbnails",
+                  desc="Thumbnails, key art, Steam capsules and animation for Roblox, Minecraft and Steam games. First piece free. DM iffy_studio on Discord.",
+                  alt="Roblox, Minecraft and Steam artwork by Iffy Studio"),
+    "games": dict(src=["work/76-roblox-egg-hatch.jpg"], head="Roblox thumbnails, icons and key art", title="Roblox thumbnails, icons and key art | Iffy Studio",
+                  desc="Game thumbnails, icons and key art for Roblox experiences, built to be read small in the charts. First piece free.", alt="Egg Hatch Roblox thumbnail"),
+    "minecraft": dict(src=["work/74-minecraft-hardcore-hearts.jpg"], head="Minecraft key art and thumbnails", title="Minecraft key art and thumbnails | Iffy Studio",
+                      desc="Server art for listings and Discord, thumbnails for Minecraft channels and short showcase animation. First piece free.", alt="Last Heart Minecraft thumbnail"),
+    "steam": dict(src=["steam/work/president-simulator.jpg"], head="Steam capsules, key art and trailers", title="Steam capsules, key art and trailers | Iffy Studio",
+                  desc="Capsules, library art, logos and trailers made to Valve's sizes. First piece free. DM iffy_studio on Discord.", alt="President Simulator Steam capsule"),
+    "thumbnails": dict(src=["work/72-roblox-pro-vs-hacker.jpg"], head="YouTube thumbnails that get the click", title="YouTube thumbnails that get the click | Iffy Studio",
+                       desc="Thumbnails for Roblox and Minecraft channels, built to be read in the phone feed. First one free.", alt="Pro vs Hacker YouTube thumbnail"),
+    "animation": dict(src=["hero/noir.jpg"], head="Roblox animation and cinematics", title="Roblox animation and cinematics | Iffy Studio",
+                      desc="Roblox cinematics, combat and VFX animation for Shorts, trailers and channels. First test clip free.", alt="Frame from a Roblox cinematic in the rain"),
+    "gaming": dict(src=TRIPTYCH, head="Fortnite and Valorant thumbnails", title="Fortnite and Valorant thumbnails | Iffy Studio",
+                   desc="Thumbnails for Fortnite and Valorant channels, built for the phone feed. First one free.", alt="Game thumbnails by Iffy Studio"),
+}
+
+
+def cover(path, w, h):
+    im = Image.open(os.path.join(SITE, path)).convert("RGB")
+    s = max(w / im.width, h / im.height)
+    im = im.resize((int(im.width * s) + 1, int(im.height * s) + 1), Image.LANCZOS)
+    x, y = (im.width - w) // 2, (im.height - h) // 2
+    return im.crop((x, y, x + w, y + h))
+
+
+def card(spec):
+    """Artwork on top, a solid dark band underneath for the headline, so text never fights the art."""
+    AREA = 470
+    img = Image.new("RGB", (W, H), (13, 14, 20))
+    n = len(spec["src"])
+    if n == 1:
+        img.paste(cover(spec["src"][0], W, AREA), (0, 0))
+    else:  # show every piece whole, side by side, instead of cropping each one
+        bg = Image.new("RGB", (W, AREA), (18, 20, 30))
+        d0 = ImageDraw.Draw(bg)
+        for y in range(AREA):
+            d0.line((0, y, W, y), fill=(18 + y // 18, 20 + y // 20, 34 + y // 14))
+        gap, pad = 24, 30
+        tw = (W - 2 * pad - gap * (n - 1)) // n
+        th = int(tw * 9 / 16)
+        top = (AREA - th) // 2 + 18
+        for i, p in enumerate(spec["src"]):
+            t = cover(p, tw, th)
+            mask = Image.new("L", (tw, th), 0)
+            ImageDraw.Draw(mask).rounded_rectangle((0, 0, tw - 1, th - 1), radius=16, fill=255)
+            bg.paste(t, (pad + i * (tw + gap), top), mask)
+        img.paste(bg, (0, 0))
+    img = img.convert("RGBA")
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, AREA, W, AREA + 5), fill=(255, 210, 31))
+    tile = make_favicon.master("IF\nFY", size=240, fill=0.80).resize((76, 76), Image.LANCZOS)
+    img.alpha_composite(tile, (36, 30))
+    size = 62
+    luck = ImageFont.truetype(make_favicon.font_path(), size)
+    while d.textlength(spec["head"], font=luck) > W - 96 and size > 40:  # one line: shrink to fit
+        size -= 2
+        luck = ImageFont.truetype(make_favicon.font_path(), size)
+    d.text((48, AREA + 26), spec["head"], font=luck, fill=(255, 255, 255))
+    sub = ImageFont.truetype(INTER_BOLD, 30)
+    y = AREA + 26 + size + 22
+    d.text((48, y), "First piece free", font=sub, fill=(255, 210, 31))
+    x = 48 + d.textlength("First piece free", font=sub) + 28
+    d.text((x, y), f"Discord: {DISCORD}", font=sub, fill=(205, 210, 225))
+    return img.convert("RGB")
+
+
+def tags(page, spec):
+    url = f"{BASE}/" if page == "index" else f"{BASE}/{page}.html"
+    img = f"{BASE}/og/{page}.jpg"
+    t, ds, alt = spec["title"], spec["desc"], spec["alt"]
+    return (f'<!-- social:start -->\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Iffy Studio">\n'
+            f'<meta property="og:title" content="{t}">\n<meta property="og:description" content="{ds}">\n<meta property="og:url" content="{url}">\n'
+            f'<meta property="og:image" content="{img}">\n<meta property="og:image:width" content="{W}">\n<meta property="og:image:height" content="{H}">\n'
+            f'<meta property="og:image:alt" content="{alt}">\n<meta name="twitter:card" content="summary_large_image">\n'
+            f'<meta name="twitter:title" content="{t}">\n<meta name="twitter:description" content="{ds}">\n<meta name="twitter:image" content="{img}">\n<!-- social:end -->\n')
+
+
+def apply(page):
+    """Write one page's card and meta tags (used by make_steam_page.py, which rebuilds steam.html from a template)."""
+    spec = PAGES[page]
+    os.makedirs(os.path.join(SITE, "og"), exist_ok=True)
+    out = os.path.join(SITE, "og", page + ".jpg")
+    card(spec).save(out, quality=86, optimize=True, progressive=True)
+    path = os.path.join(SITE, page + ".html")
+    s = open(path).read()
+    s = re.sub(r"<!-- social:start -->.*?<!-- social:end -->\n?", "", s, flags=re.S)
+    s = re.sub(r'[ \t]*<meta (?:property="og:|name="twitter:)[^>]*>\n', "", s)
+    assert s.count('<link rel="canonical"') == 1, f"canonical link missing in {page}.html"
+    s = s.replace('<link rel="canonical"', tags(page, spec) + '<link rel="canonical"', 1)
+    s = re.sub(r'(<link rel="canonical" href=")[^"]*(")', lambda m: m.group(1) + (f"{BASE}/" if page == "index" else f"{BASE}/{page}.html") + m.group(2), s)
+    open(path, "w").write(s)
+    return os.path.getsize(out) // 1024
+
+
+def main():
+    for p in PAGES:
+        print(p, f"{apply(p)} KB")
+
+
+if __name__ == "__main__":
+    main()

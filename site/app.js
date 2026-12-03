@@ -178,4 +178,27 @@
       try { navigator.clipboard.writeText(text).then(done, select); } catch (_) { select(); }
     });
   });
+
+  /* "Send a brief": an email with the useful questions already in it, so buyers do not face a blank message */
+  document.querySelectorAll("[data-brief]").forEach(a => {
+    const to = cfg.email || "samuel@iffystudio.site", topic = a.dataset.topic || "Game art";
+    const body = ["Hi,", "", "I'd like help with: " + topic, "", "My game or channel (link):", "", "What I need (for example capsule, thumbnail, trailer, animation):", "",
+      "Deadline:", "", "Budget in USD (optional):", "", "Anything I should look at (references, style, existing art):", "", "Thanks,"].join("\r\n");
+    a.href = "mailto:" + to + "?subject=" + encodeURIComponent("Brief: " + topic) + "&body=" + encodeURIComponent(body);
+  });
+
+  /* sticky contact bar on phones: appears once the top contact bar has scrolled away */
+  const sticky = document.getElementById("stickybar"), topbar = document.querySelector(".contactbar");
+  if (sticky && topbar && "IntersectionObserver" in window) {
+    const sd = sticky.querySelector(".sb-discord"), scode = sd.querySelector("code"), scopy = sd.querySelector(".sb-copy");
+    if (cfg.discord) scode.textContent = cfg.discord;
+    sd.addEventListener("click", () => {
+      const text = scode.textContent.trim(), done = () => { scopy.textContent = "Copied"; setTimeout(() => { scopy.textContent = "Copy"; }, 1600); };
+      try { navigator.clipboard.writeText(text).then(done, () => { scopy.textContent = "Select"; }); } catch (_) { scopy.textContent = "Select"; }
+    });
+    new IntersectionObserver(([e]) => {
+      const on = !e.isIntersecting && e.boundingClientRect.top < 0;
+      sticky.classList.toggle("on", on); document.body.classList.toggle("has-sticky", on);
+    }).observe(topbar);
+  }
 })();
