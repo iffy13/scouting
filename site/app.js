@@ -166,4 +166,16 @@
     reel.addEventListener("click", e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
     show(0); restart();
   });
+
+  /* contact bar: values from config.js, empty ones hidden, copy buttons */
+  document.querySelectorAll(".contactbar .cb-item").forEach(it => {
+    const code = it.querySelector("code"), btn = it.querySelector(".cb-copy"), v = cfg[it.dataset.kind];
+    if (v) code.textContent = v;
+    it.hidden = !code.textContent.trim();
+    btn.addEventListener("click", () => {
+      const text = code.textContent.trim(), done = () => { btn.textContent = "Copied"; setTimeout(() => { btn.textContent = "Copy"; }, 1600); };
+      const select = () => { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected"; setTimeout(() => { btn.textContent = "Copy"; }, 1600); };
+      try { navigator.clipboard.writeText(text).then(done, select); } catch (_) { select(); }
+    });
+  });
 })();

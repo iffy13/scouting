@@ -221,3 +221,15 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .reel-dot::before { content: ""; width: 10px; height: 10px; border-radius: 999px; background: #3a4054; transition: width .25s ease, background .25s ease; }
 .reel-dot[aria-current="true"]::before { width: 22px; background: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .reel .slide { transition: none; } }
+
+/* ---- contact bar: Discord and email in the first view of every page ---- */
+.contactbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 4px 12px; }
+.cb-label { font: 500 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+.cb-item { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 4px 4px 14px; min-height: 44px; min-width: 0; }
+.cb-item[hidden] { display: none; }
+.cb-item[data-kind="discord"] { border-color: #5865f2; background: rgba(88,101,242,.16); }
+.cb-k { font: 600 13px var(--font-body); color: var(--mute); }
+.cb-item code { font: 500 15px var(--font-mono); color: var(--ink); user-select: all; overflow-wrap: anywhere; min-width: 0; }
+.cb-copy { font: 700 13px var(--font-body); background: var(--ink); color: var(--stage); border: 0; border-radius: 999px; padding: 0 14px; min-height: 40px; cursor: pointer; }
+.cb-copy:active { transform: translateY(1px); }
+@media (max-width: 620px) { .contactbar { gap: 8px; } .cb-label { width: 100%; } .cb-item { width: 100%; justify-content: space-between; } .cb-item code { flex: 1; } }
