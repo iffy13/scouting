@@ -5029,11 +5029,6 @@
 190,
 "142",
 "URBAN BEEKEEPING"
-],
-[
-191,
-"143",
-"Urban beekeeping"
 ]
 ]
 }
@@ -5239,16 +5234,6 @@
 311,
 "263",
 "Astro"
-],
-[
-319,
-"271",
-"cluster"
-],
-[
-320,
-"272",
-"cluster"
 ]
 ]
 },
@@ -6216,11 +6201,6 @@
 "BAYAN"
 ],
 [
-118,
-"70",
-"berkutchi"
-],
-[
 119,
 "71",
 "Bayan"
@@ -6529,11 +6509,6 @@
 390,
 "342",
 "Halford"
-],
-[
-429,
-"381",
-"dry fly"
 ]
 ]
 }
@@ -6565,11 +6540,6 @@
 {
 "name": "Murano, Italy: Consorzio Promovetro Murano, Maestro Vetraio certification",
 "refs": [
-[
-212,
-"164",
-"Vetraio"
-],
 [
 213,
 "165",
