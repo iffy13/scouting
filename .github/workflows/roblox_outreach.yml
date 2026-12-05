@@ -20,6 +20,10 @@ on:
         description: "Dry run (show the emails, send nothing)"
         type: boolean
         default: false
+      any_hour:
+        description: "Send at any hour of the day (ignore the 06:00 to 22:00 UTC sending window)"
+        type: boolean
+        default: false
       chain:
         description: "Started by the previous run (leave off)"
         type: boolean
@@ -88,6 +92,8 @@ jobs:
       ROBLOX_DAILY_CAP: ${{ vars.ROBLOX_DAILY_CAP || '70' }}
       ROBLOX_PER_RUN: ${{ vars.ROBLOX_PER_RUN || '10' }}
       ROBLOX_OUTREACH_PAUSED: ${{ vars.ROBLOX_OUTREACH_PAUSED || 'false' }}
+      ROBLOX_SEND_FROM_HOUR: ${{ inputs.any_hour && '0' || vars.ROBLOX_SEND_FROM_HOUR || '6' }}
+      ROBLOX_SEND_TO_HOUR: ${{ inputs.any_hour && '24' || vars.ROBLOX_SEND_TO_HOUR || '22' }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - uses: actions/checkout@v4
