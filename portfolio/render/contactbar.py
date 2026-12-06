@@ -11,7 +11,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
-PAGES = ["index", "games", "minecraft", "steam", "thumbnails", "animation", "gaming"]
+PAGES = ["index", "games", "minecraft", "steam", "3d", "thumbnails", "animation", "gaming"]
 
 BAR = '''
 <aside class="contactbar wrap" aria-label="Contact">
@@ -24,7 +24,7 @@ BAR = '''
 
 
 TOPICS = {"index": "Game art", "games": "Roblox art", "minecraft": "Minecraft art", "steam": "Steam art or trailer", "thumbnails": "YouTube thumbnails",
-          "animation": "Roblox animation", "gaming": "Fortnite / Valorant thumbnails"}
+          "animation": "Roblox animation", "3d": "3D renders or models", "gaming": "Fortnite / Valorant thumbnails"}
 
 BRIEF_TOP = '  <a class="cb-brief btn small" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief</a>\n'
 BRIEF_ROW = '      <p class="brief-row"><a class="btn" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief by email</a><span class="small-note">Opens your email app with the questions already filled in.</span></p>\n'

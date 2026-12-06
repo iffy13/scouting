@@ -263,7 +263,7 @@ FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
 STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
-PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "index.html", "product": "index.html", "vtuber": "index.html"}
+PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html"}
 
 
 def gaming_ready():

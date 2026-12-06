@@ -38,6 +38,8 @@ PAGES = {
                        desc="Thumbnails for Roblox and Minecraft channels, built to be read in the phone feed. First one free.", alt="Pro vs Hacker YouTube thumbnail"),
     "animation": dict(src=["hero/noir.jpg"], head="Roblox animation and cinematics", title="Roblox animation and cinematics | Iffy Studio",
                       desc="Roblox cinematics, combat and VFX animation for Shorts, trailers and channels. First test clip free.", alt="Frame from a Roblox cinematic in the rain"),
+    "3d": dict(src=["3d/serum/hero.jpg", "3d/knight-pair/hero.jpg", "3d/chibi-pink/hero.jpg"], head="3D renders, miniatures and characters", title="3D product renders, miniatures and characters | Iffy Studio",
+               desc="Product renders, tabletop miniatures and character art for brands, miniature makers and VTubers. First piece free. DM iffy_studio on Discord.", alt="3D product, miniature and character renders by Iffy Studio"),
     "gaming": dict(src=TRIPTYCH, head="Fortnite and Valorant thumbnails", title="Fortnite and Valorant thumbnails | Iffy Studio",
                    desc="Thumbnails for Fortnite and Valorant channels, built for the phone feed. First one free.", alt="Game thumbnails by Iffy Studio"),
 }

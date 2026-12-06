@@ -1743,7 +1743,7 @@ def run_3d(seen):
 
 
 def format_3d(l):
-    link = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
+    link = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting").rstrip("/") + "/3d.html"
     return (f"[3D {l['niche_label']}] {l['name']} on {l['where']}\n{l['url']}\n"
             + (f"Their words: \"{l['snippet']}\"\n" if l.get("snippet") else "")
             + f"Contact: {niche3d.contact_line(l.get('contacts') or {}, l['url'])}\n\nMessage to send (email, DM or Discord):\n{niche3d.dm_text(l, link)}")

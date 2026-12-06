@@ -1,0 +1,233 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;700&family=Fredoka:wght@600;700&display=swap">
+<style>html,body{margin:0;background:#000} canvas{display:block}</style>
+<script type="importmap">{"imports": {"three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+/* Studio 3D: product shots, tabletop miniatures and chibi characters, rendered in the browser with three.js.
+   Concept pieces made from scratch (procedural 3D). One scene per id; renderStill(id,w,h,t) / frame(t,w,h) for stills and turntables. */
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+R.setPixelRatio(1); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; document.body.appendChild(R.domElement);
+const pm = new THREE.PMREMGenerator(R), ENV = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 200);
+let CUR = null;
+
+/* ------------------------------------------------------------ helpers */
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const MS = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: o.r ?? .6, metalness: o.m ?? 0, envMap: ENV, envMapIntensity: o.ei ?? .8, emissive: o.e ?? 0x000000, emissiveIntensity: o.eI ?? 1, map: o.map ?? null, transparent: !!o.t, opacity: o.o ?? 1, side: o.side ?? THREE.FrontSide, flatShading: !!o.flat });
+const MP = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: o.r ?? .2, metalness: o.m ?? 0, envMap: ENV, envMapIntensity: o.ei ?? 1, transmission: o.tr ?? 0, thickness: o.th ?? .5, ior: o.ior ?? 1.45, clearcoat: o.cc ?? 0, clearcoatRoughness: o.ccr ?? .1, transparent: !!o.t, opacity: o.o ?? 1, attenuationColor: o.ac ?? 0xffffff, attenuationDistance: o.ad ?? 1e9, sheen: o.sh ?? 0, sheenColor: o.shc ?? 0xffffff });
+function put(parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
+function limb(parent, a, b, r, mat, r2) { // tube from joint a to joint b with round joints, so limbs can never float free
+  const A = V(...a), Bv = V(...b), d = Bv.clone().sub(A), len = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, 16), mat); m.position.copy(A).add(Bv).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); m.castShadow = m.receiveShadow = true; parent.add(m);
+  [[A, r], [Bv, r2 ?? r]].forEach(([p, rr]) => { const j = new THREE.Mesh(new THREE.SphereGeometry(rr, 16, 12), mat); j.position.copy(p); j.castShadow = true; parent.add(j); });
+  return m;
+}
+const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+function cvs(w, h, paint) { const c = document.createElement("canvas"); c.width = w; c.height = h; paint(c.getContext("2d"), w, h); return c; }
+function tex(c, rep) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; }
+function gradBg(stops) { return tex(cvs(4, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); stops.forEach((c, i) => gr.addColorStop(i / (stops.length - 1), c)); g.fillStyle = gr; g.fillRect(0, 0, w, h); })); }
+function stage(floorColor, bgStops, o = {}) {
+  const S = new THREE.Scene(); S.background = gradBg(bgStops); S.environment = ENV;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(500, 64), MS(floorColor, { r: o.fr ?? .55, ei: .25, m: o.fm ?? 0 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+  const key = new THREE.DirectionalLight(o.keyC ?? 0xfff3e6, o.key ?? 3.2); key.position.set(o.kx ?? -6, o.ky ?? 9, o.kz ?? 7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 }); key.shadow.bias = -.0004; key.shadow.radius = o.sr ?? 6; key.shadow.blurSamples = 16; S.add(key);
+  const fill = new THREE.DirectionalLight(o.fillC ?? 0xcfe2ff, o.fill ?? 1.1); fill.position.set(7, 3, 4); S.add(fill);
+  const rim = new THREE.DirectionalLight(o.rimC ?? 0xffffff, o.rim ?? 2.2); rim.position.set(2, 5, -8); S.add(rim);
+  S.add(new THREE.HemisphereLight(0xffffff, floorColor, o.hemi ?? .5));
+  S.fog = new THREE.Fog(new THREE.Color(o.fogC ?? bgStops[0]), o.fogN ?? 15, o.fogF ?? 32);
+  return S;
+}
+function labelTex(draw, w = 1024, h = 512) { return tex(cvs(w, h, draw)); }
+
+/* ============================================================ PRODUCT 1: serum dropper bottle */
+function serum() {
+  const S = stage(0xe9dccd, ["#f3e8dc", "#efe0d0", "#e5d3c0"]), G = new THREE.Group(); S.add(G);
+  const glass = MP(0xffe8c8, { tr: .92, th: 1.2, r: .06, ior: 1.5, ei: 1.4, cc: 1, ccr: .05, ac: 0xffb866, ad: 2.2 });
+  const body = [[0, 0], [.62, 0], [.7, .06], [.72, .2], [.72, 1.55], [.68, 1.72], [.5, 1.9], [.34, 2.02], [.3, 2.2], [0, 2.2]];
+  put(G, lathe(body), glass, 0, 0, 0);
+  put(G, lathe([[0, .06], [.62, .06], [.66, .12], [.66, 1.45], [.6, 1.62], [.44, 1.78], [0, 1.78]]), MS(0xf0a030, { r: .25, e: 0xff8a10, eI: .35, ei: .6 }), 0, 0, 0); // serum
+  put(G, new THREE.CylinderGeometry(.4, .4, .42, 48), MS(0xd9b25a, { m: 1, r: .24, ei: 1.6 }), 0, 2.4, 0);
+  put(G, new THREE.TorusGeometry(.4, .035, 12, 48), MS(0xe9c76e, { m: 1, r: .2, ei: 1.6 }), 0, 2.2, 0, Math.PI / 2); put(G, new THREE.TorusGeometry(.4, .03, 12, 48), MS(0xe9c76e, { m: 1, r: .2, ei: 1.6 }), 0, 2.6, 0, Math.PI / 2);
+  put(G, new THREE.CapsuleGeometry(.24, .7, 12, 24), MS(0x151515, { r: .45, ei: .5 }), 0, 3.15, 0);
+  const lab = labelTex((g, w, h) => {
+    g.fillStyle = "#f6efe4"; g.fillRect(0, 0, w, h); g.fillStyle = "#8a6a3a"; g.fillRect(40, 36, w - 80, 3); g.fillRect(40, h - 40, w - 80, 3);
+    g.textAlign = "center"; g.fillStyle = "#2a2118"; g.font = "700 110px 'Cormorant Garamond'"; g.fillText("LUMEN", w / 2, 175);
+    g.font = "500 30px Inter"; g.letterSpacing = "8px"; g.fillStyle = "#8a6a3a"; g.fillText("VITAMIN C SERUM", w / 2, 235);
+    g.fillStyle = "#2a2118"; g.font = "500 24px Inter"; g.letterSpacing = "3px"; g.fillText("BRIGHTENING  |  15% L-ASCORBIC", w / 2, 300);
+    g.fillStyle = "#8a6a3a"; g.beginPath(); g.arc(w / 2, 365, 24, 0, 7); g.stroke(); g.font = "500 22px Inter"; g.fillStyle = "#2a2118"; g.fillText("30 ml  |  1 fl oz", w / 2, 440);
+  });
+  const lb = put(G, new THREE.CylinderGeometry(.735, .735, 1.2, 64, 1, true, -.95, 1.9), MS(0xffffff, { map: lab, r: .55, ei: .4, side: THREE.DoubleSide }), 0, .85, 0); lb.rotation.y = 0;
+  const r = rng(3); for (let i = 0; i < 5; i++) put(S, new THREE.SphereGeometry(.16 + r() * .08, 24, 16), MS(0xf2b43a, { r: .6, ei: .3 }), 1.9 + r() * 1.2 - i * .05, .2, 1 + r() * 1.2 - 1);
+  put(S, new THREE.CylinderGeometry(1.5, 1.5, .12, 64), MS(0xf8f2ea, { r: .35, ei: .4 }), 0, .06, 0).scale.set(1, 1, 1);
+  return { S, G, cam: { pos: [5.2, 6.4, 8.4], target: [0, 1.55, 0], fov: 25 }, spin: true, size: 1 };
+}
+
+/* ============================================================ PRODUCT 2: ceramic candle jar */
+function jar() {
+  const S = stage(0x2b3a34, ["#34463f", "#2c3b35", "#1f2a26"], { key: 3.6, fill: .7 }), G = new THREE.Group(); S.add(G);
+  put(G, lathe([[0, 0], [1.2, 0], [1.3, .1], [1.34, .4], [1.34, 1.5], [1.26, 1.62], [1.2, 1.62], [1.2, 1.56], [0, 1.56]], 96), MP(0xf1ece2, { r: .22, cc: 1, ccr: .12, ei: 1.1, sh: .3 }), 0, 0, 0);
+  put(G, new THREE.CylinderGeometry(1.1, 1.1, .08, 64), MS(0xe9e0cf, { r: .4 }), 0, 1.52, 0);
+  put(G, new THREE.CylinderGeometry(1.2, 1.2, .5, 64), MS(0x9a6a3e, { r: .55, ei: .5 }), 0, 1.86, 0); put(G, new THREE.CylinderGeometry(1.24, 1.24, .1, 64), MS(0x7a5230, { r: .5 }), 0, 2.16, 0);
+  const lab = labelTex((g, w, h) => {
+    g.fillStyle = "#e8dcc4"; g.fillRect(0, 0, w, h); g.fillStyle = "#33463d"; g.fillRect(0, 0, w, 34); g.fillRect(0, h - 34, w, 34);
+    g.textAlign = "center"; g.fillStyle = "#33463d"; g.font = "700 120px 'Cormorant Garamond'"; g.fillText("Cedar & Sage", w / 2, 210);
+    g.font = "500 30px Inter"; g.letterSpacing = "9px"; g.fillStyle = "#7a5230"; g.fillText("HAND-POURED SOY CANDLE", w / 2, 280); g.font = "500 24px Inter"; g.letterSpacing = "4px"; g.fillStyle = "#33463d"; g.fillText("BURN TIME 55 HOURS  |  8 OZ", w / 2, 360);
+  });
+  put(G, new THREE.CylinderGeometry(1.345, 1.345, 1.0, 96, 1, true, -1.05, 2.1), MS(0xffffff, { map: lab, r: .6, ei: .3, side: THREE.DoubleSide }), 0, .78, 0);
+  const r = rng(8), leaf = MS(0x6f8f62, { r: .5, ei: .5 });
+  for (let i = 0; i < 9; i++) { const a = -.5 + i * .13, L = put(S, new THREE.SphereGeometry(.22, 20, 14), leaf, 2.5 + Math.sin(a * 3) * .3, .55 + i * .22, 1.2 - i * .06, .3, a, .5 + r() * .5, 1, .22, .5); L.rotation.z = .6 - i * .15; }
+  put(S, new THREE.CylinderGeometry(.03, .04, 2.1, 10), MS(0x5a7a4e), 2.5, 1.1, 1.2, 0, 0, .12);
+  [[3.2, .25, .2, .5], [3.6, .18, -.4, .35], [-2.6, .2, 1.6, .4]].forEach(([x, y, z, s]) => put(S, new THREE.DodecahedronGeometry(s, 1), MS(0x8d918c, { r: .75, ei: .3 }), x, y, z, 0, 0, 0, 1, .7, 1));
+  return { S, G, cam: { pos: [4.8, 6.0, 6.8], target: [.35, 1.0, 0], fov: 28 }, spin: true };
+}
+
+/* ============================================================ PRODUCT 3: desk lamp */
+function lamp() {
+  const S = stage(0x1a1c21, ["#23262d", "#1a1c21", "#101216"], { key: .9, fill: .25, rim: 1.4, rimC: 0xffe2b0, hemi: .15, fr: .45 }), G = new THREE.Group(); S.add(G);
+  const brass = MS(0xd7ae5c, { m: 1, r: .24, ei: 1.6 }), black = MS(0x16181b, { r: .5, ei: .7 });
+  put(G, new THREE.CylinderGeometry(1.05, 1.15, .16, 64), black, 0, .08, 0); put(G, new THREE.TorusGeometry(1.0, .03, 12, 64), brass, 0, .17, 0, Math.PI / 2);
+  limb(G, [0, .16, 0], [0, 1.9, 0], .045, brass); limb(G, [0, 1.9, 0], [.9, 3.0, .15], .045, brass);
+  put(G, new THREE.SphereGeometry(.1, 20, 14), brass, 0, 1.9, 0); put(G, new THREE.SphereGeometry(.1, 20, 14), brass, .9, 3.0, .15);
+  const sh = new THREE.Group(); sh.position.set(.9, 3.0, .15); sh.rotation.z = -.35; sh.rotation.x = .25; G.add(sh);
+  put(sh, new THREE.CylinderGeometry(.34, .82, .78, 64, 1, true), MS(0x1c2d42, { r: .4, m: .1, side: THREE.DoubleSide, ei: .9 }), 0, -.45, 0);
+  put(sh, new THREE.CylinderGeometry(.325, .805, .76, 64, 1, true), MS(0xfff1cf, { r: .9, e: 0xffd391, eI: 1.25, side: THREE.BackSide }), 0, -.45, 0);
+  put(sh, new THREE.SphereGeometry(.2, 24, 16), MS(0xffffff, { e: 0xfff0c8, eI: 5 }), 0, -.5, 0).castShadow = false;
+  const pl = new THREE.PointLight(0xffd9a0, 95, 16, 1.5); pl.position.set(.9, 2.55, .15); pl.castShadow = true; S.add(pl);
+  put(S, new THREE.BoxGeometry(1.9, .1, 1.3), MS(0x8a6a44, { r: .45, ei: .5 }), -3.2, .05, 1.4, 0, .3, 0); put(S, new THREE.BoxGeometry(.6, .42, .42), MS(0x5a6f8c, { r: .5 }), -3.2, .31, 1.4, 0, .3, 0);
+  return { S, G, cam: { pos: [5.4, 5.2, 7.0], target: [.5, 1.7, 0], fov: 30 }, spin: true, sway: false };
+}
+
+/* ============================================================ MINIATURE: armoured knight (painted vs grey primer) */
+function knightFig(mode) {
+  const g = new THREE.Group(), P = mode === "primer";
+  const steel = P ? MS(0x8c9096, { r: .85, ei: .3 }) : MS(0xb9c0ca, { m: .85, r: .32, ei: 1.5 });
+  const dark = P ? MS(0x8c9096, { r: .85, ei: .3 }) : MS(0x3a3f4a, { m: .6, r: .45, ei: 1 });
+  const red = P ? MS(0x8c9096, { r: .85, ei: .3 }) : MS(0xb3262b, { r: .75, ei: .3 });
+  const gold = P ? MS(0x8c9096, { r: .85, ei: .3 }) : MS(0xd8b050, { m: 1, r: .28, ei: 1.5 });
+  const skin = P ? MS(0x8c9096, { r: .85 }) : MS(0xe8b999, { r: .6 });
+  // base
+  put(g, new THREE.CylinderGeometry(1.6, 1.7, .22, 64), P ? MS(0x7e8288, { r: .9 }) : MS(0x4a3a2a, { r: .9 }), 0, .11, 0);
+  const turf = tex(cvs(512, 512, (c, w, h) => { c.fillStyle = "#4f6a38"; c.fillRect(0, 0, w, h); const r = rng(4); for (let i = 0; i < 2600; i++) { c.fillStyle = `hsl(${85 + r() * 30},${35 + r() * 25}%,${22 + r() * 22}%)`; c.fillRect(r() * w, r() * h, 2 + r() * 3, 2 + r() * 6); } }), [1, 1]);
+  put(g, new THREE.CylinderGeometry(1.5, 1.58, .08, 64), P ? MS(0x858990, { r: .9 }) : MS(0xffffff, { map: turf, r: .9 }), 0, .26, 0);
+  const r = rng(12); for (let i = 0; i < 7; i++) { const a = r() * 6.28, d = 1 + r() * .35; put(g, new THREE.DodecahedronGeometry(.09 + r() * .08, 0), P ? MS(0x7e8288, { r: .9 }) : MS(0x7b7f86, { r: .8 }), Math.cos(a) * d, .34, Math.sin(a) * d); }
+  // legs and boots
+  [-.28, .28].forEach(x => { limb(g, [x, 1.05, 0], [x * 1.05, .55, .05], .17, dark); put(g, new THREE.BoxGeometry(.36, .2, .62), dark, x * 1.05, .38, .12); put(g, new THREE.SphereGeometry(.2, 20, 14), steel, x * 1.05, .78, .08); });
+  // torso: tapered cuirass, gorget, belt, tabard
+  put(g, lathe([[0, 1.0], [.42, 1.0], [.5, 1.2], [.62, 1.62], [.6, 1.92], [.42, 2.06], [.0, 2.06]], 40), steel, 0, 0, 0, 0, 0, 0, 1, 1, .78);
+  put(g, new THREE.TorusGeometry(.5, .035, 10, 40), gold, 0, 1.28, 0, Math.PI / 2, 0, 0, 1, .78, 1); put(g, new THREE.TorusGeometry(.6, .03, 10, 40), gold, 0, 1.66, 0, Math.PI / 2, 0, 0, 1, .78, 1);
+  put(g, new THREE.CylinderGeometry(.38, .42, .24, 32), steel, 0, 2.12, 0, 0, 0, 0, 1, 1, .85);
+  put(g, new THREE.BoxGeometry(.56, 1.1, .07), red, 0, 1.05, .39); put(g, new THREE.CylinderGeometry(.14, .14, .04, 24), gold, 0, 1.62, .45, Math.PI / 2);
+  put(g, new THREE.CylinderGeometry(.5, .5, .15, 32), dark, 0, 1.02, 0, 0, 0, 0, 1, 1, .8); put(g, new THREE.BoxGeometry(.18, .15, .06), gold, 0, 1.02, .4);
+  [-1, 1].forEach(sd => { put(g, new THREE.SphereGeometry(.36, 28, 20, 0, Math.PI * 2, 0, Math.PI * .6), steel, sd * .66, 2.02, 0, 0, 0, sd * -.5); put(g, new THREE.TorusGeometry(.33, .03, 10, 36), gold, sd * .72, 1.88, 0, Math.PI / 2 - .2, 0, sd * -.4); });
+  // arms joined shoulder -> elbow -> hand; sword grip sits in the right hand, shield strapped to the left forearm
+  const sR = [.66, 1.9, 0], eR = [.9, 1.45, .2], hR = [.72, 1.2, .6];
+  limb(g, sR, eR, .15, steel); limb(g, eR, hR, .13, dark); put(g, new THREE.SphereGeometry(.17, 20, 14), steel, eR[0], eR[1], eR[2]); put(g, new THREE.SphereGeometry(.16, 20, 14), dark, ...hR);
+  const sL = [-.66, 1.9, 0], eL = [-.84, 1.45, .18], hL = [-.64, 1.28, .55];
+  limb(g, sL, eL, .15, steel); limb(g, eL, hL, .13, dark); put(g, new THREE.SphereGeometry(.17, 20, 14), steel, eL[0], eL[1], eL[2]); put(g, new THREE.SphereGeometry(.16, 20, 14), dark, ...hL);
+  const sw = new THREE.Group(); sw.position.set(...hR); sw.rotation.set(-.15, 0, -.1); g.add(sw);
+  put(sw, new THREE.CylinderGeometry(.05, .05, .5, 12), dark, 0, 0, 0); put(sw, new THREE.SphereGeometry(.08, 12, 10), gold, 0, -.28, 0);
+  put(sw, new THREE.BoxGeometry(.62, .08, .14), gold, 0, .27, 0); put(sw, new THREE.BoxGeometry(.2, 1.9, .05), steel, 0, 1.25, 0); put(sw, new THREE.BoxGeometry(.05, 1.8, .06), dark, 0, 1.22, 0); put(sw, new THREE.ConeGeometry(.145, .34, 4), steel, 0, 2.37, 0, 0, Math.PI / 4, 0, 1, 1, .35);
+  const sh = new THREE.Group(); sh.position.set(-.82, 1.3, .62); sh.rotation.set(0, .35, 0); g.add(sh);
+  put(sh, new THREE.CylinderGeometry(.62, .62, .09, 40), red, 0, 0, 0, Math.PI / 2); put(sh, new THREE.TorusGeometry(.6, .05, 12, 48), gold, 0, 0, .04); put(sh, new THREE.CylinderGeometry(.16, .16, .13, 24), gold, 0, 0, .06, Math.PI / 2);
+  // head: helmet with crest and visor slit
+  put(g, new THREE.SphereGeometry(.42, 32, 24), steel, 0, 2.45, 0, 0, 0, 0, 1, 1.08, 1);
+  [-1, 1].forEach(sd => put(g, new THREE.BoxGeometry(.06, .34, .3), steel, sd * .4, 2.28, .12, 0, sd * .25, 0));
+  put(g, new THREE.BoxGeometry(.54, .08, .12), P ? MS(0x555a60) : MS(0x16181b), 0, 2.45, .4); put(g, new THREE.BoxGeometry(.07, .32, .1), P ? MS(0x555a60) : MS(0x16181b), 0, 2.31, .41);
+  put(g, new THREE.TorusGeometry(.5, .09, 12, 32, Math.PI), red, 0, 2.5, 0, 0, Math.PI / 2, 0, .55, 1, 1); put(g, new THREE.CylinderGeometry(.45, .47, .09, 32), gold, 0, 2.17, 0);
+  // cape
+  const cg = new THREE.PlaneGeometry(1.4, 1.9, 14, 18), cp = cg.attributes.position; for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i); cp.setZ(i, -.36 - (1 - (y + .95) / 1.9) * .35 + Math.sin(x * 4 + y * 2) * .06); } cg.computeVertexNormals();
+  put(g, cg, MS(P ? 0x8c9096 : 0x8f1e24, { r: .8, ei: .3, side: THREE.DoubleSide }), 0, 1.35, 0);
+  return g;
+}
+function knightPair() {
+  const S = stage(0x2a2d33, ["#3a3e46", "#2c2f36", "#202228"], { key: 3.8, kx: -7, ky: 8, kz: 6, rim: 3, rimC: 0xa8c8ff, fr: .8 }), G = new THREE.Group(); S.add(G);
+  const a = knightFig("primer"), b = knightFig("painted"); a.position.x = -2.2; b.position.x = 2.2; G.add(a, b);
+  return { S, G, cam: { pos: [0, 5.2, 11.0], target: [0, 1.55, 0], fov: 28 }, spin: false, swing: .45, label: ["PRIMER", "PAINTED"] };
+}
+function knightSolo() {
+  const S = stage(0x2a2d33, ["#3a3e46", "#2c2f36", "#202228"], { key: 3.8, kx: -7, ky: 8, kz: 6, rim: 3, rimC: 0xa8c8ff, fr: .8 }), G = new THREE.Group(); S.add(G);
+  G.add(knightFig("painted"));
+  return { S, G, cam: { pos: [4.2, 4.0, 7.4], target: [0, 1.55, 0], fov: 28 }, spin: true };
+}
+
+
+/* ============================================================ VTUBER: chibi character (3D model art) */
+function faceTex(P) {
+  return tex(cvs(1024, 640, (g, w, h) => {
+    const eye = cx => {
+      g.save(); g.translate(cx, 300);
+      g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(0, 0, 118, 138, 0, 0, 7); g.fill();
+      const ig = g.createLinearGradient(0, -130, 0, 130); ig.addColorStop(0, P.eyeTop); ig.addColorStop(.55, P.eyeMid); ig.addColorStop(1, P.eyeLow);
+      g.fillStyle = ig; g.beginPath(); g.ellipse(0, 6, 100, 124, 0, 0, 7); g.fill();
+      g.fillStyle = "#17102a"; g.beginPath(); g.ellipse(0, 10, 48, 66, 0, 0, 7); g.fill();
+      g.fillStyle = "rgba(255,255,255,.95)"; g.beginPath(); g.ellipse(-34, -52, 30, 38, -.3, 0, 7); g.fill(); g.beginPath(); g.ellipse(38, 52, 15, 19, 0, 0, 7); g.fill();
+      g.strokeStyle = "#241632"; g.lineCap = "round"; g.lineWidth = 15; g.beginPath(); g.ellipse(0, 4, 118, 138, 0, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+      g.lineWidth = 8; g.beginPath(); g.moveTo(-112, -52); g.quadraticCurveTo(-136, -70, -146, -96); g.stroke();
+      g.restore();
+    };
+    eye(300); eye(724);
+    g.strokeStyle = P.brow; g.lineWidth = 12; g.lineCap = "round"; [[300, 1], [724, -1]].forEach(([x, d]) => { g.beginPath(); g.moveTo(x - 80, 118 + d * 6); g.quadraticCurveTo(x, 96, x + 80, 118 - d * 6); g.stroke(); });
+    g.fillStyle = "rgba(255,120,150,.42)"; [[200, 440], [824, 440]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 70, 34, 0, 0, 7); g.fill(); });
+    g.strokeStyle = "#7a3a4a"; g.lineWidth = 9; g.beginPath(); g.moveTo(468, 470); g.quadraticCurveTo(490, 500, 512, 476); g.quadraticCurveTo(534, 500, 556, 470); g.stroke();
+  }));
+}
+function chibiChar(P) {
+  const S = stage(P.floor, P.bg, { key: 2.6, fill: 1.3, rim: 3.0, rimC: P.rim, hemi: .8, fr: .5, fogC: P.floor, fogN: 11, fogF: 21 }), G = new THREE.Group(); S.add(G);
+  // soft stream-set backdrop: bokeh circles and stars
+  const back = tex(cvs(1536, 864, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); P.bg.forEach((c, i) => gr.addColorStop(i / (P.bg.length - 1), c)); g.fillStyle = gr; g.fillRect(0, 0, w, h); const r = rng(5); for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(255,255,255,${.08 + r() * .22})`; g.beginPath(); g.arc(r() * w, r() * h, 14 + r() * 70, 0, 7); g.fill(); } g.fillStyle = "rgba(255,255,255,.8)"; for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h * .8, s = 3 + r() * 7; g.fillRect(x - s / 6, y - s, s / 3, s * 2); g.fillRect(x - s, y - s / 6, s * 2, s / 3); } }));
+  const bd = new THREE.Mesh(new THREE.PlaneGeometry(34, 19), new THREE.MeshBasicMaterial({ map: back, toneMapped: false, fog: false })); bd.position.set(0, 7.5, -9); S.add(bd);
+  const skin = MS(0xffe3d6, { r: .55, ei: .5, e: 0x6a3a30, eI: .55 }), hair = MS(P.hair, { r: .38, ei: 1.1 }), hair2 = MS(P.hair2, { r: .38, ei: 1.1 }), cloth = MS(P.cloth, { r: .6, ei: .5 }), cloth2 = MS(P.cloth2, { r: .6, ei: .5 }), white = MS(0xf6f6fa, { r: .6 }), boot = MS(P.boot, { r: .45, ei: .8 });
+  const headY = 3.35, H = 1.18;
+  const head = put(G, new THREE.SphereGeometry(H, 64, 48), skin, 0, headY, 0, 0, 0, 0, 1.06, 1, 1);
+  const dm = new THREE.Mesh(new THREE.SphereGeometry(H + .006, 72, 56, Math.PI / 2 - .7, 1.4, Math.PI / 2 - .36, .86), new THREE.MeshBasicMaterial({ map: faceTex(P), transparent: true, toneMapped: false, depthWrite: false })); dm.renderOrder = 2; head.add(dm);
+  // hair: back mass, top shell, bangs, side locks, twin tails
+  put(G, new THREE.SphereGeometry(H + .12, 48, 36), hair, 0, headY + .04, -.2, 0, 0, 0, 1.08, 1.02, 1);
+  put(G, new THREE.SphereGeometry(H + .05, 64, 40, 0, Math.PI * 2, 0, Math.PI * .5), hair, 0, headY + .02, -.02, -.08, 0, 0, 1.08, 1, 1);
+  for (let i = 0; i < 7; i++) { const x = -.95 + i * .32, d = Math.abs(i - 3); put(G, new THREE.SphereGeometry(.32, 20, 16), i % 2 ? hair : hair2, x * 1.04, headY + .62 - d * .06, .86 - d * .05, 0, 0, (i - 3) * .12, 1, 1.9 - d * .12, .55); }
+  [-1, 1].forEach(sd => {
+    put(G, new THREE.CapsuleGeometry(.17, .95, 10, 16), hair2, sd * 1.12, headY - .3, .62, 0, 0, sd * .06); put(G, new THREE.CapsuleGeometry(.14, .7, 10, 16), hair, sd * 1.0, headY - .38, .8, 0, 0, sd * .04);
+    limb(G, [sd * 1.34, headY + .35, -.42], [sd * 1.78, headY - 1.0, -.55], .36, hair2, .26); limb(G, [sd * 1.78, headY - 1.0, -.55], [sd * 1.86, headY - 2.35, -.5], .26, hair, .08);
+    put(G, new THREE.TorusGeometry(.3, .07, 12, 24), MS(P.ribbon, { r: .4 }), sd * 1.36, headY + .4, -.4, Math.PI / 2, 0, 0); });
+  // animal ears and headphones
+  [-1, 1].forEach(sd => { const e = put(G, new THREE.ConeGeometry(.42, .85, 24), hair, sd * .72, headY + 1.24, -.1, 0, 0, sd * -.35, 1, 1, .55); put(G, new THREE.ConeGeometry(.28, .62, 20), MS(P.earIn, { r: .6 }), sd * .72, headY + 1.2, .03, 0, 0, sd * -.35, 1, 1, .3); });
+  put(G, new THREE.TorusGeometry(H + .16, .07, 14, 56, Math.PI), MS(P.cloth2, { r: .35, m: .2 }), 0, headY + .06, -.04, 0, 0, 0, 1.08, 1, 1);
+  [-1, 1].forEach(sd => { put(G, new THREE.CylinderGeometry(.34, .34, .22, 32), MS(P.cloth2, { r: .35, m: .2 }), sd * 1.36, headY, -.04, 0, 0, Math.PI / 2); put(G, new THREE.CylinderGeometry(.22, .22, .24, 28), MS(P.ribbon, { r: .3, e: P.ribbon, eI: .5 }), sd * 1.44, headY, -.04, 0, 0, Math.PI / 2); });
+  // body: hoodie, skirt, legs, boots; arms are built shoulder -> elbow -> hand
+  put(G, new THREE.CylinderGeometry(.62, .82, 1.25, 40), cloth, 0, 1.78, 0); put(G, new THREE.CylinderGeometry(.5, .62, .24, 36), cloth2, 0, 2.42, 0); put(G, new THREE.SphereGeometry(.5, 28, 20), cloth, 0, 2.32, 0, 0, 0, 0, 1, .5, 1);
+  put(G, new THREE.TorusGeometry(.36, .05, 12, 32), white, 0, 2.5, .02, Math.PI / 2 - .35, 0, 0); put(G, new THREE.SphereGeometry(.11, 16, 12), MS(P.ribbon, { r: .4 }), 0, 2.28, .55);
+  put(G, new THREE.CylinderGeometry(.84, 1.12, .62, 48), cloth2, 0, 1.0, 0); put(G, new THREE.TorusGeometry(1.1, .035, 10, 56), white, 0, .72, 0, Math.PI / 2);
+  [-1, 1].forEach(sd => { limb(G, [sd * .3, .75, .05], [sd * .32, .3, .1], .14, white); put(G, new THREE.BoxGeometry(.38, .26, .66), boot, sd * .32, .13, .22); put(G, new THREE.TorusGeometry(.15, .03, 10, 24), MS(P.ribbon, { r: .4 }), sd * .31, .5, .1, Math.PI / 2); });
+  const sL = [-.58, 2.35, 0], eL = [-1.0, 1.75, .12], hL = [-.95, 1.3, .52]; limb(G, sL, eL, .14, cloth); limb(G, eL, hL, .125, cloth); put(G, new THREE.SphereGeometry(.17, 20, 14), skin, ...hL);
+  const sR = [.58, 2.35, 0], eR = [1.12, 2.6, .35], hR = [1.55, 3.0, .7]; limb(G, sR, eR, .14, cloth); limb(G, eR, hR, .125, cloth); put(G, new THREE.SphereGeometry(.18, 20, 14), skin, ...hR);
+  const wave = new THREE.Group(); wave.position.set(...hR); G.add(wave); [[0, .24, 0, .09], [.14, .2, 0, .07], [-.14, .2, 0, .07]].forEach(([x, y, z, r]) => put(wave, new THREE.SphereGeometry(r, 12, 10), skin, x, y, z));
+  put(G, new THREE.CylinderGeometry(.05, .05, .5, 12), MS(0x24242c, { r: .4, m: .4 }), hL[0], hL[1] + .15, hL[2] + .06); put(G, new THREE.SphereGeometry(.14, 20, 16), MS(0x24242c, { r: .4, m: .5 }), hL[0], hL[1] + .5, hL[2] + .06); // microphone held in the left hand
+  return { S, G, cam: { pos: [0, 4.0, 11.0], target: [0, 2.35, 0], fov: 32 }, spin: false, swing: .32, wave };
+}
+const CHIBI = {
+  pink: { hair: 0xff8fbd, hair2: 0xffb3d3, cloth: 0xfdfbff, cloth2: 0x2a2540, boot: 0x2a2540, ribbon: 0xff5d9e, earIn: 0xffd0e4, eyeTop: "#6a3ad8", eyeMid: "#b46aff", eyeLow: "#ffa8e8", brow: "#c75a8f", rim: 0xffb0e0, floor: 0xf6dff0, bg: ["#ffd9f0", "#f0b8f4", "#b89cff"] },
+  mint: { hair: 0x6fe0c4, hair2: 0xa8f2de, cloth: 0x243a5e, cloth2: 0xf4f7ff, boot: 0xf4f7ff, ribbon: 0xffc24a, earIn: 0xfff0c8, eyeTop: "#0f8aa8", eyeMid: "#3ad0d8", eyeLow: "#c0fff0", brow: "#3a8a8a", rim: 0xa8f8ff, floor: 0xd8f2f0, bg: ["#c8fff2", "#9ad8f4", "#7aa8ff"] }
+};
+
+/* ============================================================ registry + render API */
+const SCENES = { serum, jar, lamp, "knight-pair": knightPair, "knight-solo": knightSolo, "chibi-pink": () => chibiChar(CHIBI.pink), "chibi-mint": () => chibiChar(CHIBI.mint) };
+function setCam(c) { camera.fov = c.fov; camera.position.set(...c.pos); camera.lookAt(...c.target); camera.updateProjectionMatrix(); }
+window.READY = false;
+window.loadScene = id => { CUR = SCENES[id](); CUR.id = id; return true; };
+window.frame = (t, w, h, o = {}) => { // t in 0..1 around the turntable
+  R.setSize(w, h, false); camera.aspect = w / h; const c = { ...CUR.cam }; if (o.cam) Object.assign(c, o.cam); setCam(c);
+  if (CUR.spin) CUR.G.rotation.y = (o.angle0 ?? .6) + t * Math.PI * 2; else if (CUR.swing) CUR.G.rotation.y = Math.sin(t * Math.PI * 2) * CUR.swing + (o.angle0 ?? 0);
+  if (CUR.wave) CUR.wave.rotation.z = Math.sin(t * Math.PI * 4) * .35;
+  R.render(CUR.S, camera); return R.domElement.toDataURL("image/jpeg", .93);
+};
+document.fonts.load("700 100px 'Cormorant Garamond'").then(() => Promise.all([document.fonts.load("500 20px Inter"), document.fonts.load("600 20px Fredoka")])).catch(() => { }).then(() => { window.READY = true; });
+</script></body></html>
