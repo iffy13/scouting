@@ -42,6 +42,7 @@ REELS = {
                    img("69-roblox-3am-challenge", "3AM Challenge · YouTube thumbnail")],
     "animation": [NOIR, CLOSE, LAVA],
     "3d": [("vid", "hero/blender.mp4", "hero/blender.jpg", "Anime character \u00b7 modelled in Blender", "3d/blender-process/turntable.mp4"),
+           ("img", "3d/real-serum/hero.jpg", "Lumen serum \u00b7 ray traced in Blender"), ("img", "3d/real-knight/hero.jpg", "Armoured knight \u00b7 ray traced in Blender"),
            ("img", "3d/premium/serum-ad.jpg", "Lumen serum \u00b7 product ad"), ("img", "3d/premium/knights-ad.jpg", "Knights of the Ashen Road \u00b7 miniatures campaign"),
            ("img", "3d/premium/streamer-ad.jpg", "Starting soon \u00b7 stream screen"), ("img", "3d/village-scene/hero.jpg", "Medieval village kit \u00b7 environment"), ("img", "3d/premium/jar-ad.jpg", "Cedar & Sage \u00b7 product ad"),
            ("img", "3d/premium/lamp-ad.jpg", "Brass desk lamp \u00b7 product ad"), ("img", "3d/premium/streamer2-ad.jpg", "Be right back \u00b7 stream screen")],

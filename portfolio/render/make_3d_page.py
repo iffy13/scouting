@@ -19,6 +19,11 @@ OUT = os.path.join(HERE, "out_3d")
 FILES = ["hero.jpg", "hero2.jpg", "square.jpg", "turntable.mp4"]
 
 GROUPS = [
+    ("realistic", "Ray traced renders", "Made in Blender Cycles",
+     "Real glass, metal and soft shadows: pieces lit and rendered the way a studio photo is made, in a ray tracer rather than drawn. The brands are invented; the knight is my own sculpt, given a steel material and a museum-style set.",
+     [("real-serum", "Lumen serum bottle", "Product", "A dropper bottle with real glass walls, amber serum, a brass collar, a rubber bulb and a printed label, on a plinth."),
+      ("real-jar", "Cedar & Sage candle", "Lifestyle", "A glazed ceramic jar with a wooden lid and label, an open jar showing the wax, and the lid on a wood board."),
+      ("real-knight", "Armoured knight, steel", "Character", "The knight sculpt in dark steel, lit with a warm key and a cold rim light on a stone plinth.")]),
     ("product", "Product renders", "For product and e-commerce brands",
      "Studio-style renders of products that don't need a photo shoot: new colourways, listing images, ad backdrops. Each piece comes as a hero shot, a square crop for listings and a turntable.",
      [("serum", "Lumen serum", "Beauty", "Glass, liquid, a gold collar and a printed label, lit like a studio shot."),
@@ -162,7 +167,7 @@ PAGE = """<!doctype html>
     </ul>
     <div class="honest">
       <p class="eyebrow">Where I'm new</p>
-      <p>The product, miniature and streamer pieces are concept work for invented brands and characters, so there are no client results to show, and they are clean, stylised renders, not photoreal ones. The sections from Finished character models down are my own models and builds, shown as they are, some in plain clay. I don't yet make rigged VTuber models for apps like VSeeFace or VTube Studio, and I don't sculpt printable files for miniatures. If you need one of those, ask first and I'll tell you straight whether I can do it. The first piece is free, so you judge the file and not my claims.</p>
+      <p>The product, miniature and streamer pieces are concept work for invented brands and characters, so there are no client results to show. The first section is ray traced in Blender Cycles; the banners, miniatures and streamer pieces after it are stylised renders, not photoreal ones. The sections from Finished character models down are my own models and builds, shown as they are, some in plain clay. I don't yet make rigged VTuber models for apps like VSeeFace or VTube Studio, and I don't sculpt printable files for miniatures. If you need one of those, ask first and I'll tell you straight whether I can do it. The first piece is free, so you judge the file and not my claims.</p>
     </div>
   </section>
 @@SECTIONS@@
