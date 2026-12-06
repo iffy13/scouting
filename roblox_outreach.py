@@ -47,6 +47,8 @@ RAMP_START = os.getenv("ROBLOX_RAMP_START", "2026-12-03")   # the day the cap st
 def todays_cap():
     """Raises the daily limit slowly (50, then +5 a day) so a mailbox that sent 50 a day is not suddenly sending 70."""
     try:
+        if datetime.now(timezone.utc).date() >= datetime.fromisoformat(os.getenv("ROBLOX_FULL_CAP_FROM", "2026-12-07")).date():
+            return DAILY_CAP   # you asked for the full cap from Dec 7
         days = (datetime.now(timezone.utc).date() - datetime.fromisoformat(RAMP_START).date()).days
     except Exception:
         return DAILY_CAP
