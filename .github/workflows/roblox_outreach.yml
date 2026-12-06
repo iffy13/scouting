@@ -158,6 +158,7 @@ jobs:
             [ "$delay" -gt 300 ] && delay=300
           elif [ "${{ needs.send.outputs.capped }}" = "true" ]; then delay=120
           else delay=25; fi
+          if [ "${{ needs.send.result }}" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
           echo "waiting $delay minutes"
           sleep $((delay * 60))
           gh workflow run roblox_outreach.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f chain=true -f parent="${{ github.run_id }}" -f dry_run=false

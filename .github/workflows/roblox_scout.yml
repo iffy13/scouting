@@ -157,6 +157,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           delay=240
+          if [ "${{ needs.scout.result }}" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
           echo "waiting $delay minutes"
           sleep $((delay * 60))
           gh workflow run roblox_scout.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f chain=true -f parent="${{ github.run_id }}" -f dry_run=false -f only=auto
