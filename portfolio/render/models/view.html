@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8">
+<body style="margin:0;background:#0d0e14">
+<script src="three.min.js"></script><script src="GLTFLoader.js"></script>
+<script>
+// Studio viewer for finished character models. Driven by run.js: load(id, opts), then frame(angle, t).
+const W = 1280, H = 720;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+r.setSize(W, H); r.setPixelRatio(1);
+r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .82;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+// backdrop: a big sphere with a vertical gradient, so there is no horizon line
+const gc = document.createElement('canvas'); gc.width = 4; gc.height = 256; const g2 = gc.getContext('2d');
+const gr = g2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#0b0c12'); gr.addColorStop(.55, '#1b1e2c'); gr.addColorStop(1, '#2a2f44'); g2.fillStyle = gr; g2.fillRect(0, 0, 4, 256);
+const gt = new THREE.CanvasTexture(gc); gt.encoding = THREE.sRGBEncoding;
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), new THREE.MeshBasicMaterial({ map: gt, side: THREE.BackSide })));
+scene.fog = new THREE.Fog(0x1b1e2c, 22, 60);
+const cam = new THREE.PerspectiveCamera(28, W / H, .1, 200);
+scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x2a2420, .55));
+const key = new THREE.DirectionalLight(0xfff0dc, 1.5); key.position.set(4, 7, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 30 }); key.shadow.bias = -.0004; scene.add(key);
+const rim = new THREE.DirectionalLight(0x7fa6ff, 1.6); rim.position.set(-6, 4, -5); scene.add(rim);
+const rim2 = new THREE.DirectionalLight(0xff9a5a, .9); rim2.position.set(6, 2, -5); scene.add(rim2);
+// floor: dark disc that fades out, catches the shadow
+const fc = document.createElement('canvas'); fc.width = fc.height = 256; const f2 = fc.getContext('2d');
+const fg = f2.createRadialGradient(128, 128, 0, 128, 128, 128); fg.addColorStop(0, 'rgba(40,45,66,1)'); fg.addColorStop(.55, 'rgba(26,30,46,.85)'); fg.addColorStop(1, 'rgba(24,27,40,0)'); f2.fillStyle = fg; f2.fillRect(0, 0, 256, 256);
+const ft = new THREE.CanvasTexture(fc);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, toneMapped: false }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -.002; scene.add(floor);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.ShadowMaterial({ opacity: .55 }));
+shadow.rotation.x = -Math.PI / 2; shadow.receiveShadow = true; scene.add(shadow);
+let holder = null, mixer = null, clip = null, info = {};
+window.load = (id, opts) => new Promise(res => {
+  opts = opts || {};
+  new THREE.GLTFLoader().load('models/' + id + '.glb', g => {
+    if (holder) scene.remove(holder);
+    const m = g.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material && o.material.map) o.material.map.encoding = THREE.sRGBEncoding; } });
+    mixer = null; clip = null;
+    if (opts.clip) { clip = g.animations.find(a => a.name === opts.clip); mixer = new THREE.AnimationMixer(m); mixer.clipAction(clip).play(); mixer.setTime(0); }
+    m.updateMatrixWorld(true);
+    // measure the first pose (skinned meshes: from the skinned vertices)
+    const b = new THREE.Box3(); const v = new THREE.Vector3();
+    m.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 7) { v.fromBufferAttribute(p, i); o.boneTransform ? o.boneTransform(i, v) : o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); b.expandByPoint(v); } } else if (o.isMesh) b.expandByObject(o); });
+    const s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const k = (opts.height || 2.7) / s.y; m.scale.setScalar(k); m.position.set(-c.x * k, -b.min.y * k, -c.z * k);
+    holder = new THREE.Group(); holder.add(m); scene.add(holder);
+    const h = s.y * k; const dist = (opts.dist || 6.5) * (opts.height || 2.7) / 2.7;
+    cam.position.set(0, h * .56, dist); cam.lookAt(0, h * .48 + (opts.lookUp || 0), 0);
+    info = { dur: clip ? clip.duration : 0, h };
+    res(info);
+  }, undefined, e => res({ error: String(e) }));
+});
+window.frame = (angle, t) => { if (mixer) mixer.setTime(t || 0); holder.rotation.y = angle; r.render(scene, cam); };
+</script>

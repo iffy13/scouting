@@ -32,6 +32,13 @@ GROUPS = [
      "Chibi character art in 3D, with a hero shot and a waving loop for a stream intro. Each comes in a set with a backdrop made for the overlay.",
      [("chibi-pink", "Pink cat-ear streamer", "Character", "Twin tails, headphones, a microphone and a wave. Pastel set built for a stream intro."),
       ("chibi-mint", "Mint cat-ear streamer", "Character", "The same build in a second colourway, to show a character with a range of looks.")]),
+    ("models", "Finished character models", "For game developers and studios",
+     "Real models, shown the way they are: sculpts, game-ready characters, a rigged runner and a six-character cast that shares one rig. Each has a hero view and a loop.",
+     [("model-knight", "Armoured knight", "Sculpt", "A high-detail armour sculpt in plain clay so the forms read. Thinned from about 1.5 million triangles to about 100,000 for the web."),
+      ("model-anime", "Anime character", "Game-ready", "A light, textured anime-style character of about 9,000 triangles."),
+      ("model-harpy", "Harpy", "Game-ready", "A character with colour and normal maps, at about 44,000 triangles."),
+      ("model-runner", "Rigged runner", "Rigged and animated", "A rigged character in a run cycle. The same rig also has idle, walk and sit clips. Shown in plain clay."),
+      ("model-naija", "Naija Life cast", "Game characters", "Six city characters on one shared rig with ten shared animations, light enough for budget phones. From a mobile life-sim in development.")]),
 ]
 
 
@@ -43,6 +50,8 @@ BANNERS = {
 
 
 def banners(gid):
+    if gid not in BANNERS:
+        return ""
     cls, items = BANNERS[gid]
     imgs = "".join(f'<img src="3d/premium/{f}.jpg" alt="{alt}" loading="lazy" data-zoom style="width:100%;border-radius:10px;display:block;cursor:zoom-in">' for f, alt in items)
     return f'<div class="{cls}" style="margin-bottom:26px">{imgs}</div>'
@@ -54,22 +63,24 @@ def figure(slug, title, tag, cap):
             f'<figcaption><span class="name">{title}</span><span class="tag">{tag}</span></figcaption></figure>')
 
 
-def loop(slug, title, cap, motion):
+def loop(slug, title, cap, kind):
     d = f"3d/{slug}"
-    label = "motion loop" if motion else "turntable"
+    label = {"motion": "motion loop", "models": "loop"}.get(kind, "turntable")
+    secs = "" if kind == "models" else "5 s "
     return (f'<figure class="vidcard"><video src="{d}/turntable.mp4" poster="{d}/hero.jpg" controls loop muted playsinline preload="none" aria-label="{title} {label}"></video>'
-            f'<div class="meta"><b>{title}</b><span>5 s {label}</span></div><p class="cap">{cap}</p></figure>')
+            f'<div class="meta"><b>{title}</b><span>{secs}{label}</span></div><p class="cap">{cap}</p></figure>')
 
 
 def section(gid, title, eyebrow, lede, items):
-    motion = gid == "vtuber"
+    kind = {"vtuber": "motion", "models": "models"}.get(gid, "turn")
     stills = "".join(figure(*i) for i in items)
-    loops = "".join(loop(i[0], i[1], i[3], motion) for i in items)
+    loops = "".join(loop(i[0], i[1], i[3], kind) for i in items)
+    label = '<p class="eyebrow" style="margin:6px 0 14px">The 3D renders behind them</p>' if gid in BANNERS else ""
     return f'''
   <section id="{gid}" aria-labelledby="{gid}-h">
     <div class="head"><div><p class="eyebrow">{eyebrow}</p><h2 id="{gid}-h">{title}</h2></div><p class="lede" style="max-width:44ch">{lede}</p></div>
     {banners(gid)}
-    <p class="eyebrow" style="margin:6px 0 14px">The 3D renders behind them</p>
+    {label}
     <div class="wall swipe">{stills}</div>
     <div class="videos" style="margin-top:22px">{loops}</div>
   </section>'''
@@ -107,29 +118,30 @@ PAGE = """<!doctype html>
 <main class="wrap">
   <section class="hero" aria-labelledby="h1">
     <div class="copy">
-      <p class="eyebrow">3D for brands, miniature makers and VTubers</p>
+      <p class="eyebrow">3D for brands, game studios, miniature makers and VTubers</p>
       <h1 id="h1">Show it in <span class="hl">3D</span> before it exists</h1>
       <p class="lede">Product renders, tabletop miniatures and character art. Below is a set of pieces for invented brands, so you can judge the quality before you send anything.</p>
       <div class="ctas"><a class="btn" href="#contact">First piece free</a><a class="btn ghost" href="#product">See the work</a></div>
-      <div class="facts"><span>Product renders</span><span>Miniature turntables</span><span>Character art</span><span>Quoted in USD</span></div>
+      <div class="facts"><span>Product renders</span><span>Miniature turntables</span><span>Character art</span><span>Game-ready models</span><span>Quoted in USD</span></div>
     </div>
     <figure class="hero-shot"></figure>
   </section>
 
   <section aria-labelledby="make-h">
     <p class="eyebrow">What I make</p>
-    <h2 id="make-h">Three things, done properly</h2>
+    <h2 id="make-h">Six things, done properly</h2>
     <ul class="cols">
       <li><b>Product renders.</b> Hero shots, square listing crops and turntables, with the product lit and set like a studio photo.</li>
       <li><b>Colourways and variants.</b> One model, many looks, so a new colour does not need a new shoot.</li>
       <li><b>Miniature display renders.</b> Primer and painted side by side, plus a turntable for a campaign page.</li>
       <li><b>Character model art.</b> A character in 3D with a backdrop and a short loop for a stream intro.</li>
+      <li><b>Game-ready character models.</b> Sculpts, textured characters and a rigged, animated runner, shown as turntables and loops.</li>
       <li><b>Designed layouts.</b> The render set into an ad, a campaign banner or a stream screen, with the type and spacing done for you.</li>
       <li><b>Files for your channels.</b> Stills for your store and ads, and a loop for social.</li>
     </ul>
     <div class="honest">
       <p class="eyebrow">Where I'm new</p>
-      <p>Everything on this page is concept work for invented brands and characters, so there are no client results to show. These are clean, stylised renders, not photoreal ones. I don't yet make rigged VTuber models for apps like VSeeFace or VTube Studio, and I don't sculpt printable files for miniatures. If you need one of those, ask first and I'll tell you straight whether I can do it. The first piece is free, so you judge the file and not my claims.</p>
+      <p>The product, miniature and streamer pieces are concept work for invented brands and characters, so there are no client results to show, and they are clean, stylised renders, not photoreal ones. The character models in the last section are shown as they are, some in plain clay. I don't yet make rigged VTuber models for apps like VSeeFace or VTube Studio, and I don't sculpt printable files for miniatures. If you need one of those, ask first and I'll tell you straight whether I can do it. The first piece is free, so you judge the file and not my claims.</p>
     </div>
   </section>
 @@SECTIONS@@
@@ -180,8 +192,12 @@ def add_nav(path):
 
 
 def main():
+    from PIL import Image
     for gid, *_rest, items in GROUPS:
         for slug, *_ in items:
+            png = os.path.join(OUT, slug, "hero.png")
+            if os.path.exists(png) and not os.path.exists(os.path.join(OUT, slug, "hero.jpg")):
+                Image.open(png).convert("RGB").save(os.path.join(OUT, slug, "hero.jpg"), quality=90, optimize=True, progressive=True)
             dst = os.path.join(SITE, "3d", slug)
             os.makedirs(dst, exist_ok=True)
             for f in FILES:

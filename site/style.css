@@ -249,3 +249,12 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
   .cb-brief { width: 100%; margin-left: 0; justify-content: center; }
 }
 @media print { .stickybar { display: none !important; } }
+
+/* AI video page: vertical (9:16) clips sit three across; on a phone they swipe sideways */
+.videos.tall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vidcard.tall video { aspect-ratio: 9 / 16; object-fit: cover; }
+@media (max-width: 760px) {
+  .videos.tall { display: flex; overflow-x: auto; gap: 14px; margin-inline: -16px; padding-inline: 16px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .videos.tall::-webkit-scrollbar { display: none; }
+  .videos.tall .vidcard { flex: 0 0 64%; scroll-snap-align: start; }
+}

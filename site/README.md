@@ -45,3 +45,9 @@ The browser-tab icon (gold tile, dark stacked "IF over FY" in the logo font) is 
 The designed banners (product ads, a miniatures campaign banner, stream screens) are made by `portfolio/render/premium.py` from 4K plates (`node run_plates.js`): supersampled, finished with bloom, grade, vignette and grain, then typeset. Change the copy or layout in `premium.py` and run it again, then `make_3d_page.py`.
 The 3D scout's emails and ready-made messages link to this page (`PAGE_FOR` in `roblox_outreach.py`, `format_3d` in `roblox_scout.py`).
 The 3D pieces are deliberately NOT in `works.json`, so `threed_ready()` stays false and the 3D emails stay held. Before opening them, check that the email wording matches the page: the emails say "photoreal" product renders, "rigged VTuber models for VSeeFace and VTube Studio" and a team, while the page honestly shows stylised concept renders and says rigged models and printable sculpts are not offered yet. To open the gate on purpose, set `THREED_READY=1`.
+
+
+## AI video page and character models (added)
+- `ai-video.html` is built by `portfolio/render/make_ai_video_page.py` from the clips in `site/ai-video/` (an .mp4 and a poster .jpg each; edit `GROUPS` in the script to change what is shown). The page states plainly that the clips are AI generated sample work with invented brands, and the clips keep their sound.
+- The "Finished character models" section of `3d.html` comes from `make_3d_page.py`. The stills and loops of the knight, anime character, harpy and rigged runner are rendered by `portfolio/render/models/run.js` from the .glb files in the iffy-portfolio repo (`MODELS=<folder with the .glb files> node run.js`). The Naija Life cast still and clip are copied from the same repo.
+- `contactbar.ensure()` now also adds the "AI Video" nav link after "3D", so rebuilding any page from its template keeps it.

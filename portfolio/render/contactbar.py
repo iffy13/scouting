@@ -11,7 +11,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
-PAGES = ["index", "games", "minecraft", "steam", "3d", "thumbnails", "animation", "gaming"]
+PAGES = ["index", "games", "minecraft", "steam", "3d", "ai-video", "thumbnails", "animation", "gaming"]
 
 BAR = '''
 <aside class="contactbar wrap" aria-label="Contact">
@@ -24,7 +24,7 @@ BAR = '''
 
 
 TOPICS = {"index": "Game art", "games": "Roblox art", "minecraft": "Minecraft art", "steam": "Steam art or trailer", "thumbnails": "YouTube thumbnails",
-          "animation": "Roblox animation", "3d": "3D renders or models", "gaming": "Fortnite / Valorant thumbnails"}
+          "animation": "Roblox animation", "3d": "3D renders or models", "ai-video": "AI video", "gaming": "Fortnite / Valorant thumbnails"}
 
 BRIEF_TOP = '  <a class="cb-brief btn small" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief</a>\n'
 BRIEF_ROW = '      <p class="brief-row"><a class="btn" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief by email</a><span class="small-note">Opens your email app with the questions already filled in.</span></p>\n'
@@ -52,6 +52,9 @@ def ensure(path):
     if "stickybar" not in s:
         assert s.count("</body>") == 1
         s = s.replace("</body>", STICKY.format(topic=topic) + "</body>", 1)
+    nav3 = '    <a href="3d.html">3D</a>\n'
+    if nav3 in s and 'href="ai-video.html"' not in s:   # keeps the AI Video link in the nav when a page is rebuilt from its template
+        s = s.replace(nav3, nav3 + '    <a href="ai-video.html">AI Video</a>\n', 1)
     if s != o:
         open(path, "w").write(s)
     return s != o

@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
-PAGES = ["index", "games", "minecraft", "steam", "3d", "thumbnails", "animation", "gaming"]
+PAGES = ["index", "games", "minecraft", "steam", "3d", "ai-video", "thumbnails", "animation", "gaming"]
 GOLD, INK, STAGE = (255, 210, 31), (29, 22, 0), (13, 14, 20)
 PREVIEW_OUT = os.environ.get("PREVIEW_OUT", "favicon_preview.png")
 
