@@ -35,6 +35,7 @@ import digest
 import signals
 import game_sources
 import niche3d
+import chat_leads
 import json
 import os
 import re
@@ -690,6 +691,10 @@ CONTACT_CUE = re.compile(r"business|contact|inquir|enquir|collab|sponsor|partner
                          r"professionnel|partenariat|affaires|courriel|pour toute demande", re.I)
 
 
+CHAT_FOUND = []          # leads with a Discord or WhatsApp but no email, collected during the run
+CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "12"))
+
+
 def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang="en"):
     """Fetches channel details 50 at a time and keeps small creators with a business email."""
     leads, checked = [], []
@@ -716,6 +721,12 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang
                 continue
             emails = [e for e in find_emails(desc) if usable_email(e)]
             if not emails or not CONTACT_CUE.search(desc):
+                disc = chat_leads.discord_in(desc)
+                wa = signals.extract_contacts(desc).get("whatsapp", "")
+                if (disc or wa) and lang == "en" and sum(1 for c in CHAT_FOUND if c["source"] == "youtube_chat") < CHAT_YT_MAX:
+                    CHAT_FOUND.append({"source": "youtube_chat", "niche": niche, "channel": sn.get("title", ""), "url": f"https://www.youtube.com/channel/{cid}",
+                                       "subscribers": subs, "discord": disc, "whatsapp": wa, "uploads": uploads, "snippet": desc[:200],
+                                       "key": f"yt:{cid}"})
                 continue  # only addresses the creator presents as a contact; random ones in descriptions bounce
             leads.append({
                 "source": source, "niche": niche, "lang": lang, "channel": sn.get("title", ""), "channel_id": cid,
@@ -1580,10 +1591,11 @@ def steam_lead(app):
     ue = "unreal" in text or "unreal" in reqs
     release = (app.get("release_date") or {})
     need = (3 if movies == 0 else 0) + (1 if shots < 6 else 0) + (2 if ue else 0) + (1 if release.get("coming_soon") else 0)
+    disc = chat_leads.discord_in(" ".join(str(app.get(k) or "") for k in ("about_the_game", "detailed_description", "short_description", "website")))
     return {"source": "steam", "niche": "unreal", "lang": "en", "channel": devs[0], "game": app.get("name", ""),
             "channel_id": str(app.get("steam_appid", "")), "url": f"https://store.steampowered.com/app/{app.get('steam_appid')}/",
             "email": email, "website": web, "subscribers": None, "movies": movies, "screenshots": shots, "unreal": ue,
-            "coming_soon": bool(release.get("coming_soon")), "need": need, "key": f"steam:{app.get('steam_appid')}",
+            "coming_soon": bool(release.get("coming_soon")), "need": need, "key": f"steam:{app.get('steam_appid')}", "discord": disc,
             "angle": ("No trailer on the Steam page" if movies == 0 else "Steam page: capsule, key art or trailer refresh")}
 
 
@@ -1615,6 +1627,8 @@ def steam_leads(seen):
                 pass
         if lead["email"]:
             leads.append(lead)
+        elif lead.get("discord"):
+            CHAT_FOUND.append(dict(lead, source="steam_chat", name=lead["game"], snippet=""))
     print(f"steam: {len(ids)} games checked, {len(leads)} with an email; {sum(1 for l in leads if l['movies'] == 0)} have no trailer")
     return leads, checked
 
@@ -1711,7 +1725,7 @@ def save_email_leads(new):
     return len(allp)
 
 
-URGENT_CHAT_MAX = int(os.getenv("URGENT_CHAT_MAX", "10"))
+URGENT_CHAT_MAX = int(os.getenv("URGENT_CHAT_MAX", "12"))
 
 
 def urgent_chat_leads(blocks):
@@ -1784,6 +1798,31 @@ def main_3d(seen, now):
     if leads:
         digest.add(f"3D leads: {len(leads)} miniature and product brands to contact", "\n\n".join(format_3d(l) for l in leads))
         digest.bump(leads_3d=len(leads))
+    return len(leads)
+
+
+def main_chat(seen, now):
+    """YouTube channels and Steam games with a Discord but no email, plus Minecraft servers from public server lists."""
+    for l in CHAT_FOUND:
+        if l["source"] == "youtube_chat":
+            add_latest_video(l)
+    servers, checked = chat_leads.server_leads(seen, _slot(len(chat_leads.SERVER_SITES) * 8, 1),
+                                               lambda u: signals.get_bytes(u, 15, 900_000).decode("utf-8", "ignore"))
+    leads = [l for l in CHAT_FOUND + servers if l.get("discord") or l.get("whatsapp")]
+    if DRY:
+        print(f"{len(leads)} chat leads (not printed in a dry run: the log is public)")
+        return len(leads)
+    emails = [{"source": "web_server", "niche": "minecraft", "lang": "en", "channel": l["name"], "channel_id": l.get("website") or l["url"],
+               "url": l["url"], "email": l["email"], "subscribers": None, "angle": "Minecraft server on a public list", "key": l["key"]}
+              for l in servers if l.get("email") and usable_email(l["email"])]
+    if emails:
+        save_email_leads(emails)
+    for k in checked + [l["key"] for l in CHAT_FOUND if l.get("key")]:
+        seen[k] = now
+    urgent_chat_leads([chat_leads.alert_text(l) for l in leads])
+    if len(leads) > URGENT_CHAT_MAX:
+        digest.add(f"More Discord / WhatsApp leads ({len(leads) - URGENT_CHAT_MAX})", "\n\n".join(chat_leads.alert_text(l) for l in leads[URGENT_CHAT_MAX:]))
+    digest.bump(chat_leads=len(leads))
     return len(leads)
 
 
@@ -1912,6 +1951,12 @@ def main():
             digest.add("Email leads", format_emails(email_leads, total))
             digest.bump(email_leads=len(email_leads))
 
+    if do_emails and not stopped and os.getenv("CHAT_LEADS", "1") != "0":
+        try:
+            n_chat = main_chat(seen, now)
+            print(f"Discord / WhatsApp leads: {n_chat}")
+        except Exception as e:
+            print(f"chat leads failed ({type(e).__name__})")
     if do_emails and not stopped and os.getenv("GAME_SOURCES", "1") != "0":
         try:
             n_game = main_game_sources(seen, now)
