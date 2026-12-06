@@ -58,8 +58,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.SCOUT_TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}   # the scouting bot when set, else the old one
+      TELEGRAM_CHAT_ID: ${{ secrets.SCOUT_TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       SCOUT_BOARD_URLS: ${{ vars.SCOUT_BOARD_URLS }}
       HOT_MAX_AGE_HOURS: ${{ vars.HOT_MAX_AGE_HOURS || '8' }}
