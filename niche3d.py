@@ -1,0 +1,138 @@
+"""3D niches: the three where buyers pay most per job and show up in public.
+
+  minis     tabletop miniature and 3D-print brands: Kickstarter campaigns, STL shops (Etsy, Cults3D, MyMiniFactory),
+            Patreon STL creators. They commission sculpts all the time.
+  product   small e-commerce brands in categories where 3D renders replace photo shoots (furniture, lighting, kitchen,
+            cosmetics, gadgets): Shopify stores and brand sites.
+  vtuber    new and small VTubers and streamers who need a 3D avatar, a mascot or a model refresh (found on YouTube).
+
+For every lead it collects only contact details the person or business published themselves: an email on their site, a
+Discord invite, X, Threads, Instagram, TikTok, a WhatsApp link (wa.me) on a business page, or the platform page itself.
+Nothing is sent to Discord, WhatsApp or social apps automatically: those come to you as an alert with a message to send.
+"""
+import re
+import urllib.parse
+
+import signals
+
+QUERIES = {
+    "minis": [
+        ('site:kickstarter.com "miniatures" OR "STL" tabletop 3D printable campaign', "Kickstarter"),
+        ('site:patreon.com "STL" miniatures monthly "3D printable"', "Patreon"),
+        ('site:cults3d.com OR site:myminifactory.com "miniatures" designer store STL', "STL store"),
+        ('site:etsy.com/shop "STL" miniatures OR "3D printable" tabletop', "Etsy"),
+        ('"tabletop miniatures" "3D printable" brand "contact us" -fiverr', "Brand site"),
+    ],
+    "product": [
+        ('site:myshopify.com furniture OR lighting OR "home decor" "add to cart"', "Shopify"),
+        ('"powered by shopify" furniture OR lamp OR "kitchen" brand "contact us"', "Shopify"),
+        ('"wholesale" furniture OR lighting manufacturer catalog "request a quote" -amazon -alibaba', "Manufacturer"),
+        ('skincare OR cosmetics brand "our story" "contact us" "powered by shopify"', "Shopify"),
+        ('gadget OR "smart home" startup product "pre-order" "contact us" -amazon', "Startup"),
+    ],
+}
+SKIP_HOSTS = ("fiverr.com", "upwork.com", "freelancer.com", "amazon.", "alibaba", "aliexpress", "wikipedia", "reddit.com",
+              "youtube.com", "facebook.com", "pinterest.", "ikea.com", "wayfair.com", "walmart.com", "target.com")
+
+DISCORD_INVITE = re.compile(r"(?:https?://)?(?:discord\.gg|discord(?:app)?\.com/invite)/([A-Za-z0-9-]{2,32})", re.I)
+INSTAGRAM = re.compile(r"instagram\.com/([A-Za-z0-9_.]{2,30})/?(?=[\"'\s?#<]|$)", re.I)
+THREADS = re.compile(r"threads\.(?:net|com)/@?([A-Za-z0-9_.]{2,30})", re.I)
+TIKTOK = re.compile(r"tiktok\.com/@([A-Za-z0-9_.]{2,30})", re.I)
+WHATSAPP = re.compile(r"(?:wa\.me/|api\.whatsapp\.com/send\?phone=)(\+?\d{8,15})", re.I)
+X_HANDLE = re.compile(r"(?:twitter|x)\.com/([A-Za-z0-9_]{2,15})(?=[\"'\s/?#<]|$)", re.I)
+BAD_HANDLES = {"share", "intent", "home", "search", "i", "p", "explore", "accounts", "reel", "reels", "stories", "tv",
+               "hashtag", "about", "privacy", "legal", "help", "login", "signup", "watch"}
+CONTACT_PATHS = ("/pages/contact", "/contact", "/contact-us", "/about", "/pages/about-us")
+
+
+def contacts_from_html(html):
+    """Every public way to reach the owner that the page itself lists."""
+    out = {}
+    text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", html or "", flags=re.S | re.I)
+    c = signals.extract_contacts(re.sub(r"<[^>]+>", " ", text))
+    if c.get("email"):
+        out["email"] = c["email"]
+    for key, rx in (("discord", DISCORD_INVITE), ("instagram", INSTAGRAM), ("threads", THREADS), ("tiktok", TIKTOK),
+                    ("x", X_HANDLE), ("whatsapp", WHATSAPP)):
+        for m in rx.findall(html or ""):
+            if m.lower() not in BAD_HANDLES:
+                out[key] = m
+                break
+    mails = re.findall(r'mailto:([^"\'?>\s]+)', html or "", re.I)
+    if mails and "email" not in out:
+        out["email"] = urllib.parse.unquote(mails[0]).lower()
+    return out
+
+
+def contact_line(c, page=""):
+    parts = []
+    if c.get("email"):
+        parts.append(f"email {c['email']}")
+    if c.get("discord"):
+        parts.append(f"Discord discord.gg/{c['discord']}")
+    if c.get("instagram"):
+        parts.append(f"Instagram @{c['instagram']}")
+    if c.get("threads"):
+        parts.append(f"Threads @{c['threads']}")
+    if c.get("x"):
+        parts.append(f"X @{c['x']}")
+    if c.get("tiktok"):
+        parts.append(f"TikTok @{c['tiktok']}")
+    if c.get("whatsapp"):
+        parts.append(f"WhatsApp (listed on their site) {c['whatsapp']}")
+    if not parts and page:
+        parts.append(f"message them on the page: {page}")
+    return " | ".join(parts)
+
+
+OFFER = {
+    "minis": "My team and I sculpt tabletop miniatures and 3D-print-ready STLs (heroes, monsters, bases), supported and tested for resin.",
+    "product": "My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
+    "vtuber": "My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio, plus mascots and emotes.",
+}
+ASK = {
+    "minis": "Are you commissioning sculpts for your next release?",
+    "product": "Would renders be useful for your next launch or for the products you haven't shot yet?",
+    "vtuber": "Is a 3D model or a model refresh on your list?",
+}
+
+
+def dm_text(lead, link):
+    who = lead.get("name") or "there"
+    seen_on = lead.get("where") or "online"
+    return (f"Hi {who}, came across your {lead['niche_label']} on {seen_on}. {OFFER[lead['niche']]} "
+            f"My work: {link}. {ASK[lead['niche']]}")
+
+
+def lead_from_result(item, niche, where):
+    link = item.get("link", "")
+    host = urllib.parse.urlparse(link).netloc.lower().replace("www.", "")
+    if not link or any(h in host for h in SKIP_HOSTS):
+        return None
+    title = re.sub(r"\s*[|\-–]\s*(Etsy|Patreon|Kickstarter|Cults|MyMiniFactory|Shopify).*$", "", item.get("title", ""), flags=re.I).strip()
+    return {"niche": niche, "where": where, "name": title[:60], "url": link, "host": host, "snippet": item.get("snippet", "")[:240],
+            "niche_label": {"minis": "miniatures", "product": "products", "vtuber": "channel"}[niche], "key": f"3d:{niche}:{link.split('?')[0]}"}
+
+
+def enrich(lead, fetch):
+    """Reads the page and, for brand sites, the contact page, for published contacts. fetch(url) -> html or raises."""
+    c = {}
+    try:
+        c.update(contacts_from_html(fetch(lead["url"])))
+    except Exception as e:
+        lead["fetch_error"] = getattr(e, "code", type(e).__name__)
+    platform = any(p in lead["host"] for p in ("etsy.com", "patreon.com", "kickstarter.com", "cults3d.com", "myminifactory.com"))
+    if not c.get("email") and not platform:
+        base = f"{urllib.parse.urlparse(lead['url']).scheme}://{urllib.parse.urlparse(lead['url']).netloc}"
+        for path in CONTACT_PATHS:
+            try:
+                more = contacts_from_html(fetch(base + path))
+            except Exception:
+                continue
+            for k, v in more.items():
+                c.setdefault(k, v)
+            if c.get("email"):
+                break
+    lead["contacts"] = c
+    lead["email"] = c.get("email", "")
+    return lead

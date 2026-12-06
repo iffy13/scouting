@@ -15,7 +15,7 @@ Deliverability rules built in (they are why it is plain and short on purpose):
 
 Needs: the mailbox secrets the old autopilot used (MAILBOX_MAP_JSON plus ACCOUNT_*_JSON tokens and/or
 SMTP_ACCOUNTS_JSON), SENDER_NAME, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.
-Optional: ROBLOX_MAILBOX (which address sends; default the 3D rendering mailbox), ROBLOX_DAILY_CAP (default 70),
+Optional: ROBLOX_MAILBOX (which address sends; default the 3D rendering mailbox), ROBLOX_DAILY_CAP (default 100),
 ROBLOX_PER_RUN (default 10), POSTAL_ADDRESS (added under the opt out line, needed for US commercial email law).
 
 Run:  python roblox_outreach.py             normal run
@@ -37,14 +37,18 @@ STATE_DIR = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
 SENDER_NAME = os.getenv("SENDER_NAME", "").strip() or "Samuel"
 FIRST_NAME = SENDER_NAME.split()[0]
 POSTAL_ADDRESS = os.getenv("POSTAL_ADDRESS", "").strip()
-DAILY_CAP = int(os.getenv("ROBLOX_DAILY_CAP", "70") or 70)
+DAILY_CAP = int(os.getenv("ROBLOX_DAILY_CAP", "100") or 100)
 PER_RUN = int(os.getenv("ROBLOX_PER_RUN", "10") or 10)
+SEND_FROM_HOUR = int(os.getenv("ROBLOX_SEND_FROM_HOUR", "6") or 6)     # UTC: no first emails at night in the countries we write to
+SEND_TO_HOUR = int(os.getenv("ROBLOX_SEND_TO_HOUR", "22") or 22)
 RAMP_START = os.getenv("ROBLOX_RAMP_START", "2026-12-03")   # the day the cap started rising from 50 towards DAILY_CAP
 
 
 def todays_cap():
     """Raises the daily limit slowly (50, then +5 a day) so a mailbox that sent 50 a day is not suddenly sending 70."""
     try:
+        if datetime.now(timezone.utc).date() >= datetime.fromisoformat(os.getenv("ROBLOX_FULL_CAP_FROM", "2026-12-07")).date():
+            return DAILY_CAP   # you asked for the full cap from Dec 7
         days = (datetime.now(timezone.utc).date() - datetime.fromisoformat(RAMP_START).date()).days
     except Exception:
         return DAILY_CAP
@@ -55,9 +59,9 @@ MIN_GAP = float(os.getenv("ROBLOX_MIN_GAP", "3") or 3)
 MAX_GAP = float(os.getenv("ROBLOX_MAX_GAP", "7") or 7)
 FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
-# Share of the daily sends per game, adults first. Set NICHE_SHARES like "unreal:40,minecraft:35,roblox:10,fortnite:8,valorant:7".
+# Share of the daily sends per game, adults first. Set NICHE_SHARES like "unreal:35,minecraft:30,roblox:9,fortnite:6,valorant:5,minis:6,product:6,vtuber:3".
 NICHE_SHARES = {k.strip(): float(v) / 100 for k, v in (p.split(":") for p in
-                os.getenv("NICHE_SHARES", "unreal:40,minecraft:35,roblox:10,fortnite:8,valorant:7").split(",") if ":" in p)}
+                os.getenv("NICHE_SHARES", "unreal:35,minecraft:30,roblox:9,fortnite:6,valorant:5,minis:6,product:6,vtuber:3").split(",") if ":" in p)}
 FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
@@ -91,7 +95,9 @@ def niche_of(lead):
 
 def kind_of(lead):
     src = lead.get("source", "")
-    if src == "steam" or (src.startswith("youtube") and lead.get("niche") == "unreal"):
+    if src.startswith("3d_") or (src.startswith("youtube") and lead.get("niche") == "vtuber"):
+        return "THREED"
+    if src in ("steam", "kickstarter", "roblox_game") or (src.startswith("youtube") and lead.get("niche") == "unreal"):
         return "GAMEDEV"
     if src.startswith("youtube"):
         return "YT"
@@ -257,7 +263,7 @@ FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
 STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
-PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html"}
+PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "index.html", "product": "index.html", "vtuber": "index.html"}
 
 
 def gaming_ready():
@@ -458,6 +464,16 @@ GD_OFFER = ["My team and I make Steam capsule and key art, trailers and 3D chara
             "We make Steam capsule art, game trailers and 3D characters for indie developers."]
 GD_ASK = ["Is a trailer or capsule art on your list before launch?", "Is that something you're planning?", "Is any of that on your list?",
           "Would any of that be useful for the launch?"]
+GD_SUBJECTS_KS = ["{game}", "about {game}", "your Kickstarter", "a question about {game}"]
+GD_OPEN_KS = ["Saw {game} on Kickstarter.", "Came across {game} on Kickstarter today.", "Found the {game} campaign while browsing Kickstarter games."]
+GD_NOTE_NO_VIDEO = ["I noticed the campaign page doesn't have a video yet.", "It looks like there's no video on the page yet."]
+GD_OFFER_KS = ["My team and I make game trailers, key art and 3D characters for indie developers.",
+               "We make trailers, key art and 3D characters for indie games."]
+GD_SUBJECTS_RBX = ["{game}", "about {game}", "a question about {game}", "{game} on Roblox"]
+GD_OPEN_RBX = ["Saw {game} on Roblox.", "Came across {game} on Roblox today.", "Found {game} while looking at busy Roblox games."]
+GD_NOTE_ICON = ["In my opinion the icon could do more for it.", "I think the icon is holding it back a bit."]
+GD_OFFER_RBX = ["My team and I make Roblox game icons and thumbnails, trailers and 3D characters.",
+                "We make icons, thumbnails, trailers and 3D characters for Roblox games."]
 GD_FOLLOW = ["Following up on my note about {game}. Is a trailer or capsule art on your list?",
              "Just checking back in case my note got buried. Is any of that useful for {game}?"]
 
@@ -467,7 +483,22 @@ def compose_gamedev(lead):
     game = (lead.get("game") or "").strip()
     name = clean_name(lead)
     title = clean_title(lead.get("latest_title", ""))
-    if lead.get("source") == "steam" and game:
+    if lead.get("source") == "kickstarter" and game:
+        subject = r.choice(GD_SUBJECTS_KS).replace("{game}", game)
+        opener = r.choice(GD_OPEN_KS).replace("{game}", game)
+        if lead.get("video") is False:
+            opener += " " + r.choice(GD_NOTE_NO_VIDEO)
+        greet = r.choice(["Hey,", "Hi,", "Hey there,"])
+        offer = r.choice(GD_OFFER_KS)
+    elif lead.get("source") == "roblox_game" and game:
+        subject = r.choice(GD_SUBJECTS_RBX).replace("{game}", game)
+        opener = r.choice(GD_OPEN_RBX).replace("{game}", game)
+        if lead.get("weak_icon"):
+            opener += " " + r.choice(GD_NOTE_ICON)
+        greet = r.choice(["Hey,", "Hi,", "Hey there,"])
+        offer = r.choice(GD_OFFER_RBX)
+        ask = r.choice(["Is any of that on your list for the next update?", "Would any of that be useful for the next update?", "Is any of that something you're planning?"])
+    elif lead.get("source") == "steam" and game:
         subject = r.choice(GD_SUBJECTS).replace("{game}", game)
         opener = r.choice(GD_OPEN_STEAM).replace("{game}", game)
         if lead.get("movies") == 0:
@@ -480,7 +511,9 @@ def compose_gamedev(lead):
         subject = r.choice(subjects).replace("{name}", name)
         opener = r.choice(GD_OPEN_YT).replace("{title}", title) if title else r.choice(GD_OPEN_YT0)
         greet = r.choice(["Hey {name},", "Hi {name},"]).replace("{name}", name) if name else r.choice(["Hey,", "Hi,"])
-    lines = [greet, "", opener + " " + r.choice(GD_OFFER) + " " + r.choice(GD_ASK), "",
+    offer = locals().get("offer") or r.choice(GD_OFFER)
+    ask = locals().get("ask") or r.choice(GD_ASK)
+    lines = [greet, "", opener + " " + offer + " " + ask, "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
@@ -495,6 +528,56 @@ def compose_followup_gamedev(lead):
     text += "\n\n" + r.choice(OPT_OUT) + (("\n" + POSTAL_ADDRESS) if POSTAL_ADDRESS else "")
     subj = lead.get("sent_subject") or "quick question"
     return ("Re: " + subj) if not subj.lower().startswith("re:") else subj, text.replace("\n\n\n", "\n\n")
+
+
+# ---- 3D niches: miniature brands, e-commerce brands, VTubers
+TD_OFFER = {
+    "minis": ["My team and I sculpt tabletop miniatures and print-ready STLs, supported and tested for resin.",
+              "We sculpt custom miniatures, heroes, monsters and bases, delivered as print-ready STLs."],
+    "product": ["My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
+                "We make 3D product renders and lifestyle scenes from your CAD files or photos, ready for your store and ads."],
+    "vtuber": ["My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio.",
+               "We make rigged 3D VTuber models, plus mascots and emotes."],
+}
+TD_ASK = {
+    "minis": ["Are you commissioning sculpts for your next release?", "Is a new set or campaign coming up?"],
+    "product": ["Would renders be useful for your next launch?", "Are there products you haven't been able to shoot yet?"],
+    "vtuber": ["Is a 3D model or a model refresh on your list?", "Have you thought about a 3D model for your channel?"],
+}
+TD_OPEN = {
+    "minis": ["Came across {name} on {where}.", "Found {name} while looking at miniature creators on {where}."],
+    "product": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
+    "vtuber": ["Came across your stream \"{title}\".", "Found your channel through \"{title}\"."],
+}
+
+
+def compose_3d(lead):
+    r = _rng(lead, "3d")
+    niche = lead.get("niche") if lead.get("niche") in TD_OFFER else "product"
+    name = clean_name(lead) or "your shop"
+    title = clean_title(lead.get("latest_title", ""))
+    if niche == "vtuber" and not title:
+        opener = "Came across your channel today."
+    else:
+        opener = r.choice(TD_OPEN[niche]).replace("{name}", name).replace("{where}", lead.get("where") or "the web").replace("{title}", title)
+    subject = r.choice([f"{name}", "quick question", f"about {name}"] if name != "your shop" else ["quick question", "a quick idea"])
+    lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", opener + " " + r.choice(TD_OFFER[niche]) + " " + r.choice(TD_ASK[niche]), "",
+             r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
+    lines = [l.lstrip("\n") for l in lines]
+    if POSTAL_ADDRESS:
+        lines.append(POSTAL_ADDRESS)
+    return subject, "\n".join(lines)
+
+
+def threed_ready(niche):
+    """3D emails link to your portfolio, so each 3D niche only sends once the site shows 2 or more pieces for it."""
+    if os.getenv("THREED_READY") == "1":
+        return True
+    try:
+        works = json.load(open("site/works.json")).get("work", [])
+    except Exception:
+        return False
+    return sum(1 for w in works if (w.get("game") or "").lower() == niche) >= 2
 
 
 def compose_forum(lead):
@@ -541,6 +624,8 @@ def compose(lead):
         return compose_forum(lead)
     if kind_of(lead) == "GAMEDEV":
         return compose_gamedev(lead)
+    if kind_of(lead) == "THREED":
+        return compose_3d(lead)
     if lang_of(lead) and kind_of(lead) == "YT":
         return compose_lang(lead)
     if is_small(lead):
@@ -571,6 +656,13 @@ def compose(lead):
 
 
 def compose_followup(lead):
+    if kind_of(lead) == "THREED":
+        r = _rng(lead, "followup-3d")
+        text = r.choice(["Following up on my note in case it got buried. Happy to send a quote if you have something coming up.",
+                         "Just checking back on my message. If 3D work is on your list this month, I'd be glad to help."])
+        text += "\n\n" + r.choice(["Cheers,", "Thanks,"]) + "\n" + FIRST_NAME + "\n\n" + r.choice(OPT_OUT) + (("\n" + POSTAL_ADDRESS) if POSTAL_ADDRESS else "")
+        subj = lead.get("sent_subject") or "quick question"
+        return ("Re: " + subj) if not subj.lower().startswith("re:") else subj, text
     if kind_of(lead) == "GAMEDEV":
         return compose_followup_gamedev(lead)
     if lang_of(lead) and kind_of(lead) == "YT":
@@ -928,6 +1020,9 @@ def run():
         save_leads(leads)
 
     budget = max(0, min(PER_RUN, todays_cap() - sent_today(leads)))
+    if budget and not (SEND_FROM_HOUR <= now().hour < SEND_TO_HOUR):
+        budget = 0
+        print("outside sending hours")
     # Safety stop: a high bounce rate is what gets a domain blacklisted. Count only emails sent since the current
     # lead checks went live, so a fix gives a fresh start instead of staying paused forever.
     meta = {}
@@ -994,6 +1089,10 @@ def run():
             break
 
     # 3. first emails to new leads
+    for l in leads:   # forum leads queued before the stricter filter: nobody has read those posts, so they are not emailed
+        if l.get("source") == "forum" and l.get("status", "new") == "new" and not l.get("forum_checked"):
+            l["status"] = "skipped"
+            l["skip_reason"] = "forum post was not checked by the stricter filter"
     emailed = {l["email"] for l in leads if l.get("status") not in (None, "new")}
     fresh = [l for l in leads if l.get("status", "new") == "new" and l["email"] not in emailed]
     def tier(l):
@@ -1015,6 +1114,10 @@ def run():
         fresh = [l for l in fresh if kind_of(l) != "GAMEDEV"]
         share = {k: v for k, v in share.items() if k != "unreal"}
         print(f"game developer emails held until the portfolio shows Unreal / Steam work ({held} waiting)")
+    held3d = [l for l in fresh if kind_of(l) == "THREED" and not threed_ready(niche_of(l))]
+    if held3d:
+        fresh = [l for l in fresh if l not in held3d]
+        print(f"3D emails held until the portfolio has 2 pieces per niche ({len(held3d)} waiting)")
     queue = {n: [l for l in fresh if niche_of(l) == n] for n in share}
 
     def next_lead():

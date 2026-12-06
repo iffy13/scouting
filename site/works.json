@@ -430,6 +430,41 @@
    "game": "roblox",
    "title": "Egg hatch",
    "format": "Thumbnail"
+  },
+  {
+   "src": "work/77-roblox-stage-dance-loop.mp4",
+   "game": "roblox",
+   "title": "Stage dance loop",
+   "format": "Animation",
+   "video": true
+  },
+  {
+   "src": "work/78-roblox-egg-hatch-loop.mp4",
+   "game": "roblox",
+   "title": "Egg hatch loop",
+   "format": "Animation",
+   "video": true
+  },
+  {
+   "src": "work/79-roblox-speedrun-pan.mp4",
+   "game": "roblox",
+   "title": "Speedrun pan",
+   "format": "Animation",
+   "video": true
+  },
+  {
+   "src": "work/80-roblox-cash-tycoon-loop.mp4",
+   "game": "roblox",
+   "title": "Cash tycoon loop",
+   "format": "Animation",
+   "video": true
+  },
+  {
+   "src": "work/81-roblox-sword-icon-loop.mp4",
+   "game": "roblox",
+   "title": "Sword icon loop",
+   "format": "Animation",
+   "video": true
   }
  ],
  "beforeAfter": [

@@ -11,7 +11,7 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = re.compile(r"\.(jpe?g|png|webp|gif|mp4|webm)$", re.I)
-GAMES = ("roblox", "minecraft", "unreal", "steam", "key-art", "3d", "fortnite", "valorant", "gaming")
+GAMES = ("roblox", "minecraft", "unreal", "steam", "key-art", "3d", "fortnite", "valorant", "gaming", "minis", "product", "vtuber")
 
 
 def auto(name):
