@@ -188,3 +188,35 @@ def render(name):
     bpy.ops.render.render(write_still=True)
     print("wrote", p)
     return p
+
+
+def wrap_label(name, path, R, z0, z1, span_deg, loc=(0, 0, 0), alpha=False, rough=0.55):
+    """A printed label wrapped round a cylinder, facing -Y (toward the camera). alpha=True lets a transparent png print directly on the surface."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    N, span = 48, math.radians(span_deg)
+    cols = []
+    for i in range(N + 1):
+        th = -span / 2 + span * i / N
+        cols.append((bm.verts.new((R * math.sin(th), -R * math.cos(th), z0)), bm.verts.new((R * math.sin(th), -R * math.cos(th), z1))))
+    for i in range(N):
+        f = bm.faces.new((cols[i][0], cols[i + 1][0], cols[i + 1][1], cols[i][1]))
+        for lp, (u, v) in zip(f.loops, [(i / N, 0), ((i + 1) / N, 0), ((i + 1) / N, 1), (i / N, 1)]):
+            lp[uv].uv = (u, v)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    for p in me.polygons:
+        p.use_smooth = True
+    m = mat(name, (1, 1, 1), rough)
+    tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path)
+    b = m.node_tree.nodes["Principled BSDF"]
+    m.node_tree.links.new(tex.outputs["Color"], b.inputs["Base Color"])
+    if alpha:
+        m.node_tree.links.new(tex.outputs["Alpha"], b.inputs["Alpha"])
+    ob.data.materials.append(m)
+    ob.location = loc
+    return ob

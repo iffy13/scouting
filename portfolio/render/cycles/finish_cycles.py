@@ -14,7 +14,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "out_cycles")
 DST = os.path.join(HERE, "..", "out_3d")
-NAMES = ["serum", "jar", "knight"]
+NAMES = ["serum", "colourways", "skincare", "supplement", "jar", "knight"]
 
 
 def finish(im):
