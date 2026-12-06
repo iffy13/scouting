@@ -38,7 +38,7 @@ PAGES = {
                        desc="Thumbnails for Roblox and Minecraft channels, built to be read in the phone feed. First one free.", alt="Pro vs Hacker YouTube thumbnail"),
     "animation": dict(src=["hero/noir.jpg"], head="Roblox animation and cinematics", title="Roblox animation and cinematics | Iffy Studio",
                       desc="Roblox cinematics, combat and VFX animation for Shorts, trailers and channels. First test clip free.", alt="Frame from a Roblox cinematic in the rain"),
-    "3d": dict(src=["3d/premium/serum-ad.jpg", "3d/premium/knights-ad.jpg", "3d/premium/streamer-ad.jpg"], head="3D renders, miniatures and characters", title="3D product renders, miniatures and characters | Iffy Studio",
+    "3d": dict(src=["hero/blender.jpg", "3d/premium/serum-ad.jpg", "3d/premium/knights-ad.jpg"], head="3D renders, miniatures and characters", title="3D product renders, miniatures and characters | Iffy Studio",
                desc="Product renders, tabletop miniatures and character art for brands, miniature makers and VTubers. First piece free. DM iffy_studio on Discord.", alt="3D product, miniature and character renders by Iffy Studio"),
     "ai-video": dict(src=["ai-video/voltx.jpg", "ai-video/ugc-bottle.jpg", "ai-video/anim-terrace.jpg"], head="AI video ads and story shorts", title="AI video ads, product spots and story shorts | Iffy Studio",
                      desc="AI-made product spots, UGC-style ads and animated story shorts for brands and creators. First test clip free. DM iffy_studio on Discord.", alt="AI product spot, UGC ad and animated story short frames by Iffy Studio"),

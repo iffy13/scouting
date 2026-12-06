@@ -139,7 +139,7 @@ PAGE = """<!doctype html>
     <div class="copy">
       <p class="eyebrow">3D for brands, game studios, miniature makers and VTubers</p>
       <h1 id="h1">Show it in <span class="hl">3D</span> before it exists</h1>
-      <p class="lede">Product renders, tabletop miniatures and character art. Below is a set of pieces for invented brands, so you can judge the quality before you send anything.</p>
+      <p class="lede">Character models, product renders, miniatures and environment kits. Below is a set of sample pieces, so you can judge the quality before you send anything.</p>
       <div class="ctas"><a class="btn" href="#contact">First piece free</a><a class="btn ghost" href="#product">See the work</a></div>
       <div class="facts"><span>Product renders</span><span>Miniature turntables</span><span>Character art</span><span>Game-ready models</span><span>Quoted in USD</span></div>
     </div>
