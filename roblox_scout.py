@@ -34,6 +34,7 @@ import csv
 import digest
 import signals
 import game_sources
+import niche3d
 import json
 import os
 import re
@@ -59,7 +60,7 @@ YT_MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000"))
 MIN_VIDEOS = int(os.getenv("YT_MIN_VIDEOS", "3"))
 YT_COMMENT_VIDEOS = int(os.getenv("YT_COMMENT_VIDEOS", "12"))  # big videos per game whose comments are read (1 unit each)
 YT_COMMENTS = os.getenv("YT_COMMENTS", "1").lower() not in ("0", "false", "no")
-NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "roblox,minecraft,fortnite,valorant,unreal").split(",") if n.strip()]
+NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "roblox,minecraft,fortnite,valorant,unreal,vtuber").split(",") if n.strip()]
 YT_MAX_QUERIES = int(os.getenv("YT_MAX_QUERIES", "0") or 0) or max(2, 10 // max(1, len(NICHES)))  # per game; each YouTube search costs 100 of 10,000 daily units
 YT_SERPER_QUERIES = int(os.getenv("YT_SERPER_QUERIES", "8"))  # fallback searches when there is no YouTube key
 YT_RECENT_DAYS = int(os.getenv("YT_RECENT_DAYS", "21"))
@@ -296,7 +297,7 @@ def niche_of(item):
     return ""
 
 
-NICHE_NAME = {"unreal": "Unreal Engine", "roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
+NICHE_NAME = {"vtuber": "VTuber", "unreal": "Unreal Engine", "roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
 
 
 def is_roblox(item):
@@ -575,7 +576,9 @@ YT_TOPICS_UE = [
     "unreal engine 5 stylized game devlog", "unreal engine multiplayer game devlog", "indie game release steam unreal",
     "unreal engine 5 demo steam next fest",
 ]
-YT_TOPICS_BY = {"unreal": YT_TOPICS_UE, "roblox": YT_TOPICS, "minecraft": YT_TOPICS_MC, "fortnite": YT_TOPICS_FN, "valorant": YT_TOPICS_VAL}
+YT_TOPICS_VT = ["vtuber debut", "new vtuber", "vtuber model reveal", "pngtuber", "vtuber clips", "indie vtuber",
+                "vtuber stream highlights", "vtuber gaming", "vtuber 3d debut", "small vtuber", "vtuber art stream", "envtuber"]
+YT_TOPICS_BY = {"vtuber": YT_TOPICS_VT, "unreal": YT_TOPICS_UE, "roblox": YT_TOPICS, "minecraft": YT_TOPICS_MC, "fortnite": YT_TOPICS_FN, "valorant": YT_TOPICS_VAL}
 # Popular recent videos whose comment sections are read for small creators (rotated)
 BIG_VIDEO_QUERIES = {
     "roblox": ["roblox", "roblox brookhaven", "roblox funny", "roblox obby", "roblox horror", "roblox story",
@@ -662,6 +665,8 @@ def angle_for(text, niche="roblox"):
     t = (text or "").lower()
     if niche == "unreal":
         return "Indie game dev: offer Steam capsule and key art, a trailer, or 3D characters"
+    if niche == "vtuber":
+        return "VTuber or streamer: offer a 3D model, a model refresh, a mascot or emotes"
     if niche == "minecraft" and re.search(r"\bserver\b|\bnetwork\b|\bip:|join (us|our)|play\.\w+\.\w+", t):
         return "Server owner: offer a server trailer, banner or promo clips"
     if re.search(r"devlog|making a (roblox |minecraft )?(game|mod|server)|my game|studio|developer|\bdev\b|modpack|\bmod\b", t):
@@ -1706,6 +1711,62 @@ def save_email_leads(new):
     return len(allp)
 
 
+NICHE3D_PER_RUN = int(os.getenv("NICHE3D_QUERIES_PER_RUN", "2"))
+
+
+def run_3d(seen):
+    """Miniature brands and e-commerce brands (search, one query per niche per paid run). VTubers come from YouTube."""
+    leads, checked = [], []
+    for niche, pool in niche3d.QUERIES.items():
+        k = _slot(len(pool), 1)
+        for q, where in (pool[k:] + pool[:k])[:max(1, NICHE3D_PER_RUN // 2)]:
+            try:
+                results = serper(q, window="y")
+            except Exception as e:
+                print(f"3d search failed ({type(e).__name__}): {q[:50]}")
+                continue
+            for item in results:
+                lead = niche3d.lead_from_result(item, niche, where)
+                if not lead or lead["key"] in seen or any(l["key"] == lead["key"] for l in leads):
+                    continue
+                checked.append(lead["key"])
+                text = f"{item.get('title', '')} {item.get('snippet', '')}"
+                if looks_like_child(text) or is_seller_channel(text):
+                    continue
+                niche3d.enrich(lead, lambda u: signals.get_bytes(u, 15, 600_000).decode("utf-8", "ignore"))
+                if lead["email"] and not usable_email(lead["email"]):
+                    lead["email"] = ""
+                leads.append(lead)
+    print(f"3d niches: {len(leads)} leads ({sum(1 for l in leads if l['email'])} with an email, "
+          f"{sum(1 for l in leads if l['contacts'] and not l['email'])} with only social or Discord contacts)")
+    return leads, checked
+
+
+def format_3d(l):
+    link = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
+    return (f"[3D {l['niche_label']}] {l['name']} on {l['where']}\n{l['url']}\n"
+            + (f"Their words: \"{l['snippet']}\"\n" if l.get("snippet") else "")
+            + f"Contact: {niche3d.contact_line(l.get('contacts') or {}, l['url'])}\n\nMessage to send (email, DM or Discord):\n{niche3d.dm_text(l, link)}")
+
+
+def main_3d(seen, now):
+    leads, checked = run_3d(seen)
+    if DRY:
+        print("\n\n".join(format_3d(l) for l in leads))
+        return len(leads)
+    emails = [{"source": f"3d_{l['niche']}", "niche": l["niche"], "lang": "en", "channel": l["name"], "channel_id": l["host"],
+               "url": l["url"], "email": l["email"], "subscribers": None, "where": l["where"], "angle": f"3D {l['niche_label']}",
+               "key": l["key"]} for l in leads if l["email"]]
+    if emails:
+        save_email_leads(emails)
+    for k in checked:
+        seen[k] = now
+    if leads:
+        digest.add(f"3D leads: {len(leads)} miniature and product brands to contact", "\n\n".join(format_3d(l) for l in leads))
+        digest.bump(leads_3d=len(leads))
+    return len(leads)
+
+
 def format_game_lead(l):
     link = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
     if l["source"] == "kickstarter":
@@ -1803,6 +1864,11 @@ def main():
         if not DRY:
             for k in checked:
                 seen[k] = now
+    if do_posts and SERPER_KEY and not stopped and (balance is None or balance >= 80) and os.getenv("NICHE3D", "1") != "0":
+        try:
+            print(f"3D leads: {main_3d(seen, now)}")
+        except Exception as e:
+            print(f"3d scout failed ({type(e).__name__})")
     dm = []
     if (do_posts or "--dm" in ARGS) and SERPER_KEY and not stopped and (balance is None or balance >= 60) and DM_PER_RUN:
         dm, checked = dm_leads(seen)
