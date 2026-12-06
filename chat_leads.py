@@ -13,6 +13,21 @@ PORTFOLIO = "iffy13.github.io/scouting"
 PAGE = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html"}
 
 
+HV_MIN_PLAYERS = 50    # a server this busy earns from ranks and can pay for a trailer, builds and branding
+
+
+def is_high_value(l):
+    """Only leads worth a personal DM: buyers of trailers, 3D, builds and dev work, not thumbnail jobs."""
+    src = l.get("source", "")
+    if src == "mc_server_list":
+        return l.get("players", 0) >= HV_MIN_PLAYERS
+    if src == "steam_chat":
+        return True
+    if src == "youtube_chat":
+        return l.get("niche") in ("unreal", "vtuber")   # indie devs (capsule, trailer, 3D) and VTubers (3D model)
+    return False
+
+
 def discord_in(text):
     m = DISCORD.search(text or "")
     return m.group(1) if m else ""
@@ -102,8 +117,9 @@ def message(l):
     src = l.get("source", "")
     if src == "mc_server_list":
         busy = f" with {l['players']} players on" if l.get("players") else ""
-        return (f"Hey, saw {l['name']} on {l['site']}{busy}. My team and I make Minecraft server trailers, banners, logos and spawn builds "
-                f"that help listings get more joins. My work: {link}. Is a new trailer or banner on your list for the next season?")
+        return (f"Hey, saw {l['name']} on {l['site']}{busy}. My team and I do full server launch packages: a cinematic trailer, "
+                f"spawn and hub builds, and the logo and banner set for your listing and Discord. My work: {link}. "
+                f"Are you planning anything for your next season or update?")
     if src == "steam_chat":
         gap = " I noticed the store page doesn't have a trailer yet." if l.get("movies") == 0 else ""
         return (f"Hey, saw {l['game']} on Steam.{gap} My team and I make Steam capsule and key art, trailers and 3D characters for indie games. "

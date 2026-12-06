@@ -723,7 +723,7 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang
             if not emails or not CONTACT_CUE.search(desc):
                 disc = chat_leads.discord_in(desc)
                 wa = signals.extract_contacts(desc).get("whatsapp", "")
-                if (disc or wa) and lang == "en" and sum(1 for c in CHAT_FOUND if c["source"] == "youtube_chat") < CHAT_YT_MAX:
+                if (disc or wa) and lang == "en" and niche in ("unreal", "vtuber") and sum(1 for c in CHAT_FOUND if c["source"] == "youtube_chat") < CHAT_YT_MAX:
                     CHAT_FOUND.append({"source": "youtube_chat", "niche": niche, "channel": sn.get("title", ""), "url": f"https://www.youtube.com/channel/{cid}",
                                        "subscribers": subs, "discord": disc, "whatsapp": wa, "uploads": uploads, "snippet": desc[:200],
                                        "key": f"yt:{cid}"})
@@ -1728,6 +1728,14 @@ def save_email_leads(new):
 URGENT_CHAT_MAX = int(os.getenv("URGENT_CHAT_MAX", "12"))
 
 
+HIGH_VALUE_TYPES = ("VIDEO", "MODEL", "ANIM", "ART", "DEV", "BUILD", "LAUNCH")   # trailers, 3D, animation, key art, dev work
+
+
+def high_value_post(p):
+    """A post worth a personal reply: the big-ticket work, not thumbnails and simple edits."""
+    return p.get("type") in HIGH_VALUE_TYPES and p.get("type") != "THUMB"
+
+
 def urgent_chat_leads(blocks):
     """Leads you can message on Discord or WhatsApp go to Telegram at once, one message each, with everything needed."""
     if DRY:
@@ -1808,7 +1816,9 @@ def main_chat(seen, now):
             add_latest_video(l)
     servers, checked = chat_leads.server_leads(seen, _slot(len(chat_leads.SERVER_SITES) * 8, 1),
                                                lambda u: signals.get_bytes(u, 15, 900_000).decode("utf-8", "ignore"))
-    leads = [l for l in CHAT_FOUND + servers if l.get("discord") or l.get("whatsapp")]
+    allc = [l for l in CHAT_FOUND + servers if l.get("discord") or l.get("whatsapp")]
+    leads = [l for l in allc if chat_leads.is_high_value(l)]
+    print(f"chat leads: {len(allc)} with Discord or WhatsApp, {len(leads)} high value (sent to you)")
     if DRY:
         print(f"{len(leads)} chat leads (not printed in a dry run: the log is public)")
         return len(leads)
@@ -1836,7 +1846,7 @@ def format_game_lead(l):
     contact = " | ".join(x for x in (f"email {l['email']}" if l.get("email") else "", f"Discord {l['discord']}" if l.get("discord") else "",
                                     f"X @{l['twitter']}" if l.get("twitter") else "", l.get("youtube", "")) if x)
     stats = f"{l['visits']:,} visits, {l['playing']:,} playing now, " + ("plain icon" if l["weak_icon"] else "icon looks fine")
-    msg = (f"Hey, saw {l['game']} on Roblox. My team and I make game icons and thumbnails, trailers and 3D characters. "
+    msg = (f"Hey, saw {l['game']} on Roblox. My team and I make game trailers, 3D characters and UGC items, plus the icon and thumbnail set. "
            f"My work: {link}/games.html. Is any of that on your list for the next update?")
     return (f"[Roblox] {l['game']} ({l['creator_type'].lower()}: {l['channel']})\n{stats}\n{l['url']}\nOwner: {l['creator_url']}"
             + (f"\nContact: {contact}" if contact else "") + f"\n\nMessage to send:\n{msg}")
@@ -1876,8 +1886,10 @@ def main_hot():
         text = "FRESH BUYER POST. Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
         if DRY:
             print(text)
+        elif high_value_post(lead):
+            digest.urgent(text)          # big-ticket work: straight to your phone
         else:
-            digest.urgent(text)
+            digest.add("Smaller buyer posts (thumbnails, edits)", text)
     if not DRY:
         fl = forum_email_leads(leads)
         if fl:
@@ -1912,7 +1924,7 @@ def main():
         posts, checked, stopped = run_posts(seen)
         if posts:
             if not DRY:
-                urgent_chat_leads([format_post(i, p) for i, p in enumerate(posts, 1) if has_chat(p.get("contact"))])
+                urgent_chat_leads([format_post(i, p) for i, p in enumerate(posts, 1) if has_chat(p.get("contact")) and high_value_post(p)])
                 fl = forum_email_leads(posts)
                 if fl:
                     total = save_email_leads(fl)
