@@ -42,5 +42,6 @@ The browser-tab icon (gold tile, dark stacked "IF over FY" in the logo font) is 
 
 ## 3D page
 `3d.html` shows concept 3D work for the three 3D niches the scout targets: product renders, tabletop miniatures and character art. It is built by `portfolio/render/make_3d_page.py` from renders made with `portfolio/render/studio3d.html` (`node run_3d.js all both`); the files live in `site/3d/`.
+The designed banners (product ads, a miniatures campaign banner, stream screens) are made by `portfolio/render/premium.py` from 4K plates (`node run_plates.js`): supersampled, finished with bloom, grade, vignette and grain, then typeset. Change the copy or layout in `premium.py` and run it again, then `make_3d_page.py`.
 The 3D scout's emails and ready-made messages link to this page (`PAGE_FOR` in `roblox_outreach.py`, `format_3d` in `roblox_scout.py`).
 The 3D pieces are deliberately NOT in `works.json`, so `threed_ready()` stays false and the 3D emails stay held. Before opening them, check that the email wording matches the page: the emails say "photoreal" product renders, "rigged VTuber models for VSeeFace and VTube Studio" and a team, while the page honestly shows stylised concept renders and says rigged models and printable sculpts are not offered yet. To open the gate on purpose, set `THREED_READY=1`.

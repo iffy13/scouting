@@ -35,6 +35,19 @@ GROUPS = [
 ]
 
 
+BANNERS = {
+    "product": ("videos", [("serum-ad", "Lumen vitamin C serum: product ad banner"), ("jar-ad", "Cedar & Sage soy candle: product ad banner"), ("lamp-ad", "Brass desk lamp: product ad banner")]),
+    "minis": ("ba", [("knights-ad", "Knights of the Ashen Road: miniatures campaign banner, primer next to painted")]),
+    "vtuber": ("videos", [("streamer-ad", "Starting soon stream screen with a pink streamer character"), ("streamer2-ad", "Be right back stream screen with a mint streamer character")]),
+}
+
+
+def banners(gid):
+    cls, items = BANNERS[gid]
+    imgs = "".join(f'<img src="3d/premium/{f}.jpg" alt="{alt}" loading="lazy" data-zoom style="width:100%;border-radius:10px;display:block;cursor:zoom-in">' for f, alt in items)
+    return f'<div class="{cls}" style="margin-bottom:26px">{imgs}</div>'
+
+
 def figure(slug, title, tag, cap):
     d = f"3d/{slug}"
     return (f'<figure class="piece"><img src="{d}/hero.jpg" alt="{title}: {tag}" loading="lazy" data-zoom>'
@@ -55,6 +68,8 @@ def section(gid, title, eyebrow, lede, items):
     return f'''
   <section id="{gid}" aria-labelledby="{gid}-h">
     <div class="head"><div><p class="eyebrow">{eyebrow}</p><h2 id="{gid}-h">{title}</h2></div><p class="lede" style="max-width:44ch">{lede}</p></div>
+    {banners(gid)}
+    <p class="eyebrow" style="margin:6px 0 14px">The 3D renders behind them</p>
     <div class="wall swipe">{stills}</div>
     <div class="videos" style="margin-top:22px">{loops}</div>
   </section>'''
@@ -109,7 +124,7 @@ PAGE = """<!doctype html>
       <li><b>Colourways and variants.</b> One model, many looks, so a new colour does not need a new shoot.</li>
       <li><b>Miniature display renders.</b> Primer and painted side by side, plus a turntable for a campaign page.</li>
       <li><b>Character model art.</b> A character in 3D with a backdrop and a short loop for a stream intro.</li>
-      <li><b>Backdrops and sets.</b> A matching background, props and lighting for each piece.</li>
+      <li><b>Designed layouts.</b> The render set into an ad, a campaign banner or a stream screen, with the type and spacing done for you.</li>
       <li><b>Files for your channels.</b> Stills for your store and ads, and a loop for social.</li>
     </ul>
     <div class="honest">

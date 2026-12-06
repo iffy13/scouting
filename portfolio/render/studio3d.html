@@ -9,6 +9,12 @@
    Concept pieces made from scratch (procedural 3D). One scene per id; renderStill(id,w,h,t) / frame(t,w,h) for stills and turntables. */
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
 R.setPixelRatio(1); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
@@ -186,7 +192,7 @@ function chibiChar(P) {
   // soft stream-set backdrop: bokeh circles and stars
   const back = tex(cvs(1536, 864, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); P.bg.forEach((c, i) => gr.addColorStop(i / (P.bg.length - 1), c)); g.fillStyle = gr; g.fillRect(0, 0, w, h); const r = rng(5); for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(255,255,255,${.08 + r() * .22})`; g.beginPath(); g.arc(r() * w, r() * h, 14 + r() * 70, 0, 7); g.fill(); } g.fillStyle = "rgba(255,255,255,.8)"; for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h * .8, s = 3 + r() * 7; g.fillRect(x - s / 6, y - s, s / 3, s * 2); g.fillRect(x - s, y - s / 6, s * 2, s / 3); } }));
   const bd = new THREE.Mesh(new THREE.PlaneGeometry(34, 19), new THREE.MeshBasicMaterial({ map: back, toneMapped: false, fog: false })); bd.position.set(0, 7.5, -9); S.add(bd);
-  const skin = MS(0xffe3d6, { r: .55, ei: .5, e: 0x6a3a30, eI: .55 }), hair = MS(P.hair, { r: .38, ei: 1.1 }), hair2 = MS(P.hair2, { r: .38, ei: 1.1 }), cloth = MS(P.cloth, { r: .6, ei: .5 }), cloth2 = MS(P.cloth2, { r: .6, ei: .5 }), white = MS(0xf6f6fa, { r: .6 }), boot = MS(P.boot, { r: .45, ei: .8 });
+  const skin = MS(0xffe6da, { r: .55, ei: .5, e: 0xa86a58, eI: .75 }), hair = MS(P.hair, { r: .38, ei: 1.1 }), hair2 = MS(P.hair2, { r: .38, ei: 1.1 }), cloth = MS(P.cloth, { r: .6, ei: .5 }), cloth2 = MS(P.cloth2, { r: .6, ei: .5 }), white = MS(0xf6f6fa, { r: .6 }), boot = MS(P.boot, { r: .45, ei: .8 });
   const headY = 3.35, H = 1.18;
   const head = put(G, new THREE.SphereGeometry(H, 64, 48), skin, 0, headY, 0, 0, 0, 0, 1.06, 1, 1);
   const dm = new THREE.Mesh(new THREE.SphereGeometry(H + .006, 72, 56, Math.PI / 2 - .7, 1.4, Math.PI / 2 - .36, .86), new THREE.MeshBasicMaterial({ map: faceTex(P), transparent: true, toneMapped: false, depthWrite: false })); dm.renderOrder = 2; head.add(dm);
@@ -221,13 +227,31 @@ const CHIBI = {
 /* ============================================================ registry + render API */
 const SCENES = { serum, jar, lamp, "knight-pair": knightPair, "knight-solo": knightSolo, "chibi-pink": () => chibiChar(CHIBI.pink), "chibi-mint": () => chibiChar(CHIBI.mint) };
 function setCam(c) { camera.fov = c.fov; camera.position.set(...c.pos); camera.lookAt(...c.target); camera.updateProjectionMatrix(); }
+let COMP = null, CKEY = "", BOK = null, BLM = null, AO = null, FXO = {};
+function composer(w, h) {
+  const key = CUR.id + w + "x" + h + JSON.stringify(FXO);
+  if (COMP && CKEY === key) return COMP;
+  COMP = new EffectComposer(R, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 })); COMP.setSize(w, h); CKEY = key;
+  COMP.addPass(new RenderPass(CUR.S, camera));
+  if (FXO.ao) { AO = new GTAOPass(CUR.S, camera, w, h); AO.updateGtaoMaterial({ radius: .4, distanceExponent: 1.4, thickness: 1, scale: .8, samples: 16 }); COMP.addPass(AO); }
+  if (FXO.dof) { BOK = new BokehPass(CUR.S, camera, { focus: 10, aperture: .00008, maxblur: .004 }); COMP.addPass(BOK); }
+  BLM = new UnrealBloomPass(new THREE.Vector2(w, h), .22, .55, .92); COMP.addPass(BLM);
+  COMP.addPass(new OutputPass());
+  return COMP;
+}
 window.READY = false;
 window.loadScene = id => { CUR = SCENES[id](); CUR.id = id; return true; };
 window.frame = (t, w, h, o = {}) => { // t in 0..1 around the turntable
   R.setSize(w, h, false); camera.aspect = w / h; const c = { ...CUR.cam }; if (o.cam) Object.assign(c, o.cam); setCam(c);
   if (CUR.spin) CUR.G.rotation.y = (o.angle0 ?? .6) + t * Math.PI * 2; else if (CUR.swing) CUR.G.rotation.y = Math.sin(t * Math.PI * 2) * CUR.swing + (o.angle0 ?? 0);
   if (CUR.wave) CUR.wave.rotation.z = Math.sin(t * Math.PI * 4) * .35;
-  R.render(CUR.S, camera); return R.domElement.toDataURL("image/jpeg", .93);
+  if (o.fx) {
+    camera.filmOffset = o.shift ?? 0; camera.updateProjectionMatrix();
+    FXO = { ao: !!o.ao, dof: !!o.dof }; const c = composer(w, h), tgt = V(...CUR.cam.target), dist = camera.position.distanceTo(tgt);
+    if (BOK) { BOK.uniforms.focus.value = dist * (o.focus ?? 1); BOK.uniforms.aperture.value = o.aperture ?? .00008; BOK.uniforms.maxblur.value = o.maxblur ?? .004; }
+    BLM.strength = o.bloom ?? .22; c.render();
+  } else { camera.filmOffset = o.shift ?? 0; camera.updateProjectionMatrix(); R.render(CUR.S, camera); }
+  return R.domElement.toDataURL("image/jpeg", .95);
 };
 document.fonts.load("700 100px 'Cormorant Garamond'").then(() => Promise.all([document.fonts.load("500 20px Inter"), document.fonts.load("600 20px Fredoka")])).catch(() => { }).then(() => { window.READY = true; });
 </script></body></html>
