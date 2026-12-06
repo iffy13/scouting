@@ -122,6 +122,9 @@ def extract_contacts(text):
         if h.lower().lstrip("@") not in DISCORD_BAD and not h.lower().startswith(("http", "discord")):
             out["discord"] = h
             break
+    m = re.search(r"(?:wa\.me/|api\.whatsapp\.com/send\?phone=|whats\s?app\s*(?:me|us|number|no\.?)?\s*[:\-]?\s*)(\+?\d[\d\s\-]{7,16}\d)", text, re.I)
+    if m:
+        out["whatsapp"] = re.sub(r"[\s\-]", "", m.group(1))
     m = TWITTER.search(text)
     if m and m.group(1).lower() not in ("share", "intent", "home", "search", "i"):
         out["twitter"] = m.group(1)
@@ -199,6 +202,8 @@ def contact_line(c):
         parts.append(f"X @{c['twitter']}")
     if c.get("youtube"):
         parts.append(c["youtube"])
+    if c.get("whatsapp"):
+        parts.append(f"WhatsApp {c['whatsapp']}")
     if c.get("dm_link"):
         parts.append(f"message: {c['dm_link']}")
     return "Contact: " + " | ".join(parts) if parts else ""

@@ -1711,6 +1711,25 @@ def save_email_leads(new):
     return len(allp)
 
 
+URGENT_CHAT_MAX = int(os.getenv("URGENT_CHAT_MAX", "10"))
+
+
+def urgent_chat_leads(blocks):
+    """Leads you can message on Discord or WhatsApp go to Telegram at once, one message each, with everything needed."""
+    if DRY:
+        return 0
+    sent = 0
+    for text in blocks[:URGENT_CHAT_MAX]:
+        digest.urgent("DISCORD / WHATSAPP LEAD: message them now, the first good reply usually wins.\n\n" + text)
+        sent += 1
+    return sent
+
+
+def has_chat(c):
+    c = c or {}
+    return bool(c.get("discord") or c.get("whatsapp"))
+
+
 NICHE3D_PER_RUN = int(os.getenv("NICHE3D_QUERIES_PER_RUN", "2"))
 
 
@@ -1761,6 +1780,7 @@ def main_3d(seen, now):
         save_email_leads(emails)
     for k in checked:
         seen[k] = now
+    urgent_chat_leads([format_3d(l) for l in leads if has_chat(l.get("contacts"))])
     if leads:
         digest.add(f"3D leads: {len(leads)} miniature and product brands to contact", "\n\n".join(format_3d(l) for l in leads))
         digest.bump(leads_3d=len(leads))
@@ -1802,6 +1822,7 @@ def main_game_sources(seen, now):
         save_email_leads(emails)
     for key in checked:
         seen[key] = now
+    urgent_chat_leads([format_game_lead(l) for l in leads if l.get("discord") or l.get("whatsapp")])
     if leads:
         digest.add(f"Game leads: {len(leads)} Kickstarter campaigns and busy Roblox games to message", "\n\n".join(format_game_lead(l) for l in leads))
         digest.bump(game_leads=len(leads))
@@ -1852,6 +1873,7 @@ def main():
         posts, checked, stopped = run_posts(seen)
         if posts:
             if not DRY:
+                urgent_chat_leads([format_post(i, p) for i, p in enumerate(posts, 1) if has_chat(p.get("contact"))])
                 fl = forum_email_leads(posts)
                 if fl:
                     total = save_email_leads(fl)
