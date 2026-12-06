@@ -42,7 +42,7 @@ REELS = {
                    img("69-roblox-3am-challenge", "3AM Challenge · YouTube thumbnail")],
     "animation": [NOIR, CLOSE, LAVA],
     "3d": [("img", "3d/premium/serum-ad.jpg", "Lumen serum \u00b7 product ad"), ("img", "3d/premium/knights-ad.jpg", "Knights of the Ashen Road \u00b7 miniatures campaign"),
-           ("img", "3d/premium/streamer-ad.jpg", "Starting soon \u00b7 stream screen"), ("img", "3d/premium/jar-ad.jpg", "Cedar & Sage \u00b7 product ad"),
+           ("img", "3d/premium/streamer-ad.jpg", "Starting soon \u00b7 stream screen"), ("img", "3d/village-scene/hero.jpg", "Medieval village kit \u00b7 environment"), ("img", "3d/premium/jar-ad.jpg", "Cedar & Sage \u00b7 product ad"),
            ("img", "3d/premium/lamp-ad.jpg", "Brass desk lamp \u00b7 product ad"), ("img", "3d/premium/streamer2-ad.jpg", "Be right back \u00b7 stream screen")],
     "ai-video": [("vid", "hero/voltx.mp4", "hero/voltx.jpg", "VoltX Fuel \u00b7 AI product spot", "ai-video/voltx.mp4"),
                  ("vid", "hero/anim-terrace.mp4", "hero/anim-terrace.jpg", "Terrace party \u00b7 AI animated short", "ai-video/anim-terrace.mp4"),

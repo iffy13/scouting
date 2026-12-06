@@ -38,8 +38,23 @@ GROUPS = [
       ("model-anime", "Anime character", "Game-ready", "A light, textured anime-style character of about 9,000 triangles."),
       ("model-harpy", "Harpy", "Game-ready", "A character with colour and normal maps, at about 44,000 triangles."),
       ("model-runner", "Rigged runner", "Rigged and animated", "A rigged character in a run cycle. The same rig also has idle, walk and sit clips. Shown in plain clay."),
-      ("model-naija", "Naija Life cast", "Game characters", "Six city characters on one shared rig with ten shared animations, light enough for budget phones. From a mobile life-sim in development.")]),
+      ("model-naija", "Naija Life cast", "Game characters", "Six city characters on one shared rig with ten shared animations, light enough for budget phones. From a mobile life-sim in development.")]),    ("environment", "Environment and asset kits", "For game developers and studios",
+     "A modular kit of medieval buildings, shown textured, as plain clay and placed in a scene, so you can judge the modelling, the texturing and the way the pieces sit together.",
+     [("village-scene", "Kit placed in a scene", "Environment", "Timber-frame houses with thatch and shingle roofs on a hillside, with trees, fences and a dirt road."),
+      ("village-kit", "Medieval village kit, textured", "Asset kit", "Houses, a gatehouse with a wall and two churches, laid out as a set with materials on."),
+      ("village-clay", "The same kit in clay", "Asset kit", "The kit without textures, so the shapes and roof forms can be read on their own.")]),
+    ("interactive", "Interactive 3D", "For product, engineering and education brands",
+     "A 3D object a visitor can start, slow down, cut open and take apart in the browser, built in Three.js. These are screenshots of it running.",
+     [("engine-v8", "90\u00b0 cross-plane V8", "Interactive 3D", "Start and stop, a live RPM readout, cutaway, exploded view and a part inspector, with the firing order shown per cylinder."),
+      ("engine-bench", "V8 on a test bench", "Interactive 3D", "The same engine assembled on a test stand, with slow motion, cutaway, exploded view and a camera reset.")]),
+    ("process", "Behind the model", "For VTuber and character buyers",
+     "A screen recording of a character being worked on in Blender: the mesh, the material setup and the shaded result.",
+     [("blender-process", "Anime character in Blender", "Screen recording", "About a minute in Blender, with the outliner, mesh and material panels open. No sound.")]),
 ]
+
+
+VIDEO_ONLY = {"blender-process"}   # shown as a video card only
+STILL_ONLY_NOTE = "pieces with no turntable.mp4 in out_3d are shown as a still only"
 
 
 BANNERS = {
@@ -67,22 +82,26 @@ def loop(slug, title, cap, kind):
     d = f"3d/{slug}"
     label = {"motion": "motion loop", "models": "loop"}.get(kind, "turntable")
     secs = "" if kind == "models" else "5 s "
+    if slug in VIDEO_ONLY:
+        label, secs = "recording", ""
     return (f'<figure class="vidcard"><video src="{d}/turntable.mp4" poster="{d}/hero.jpg" controls loop muted playsinline preload="none" aria-label="{title} {label}"></video>'
             f'<div class="meta"><b>{title}</b><span>{secs}{label}</span></div><p class="cap">{cap}</p></figure>')
 
 
 def section(gid, title, eyebrow, lede, items):
     kind = {"vtuber": "motion", "models": "models"}.get(gid, "turn")
-    stills = "".join(figure(*i) for i in items)
-    loops = "".join(loop(i[0], i[1], i[3], kind) for i in items)
+    stills = "".join(figure(*i) for i in items if i[0] not in VIDEO_ONLY)
+    loops = "".join(loop(i[0], i[1], i[3], kind) for i in items if os.path.exists(os.path.join(OUT, i[0], "turntable.mp4")))
+    wall = f'<div class="wall swipe">{stills}</div>' if stills else ""
+    vids = f'<div class="videos" style="margin-top:22px">{loops}</div>' if loops else ""
     label = '<p class="eyebrow" style="margin:6px 0 14px">The 3D renders behind them</p>' if gid in BANNERS else ""
     return f'''
   <section id="{gid}" aria-labelledby="{gid}-h">
     <div class="head"><div><p class="eyebrow">{eyebrow}</p><h2 id="{gid}-h">{title}</h2></div><p class="lede" style="max-width:44ch">{lede}</p></div>
     {banners(gid)}
     {label}
-    <div class="wall swipe">{stills}</div>
-    <div class="videos" style="margin-top:22px">{loops}</div>
+    {wall}
+    {vids}
   </section>'''
 
 
@@ -129,19 +148,21 @@ PAGE = """<!doctype html>
 
   <section aria-labelledby="make-h">
     <p class="eyebrow">What I make</p>
-    <h2 id="make-h">Six things, done properly</h2>
+    <h2 id="make-h">What I make in 3D</h2>
     <ul class="cols">
       <li><b>Product renders.</b> Hero shots, square listing crops and turntables, with the product lit and set like a studio photo.</li>
       <li><b>Colourways and variants.</b> One model, many looks, so a new colour does not need a new shoot.</li>
       <li><b>Miniature display renders.</b> Primer and painted side by side, plus a turntable for a campaign page.</li>
       <li><b>Character model art.</b> A character in 3D with a backdrop and a short loop for a stream intro.</li>
       <li><b>Game-ready character models.</b> Sculpts, textured characters and a rigged, animated runner, shown as turntables and loops.</li>
+      <li><b>Environment and asset kits.</b> Modular buildings and props, shown textured and in clay, ready to place in a scene.</li>
+      <li><b>Interactive 3D.</b> Objects a visitor can start, cut open and take apart in the browser.</li>
       <li><b>Designed layouts.</b> The render set into an ad, a campaign banner or a stream screen, with the type and spacing done for you.</li>
       <li><b>Files for your channels.</b> Stills for your store and ads, and a loop for social.</li>
     </ul>
     <div class="honest">
       <p class="eyebrow">Where I'm new</p>
-      <p>The product, miniature and streamer pieces are concept work for invented brands and characters, so there are no client results to show, and they are clean, stylised renders, not photoreal ones. The character models in the last section are shown as they are, some in plain clay. I don't yet make rigged VTuber models for apps like VSeeFace or VTube Studio, and I don't sculpt printable files for miniatures. If you need one of those, ask first and I'll tell you straight whether I can do it. The first piece is free, so you judge the file and not my claims.</p>
+      <p>The product, miniature and streamer pieces are concept work for invented brands and characters, so there are no client results to show, and they are clean, stylised renders, not photoreal ones. The sections from Finished character models down are my own models and builds, shown as they are, some in plain clay. I don't yet make rigged VTuber models for apps like VSeeFace or VTube Studio, and I don't sculpt printable files for miniatures. If you need one of those, ask first and I'll tell you straight whether I can do it. The first piece is free, so you judge the file and not my claims.</p>
     </div>
   </section>
 @@SECTIONS@@
