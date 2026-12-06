@@ -691,7 +691,7 @@ CONTACT_CUE = re.compile(r"business|contact|inquir|enquir|collab|sponsor|partner
 
 
 CHAT_FOUND = []          # leads with a Discord or WhatsApp but no email, collected during the run
-CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "12"))
+CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "0"))   # Discord-only channels did not post a need, so they are not collected
 
 
 def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang="en"):
@@ -1736,12 +1736,12 @@ def high_value_post(p):
 
 
 def urgent_chat_leads(blocks):
-    """Leads you can message on Discord or WhatsApp go to Telegram at once, one message each, with everything needed."""
+    """Posts where someone asked for work you offer and listed a Discord or WhatsApp: one Telegram message each, at once."""
     if DRY:
         return 0
     sent = 0
     for text in blocks[:URGENT_CHAT_MAX]:
-        digest.urgent("DISCORD / WHATSAPP LEAD: message them now, the first good reply usually wins.\n\n" + text)
+        digest.urgent("POSTED A JOB YOU DO, AND YOU CAN CHAT WITH THEM: message them now, the first good reply usually wins.\n\n" + text)
         sent += 1
     return sent
 
@@ -1801,7 +1801,6 @@ def main_3d(seen, now):
         save_email_leads(emails)
     for k in checked:
         seen[k] = now
-    urgent_chat_leads([format_3d(l) for l in leads if has_chat(l.get("contacts"))])
     if leads:
         digest.add(f"3D leads: {len(leads)} miniature and product brands to contact", "\n\n".join(format_3d(l) for l in leads))
         digest.bump(leads_3d=len(leads))
@@ -1828,9 +1827,7 @@ def main_chat(seen, now):
         save_email_leads(emails)
     for k in checked + [l["key"] for l in CHAT_FOUND if l.get("key")]:
         seen[k] = now
-    urgent_chat_leads([chat_leads.alert_text(l) for l in leads])
-    if len(leads) > URGENT_CHAT_MAX:
-        digest.add(f"More Discord / WhatsApp leads ({len(leads) - URGENT_CHAT_MAX})", "\n\n".join(chat_leads.alert_text(l) for l in leads[URGENT_CHAT_MAX:]))
+    # They did not post a need, so they are emailed when they list an email and never sent to your phone.
     digest.bump(chat_leads=len(leads))
     return len(leads)
 
@@ -1870,7 +1867,6 @@ def main_game_sources(seen, now):
         save_email_leads(emails)
     for key in checked:
         seen[key] = now
-    urgent_chat_leads([format_game_lead(l) for l in leads if l.get("discord") or l.get("whatsapp")])
     if leads:
         digest.add(f"Game leads: {len(leads)} Kickstarter campaigns and busy Roblox games to message", "\n\n".join(format_game_lead(l) for l in leads))
         digest.bump(game_leads=len(leads))
@@ -1885,10 +1881,10 @@ def main_hot():
         text = "FRESH BUYER POST. Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
         if DRY:
             print(text)
-        elif high_value_post(lead):
-            digest.urgent(text)          # big-ticket work: straight to your phone
+        elif has_chat(lead.get("contact")):
+            digest.urgent(text)          # they posted a need and you can chat with them: straight to your phone
         else:
-            digest.add("Smaller buyer posts (thumbnails, edits)", text)
+            digest.add("Buyer posts without a Discord or WhatsApp (reply on the post)", text)
     if not DRY:
         fl = forum_email_leads(leads)
         if fl:
@@ -1923,7 +1919,7 @@ def main():
         posts, checked, stopped = run_posts(seen)
         if posts:
             if not DRY:
-                urgent_chat_leads([format_post(i, p) for i, p in enumerate(posts, 1) if has_chat(p.get("contact")) and high_value_post(p)])
+                urgent_chat_leads([format_post(i, p) for i, p in enumerate(posts, 1) if has_chat(p.get("contact"))])
                 fl = forum_email_leads(posts)
                 if fl:
                     total = save_email_leads(fl)
