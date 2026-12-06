@@ -252,9 +252,9 @@ FORUM_OFFER = {
     "THUMB": "I make Roblox thumbnails and game icons and could take this on.",
     "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players.",
     "YTER": "I edit Roblox videos and make thumbnails and could take this on.",
-    "BUILD": "I make Roblox trailers, icons and thumbnails for games like yours, for when it's ready to launch.",
+    "BUILD": "My team and I do Roblox development (scripting, map building, full game systems) and make the trailer and art for launch.",
     "MODEL": "I make Roblox characters, accessories and 3D models and could take this on.",
-    "DEV": "My team and I do Roblox game development and could take this on.",
+    "DEV": "My team and I do full Roblox development, scripting, maps and complete games, and could take this on.",
 }
 FORUM_ASK = ["Is it still open?", "Still looking?", "Happy to quote once I know what you need."]
 FORUM_ASK_BUILD = ["Are you planning a trailer or icon for launch?", "Do you have a launch date in mind?", "Is a trailer on your list yet?"]
@@ -472,8 +472,8 @@ GD_OFFER_KS = ["My team and I make game trailers, key art and 3D characters for 
 GD_SUBJECTS_RBX = ["{game}", "about {game}", "a question about {game}", "{game} on Roblox"]
 GD_OPEN_RBX = ["Saw {game} on Roblox.", "Came across {game} on Roblox today.", "Found {game} while looking at busy Roblox games."]
 GD_NOTE_ICON = ["In my opinion the icon could do more for it.", "I think the icon is holding it back a bit."]
-GD_OFFER_RBX = ["My team and I make Roblox game icons and thumbnails, trailers and 3D characters.",
-                "We make icons, thumbnails, trailers and 3D characters for Roblox games."]
+GD_OFFER_RBX = ["My team and I do Roblox development, scripting, maps and new systems for updates, and make trailers and 3D characters.",
+                "We build and script Roblox games, maps and update content, and make trailers, 3D characters and icons."]
 GD_FOLLOW = ["Following up on my note about {game}. Is a trailer or capsule art on your list?",
              "Just checking back in case my note got buried. Is any of that useful for {game}?"]
 

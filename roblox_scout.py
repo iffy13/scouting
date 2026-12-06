@@ -401,9 +401,9 @@ TEMPLATES_MC = {
     "YTER": ("Hey, I edit Minecraft videos and make thumbnails and animated intros for smaller channels. If you share "
              "your channel I can tell you what I would change on a thumbnail or an edit."),
 }
-TEMPLATES["DEV"] = ("Hey, my team and I do Roblox game development: scripting, game systems, UI and building. "
-                    "What do you need built or fixed, and what's your timeline?")
-TEMPLATES_MC["DEV"] = ("Hey, my team and I handle Minecraft server setup, plugin and mod work, fixes and builds. "
+TEMPLATES["DEV"] = ("Hey, my team and I do full Roblox game development: Luau scripting, game systems, map building, UI and complete games, "
+                    "plus the trailer and art for launch. What do you need built or fixed, and what's your timeline?")
+TEMPLATES_MC["DEV"] = ("Hey, my team and I handle Minecraft server development: setup, plugins and mods, custom maps and builds, and fixes. "
                        "What do you need done, and what's the setup (Java or Bedrock, version)?")
 TEMPLATES["ART"] = ("Hey, I make game key art, logos and store page graphics. Could you send the game page or a few screenshots, and tell me which assets you need?")
 TEMPLATES_MC["ART"] = TEMPLATES["ART"]
@@ -411,12 +411,11 @@ TEMPLATES["MODEL"] = ("Hey, I make Roblox characters, accessories and 3D models 
                       "What do you need made, and what is it for?")
 TEMPLATES_MC["MODEL"] = ("Hey, I make Minecraft skins, custom character and mob models and Blender renders. "
                          "What do you need made, and what is it for?")
-TEMPLATES["BUILD"] = ("Hey, saw you're putting your game together. When it's ready to launch, a trailer, a strong icon and "
-                      "thumbnails are what bring the first players. I make those for Roblox games, animations too. "
-                      "What's the game and when do you plan to release?")
-TEMPLATES_MC["BUILD"] = ("Hey, saw you're putting your server together. When it's ready to launch, a trailer and a strong banner "
-                         "are what bring the first players. I make those for Minecraft servers and maps, animations too. "
-                         "What's the server and when do you plan to open?")
+TEMPLATES["BUILD"] = ("Hey, saw you're putting your game together. My team and I do Roblox development: scripting, map building "
+                      "and full game systems, and we also make the trailer, icon and thumbnails for launch. "
+                      "Which roles are you still looking to fill, and what's the timeline?")
+TEMPLATES_MC["BUILD"] = ("Hey, saw you're putting your server together. My team and I do Minecraft server development: builds and maps, "
+                         "plugins and setup, plus the trailer and banner for launch. Which parts are you still looking for help with?")
 def swap_game(text, niche):
     """Reply drafts are written for Roblox and Minecraft; other games get the same text with the game name swapped."""
     if niche in ("roblox", ""):
@@ -1528,9 +1527,9 @@ def forum_dm(lead):
         return (f"Hey, saw your post \"{post}\"{where}. My team and I make {what} for indie games. My work: "
                 f"{os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}/steam.html. What exactly do you need and by when? I'll send a quote once I know.")
     what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
-            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails", "MODEL": f"{game} characters, accessories and 3D models", "DEV": f"{game} game development"}.get(lead.get("type"), f"{game} animations and trailers")
-    return (f"Hey, saw your post \"{post}\"{where}. I make {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
-            + ("Are you planning a trailer or icon for launch? I'll send a quote once I know." if lead.get("type") == "BUILD" else
+            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} development (scripting, maps, full games) plus trailers and art", "MODEL": f"{game} characters, accessories and 3D models", "DEV": f"{game} development: scripting, maps and full games"}.get(lead.get("type"), f"{game} animations and trailers")
+    return (f"Hey, saw your post \"{post}\"{where}. {"My team and I do" if lead.get("type") in ("BUILD", "DEV") else "I make"} {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
+            + ("Which roles are you still looking to fill? I'll send a quote once I know." if lead.get("type") == "BUILD" else
                "What exactly do you need and by when? I'll send a quote once I know."))
 
 
@@ -1846,7 +1845,7 @@ def format_game_lead(l):
     contact = " | ".join(x for x in (f"email {l['email']}" if l.get("email") else "", f"Discord {l['discord']}" if l.get("discord") else "",
                                     f"X @{l['twitter']}" if l.get("twitter") else "", l.get("youtube", "")) if x)
     stats = f"{l['visits']:,} visits, {l['playing']:,} playing now, " + ("plain icon" if l["weak_icon"] else "icon looks fine")
-    msg = (f"Hey, saw {l['game']} on Roblox. My team and I make game trailers, 3D characters and UGC items, plus the icon and thumbnail set. "
+    msg = (f"Hey, saw {l['game']} on Roblox. My team and I do Roblox development (scripting, maps, new systems for updates) and make trailers, 3D characters and UGC items. "
            f"My work: {link}/games.html. Is any of that on your list for the next update?")
     return (f"[Roblox] {l['game']} ({l['creator_type'].lower()}: {l['channel']})\n{stats}\n{l['url']}\nOwner: {l['creator_url']}"
             + (f"\nContact: {contact}" if contact else "") + f"\n\nMessage to send:\n{msg}")

@@ -117,8 +117,8 @@ def message(l):
     src = l.get("source", "")
     if src == "mc_server_list":
         busy = f" with {l['players']} players on" if l.get("players") else ""
-        return (f"Hey, saw {l['name']} on {l['site']}{busy}. My team and I do full server launch packages: a cinematic trailer, "
-                f"spawn and hub builds, and the logo and banner set for your listing and Discord. My work: {link}. "
+        return (f"Hey, saw {l['name']} on {l['site']}{busy}. My team and I do server development and launch packages: "
+                f"custom plugins and setup, spawn and hub builds and maps, a cinematic trailer, and the logo and banner set. My work: {link}. "
                 f"Are you planning anything for your next season or update?")
     if src == "steam_chat":
         gap = " I noticed the store page doesn't have a trailer yet." if l.get("movies") == 0 else ""
