@@ -15,7 +15,7 @@ Deliverability rules built in (they are why it is plain and short on purpose):
 
 Needs: the mailbox secrets the old autopilot used (MAILBOX_MAP_JSON plus ACCOUNT_*_JSON tokens and/or
 SMTP_ACCOUNTS_JSON), SENDER_NAME, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.
-Optional: ROBLOX_MAILBOX (which address sends; default the 3D rendering mailbox), ROBLOX_DAILY_CAP (default 70),
+Optional: ROBLOX_MAILBOX (which address sends; default the 3D rendering mailbox), ROBLOX_DAILY_CAP (default 100),
 ROBLOX_PER_RUN (default 10), POSTAL_ADDRESS (added under the opt out line, needed for US commercial email law).
 
 Run:  python roblox_outreach.py             normal run
@@ -37,7 +37,7 @@ STATE_DIR = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
 SENDER_NAME = os.getenv("SENDER_NAME", "").strip() or "Samuel"
 FIRST_NAME = SENDER_NAME.split()[0]
 POSTAL_ADDRESS = os.getenv("POSTAL_ADDRESS", "").strip()
-DAILY_CAP = int(os.getenv("ROBLOX_DAILY_CAP", "70") or 70)
+DAILY_CAP = int(os.getenv("ROBLOX_DAILY_CAP", "100") or 100)
 PER_RUN = int(os.getenv("ROBLOX_PER_RUN", "10") or 10)
 SEND_FROM_HOUR = int(os.getenv("ROBLOX_SEND_FROM_HOUR", "6") or 6)     # UTC: no first emails at night in the countries we write to
 SEND_TO_HOUR = int(os.getenv("ROBLOX_SEND_TO_HOUR", "22") or 22)
