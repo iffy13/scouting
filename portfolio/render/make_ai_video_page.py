@@ -14,7 +14,7 @@ SITE = os.path.join(HERE, "..", "..", "site")
 
 # real aspect ratio of each clip (width, height); clips not listed use 16:9 (wide cards) or 9:16 (tall cards)
 RATIO = {"venice": (960, 540), "tech-launch": (960, 540), "cool-or-sweet": (960, 538), "can-reveal": (16, 9), "culturepop": (960, 486),
-         "nacho": (720, 1080), "action-scene": (960, 450)}
+         "nacho": (720, 1080), "action-scene": (960, 450), "sci-fi-short": (960, 458), "sera-short": (960, 540)}
 
 # clips shown whole inside a wider frame (square clip in a 16:9 player)
 CONTAIN = {"can-reveal"}
@@ -40,7 +40,9 @@ GROUPS = [
     ("cinematic", "Cinematic scenes", "For trailers, music videos and short films", "wide",
      "Live-action-style scenes with real camera language: lenses, lighting, movement and a beat of story.",
      [("venice", "Venice love story", "Cinematic short", "20 s", "A couple on a gondola and along a canal in golden light, with a close-up, a walk-and-talk and a closing smile."),
-      ("action-scene", "Corridor fight", "Action scene", "82 s", "A masked fighter takes on a corridor of armed men, cut between wide, close and hand-to-hand angles, with a motion-graphic opening.")]),
+      ("action-scene", "Corridor fight", "Action scene", "82 s", "A masked fighter takes on a corridor of armed men, cut between wide, close and hand-to-hand angles, with a motion-graphic opening."),
+      ("sci-fi-short", "Sci-fi horror short", "Short film, mature", "107 s", "A crew member wakes in a damaged ship, then a chase, a breach and a flooded corridor of creatures. Dark and graphic, so this one is for horror and game-trailer buyers."),
+      ("sera-short", "Sera short film", "Character short", "129 s", "A character-led short that opens on a set and a clapperboard, then moves through quiet portrait shots to a big emotional beat. Subtitled.")]),
     ("stories", "Animated story shorts", "For brands and storytellers", "wide",
      "Short scenes in an animated-film style, with expressive characters, warm lighting and a beat of story: setup, reaction, payoff.",
      [("anim-breakfast", "Kitchen scene", "Story short", "10 s", "One character in a warm kitchen. Written, generated and cut as a single small scene."),
