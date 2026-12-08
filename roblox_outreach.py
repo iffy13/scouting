@@ -922,6 +922,12 @@ def domain_report(mailbox):
 
 
 
+FREE_DOMAINS = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com", "me.com",
+                "proton.me", "protonmail.com", "aol.com", "gmx.com", "gmx.de", "mail.com", "yandex.com", "msn.com", "hotmail.co.uk",
+                "yahoo.co.uk", "outlook.fr", "hotmail.fr", "web.de", "qq.com", "163.com", "naver.com", "zoho.com", "mail.ru", "uol.com.br",
+                "bol.com.br", "terra.com.br", "orange.fr", "free.fr", "laposte.net", "wanadoo.fr", "libero.it", "seznam.cz"}
+
+
 def unreal_ready():
     """Game developer emails link to your portfolio, so they only go out once it shows Unreal / Steam / 3D work
     (3 or more pieces in site/works.json with game set to unreal, steam, key-art or 3d), or UNREAL_READY=1."""
@@ -1093,8 +1099,36 @@ def run():
         if l.get("source") == "forum" and l.get("status", "new") == "new" and not l.get("forum_checked"):
             l["status"] = "skipped"
             l["skip_reason"] = "forum post was not checked by the stricter filter"
-    emailed = {l["email"] for l in leads if l.get("status") not in (None, "new")}
-    fresh = [l for l in leads if l.get("status", "new") == "new" and l["email"] not in emailed]
+    # Never the same person twice: not the same address (in any letter case), not another address at the same company
+    # (a business domain like @studio.com), and not the same channel, game, server or shop under a different address.
+    contacted_mail, contacted_dom, contacted_id = set(), set(), set()
+    for l in leads:
+        if l.get("status") not in (None, "new"):
+            e = (l.get("email") or "").strip().lower()
+            contacted_mail.add(e)
+            if e.split("@")[-1] not in FREE_DOMAINS:
+                contacted_dom.add(e.split("@")[-1])
+            for k in (l.get("channel_id"), l.get("key")):
+                if k:
+                    contacted_id.add(str(k).lower())
+    fresh, dupes = [], 0
+    for l in leads:
+        if l.get("status", "new") != "new":
+            continue
+        e = (l.get("email") or "").strip().lower()
+        dom = e.split("@")[-1]
+        ids = {str(k).lower() for k in (l.get("channel_id"), l.get("key")) if k}
+        if e in contacted_mail or (dom not in FREE_DOMAINS and dom in contacted_dom) or ids & contacted_id:
+            l["status"], l["skip_reason"] = "duplicate", "already contacted this person or company"
+            dupes += 1
+            continue
+        contacted_mail.add(e)          # also blocks a second copy of the same lead inside this run
+        if dom not in FREE_DOMAINS:
+            contacted_dom.add(dom)
+        contacted_id |= ids
+        fresh.append(l)
+    if dupes:
+        print(f"{dupes} duplicate leads skipped (already contacted)")
     def tier(l):
         """Forum posters first, then web leads (adult businesses), then channels of 1,000 to 10,000, then under 1,000."""
         subs = l.get("subscribers")

@@ -1707,10 +1707,12 @@ def run_emails(seen):
 def save_email_leads(new):
     """All email leads ever found, in roblox_scout_state/ (cached, never committed) plus an encrypted copy."""
     allp = load_json("email_leads.json", [])
-    known = {l["email"] for l in allp}
+    known = {(l.get("email") or "").strip().lower() for l in allp}
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     for l in new:
-        if l["email"] not in known:
+        l["email"] = (l.get("email") or "").strip().lower()
+        if l["email"] and l["email"] not in known:
+            known.add(l["email"])
             allp.append(dict(l, found=stamp, status="new"))
     save_json("email_leads.json", allp)
     fields = ["found", "status", "channel", "email", "other_emails", "subscribers", "videos", "country",
