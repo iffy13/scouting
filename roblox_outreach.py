@@ -989,6 +989,7 @@ def run():
             elif st == "replied":
                 l["status"] = "replied"
                 l["replied_at"] = now().isoformat()
+                l["reply_text"] = (text or "")[:1500]
                 report["replied"].append((l, text))
     if not DRY:
         save_leads(leads)
