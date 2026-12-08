@@ -71,18 +71,34 @@ def build(leads):
     return "\n".join(lines), out.getvalue()
 
 
+def replies_text(replies):
+    out = [f"YOUR REPLIES ({len(replies)})"]
+    for l in sorted(replies, key=lambda x: x.get("replied_at", ""), reverse=True):
+        w, tool = where(l)
+        out += ["", f"{l.get('channel') or l.get('game') or l['email']}", f"Email: {l['email']}",
+                f"Came from: {w} (found with {tool})", f"Emailed {(l.get('sent_at') or '')[:10]}, replied {(l.get('replied_at') or '')[:10]}",
+                l.get("url", ""), f"Their reply: {(l.get('reply_text') or 'see your inbox (older reply, text not saved)')[:400]}"]
+    return "\n".join(x for x in out if x is not None)
+
+
 def main():
     try:
         leads = json.load(open(os.path.join(STATE, "email_leads.json")))
     except Exception:
         leads = []
-    summary, table = build(leads)
+    replies = [l for l in leads if l.get("status") == "replied"]
     if "--dry" in sys.argv or not (digest.TG_TOKEN and digest.TG_CHAT):
-        print(f"{len(leads)} leads; report not printed here because this log is public")
+        print(f"{len(replies)} replies; report not printed here because this log is public")
         return
-    digest._send_document("lead_report.txt", summary.encode("utf-8"), "Lead report: where every lead and reply came from")
-    digest._send_document("all_leads.csv", table.encode("utf-8"), "Every lead with its source and status (opens in Excel or Google Sheets)")
-    print(f"report sent to Telegram for {len(leads)} leads")
+    if "--all" in sys.argv:          # the full version, only when asked for
+        summary, table = build(leads)
+        digest._send_document("lead_report.txt", summary.encode("utf-8"), "Lead report: where every lead and reply came from")
+        digest._send_document("all_leads.csv", table.encode("utf-8"), "Every lead with its source and status")
+    elif not replies:
+        digest.urgent("Replies report: no replies recorded yet.")
+    else:
+        digest.urgent(replies_text(replies)[:3900])
+    print(f"replies report sent to Telegram ({len(replies)} replies)")
 
 
 if __name__ == "__main__":

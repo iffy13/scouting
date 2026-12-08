@@ -1,7 +1,7 @@
-name: Lead report
+name: Replies report
 
-# Sends two files to your Telegram: a summary of where every lead and reply came from (YouTube, Steam, Serper search,
-# Roblox games, server lists, forum posts...) and a spreadsheet of every lead with its source and status.
+# Sends your replies to Telegram: who replied, their email, where they came from (YouTube, Steam, Serper search,
+# Roblox games, server lists, forum posts...) and what they said.
 # Nothing personal is printed in this log, because the repository is public.
 on:
   workflow_dispatch:
@@ -29,5 +29,5 @@ jobs:
           path: roblox_scout_state
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
-      - name: Send the report
+      - name: Send the replies report
         run: python lead_report.py
