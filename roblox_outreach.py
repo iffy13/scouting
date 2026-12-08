@@ -561,6 +561,17 @@ def compose_3d(lead):
     niche = lead.get("niche") if lead.get("niche") in TD_OFFER else "product"
     name = clean_name(lead) or "your shop"
     title = clean_title(lead.get("latest_title", ""))
+    if niche == "aivideo":
+        import niche3d
+        offer, ask = niche3d.aiv_pitch(lead.get("category"))
+        opener = r.choice(["Came across {name} earlier today.", "Found {name} while looking around online."]).replace("{name}", name)
+        subject = r.choice([f"{name}", "quick question", f"video for {name}"] if name != "your shop" else ["quick question", "a quick idea"])
+        lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer} {ask}", "",
+                 r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
+        lines = [l.lstrip("\n") for l in lines]
+        if POSTAL_ADDRESS:
+            lines.append(POSTAL_ADDRESS)
+        return subject, "\n".join(lines)
     if niche == "vtuber" and not title:
         opener = "Came across your channel today."
     else:

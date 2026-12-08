@@ -72,6 +72,10 @@ DRY = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes") or "--dry" in ARG
 # =========================================================================== source 1: posts
 # (search, lead type it usually finds). Add your own with ROBLOX_SCOUT_EXTRA, one per line as: TYPE|search
 POST_QUERIES = [
+    # People asking for AI video, video ads, UGC ads, music videos or book trailers
+    ('site:reddit.com/r/forhire OR site:reddit.com/r/HungryArtists "[hiring]" "AI video" OR "video ad" OR "UGC" OR "music video"', "VIDEO"),
+    ('site:upwork.com/freelance-jobs "AI video" OR "UGC video" OR "AI commercial" OR "video ads"', "VIDEO"),
+    ('"looking for" OR "need" OR hiring "AI video creator" OR "UGC creator" OR "AI commercial" OR "music video editor" site:x.com', "VIDEO"),
     ('site:kickstarter.com/projects "video game" OR "indie game" "Unreal Engine" OR "Steam" -"board game" -"card game"', "BUILD"),
     # Paid contract art and game work on job and request boards (listings are buyers by definition)
     ('site:artstation.com/jobs contract OR freelance "3D character artist" OR "trailer" OR "key art" OR "capsule" OR "environment artist"', "ART"),
@@ -156,7 +160,9 @@ ROBLOX_SUBS = ("/r/robloxgamedev", "/r/roblox", "/r/robloxdevelopers")
 MC_HOSTS = ("spigotmc.org", "builtbybit.com", "mc-market.org", "planetminecraft.com", "minecraftforum.net",
             "curseforge.com/minecraft", "modrinth.com")
 MC_SUBS = ("/r/admincraft", "/r/minecraft", "/r/minecraftbuddies", "/r/feedthebeast", "/r/minecraftserver")
-NEED = [(r"\bcapsule art\b", 3), (r"\bkey art\b", 3), (r"\bsteam (page|store|capsule|assets?)\b", 2), (r"\bgame art(ist)?\b", 2),
+NEED = [(r"\bai (video|videos|commercial|ad|ads|trailer|music video)\b", 3), (r"\bugc (video|videos|ad|ads|content)\b", 3),
+        (r"\b(video|tiktok|facebook|meta|instagram) ads?\b", 3), (r"\b(commercial|product|promo(tional)?|explainer|music) video\b", 3),
+        (r"\bbook trailer\b", 3), (r"\bcapsule art\b", 3), (r"\bkey art\b", 3), (r"\bsteam (page|store|capsule|assets?)\b", 2), (r"\bgame art(ist)?\b", 2),
         (r"\bconcept (art|artist)s?\b", 2), (r"\b(environment|technical|vfx|ui|ux|prop|hard[- ]surface|character|3d) artists?\b", 3),
         (r"\b3d (model|modell?er|animator|generalist|artist)s?\b", 2),
         (r"\banimat(or|ors|ion|ions|e)\b", 3), (r"\btrailer\b", 3), (r"\bcinematic", 2), (r"\bcutscene", 2),
@@ -292,13 +298,17 @@ def niche_of(item):
     if re.search(r"\bgaming (channel|youtube|content)|\bgaming youtuber|\blet'?s plays?\b|\bgamer\b", text) and \
             re.search(r"r/(newtubers|thumbnails|youtubers)|forhire|hungryartists|hireanartist", link):
         return "gaming"
+    if re.search(r"\bai (video|videos|commercial|ad|ads|trailer|music video)\b|\bugc (video|videos|ad|ads|content|creator)\b|"
+                 r"\b(video|tiktok|facebook|meta|instagram) ads?\b|\bcommercial video\b|\bproduct (video|ad)\b|\bmusic video\b|"
+                 r"\bbook trailer\b|\bpromo(tional)? video\b|\bexplainer video\b", text):
+        return "aivideo"
     if re.search(r"unreal engine|\bue[45]\b|\bsteam\b.{0,40}(page|capsule|release|launch|store)|indie (game|dev|studio)|video game|"
                  r"game (studio|trailer|artist|developer|art)|capsule art|key art|3d character|steam capsule", text):
         return "unreal"
     return ""
 
 
-NICHE_NAME = {"vtuber": "VTuber", "unreal": "Unreal Engine", "roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
+NICHE_NAME = {"aivideo": "AI video", "vtuber": "VTuber", "unreal": "Unreal Engine", "roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
 
 
 def is_roblox(item):
@@ -370,7 +380,7 @@ def rule_score(item, hint):
     score += DOMAIN_BONUS.get(host_of(item.get("link", "")), 0)
     if _hits(UNPAID, text):
         score -= 4
-    return score, classify(text, hint)
+    return score, ("VIDEO" if niche_of(item) == "aivideo" else classify(text, hint))
 
 
 TEMPLATES = {
@@ -436,7 +446,13 @@ TEMPLATES_UE = {
 TEMPLATES_UE["THUMB"] = TEMPLATES_UE["LAUNCH"] = TEMPLATES_UE["YTER"] = TEMPLATES_UE["BUILD"]
 
 
+TEMPLATE_AIV = ("Hey, we make AI video: UGC-style ads, product spots, music videos and cinematic trailers, without a film shoot. "
+                "What's the product or story, how long should it be, and where will it run?")
+
+
 def template_for(kind, niche):
+    if niche == "aivideo":
+        return TEMPLATE_AIV
     if niche == "unreal":
         return TEMPLATES_UE.get(kind) or TEMPLATES_UE["BUILD"]
     if niche == "minecraft":
@@ -1523,6 +1539,10 @@ def forum_dm(lead):
     post = re.sub(BOILERPLATE, "", lead.get("title", "")).strip()
     post = re.sub(r"^\[[^\]]*\]\s*", "", post)[:70]
     game = NICHE_NAME.get(niche_of(lead) or "roblox", "Roblox")
+    if niche_of(lead) == "aivideo":
+        return (f"Hey, saw your post \"{post}\"{where}. We make AI video: UGC-style ads, product spots, music videos and trailers, "
+                f"without a film shoot. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}/ai-video.html. "
+                f"What's the product or story and when do you need it? I'll send a quote once I know.")
     if niche_of(lead) == "unreal":
         what = {"ART": "Steam capsule and key art", "VIDEO": "game trailers", "MODEL": "3D characters", "ANIM": "character animation",
                 "DEV": "Unreal Engine development"}.get(lead.get("type"), "Steam capsule art, trailers and 3D characters")
@@ -1762,15 +1782,17 @@ def run_3d(seen):
     """Miniature brands and e-commerce brands (search, one query per niche per paid run). VTubers come from YouTube."""
     leads, checked = [], []
     for niche, pool in niche3d.QUERIES.items():
-        k = _slot(len(pool), 1)
-        for q, where in (pool[k:] + pool[:k])[:max(1, NICHE3D_PER_RUN // 2)]:
+        per = int(os.getenv("AIVIDEO_QUERIES_PER_RUN", "4")) if niche == "aivideo" else max(1, NICHE3D_PER_RUN // 2)
+        k = _slot(len(pool), per)
+        for entry in (pool[k:] + pool[:k])[:per]:
+            q, where, category = (entry + ("",))[:3]
             try:
                 results = serper(q, window="y")
             except Exception as e:
                 print(f"3d search failed ({type(e).__name__}): {q[:50]}")
                 continue
             for item in results:
-                lead = niche3d.lead_from_result(item, niche, where)
+                lead = niche3d.lead_from_result(item, niche, where, category)
                 if not lead or lead["key"] in seen or any(l["key"] == lead["key"] for l in leads):
                     continue
                 checked.append(lead["key"])
@@ -1799,7 +1821,7 @@ def main_3d(seen, now):
         print("\n\n".join(format_3d(l) for l in leads))
         return len(leads)
     emails = [{"source": f"3d_{l['niche']}", "niche": l["niche"], "lang": "en", "channel": l["name"], "channel_id": l["host"],
-               "url": l["url"], "email": l["email"], "subscribers": None, "where": l["where"], "angle": f"3D {l['niche_label']}",
+               "url": l["url"], "email": l["email"], "subscribers": None, "where": l["where"], "angle": f"3D {l['niche_label']}", "category": l.get("category", ""),
                "key": l["key"]} for l in leads if l["email"]]
     if emails:
         save_email_leads(emails)
