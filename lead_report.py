@@ -87,6 +87,9 @@ def main():
     except Exception:
         leads = []
     replies = [l for l in leads if l.get("status") == "replied"]
+    # counts only (no names or emails), safe for the public log: how each source performs
+    summary, _ = build(leads)
+    print(summary.split("\nReplies (")[0])
     if "--dry" in sys.argv or not (digest.TG_TOKEN and digest.TG_CHAT):
         print(f"{len(replies)} replies; report not printed here because this log is public")
         return
