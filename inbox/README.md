@@ -1,0 +1,18 @@
+# Inbox: drop your big samples here
+
+Upload full-size videos, renders, images and models here. Tell Claude "check the inbox" and it will look at every
+file, sort each one into the right page (AI Video, 3D, Animation, Steam, Roblox, Minecraft, YouTube), compress it for the web,
+add it to the site and clear it out of this folder.
+
+## How to upload
+- **GitHub website:** open this folder, Add file, Upload files, drag them in, Commit. The website allows **25 MB per file**.
+- **Bigger files (up to 100 MB each):** use GitHub Desktop or git: copy the files into `inbox/`, commit, push to `main`.
+- Over 100 MB: trim or compress the file first, or split it in two parts.
+- Put each file in `inbox/` itself or in a sub-folder named for what it is (for example `inbox/ai-video/` or `inbox/3d/`). A sub-folder is only a hint; Claude checks the content too.
+
+## Good to know
+- **Nothing here goes on the website.** The site publishes only `site/`. A file reaches the site after it has been checked and compressed.
+- **This repository is public**, so anyone who finds the repo can open files in `inbox/`. Do not upload anything private, client-confidential or unreleased.
+- Git keeps every file you ever commit, even after it is deleted, so the repo grows. Upload each file once and keep it to the finished cut.
+- Add a note file (`inbox/notes.txt`) if you want to say who made a clip, which client it was for, or what it should be called. Without one I will use a plain placeholder title and ask you.
+- Third-party work (other studios' credits, stock watermarks, real brand names) is flagged before it is published.
