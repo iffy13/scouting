@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
 
 # real aspect ratio of each clip (width, height); clips not listed use 16:9 (wide cards) or 9:16 (tall cards)
-RATIO = {"venice": (960, 540), "tech-launch": (960, 540), "cool-or-sweet": (960, 538), "can-reveal": (16, 9), "culturepop": (960, 576),
+RATIO = {"venice": (960, 540), "tech-launch": (960, 540), "cool-or-sweet": (960, 538), "can-reveal": (16, 9), "culturepop": (960, 486),
          "nacho": (720, 1080), "action-scene": (960, 450)}
 
 # clips shown whole inside a wider frame (square clip in a 16:9 player)
