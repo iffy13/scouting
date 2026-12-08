@@ -35,6 +35,7 @@ import digest
 import signals
 import game_sources
 import niche3d
+import chat_leads
 import json
 import os
 import re
@@ -400,9 +401,9 @@ TEMPLATES_MC = {
     "YTER": ("Hey, I edit Minecraft videos and make thumbnails and animated intros for smaller channels. If you share "
              "your channel I can tell you what I would change on a thumbnail or an edit."),
 }
-TEMPLATES["DEV"] = ("Hey, my team and I do Roblox game development: scripting, game systems, UI and building. "
-                    "What do you need built or fixed, and what's your timeline?")
-TEMPLATES_MC["DEV"] = ("Hey, my team and I handle Minecraft server setup, plugin and mod work, fixes and builds. "
+TEMPLATES["DEV"] = ("Hey, my team and I do full Roblox game development: Luau scripting, game systems, map building, UI and complete games, "
+                    "plus the trailer and art for launch. What do you need built or fixed, and what's your timeline?")
+TEMPLATES_MC["DEV"] = ("Hey, my team and I handle Minecraft server development: setup, plugins and mods, custom maps and builds, and fixes. "
                        "What do you need done, and what's the setup (Java or Bedrock, version)?")
 TEMPLATES["ART"] = ("Hey, I make game key art, logos and store page graphics. Could you send the game page or a few screenshots, and tell me which assets you need?")
 TEMPLATES_MC["ART"] = TEMPLATES["ART"]
@@ -410,12 +411,11 @@ TEMPLATES["MODEL"] = ("Hey, I make Roblox characters, accessories and 3D models 
                       "What do you need made, and what is it for?")
 TEMPLATES_MC["MODEL"] = ("Hey, I make Minecraft skins, custom character and mob models and Blender renders. "
                          "What do you need made, and what is it for?")
-TEMPLATES["BUILD"] = ("Hey, saw you're putting your game together. When it's ready to launch, a trailer, a strong icon and "
-                      "thumbnails are what bring the first players. I make those for Roblox games, animations too. "
-                      "What's the game and when do you plan to release?")
-TEMPLATES_MC["BUILD"] = ("Hey, saw you're putting your server together. When it's ready to launch, a trailer and a strong banner "
-                         "are what bring the first players. I make those for Minecraft servers and maps, animations too. "
-                         "What's the server and when do you plan to open?")
+TEMPLATES["BUILD"] = ("Hey, saw you're putting your game together. My team and I do Roblox development: scripting, map building "
+                      "and full game systems, and we also make the trailer, icon and thumbnails for launch. "
+                      "Which roles are you still looking to fill, and what's the timeline?")
+TEMPLATES_MC["BUILD"] = ("Hey, saw you're putting your server together. My team and I do Minecraft server development: builds and maps, "
+                         "plugins and setup, plus the trailer and banner for launch. Which parts are you still looking for help with?")
 def swap_game(text, niche):
     """Reply drafts are written for Roblox and Minecraft; other games get the same text with the game name swapped."""
     if niche in ("roblox", ""):
@@ -690,6 +690,10 @@ CONTACT_CUE = re.compile(r"business|contact|inquir|enquir|collab|sponsor|partner
                          r"professionnel|partenariat|affaires|courriel|pour toute demande", re.I)
 
 
+CHAT_FOUND = []          # leads with a Discord or WhatsApp but no email, collected during the run
+CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "0"))   # Discord-only channels did not post a need, so they are not collected
+
+
 def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang="en"):
     """Fetches channel details 50 at a time and keeps small creators with a business email."""
     leads, checked = [], []
@@ -716,6 +720,12 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang
                 continue
             emails = [e for e in find_emails(desc) if usable_email(e)]
             if not emails or not CONTACT_CUE.search(desc):
+                disc = chat_leads.discord_in(desc)
+                wa = signals.extract_contacts(desc).get("whatsapp", "")
+                if (disc or wa) and lang == "en" and niche in ("unreal", "vtuber") and sum(1 for c in CHAT_FOUND if c["source"] == "youtube_chat") < CHAT_YT_MAX:
+                    CHAT_FOUND.append({"source": "youtube_chat", "niche": niche, "channel": sn.get("title", ""), "url": f"https://www.youtube.com/channel/{cid}",
+                                       "subscribers": subs, "discord": disc, "whatsapp": wa, "uploads": uploads, "snippet": desc[:200],
+                                       "key": f"yt:{cid}"})
                 continue  # only addresses the creator presents as a contact; random ones in descriptions bounce
             leads.append({
                 "source": source, "niche": niche, "lang": lang, "channel": sn.get("title", ""), "channel_id": cid,
@@ -1517,9 +1527,9 @@ def forum_dm(lead):
         return (f"Hey, saw your post \"{post}\"{where}. My team and I make {what} for indie games. My work: "
                 f"{os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}/steam.html. What exactly do you need and by when? I'll send a quote once I know.")
     what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
-            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} trailers, icons and thumbnails", "MODEL": f"{game} characters, accessories and 3D models", "DEV": f"{game} game development"}.get(lead.get("type"), f"{game} animations and trailers")
-    return (f"Hey, saw your post \"{post}\"{where}. I make {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
-            + ("Are you planning a trailer or icon for launch? I'll send a quote once I know." if lead.get("type") == "BUILD" else
+            "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} development (scripting, maps, full games) plus trailers and art", "MODEL": f"{game} characters, accessories and 3D models", "DEV": f"{game} development: scripting, maps and full games"}.get(lead.get("type"), f"{game} animations and trailers")
+    return (f"Hey, saw your post \"{post}\"{where}. {"My team and I do" if lead.get("type") in ("BUILD", "DEV") else "I make"} {what}. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}. "
+            + ("Which roles are you still looking to fill? I'll send a quote once I know." if lead.get("type") == "BUILD" else
                "What exactly do you need and by when? I'll send a quote once I know."))
 
 
@@ -1580,10 +1590,11 @@ def steam_lead(app):
     ue = "unreal" in text or "unreal" in reqs
     release = (app.get("release_date") or {})
     need = (3 if movies == 0 else 0) + (1 if shots < 6 else 0) + (2 if ue else 0) + (1 if release.get("coming_soon") else 0)
+    disc = chat_leads.discord_in(" ".join(str(app.get(k) or "") for k in ("about_the_game", "detailed_description", "short_description", "website")))
     return {"source": "steam", "niche": "unreal", "lang": "en", "channel": devs[0], "game": app.get("name", ""),
             "channel_id": str(app.get("steam_appid", "")), "url": f"https://store.steampowered.com/app/{app.get('steam_appid')}/",
             "email": email, "website": web, "subscribers": None, "movies": movies, "screenshots": shots, "unreal": ue,
-            "coming_soon": bool(release.get("coming_soon")), "need": need, "key": f"steam:{app.get('steam_appid')}",
+            "coming_soon": bool(release.get("coming_soon")), "need": need, "key": f"steam:{app.get('steam_appid')}", "discord": disc,
             "angle": ("No trailer on the Steam page" if movies == 0 else "Steam page: capsule, key art or trailer refresh")}
 
 
@@ -1615,6 +1626,8 @@ def steam_leads(seen):
                 pass
         if lead["email"]:
             leads.append(lead)
+        elif lead.get("discord"):
+            CHAT_FOUND.append(dict(lead, source="steam_chat", name=lead["game"], snippet=""))
     print(f"steam: {len(ids)} games checked, {len(leads)} with an email; {sum(1 for l in leads if l['movies'] == 0)} have no trailer")
     return leads, checked
 
@@ -1694,10 +1707,12 @@ def run_emails(seen):
 def save_email_leads(new):
     """All email leads ever found, in roblox_scout_state/ (cached, never committed) plus an encrypted copy."""
     allp = load_json("email_leads.json", [])
-    known = {l["email"] for l in allp}
+    known = {(l.get("email") or "").strip().lower() for l in allp}
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     for l in new:
-        if l["email"] not in known:
+        l["email"] = (l.get("email") or "").strip().lower()
+        if l["email"] and l["email"] not in known:
+            known.add(l["email"])
             allp.append(dict(l, found=stamp, status="new"))
     save_json("email_leads.json", allp)
     fields = ["found", "status", "channel", "email", "other_emails", "subscribers", "videos", "country",
@@ -1709,6 +1724,33 @@ def save_email_leads(new):
         for l in allp:
             w.writerow(dict(l, other_emails=" ".join(l.get("other_emails", []))))
     return len(allp)
+
+
+URGENT_CHAT_MAX = int(os.getenv("URGENT_CHAT_MAX", "12"))
+
+
+HIGH_VALUE_TYPES = ("VIDEO", "MODEL", "ANIM", "ART", "DEV", "BUILD", "LAUNCH")   # trailers, 3D, animation, key art, dev work
+
+
+def high_value_post(p):
+    """A post worth a personal reply: the big-ticket work, not thumbnails and simple edits."""
+    return p.get("type") in HIGH_VALUE_TYPES and p.get("type") != "THUMB"
+
+
+def urgent_chat_leads(blocks):
+    """Posts where someone asked for work you offer and listed a Discord or WhatsApp: one Telegram message each, at once."""
+    if DRY:
+        return 0
+    sent = 0
+    for text in blocks[:URGENT_CHAT_MAX]:
+        digest.urgent("POSTED A JOB YOU DO, AND YOU CAN CHAT WITH THEM: message them now, the first good reply usually wins.\n\n" + text)
+        sent += 1
+    return sent
+
+
+def has_chat(c):
+    c = c or {}
+    return bool(c.get("discord") or c.get("whatsapp"))
 
 
 NICHE3D_PER_RUN = int(os.getenv("NICHE3D_QUERIES_PER_RUN", "2"))
@@ -1767,6 +1809,31 @@ def main_3d(seen, now):
     return len(leads)
 
 
+def main_chat(seen, now):
+    """YouTube channels and Steam games with a Discord but no email, plus Minecraft servers from public server lists."""
+    for l in CHAT_FOUND:
+        if l["source"] == "youtube_chat":
+            add_latest_video(l)
+    servers, checked = chat_leads.server_leads(seen, _slot(len(chat_leads.SERVER_SITES) * 8, 1),
+                                               lambda u: signals.get_bytes(u, 15, 900_000).decode("utf-8", "ignore"))
+    allc = [l for l in CHAT_FOUND + servers if l.get("discord") or l.get("whatsapp")]
+    leads = [l for l in allc if chat_leads.is_high_value(l)]
+    print(f"chat leads: {len(allc)} with Discord or WhatsApp, {len(leads)} high value (sent to you)")
+    if DRY:
+        print(f"{len(leads)} chat leads (not printed in a dry run: the log is public)")
+        return len(leads)
+    emails = [{"source": "web_server", "niche": "minecraft", "lang": "en", "channel": l["name"], "channel_id": l.get("website") or l["url"],
+               "url": l["url"], "email": l["email"], "subscribers": None, "angle": "Minecraft server on a public list", "key": l["key"]}
+              for l in servers if l.get("email") and usable_email(l["email"])]
+    if emails:
+        save_email_leads(emails)
+    for k in checked + [l["key"] for l in CHAT_FOUND if l.get("key")]:
+        seen[k] = now
+    # They did not post a need, so they are emailed when they list an email and never sent to your phone.
+    digest.bump(chat_leads=len(leads))
+    return len(leads)
+
+
 def format_game_lead(l):
     link = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
     if l["source"] == "kickstarter":
@@ -1777,7 +1844,7 @@ def format_game_lead(l):
     contact = " | ".join(x for x in (f"email {l['email']}" if l.get("email") else "", f"Discord {l['discord']}" if l.get("discord") else "",
                                     f"X @{l['twitter']}" if l.get("twitter") else "", l.get("youtube", "")) if x)
     stats = f"{l['visits']:,} visits, {l['playing']:,} playing now, " + ("plain icon" if l["weak_icon"] else "icon looks fine")
-    msg = (f"Hey, saw {l['game']} on Roblox. My team and I make game icons and thumbnails, trailers and 3D characters. "
+    msg = (f"Hey, saw {l['game']} on Roblox. My team and I do Roblox development (scripting, maps, new systems for updates) and make trailers, 3D characters and UGC items. "
            f"My work: {link}/games.html. Is any of that on your list for the next update?")
     return (f"[Roblox] {l['game']} ({l['creator_type'].lower()}: {l['channel']})\n{stats}\n{l['url']}\nOwner: {l['creator_url']}"
             + (f"\nContact: {contact}" if contact else "") + f"\n\nMessage to send:\n{msg}")
@@ -1816,8 +1883,10 @@ def main_hot():
         text = "FRESH BUYER POST. Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
         if DRY:
             print(text)
+        elif has_chat(lead.get("contact")):
+            digest.urgent(text)          # they posted a need and you can chat with them: straight to your phone
         else:
-            digest.urgent(text)
+            digest.add("Buyer posts without a Discord or WhatsApp (reply on the post)", text)
     if not DRY:
         fl = forum_email_leads(leads)
         if fl:
@@ -1852,6 +1921,7 @@ def main():
         posts, checked, stopped = run_posts(seen)
         if posts:
             if not DRY:
+                urgent_chat_leads([format_post(i, p) for i, p in enumerate(posts, 1) if has_chat(p.get("contact"))])
                 fl = forum_email_leads(posts)
                 if fl:
                     total = save_email_leads(fl)
@@ -1890,6 +1960,12 @@ def main():
             digest.add("Email leads", format_emails(email_leads, total))
             digest.bump(email_leads=len(email_leads))
 
+    if do_emails and not stopped and os.getenv("CHAT_LEADS", "1") != "0":
+        try:
+            n_chat = main_chat(seen, now)
+            print(f"Discord / WhatsApp leads: {n_chat}")
+        except Exception as e:
+            print(f"chat leads failed ({type(e).__name__})")
     if do_emails and not stopped and os.getenv("GAME_SOURCES", "1") != "0":
         try:
             n_game = main_game_sources(seen, now)

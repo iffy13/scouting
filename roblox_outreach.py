@@ -252,9 +252,9 @@ FORUM_OFFER = {
     "THUMB": "I make Roblox thumbnails and game icons and could take this on.",
     "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players.",
     "YTER": "I edit Roblox videos and make thumbnails and could take this on.",
-    "BUILD": "I make Roblox trailers, icons and thumbnails for games like yours, for when it's ready to launch.",
+    "BUILD": "My team and I do Roblox development (scripting, map building, full game systems) and make the trailer and art for launch.",
     "MODEL": "I make Roblox characters, accessories and 3D models and could take this on.",
-    "DEV": "My team and I do Roblox game development and could take this on.",
+    "DEV": "My team and I do full Roblox development, scripting, maps and complete games, and could take this on.",
 }
 FORUM_ASK = ["Is it still open?", "Still looking?", "Happy to quote once I know what you need."]
 FORUM_ASK_BUILD = ["Are you planning a trailer or icon for launch?", "Do you have a launch date in mind?", "Is a trailer on your list yet?"]
@@ -472,8 +472,8 @@ GD_OFFER_KS = ["My team and I make game trailers, key art and 3D characters for 
 GD_SUBJECTS_RBX = ["{game}", "about {game}", "a question about {game}", "{game} on Roblox"]
 GD_OPEN_RBX = ["Saw {game} on Roblox.", "Came across {game} on Roblox today.", "Found {game} while looking at busy Roblox games."]
 GD_NOTE_ICON = ["In my opinion the icon could do more for it.", "I think the icon is holding it back a bit."]
-GD_OFFER_RBX = ["My team and I make Roblox game icons and thumbnails, trailers and 3D characters.",
-                "We make icons, thumbnails, trailers and 3D characters for Roblox games."]
+GD_OFFER_RBX = ["My team and I do Roblox development, scripting, maps and new systems for updates, and make trailers and 3D characters.",
+                "We build and script Roblox games, maps and update content, and make trailers, 3D characters and icons."]
 GD_FOLLOW = ["Following up on my note about {game}. Is a trailer or capsule art on your list?",
              "Just checking back in case my note got buried. Is any of that useful for {game}?"]
 
@@ -922,6 +922,12 @@ def domain_report(mailbox):
 
 
 
+FREE_DOMAINS = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com", "me.com",
+                "proton.me", "protonmail.com", "aol.com", "gmx.com", "gmx.de", "mail.com", "yandex.com", "msn.com", "hotmail.co.uk",
+                "yahoo.co.uk", "outlook.fr", "hotmail.fr", "web.de", "qq.com", "163.com", "naver.com", "zoho.com", "mail.ru", "uol.com.br",
+                "bol.com.br", "terra.com.br", "orange.fr", "free.fr", "laposte.net", "wanadoo.fr", "libero.it", "seznam.cz"}
+
+
 def unreal_ready():
     """Game developer emails link to your portfolio, so they only go out once it shows Unreal / Steam / 3D work
     (3 or more pieces in site/works.json with game set to unreal, steam, key-art or 3d), or UNREAL_READY=1."""
@@ -1093,8 +1099,36 @@ def run():
         if l.get("source") == "forum" and l.get("status", "new") == "new" and not l.get("forum_checked"):
             l["status"] = "skipped"
             l["skip_reason"] = "forum post was not checked by the stricter filter"
-    emailed = {l["email"] for l in leads if l.get("status") not in (None, "new")}
-    fresh = [l for l in leads if l.get("status", "new") == "new" and l["email"] not in emailed]
+    # Never the same person twice: not the same address (in any letter case), not another address at the same company
+    # (a business domain like @studio.com), and not the same channel, game, server or shop under a different address.
+    contacted_mail, contacted_dom, contacted_id = set(), set(), set()
+    for l in leads:
+        if l.get("status") not in (None, "new"):
+            e = (l.get("email") or "").strip().lower()
+            contacted_mail.add(e)
+            if e.split("@")[-1] not in FREE_DOMAINS:
+                contacted_dom.add(e.split("@")[-1])
+            for k in (l.get("channel_id"), l.get("key")):
+                if k:
+                    contacted_id.add(str(k).lower())
+    fresh, dupes = [], 0
+    for l in leads:
+        if l.get("status", "new") != "new":
+            continue
+        e = (l.get("email") or "").strip().lower()
+        dom = e.split("@")[-1]
+        ids = {str(k).lower() for k in (l.get("channel_id"), l.get("key")) if k}
+        if e in contacted_mail or (dom not in FREE_DOMAINS and dom in contacted_dom) or ids & contacted_id:
+            l["status"], l["skip_reason"] = "duplicate", "already contacted this person or company"
+            dupes += 1
+            continue
+        contacted_mail.add(e)          # also blocks a second copy of the same lead inside this run
+        if dom not in FREE_DOMAINS:
+            contacted_dom.add(dom)
+        contacted_id |= ids
+        fresh.append(l)
+    if dupes:
+        print(f"{dupes} duplicate leads skipped (already contacted)")
     def tier(l):
         """Forum posters first, then web leads (adult businesses), then channels of 1,000 to 10,000, then under 1,000."""
         subs = l.get("subscribers")

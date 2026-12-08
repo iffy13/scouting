@@ -69,13 +69,13 @@ jobs:
     env:
       SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.SCOUT_TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}   # the scouting bot when set, else the old one
+      TELEGRAM_CHAT_ID: ${{ secrets.SCOUT_TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
       ROBLOX_SCOUT_WINDOW: ${{ vars.ROBLOX_SCOUT_WINDOW || 'w' }}
       ROBLOX_SCOUT_MAX_ALERTS: ${{ vars.ROBLOX_SCOUT_MAX_ALERTS || '10' }}
-      ROBLOX_SCOUT_MAX_QUERIES: ${{ vars.ROBLOX_SCOUT_MAX_QUERIES || '30' }}
+      ROBLOX_SCOUT_MAX_QUERIES: ${{ vars.ROBLOX_SCOUT_MAX_QUERIES || '6' }}
       ROBLOX_SCOUT_EXTRA: ${{ vars.ROBLOX_SCOUT_EXTRA }}
       YT_MIN_SUBS: ${{ vars.YT_MIN_SUBS || '1' }}
       YT_MAX_SUBS: ${{ vars.YT_MAX_SUBS || '10000' }}
@@ -157,6 +157,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           delay=240
+          if [ "${{ needs.scout.result }}" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
           echo "waiting $delay minutes"
           sleep $((delay * 60))
           gh workflow run roblox_scout.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f chain=true -f parent="${{ github.run_id }}" -f dry_run=false -f only=auto
