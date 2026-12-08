@@ -265,3 +265,5 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .top > .hdr-discord { margin-left: 0; }
 @media (max-width: 1100px) { .hdr-discord .hd-v { display: none; } }
 @media (max-width: 620px) { .top > .hdr-discord { margin-left: auto; } .top > .hdr-discord + .btn { margin-left: 0; } }
+.videos.tall.four { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 760px) { .videos.tall.four { grid-template-columns: none; } }

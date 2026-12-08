@@ -12,17 +12,35 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
 
+# real aspect ratio of each clip (width, height); clips not listed use 16:9 (wide cards) or 9:16 (tall cards)
+RATIO = {"venice": (960, 540), "tech-launch": (960, 540), "cool-or-sweet": (960, 538), "can-reveal": (16, 9), "culturepop": (960, 576),
+         "nacho": (720, 1080), "action-scene": (960, 450)}
+
+# clips shown whole inside a wider frame (square clip in a 16:9 player)
+CONTAIN = {"can-reveal"}
+
 # id, title, tag, length, caption
 GROUPS = [
     ("spots", "Product spots", "For drinks, gadgets and consumer brands", "wide",
      "Short hero spots for a product that has no shoot behind it: a reveal, close-ups of the product in use, and a closing line.",
      [("voltx", "VoltX Fuel can reveal", "Concept spot", "10 s", "A moody pre-workout can in a gym, with a glowing lightning logo, water drops and a slow push-in."),
       ("ugc-bottle", "Water bottle ad", "Spec ad", "40 s", "A creator-style demo of an insulated bottle: the pour, the grip, the finish and the benefit, in a bright kitchen.")]),
+    ("drinks", "Drink and food ads", "For beverage, snack and DTC food brands", "wide",
+     "Splashes, ingredient bursts, branded cans and close-ups made to stop the scroll, built around a product that exists only as a design.",
+     [("culturepop", "Culture Pop soda", "Concept ad", "25 s", "A probiotic soda range in several flavours: strawberry, berry and citrus, each with its own colour world, ice, fruit and splash."),
+      ("cool-or-sweet", "Cool or Sweet?", "Concept ad", "17 s", "A loud pop-collage ad with a presenter, cut-up TV frames and graffiti type, written for a youth flavour launch."),
+      ("tech-launch", "Product launch montage", "Concept reel", "63 s", "A longer reel that moves between products and settings: a smartwatch reveal, a street party, a beach bottle, a coffee table and a tech flat-lay. Real brand names appear as a concept test only."),
+      ("can-reveal", "Strawberry can reveal", "Concept spot", "14 s", "Fruit and cream splashes resolve into a clean can on a pastel set. Square, for the feed.")]),
     ("ugc", "UGC-style ads", "For ecommerce and DTC brands", "tall",
      "Vertical ads that look like a creator filmed them: a hook in the first second, the product in use, one benefit and a call to action. Ready for TikTok, Reels and Meta.",
      [("ugc-watch", "Smartwatch ad", "Spec ad", "10 s", "A presenter talks to camera and shows the watch on her wrist. A short hook-first cut."),
       ("ugc-icecream", "Ice cream ad", "Spec ad", "16 s", "Product in hand, close on the tub and the taste, with on-screen text and a voice."),
-      ("ugc-yogurt", "Yogurt bowl ad", "Spec ad", "40 s", "A recipe-style ad: the product goes into a bowl, step by step, with a voice and pacing for a longer feed video.")]),
+      ("ugc-yogurt", "Yogurt bowl ad", "Spec ad", "40 s", "A recipe-style ad: the product goes into a bowl, step by step, with a voice and pacing for a longer feed video."),
+      ("nacho", "Nacho chips ad", "Concept ad", "15 s", "Macro shots of cheese, salsa and the crunch, ending on the bag and the full spread.")]),
+    ("cinematic", "Cinematic scenes", "For trailers, music videos and short films", "wide",
+     "Live-action-style scenes with real camera language: lenses, lighting, movement and a beat of story.",
+     [("venice", "Venice love story", "Cinematic short", "20 s", "A couple on a gondola and along a canal in golden light, with a close-up, a walk-and-talk and a closing smile."),
+      ("action-scene", "Corridor fight", "Action scene", "82 s", "A masked fighter takes on a corridor of armed men, cut between wide, close and hand-to-hand angles, with a motion-graphic opening.")]),
     ("stories", "Animated story shorts", "For brands and storytellers", "wide",
      "Short scenes in an animated-film style, with expressive characters, warm lighting and a beat of story: setup, reaction, payoff.",
      [("anim-breakfast", "Kitchen scene", "Story short", "10 s", "One character in a warm kitchen. Written, generated and cut as a single small scene."),
@@ -32,13 +50,15 @@ GROUPS = [
 
 def card(vid, title, tag, length, cap, tall):
     cls = "vidcard tall" if tall else "vidcard"
-    return (f'<figure class="{cls}"><video src="ai-video/{vid}.mp4" poster="ai-video/{vid}.jpg" controls loop playsinline preload="none" aria-label="{title}, {tag.lower()}"></video>'
+    r = RATIO.get(vid)
+    st = f' style="aspect-ratio:{r[0]} / {r[1]}{"; object-fit:contain" if vid in CONTAIN else ""}"' if r else ""
+    return (f'<figure class="{cls}"><video{st} src="ai-video/{vid}.mp4" poster="ai-video/{vid}.jpg" controls loop playsinline preload="none" aria-label="{title}, {tag.lower()}"></video>'
             f'<div class="meta"><b>{title}</b><span>{length} &middot; {tag}</span></div><p class="cap">{cap}</p></figure>')
 
 
 def section(gid, title, eyebrow, kind, lede, items):
     tall = kind == "tall"
-    grid = "videos tall" if tall else "videos"
+    grid = ("videos tall" + (" four" if len(items) == 4 else "")) if tall else "videos"
     cards = "".join(card(*i, tall) for i in items)
     return f'''
   <section id="{gid}" aria-labelledby="{gid}-h">
@@ -82,9 +102,9 @@ PAGE = """<!doctype html>
     <div class="copy">
       <p class="eyebrow">AI video for brands and creators</p>
       <h1 id="h1">Ads and stories without a <span class="hl">film shoot</span></h1>
-      <p class="lede">Product spots, creator-style ads and animated story shorts, written, generated and edited by one person. Press play on any clip below to hear it with its sound.</p>
+      <p class="lede">Product spots, drink and food ads, creator-style ads, cinematic scenes and animated story shorts, written, generated and edited by one person. Press play on any clip below to hear it with its sound.</p>
       <div class="ctas"><a class="btn" href="#contact">First test clip free</a><a class="btn ghost" href="#spots">See the clips</a></div>
-      <div class="facts"><span>Product spots</span><span>UGC-style ads</span><span>Story shorts</span><span>Quoted in USD</span></div>
+      <div class="facts"><span>Product spots</span><span>UGC-style ads</span><span>Cinematic scenes</span><span>Story shorts</span><span>Quoted in USD</span></div>
     </div>
     <figure class="hero-shot"></figure>
   </section>
@@ -95,6 +115,7 @@ PAGE = """<!doctype html>
     <ul class="cols">
       <li><b>Product spots.</b> A hero reveal for a product, with effects, a push-in and a closing line.</li>
       <li><b>UGC-style ads.</b> Vertical, hook-first ads with a presenter, in several versions so you can test angles.</li>
+      <li><b>Cinematic scenes.</b> Trailer-style and music-video-style scenes with real camera language and a clear beat.</li>
       <li><b>Animated story shorts.</b> Original characters in an animated-film look, planned as a tiny storyboard.</li>
       <li><b>Script and voice.</b> The hook, the lines and the voice-over, written for the clip and not bolted on.</li>
       <li><b>Edit and sound.</b> Cuts, pacing, on-screen text and sound, so the clip is ready to post.</li>
@@ -102,7 +123,7 @@ PAGE = """<!doctype html>
     </ul>
     <div class="honest">
       <p class="eyebrow">Read this first</p>
-      <p>Every clip on this page was made with AI video tools. The people, characters, brands and products in them are generated or invented, and the clips are concept and sample work, not paid client campaigns, so I have no client results to show here. I write, direct, generate, edit and add the sound. AI video can wobble on small details, so I check every clip and regenerate what does not hold. The first test clip is free, so you judge the file and not my claims.</p>
+      <p>Every clip on this page was made with AI video tools. The people, characters and products in them are generated or invented, and most brands are invented too. A few concept pieces use well-known brand names as a test; none of them are commissioned or endorsed by those brands. The clips are concept and sample work, not paid client campaigns, so I have no client results to show here. I write, direct, generate, edit and add the sound. AI video can wobble on small details, so I check every clip and regenerate what does not hold. The first test clip is free, so you judge the file and not my claims.</p>
     </div>
   </section>
 @@SECTIONS@@
@@ -131,7 +152,7 @@ PAGE = """<!doctype html>
   </section>
 </main>
 
-<footer class="wrap">Iffy Studio &middot; game art, animation, 3D and AI video. The clips on this page are AI generated samples with invented brands and characters.</footer>
+<footer class="wrap">Iffy Studio &middot; game art, animation, 3D and AI video. The clips on this page are AI generated concept samples, not commissioned brand work.</footer>
 
 <dialog id="viewer"><img id="viewerImg" alt=""><video id="viewerVid" muted loop playsinline controls hidden></video><button type="button" id="close">Close</button></dialog>
 <script src="config.js"></script>
