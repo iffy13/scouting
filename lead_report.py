@@ -97,7 +97,14 @@ def main():
     elif not replies:
         digest.urgent("Replies report: no replies recorded yet.")
     else:
-        digest.urgent(replies_text(replies)[:3900])
+        chunk = ""
+        for block in replies_text(replies).split("\n\n"):   # Telegram messages hold about 4,000 characters
+            if len(chunk) + len(block) > 3700:
+                digest.urgent(chunk)
+                chunk = ""
+            chunk += ("\n\n" if chunk else "") + block
+        if chunk:
+            digest.urgent(chunk)
     print(f"replies report sent to Telegram ({len(replies)} replies)")
 
 
