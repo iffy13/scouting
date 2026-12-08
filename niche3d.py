@@ -23,6 +23,13 @@ QUERIES = {
         ('site:etsy.com/shop "STL" miniatures OR "3D printable" tabletop', "Etsy"),
         ('"tabletop miniatures" "3D printable" brand "contact us" -fiverr', "Brand site"),
     ],
+    "aivideo": [
+        ('"powered by shopify" drinks OR beverage OR "energy drink" OR snacks brand "contact us" -amazon', "Shopify"),
+        ('"powered by shopify" skincare OR supplements OR haircare brand "our story" "contact us"', "Shopify"),
+        ('"powered by shopify" watch OR jewelry OR accessories OR gadget brand "contact us" -amazon', "Shopify"),
+        ('DTC brand "new launch" OR "just launched" product "contact us" -amazon -alibaba -wikipedia', "Brand site"),
+        ('"children\'s book" author "new release" OR "out now" website "contact" -amazon -goodreads', "Author site"),
+    ],
     "product": [
         ('site:myshopify.com furniture OR lighting OR "home decor" "add to cart"', "Shopify"),
         ('"powered by shopify" furniture OR lamp OR "kitchen" brand "contact us"', "Shopify"),
@@ -89,11 +96,13 @@ OFFER = {
     "minis": "My team and I sculpt tabletop miniatures and 3D-print-ready STLs (heroes, monsters, bases), supported and tested for resin.",
     "product": "My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
     "vtuber": "My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio, plus mascots and emotes.",
+    "aivideo": "We make AI video ads for brands: UGC-style creator ads, product spots and short animated stories, without a film shoot.",
 }
 ASK = {
     "minis": "Are you commissioning sculpts for your next release?",
     "product": "Would renders be useful for your next launch or for the products you haven't shot yet?",
     "vtuber": "Is a 3D model or a model refresh on your list?",
+    "aivideo": "Would a few video ads be useful for your next campaign?",
 }
 
 
@@ -111,7 +120,7 @@ def lead_from_result(item, niche, where):
         return None
     title = re.sub(r"\s*[|\-–]\s*(Etsy|Patreon|Kickstarter|Cults|MyMiniFactory|Shopify).*$", "", item.get("title", ""), flags=re.I).strip()
     return {"niche": niche, "where": where, "name": title[:60], "url": link, "host": host, "snippet": item.get("snippet", "")[:240],
-            "niche_label": {"minis": "miniatures", "product": "products", "vtuber": "channel"}[niche], "key": f"3d:{niche}:{link.split('?')[0]}"}
+            "niche_label": {"minis": "miniatures", "product": "products", "vtuber": "channel", "aivideo": "brand"}[niche], "key": f"3d:{niche}:{link.split('?')[0]}"}
 
 
 def enrich(lead, fetch):

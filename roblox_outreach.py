@@ -61,7 +61,7 @@ FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
 # Share of the daily sends per game, adults first. Set NICHE_SHARES like "unreal:35,minecraft:30,roblox:9,fortnite:6,valorant:5,minis:6,product:6,vtuber:3".
 NICHE_SHARES = {k.strip(): float(v) / 100 for k, v in (p.split(":") for p in
-                os.getenv("NICHE_SHARES", "unreal:35,minecraft:30,roblox:9,fortnite:6,valorant:5,minis:6,product:6,vtuber:3").split(",") if ":" in p)}
+                os.getenv("NICHE_SHARES", "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11").split(",") if ":" in p)}
 FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
@@ -263,7 +263,7 @@ FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
 STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
-PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html"}
+PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html", "aivideo": "ai-video.html"}
 
 
 def gaming_ready():
@@ -531,7 +531,10 @@ def compose_followup_gamedev(lead):
 
 
 # ---- 3D niches: miniature brands, e-commerce brands, VTubers
+TD_OFFER_AIV = ["We make AI video ads for brands: UGC-style creator ads, product spots and short animated stories, with no film shoot.",
+                "My team and I make AI video ads, creator-style UGC ads and cinematic product spots, ready for TikTok, Reels and Meta."]
 TD_OFFER = {
+    "aivideo": TD_OFFER_AIV,
     "minis": ["My team and I sculpt tabletop miniatures and print-ready STLs, supported and tested for resin.",
               "We sculpt custom miniatures, heroes, monsters and bases, delivered as print-ready STLs."],
     "product": ["My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
@@ -540,11 +543,13 @@ TD_OFFER = {
                "We make rigged 3D VTuber models, plus mascots and emotes."],
 }
 TD_ASK = {
+    "aivideo": ["Would a few video ads be useful for your next campaign?", "Are you running video ads at the moment?"],
     "minis": ["Are you commissioning sculpts for your next release?", "Is a new set or campaign coming up?"],
     "product": ["Would renders be useful for your next launch?", "Are there products you haven't been able to shoot yet?"],
     "vtuber": ["Is a 3D model or a model refresh on your list?", "Have you thought about a 3D model for your channel?"],
 }
 TD_OPEN = {
+    "aivideo": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
     "minis": ["Came across {name} on {where}.", "Found {name} while looking at miniature creators on {where}."],
     "product": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
     "vtuber": ["Came across your stream \"{title}\".", "Found your channel through \"{title}\"."],
@@ -573,6 +578,10 @@ def threed_ready(niche):
     """3D emails link to your portfolio, so each 3D niche only sends once the site shows 2 or more pieces for it."""
     if os.getenv("THREED_READY") == "1":
         return True
+    page = {"aivideo": ("site/ai-video.html", "site/ai-video"), "minis": ("site/3d.html", "site/3d"),
+            "product": ("site/3d.html", "site/3d"), "vtuber": ("site/3d.html", "site/3d")}.get(niche)
+    if page and os.path.exists(page[0]) and os.path.isdir(page[1]) and len(os.listdir(page[1])) >= 3:
+        return True   # the portfolio has a page with samples for this niche
     try:
         works = json.load(open("site/works.json")).get("work", [])
     except Exception:

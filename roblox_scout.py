@@ -63,7 +63,7 @@ YT_COMMENT_VIDEOS = int(os.getenv("YT_COMMENT_VIDEOS", "12"))  # big videos per 
 YT_COMMENTS = os.getenv("YT_COMMENTS", "1").lower() not in ("0", "false", "no")
 NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "roblox,minecraft,fortnite,valorant,unreal,vtuber").split(",") if n.strip()]
 YT_MAX_QUERIES = int(os.getenv("YT_MAX_QUERIES", "0") or 0) or max(2, 10 // max(1, len(NICHES)))  # per game; each YouTube search costs 100 of 10,000 daily units
-YT_SERPER_QUERIES = int(os.getenv("YT_SERPER_QUERIES", "8"))  # fallback searches when there is no YouTube key
+YT_SERPER_QUERIES = int(os.getenv("YT_SERPER_QUERIES", "0"))   # YouTube pages found by Google: 0 replies, off  # fallback searches when there is no YouTube key
 YT_RECENT_DAYS = int(os.getenv("YT_RECENT_DAYS", "21"))
 STATE_DIR = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
 ARGS = set(sys.argv[1:])
@@ -1066,9 +1066,11 @@ def web_leads(seen):
     leads, checked, sites = [], [], []
     per = max(1, WEB_MAX_QUERIES // max(1, len(NICHES))) if WEB_MAX_QUERIES else 0
     queries = []
+    skip = {k.strip().upper() for k in os.getenv("WEB_SKIP_KINDS", "UGC,AGENCY").split(",") if k.strip()}   # 0 replies so far
     for niche, pool in (("roblox", WEB_QUERIES), ("minecraft", WEB_QUERIES_MC)):
         if niche not in NICHES:
             continue
+        pool = [(q, kind) for q, kind in pool if kind not in skip]
         k = _slot(len(pool), per)
         queries += [(q, kind, niche) for q, kind in (pool[k:] + pool[:k])[:per]]
     for q, kind, niche in queries:
@@ -1804,7 +1806,7 @@ def main_3d(seen, now):
     for k in checked:
         seen[k] = now
     if leads:
-        digest.add(f"3D leads: {len(leads)} miniature and product brands to contact", "\n\n".join(format_3d(l) for l in leads))
+        digest.add(f"3D and AI video leads: {len(leads)} brands to contact", "\n\n".join(format_3d(l) for l in leads))
         digest.bump(leads_3d=len(leads))
     return len(leads)
 
