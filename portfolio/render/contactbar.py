@@ -8,6 +8,7 @@ The text in the HTML below is only the fallback shown if scripts are off. An ite
 so leave gmail empty until there is an address to show. Safe to run again.
 """
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
@@ -36,6 +37,9 @@ STICKY = '''
 '''
 
 
+HDR = '  <button class="btn small hdr-discord" type="button" aria-label="Copy my Discord username"><span class="hd-k">Discord</span><span class="hd-v">iffy_studio</span></button>\n'
+
+
 def ensure(path):
     """Add whatever is missing: contact bar, brief buttons, sticky phone bar. Safe to run again."""
     page = os.path.basename(path)[:-5]
@@ -52,6 +56,10 @@ def ensure(path):
     if "stickybar" not in s:
         assert s.count("</body>") == 1
         s = s.replace("</body>", STICKY.format(topic=topic) + "</body>", 1)
+    if "hdr-discord" not in s:   # Discord button in the header, next to the main call to action
+        m = re.search(r'^[ \t]*<a class="btn small" href="#contact">', s, flags=re.M)
+        assert m, f"no header call to action in {path}"
+        s = s[:m.start()] + HDR + s[m.start():]
     nav3 = '    <a href="3d.html">3D</a>\n'
     if nav3 in s and 'href="ai-video.html"' not in s:   # keeps the AI Video link in the nav when a page is rebuilt from its template
         s = s.replace(nav3, nav3 + '    <a href="ai-video.html">AI Video</a>\n', 1)

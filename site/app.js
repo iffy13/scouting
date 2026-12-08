@@ -187,6 +187,16 @@
     a.href = "mailto:" + to + "?subject=" + encodeURIComponent("Brief: " + topic) + "&body=" + encodeURIComponent(body);
   });
 
+  /* Discord button in the header: copies the handle */
+  document.querySelectorAll(".hdr-discord").forEach((b) => {
+    const k = b.querySelector(".hd-k"), v = b.querySelector(".hd-v");
+    if (cfg.discord) v.textContent = cfg.discord;
+    b.addEventListener("click", () => {
+      const done = () => { k.textContent = "Copied"; setTimeout(() => { k.textContent = "Discord"; }, 1600); };
+      try { navigator.clipboard.writeText(v.textContent.trim()).then(done, () => { k.textContent = "Select it"; }); } catch (_) { k.textContent = "Select it"; }
+    });
+  });
+
   /* sticky contact bar on phones: appears once the top contact bar has scrolled away */
   const sticky = document.getElementById("stickybar"), topbar = document.querySelector(".contactbar");
   if (sticky && topbar && "IntersectionObserver" in window) {
