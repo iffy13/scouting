@@ -16,3 +16,6 @@ add it to the site and clear it out of this folder.
 - Git keeps every file you ever commit, even after it is deleted, so the repo grows. Upload each file once and keep it to the finished cut.
 - Add a note file (`inbox/notes.txt`) if you want to say who made a clip, which client it was for, or what it should be called. Without one I will use a plain placeholder title and ask you.
 - Third-party work (other studios' credits, stock watermarks, real brand names) is flagged before it is published.
+
+## Upload from the dashboard
+The Portfolio tab of the dashboard has an **Upload samples** card. Pick a page (or "not sure"), add an optional note, choose files (up to about 60 MB each). They land in `inbox/` (in a sub-folder named for the page you picked). Your GitHub key in the Controls tab needs **Contents: Read and write** permission for this. Then tell Claude "check the inbox".

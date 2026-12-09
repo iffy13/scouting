@@ -597,6 +597,24 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
     <!-- PORTFOLIO -->
     <section data-panel="portfolio" hidden>
+      <div class="card" id="ul-card">
+        <h2>Upload samples</h2>
+        <p class="muted" style="margin-top:-6px">Put big videos, renders and images in the inbox. Then tell Claude <b>"check the inbox"</b> and it sorts them onto the right pages. Files go to the <code>inbox</code> folder of the repo, up to about 60 MB each.</p>
+        <div id="ul-need" class="muted" hidden>Add your GitHub key first (Controls tab). It also needs <b>Contents: Read and write</b> permission.</div>
+        <div id="ul-form">
+          <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <select id="ul-cat" aria-label="Which page is it for">
+              <option value="">Not sure, you decide</option><option value="ai-video">AI video</option><option value="3d">3D</option><option value="interior">Interior design</option>
+              <option value="roblox-animation">Roblox animation</option><option value="roblox-dev">Roblox game dev</option><option value="thumbnails">Thumbnails</option><option value="steam">Steam and Unreal</option>
+            </select>
+            <input id="ul-note" type="text" maxlength="200" placeholder="Optional note: title, who it was for, credits" style="flex:1;min-width:200px">
+          </div>
+          <label class="btn primary" style="display:inline-block;margin-top:10px;cursor:pointer">Choose files<input id="ul-file" type="file" multiple accept="video/*,image/*,.glb,.gltf,.blend,.zip" style="display:none"></label>
+          <div id="ul-log" class="log" role="status"></div>
+        </div>
+        <h3 style="margin:16px 0 6px;font-size:14px">Waiting in the inbox <button class="linkbtn" id="ul-refresh" type="button">Refresh</button></h3>
+        <table id="ul-list"></table>
+      </div>
       <div id="port-off" class="card" hidden>
         <h3>Portfolio tracking isn't switched on yet</h3>
         <p class="muted">Every email already carries a private code in its sample link, so once this is on you'll see which leads opened your samples.</p>
@@ -1890,6 +1908,56 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     } catch (e) { log.className = "log bad"; log.textContent = `Didn't start: ${e.message}.`; }
     setTimeout(() => { btn.disabled = false; }, 4000);
   }));
+
+
+  /* upload big samples to inbox/ in the repo (GitHub contents API), then Claude sorts them */
+  (function () {
+    const MAX = 60 * 1024 * 1024, ulog = $("ul-log");
+    const safe = n => n.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "file";
+    const mb = n => (n / 1048576).toFixed(1) + " MB";
+    const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("could not read the file")); r.readAsDataURL(f); });
+    function gate() { $("ul-need").hidden = !!token; $("ul-form").hidden = !token; }
+    async function ls(dir) {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${dir}?ref=${BRANCH}&t=${Date.now()}`, { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` } });
+      return r.ok ? r.json() : [];
+    }
+    async function refresh() {
+      gate(); if (!token) return;
+      try {
+        const top = await ls("inbox"); let files = [];
+        for (const e of top) { if (e.type === "dir") (await ls(e.path)).forEach(x => x.type === "file" && files.push(x)); else if (e.type === "file") files.push(e); }
+        files = files.filter(f => !/^(readme\.md|\.gitkeep)$/i.test(f.name) && !/\.note\.txt$/i.test(f.name));
+        $("ul-list").innerHTML = files.length ? files.map(f => `<tr><td>${esc(f.path.replace(/^inbox\//, ""))}</td><td class="muted">${mb(f.size)}</td><td class="muted">waiting</td></tr>`).join("") : '<tr><td class="muted">Nothing waiting. Everything has been sorted.</td></tr>';
+      } catch (e) { $("ul-list").innerHTML = `<tr><td class="muted">Could not read the inbox (${esc(e.message)}).</td></tr>`; }
+    }
+    async function put(path, content, msg) {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ message: msg, content, branch: BRANCH }) });
+      if (r.status === 401) throw new Error("GitHub refused the key");
+      if (r.status === 403 || r.status === 404) throw new Error("the key needs Contents: Read and write permission on this repo");
+      if (r.status === 422) throw new Error("a file with that name is already in the inbox");
+      if (!r.ok) throw new Error("GitHub said " + r.status);
+    }
+    $("ul-file").addEventListener("change", async ev => {
+      const files = [...ev.target.files]; ev.target.value = ""; if (!files.length) return;
+      const cat = $("ul-cat").value, note = $("ul-note").value.trim(), dir = "inbox" + (cat ? "/" + cat : "");
+      let done = 0; ulog.className = "log";
+      for (const f of files) {
+        if (f.size > MAX) { ulog.className = "log bad"; ulog.textContent = `${f.name} is ${mb(f.size)}. The limit is 60 MB: trim or compress it first, or send it another way.`; continue; }
+        const name = `${new Date().toISOString().slice(0, 10)}-${safe(f.name)}`;
+        try {
+          ulog.textContent = `Uploading ${f.name} (${mb(f.size)}), ${done + 1} of ${files.length}. Keep this page open…`;
+          await put(`${dir}/${name}`, await b64(f), `Inbox: ${f.name}`);
+          if (note) await put(`${dir}/${name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${f.name}`);
+          done++;
+        } catch (e) { ulog.className = "log bad"; ulog.textContent = `${f.name} did not upload: ${e.message}.`; break; }
+      }
+      if (done) { ulog.className = "log ok"; ulog.textContent = `${done} file${done > 1 ? "s" : ""} uploaded. Tell Claude: check the inbox.`; $("ul-note").value = ""; }
+      refresh();
+    });
+    $("ul-refresh").addEventListener("click", refresh);
+    const t = document.querySelector('[data-tab="portfolio"]'); if (t) t.addEventListener("click", refresh);
+    gate();
+  })();
 
   if (token) connect();
   const saved = local.get("scout-dash-pw");
