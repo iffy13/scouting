@@ -72,6 +72,18 @@ DRY = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes") or "--dry" in ARG
 # =========================================================================== source 1: posts
 # (search, lead type it usually finds). Add your own with ROBLOX_SCOUT_EXTRA, one per line as: TYPE|search
 POST_QUERIES = [
+    # Game development jobs: the main line of work (scripting, systems, full games, plugins, Unreal)
+    ('site:devforum.roblox.com intitle:"[hiring]" OR intitle:hiring scripter OR programmer OR "game developer" OR "full stack"', "DEV"),
+    ('site:devforum.roblox.com "looking for" scripter OR programmer "will pay" OR robux OR usd OR budget', "DEV"),
+    ('site:talent.roblox.com OR site:create.roblox.com/talent scripter OR programmer OR "game developer"', "DEV"),
+    ('site:reddit.com/r/gameDevClassifieds "[paid]" OR "[hiring]" programmer OR "game developer" OR scripter OR "unreal"', "DEV"),
+    ('site:reddit.com/r/forhire "[hiring]" "game developer" OR "game programmer" OR "roblox developer" OR "unreal engine"', "DEV"),
+    ('site:upwork.com/freelance-jobs "roblox developer" OR "roblox scripter" OR luau OR "roblox game"', "DEV"),
+    ('site:upwork.com/freelance-jobs "unreal engine developer" OR "unreal engine programmer" OR "blueprints" game', "DEV"),
+    ('site:reddit.com/r/unrealengine OR site:reddit.com/r/unrealjobs "[hiring]" OR "[paid]" programmer OR developer', "DEV"),
+    ('site:x.com ("#robloxdev" OR roblox) hiring OR "looking for" scripter OR programmer paid', "DEV"),
+    ('site:builtbybit.com/threads OR site:spigotmc.org/threads hiring OR "looking for" "plugin developer" OR "java developer" paid', "DEV"),
+    ('site:fiverr.com/requests OR site:freelancer.com/projects "roblox game" OR "roblox script" OR "unreal engine game"', "DEV"),
     # People asking for AI video, video ads, UGC ads, music videos or book trailers
     ('site:reddit.com/r/forhire OR site:reddit.com/r/HungryArtists "[hiring]" "AI video" OR "video ad" OR "UGC" OR "music video"', "VIDEO"),
     ('site:upwork.com/freelance-jobs "AI video" OR "UGC video" OR "AI commercial" OR "video ads"', "VIDEO"),
@@ -106,9 +118,6 @@ POST_QUERIES = [
     # Subreddits where BUYERS must tag their post [Hiring] or [Paid]: almost no sellers in these results
     ('site:reddit.com/r/forhire "[hiring]" roblox', "ANIM"),
     ('site:reddit.com/r/gameDevClassifieds "[paid]" OR "[hiring]" roblox', "ANIM"),
-    ('site:reddit.com/r/HungryArtists "[hiring]" roblox', "THUMB"),
-    ('site:reddit.com/r/hireanartist "[hiring]" roblox', "THUMB"),
-    ('site:reddit.com/r/forhire "[hiring]" "video editor" roblox OR youtube gaming', "YTER"),
     ('site:devforum.roblox.com intitle:hiring animator OR animations', "ANIM"),
     ('site:devforum.roblox.com intitle:hiring trailer OR cinematic OR thumbnail OR icon', "VIDEO"),
     # Roblox DevForum, Find and Hire Talent: small teams paying for work right now
@@ -124,11 +133,8 @@ POST_QUERIES = [
     ('site:reddit.com/r/ROBLOXStudio "looking for" OR hiring OR need animator OR animation', "ANIM"),
     ('site:reddit.com/r/RobloxDevelopers hiring OR "looking for" animator OR trailer OR thumbnail', "ANIM"),
     ('site:reddit.com/r/roblox "looking for" animator OR "video editor" OR "thumbnail artist"', "ANIM"),
-    ('site:reddit.com/r/NewTubers roblox editor OR thumbnail OR "editing"', "YTER"),
-    ('site:reddit.com/r/SmallYoutubers roblox editor OR thumbnail OR "need help"', "YTER"),
     # X / Twitter
     ('site:x.com roblox "looking for" animator OR "need an animator" OR "hiring an animator"', "ANIM"),
-    ('site:x.com roblox "looking for" "video editor" OR "thumbnail artist" OR "thumbnail designer"', "YTER"),
     ('site:x.com "#RobloxDev" "looking for" OR hiring animator OR trailer OR thumbnail', "ANIM"),
     ('site:x.com roblox "need a trailer" OR "game trailer" OR "looking for someone to make"', "VIDEO"),
     # Job boards
@@ -140,7 +146,6 @@ POST_QUERIES = [
     ('site:fiverr.com/requests OR site:freelancer.com/projects roblox animation OR animator OR trailer', "ANIM"),
     # Minecraft: server owners, small teams and creators hiring
     ('site:reddit.com/r/forhire "[hiring]" minecraft', "VIDEO"),
-    ('site:reddit.com/r/HungryArtists "[hiring]" minecraft', "THUMB"),
     ('site:reddit.com/r/gameDevClassifieds "[paid]" OR "[hiring]" minecraft', "ANIM"),
     ('site:builtbybit.com/threads "looking for" OR hiring trailer OR animator OR "video editor" OR thumbnail', "VIDEO"),
     ('site:builtbybit.com minecraft request trailer OR animation OR cinematic', "VIDEO"),
@@ -148,8 +153,6 @@ POST_QUERIES = [
     ('site:planetminecraft.com/forums hiring OR "looking for" trailer OR animator OR editor', "VIDEO"),
     ('site:reddit.com/r/admincraft "no players" OR "get players" OR "grow my server" OR "advertise my server"', "LAUNCH"),
     ('site:reddit.com/r/admincraft trailer OR "promo video" OR "looking for" editor', "VIDEO"),
-    ('site:reddit.com/r/NewTubers minecraft editor OR thumbnail OR editing', "YTER"),
-    ('site:reddit.com/r/SmallYoutubers minecraft editor OR thumbnail OR "need help"', "YTER"),
     ('site:x.com minecraft "looking for" animator OR "video editor" OR "thumbnail artist" OR trailer', "ANIM"),
     ('site:x.com minecraft server "looking for" trailer OR "promo video" OR cinematic', "VIDEO"),
     ('site:upwork.com/freelance-jobs OR site:fiverr.com/requests minecraft animation OR trailer OR "video editor"', "ANIM"),
@@ -262,10 +265,51 @@ def age_text(date_text):
     return f"posted about {int(h // 24)} days ago"
 
 
+DEV_ROLE = r"\b(scripters?|programmers?|builders?|coders?|game devs?|game developers?|roblox developers?|luau?|full[- ]stack|plugin dev\w*|java devs?|unreal (engine )?(dev\w*|programmer)|blueprints?|gameplay programmer|systems? (dev\w*|programmer))\b"
+
+# What the poster wants done, in words a developer would use: drives the reply draft.
+ROLES = [
+    (r"\b(scripters?|programmers?|coders?|luau?|scripting|full[- ]stack|systems?)\b", "a scripter", "Luau scripting and game systems (combat, data saving, shops, UI logic)"),
+    (r"\b(builders?|map(s| maker)?|environment|level design)\b", "a builder", "map and level building"),
+    (r"\b(modell?ers?|3d artists?|models?|blender)\b", "a 3D modeller", "3D models and characters in Blender"),
+    (r"\b(ui|gui|interface)\b", "a UI designer", "UI design and scripting"),
+    (r"\b(animators?|animations?)\b", "an animator", "animations (R6 and R15)"),
+    (r"\b(vfx|effects|particles)\b", "a VFX artist", "VFX"),
+    (r"\b(plugins?|spigot|paper|java devs?)\b", "a plugin developer", "Minecraft plugins (Java, Paper and Spigot)"),
+    (r"\b(unreal|blueprints?|ue5|ue4)\b", "an Unreal developer", "Unreal Engine gameplay and Blueprints"),
+]
+
+
+def wanted_roles(text):
+    """[(who they want, what we do)] in the order they appear in the post, at most 2."""
+    t = (text or "").lower()
+    hits = sorted(((m.start(), who, what) for pat, who, what in ROLES for m in [re.search(pat, t)] if m), key=lambda x: x[0])
+    out = []
+    for _, who, what in hits:
+        if who not in [o[0] for o in out]:
+            out.append((who, what))
+    return out[:2]
+
+
+def dev_reply(text, niche):
+    """A developer's reply to a job post, about the exact role it asks for."""
+    roles = wanted_roles(text)
+    game = {"minecraft": "Minecraft servers", "unreal": "Unreal Engine games"}.get(niche, "Roblox games")
+    if roles:
+        who = " and ".join(r[0] for r in roles)
+        what = " and ".join(r[1] for r in roles)
+        return (f"Hey, saw you're looking for {who}. My team and I do {what} for {game}, and can take this on. "
+                "What's the scope, and what timeline and budget are you working with?")
+    return (f"Hey, my team and I build {game}: scripting, systems, maps, UI and complete games. "
+            "What do you need built, and what's your timeline and budget?")
+
+
 def classify(text, hint):
     t = text.lower()
     if re.search(NO_PLAYERS, t):
         return "LAUNCH"
+    if re.search(DEV_ROLE, t):
+        return "DEV"      # hiring a scripter, programmer or developer: answer as a developer, never with thumbnails
     if re.search(r"youtube|channel|video editor|subscribers|\byt\b", t):
         return "YTER"
     if re.search(r"trailer|cinematic|cutscene|showcase video|promo(tional)? video", t):
@@ -450,7 +494,9 @@ TEMPLATE_AIV = ("Hey, we make AI video: UGC-style ads, product spots, music vide
                 "What's the product or story, how long should it be, and where will it run?")
 
 
-def template_for(kind, niche):
+def template_for(kind, niche, text=""):
+    if kind in ("DEV", "BUILD") and niche != "aivideo":
+        return dev_reply(text, niche)
     if niche == "aivideo":
         return TEMPLATE_AIV
     if niche == "unreal":
@@ -461,21 +507,29 @@ def template_for(kind, niche):
 
 
 LABEL = {"ART": "Needs game art (capsule, key art, concept, logo)", "DEV": "Needs game development (scripting, server setup, plugins, fixes)", "MODEL": "Needs characters, accessories or 3D models",
-         "BUILD": "Building a game or server and hiring dev roles (pitch trailer, icon, thumbnails, or your dev work if you offer it)", "ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
+         "BUILD": "Building a game or server and hiring dev roles (pitch your dev work for the roles they need)", "ANIM": "Needs animations", "VIDEO": "Needs a trailer or cinematic", "THUMB": "Needs thumbnails or icon",
          "LAUNCH": "Game or server launched, no players yet", "YTER": "YouTuber needs editing"}
 
-SYSTEM_PROMPT = """You help Samuel, a freelancer who sells Roblox and Minecraft animations, game and server trailers and cinematics,
-thumbnails and game icons, and video editing for Roblox YouTubers. You judge a public post found by search.
+SYSTEM_PROMPT = """You help Samuel, who runs Iffy Studio, a small game development team. Their main work is paid game development:
+Roblox games (Luau scripting, game systems, UI, map building, complete games), Minecraft servers (plugins, setup, builds),
+Unreal Engine games, and 3D models, characters and animation. They also make trailers, key art and thumbnails, but those
+are a side line. You judge a public post found by search.
 Reply with JSON only, no other text, with these keys:
-fit: 0 to 10, how likely the poster would pay Samuel for this. The poster must be a BUYER. Score 0 for anyone
-selling or advertising their own services (animators, editors, GFX or thumbnail artists, portfolios, commissions open),
+fit: 0 to 10, how likely the poster would pay Samuel's team for this. The poster must be a BUYER. Score 0 for anyone
+selling or advertising their own services (developers, animators, editors, artists, portfolios, commissions open),
 and 0 to 2 for closed or filled jobs, tutorials, unpaid or profit share only requests, and anyone who looks under 16.
-type: one of ANIM, VIDEO, THUMB, LAUNCH, YTER, MODEL, DEV, BUILD, ART, SKIP (ART = capsule art, key art, concept art, logos, store page graphics) (DEV = pays for scripting, game development, server setup, plugins, mods, bug fixes, Discord bots; not a hobbyist asking how to do something) (MODEL = wants custom characters, avatars, accessories, clothing, UGC items, rigs or 3D models made) (BUILD = recruiting developers, builders or scripters for their own game or server; pitch a trailer, icon or thumbnails)
+Game development work (scripting, programming, systems, building, full games, plugins) scores highest when it is paid.
+type: one of DEV, BUILD, MODEL, ANIM, ART, VIDEO, THUMB, LAUNCH, YTER, SKIP (DEV = pays for scripting, programming, game systems,
+full game development, server setup, plugins, mods, bug fixes; not a hobbyist asking how to do something) (BUILD = recruiting
+developers, scripters, builders or modellers for their own game or server) (MODEL = wants characters, avatars, accessories,
+clothing, UGC items, rigs or 3D models) (ART = capsule art, key art, concept art, logos, store page graphics)
 who: solo dev, small team, studio, youtuber or other
 budget: the budget or pay if stated, else empty
 summary: at most 20 words on what they need
-reply: 2 to 4 short sentences Samuel could post or DM. Specific to their post, casual, no hype, no links, no
-dashes of any kind, never suggest a call. Ask one useful question (rig, number of animations, game link)."""
+reply: 2 to 4 short sentences Samuel could post or DM. Answer EXACTLY the role or work the post asks for: if they want a scripter,
+talk about scripting the systems they describe; if they want a builder, building. Never pitch thumbnails, trailers or icons unless
+the post asks for them. Say it is Samuel and his team. Mention one concrete thing from their post. Ask one useful scoping question
+(scope, deadline, budget, game link). Casual, no hype, no links, no dashes of any kind, never suggest a call."""
 
 
 def ai_judge(item):
@@ -715,7 +769,7 @@ CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "0"))   # Discord-only channels did n
 
 # Markets: leave out the countries where your replies have not turned into paid work (SKIP_COUNTRIES, ISO codes,
 # default India). Channels that do not set a country are judged by language, script and wording instead.
-SKIP_COUNTRIES = {c.strip().upper() for c in os.getenv("SKIP_COUNTRIES", "IN").split(",") if c.strip()}
+SKIP_COUNTRIES = {c.strip().upper() for c in os.getenv("SKIP_COUNTRIES", "IN").split(",") if c.strip() and c.strip().upper() != "NONE"} | {"IN"}   # India always skipped
 INDIA_HINTS = re.compile(r"[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F]|"
                          r"\b(hindi|india|indian|bharat|desi|tamil|telugu|bengali|marathi|kannada|malayalam|punjabi)\b", re.I)
 
@@ -752,6 +806,13 @@ def skip_market(country, text="", email=""):
     if "IN" in SKIP_COUNTRIES and (INDIA_HINTS.search(text or "") or (email or "").lower().endswith((".in", ".co.in"))):
         return True
     return False
+
+
+def is_india(lead):
+    """True for a lead from India: its country, an .in email address, or Indian names, scripts and words on its page."""
+    text = " ".join(str(lead.get(k) or "") for k in ("channel", "name", "game", "latest_title", "angle", "post_title", "snippet", "url"))
+    return skip_market("IN" if (lead.get("country") or "").upper() == "IN" else "", text, lead.get("email", "")) and (
+        (lead.get("country") or "").upper() == "IN" or bool(INDIA_HINTS.search(text)) or (lead.get("email") or "").lower().endswith((".in", ".co.in")))
 
 
 def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang="en"):
@@ -1437,10 +1498,10 @@ def build_leads(ranked, limit=None):
                 continue
             kind = judged["type"] if judged.get("type") in TEMPLATES else item["type"]
             lead = dict(item, type=kind, fit=judged["fit"], who=judged.get("who", ""), budget=judged.get("budget", ""),
-                        summary=judged.get("summary", ""), reply=judged.get("reply") or template_for(kind, niche_of(item)))
+                        summary=judged.get("summary", ""), reply=judged.get("reply") or template_for(kind, niche_of(item), clean_text(item)[0]))
         else:
             lead = dict(item, fit=min(10, item["score"]), who="", budget="", summary="",
-                        reply=template_for(item["type"], niche_of(item)))
+                        reply=template_for(item["type"], niche_of(item), clean_text(item)[0]))
         leads.append(lead)
         if len(leads) >= limit:
             break
@@ -1782,6 +1843,8 @@ def save_email_leads(new):
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     for l in new:
         l["email"] = (l.get("email") or "").strip().lower()
+        if is_india(l):
+            continue   # never saved
         if l["email"] and l["email"] not in known:
             known.add(l["email"])
             allp.append(dict(l, found=stamp, status="new"))

@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Scouting Dashboard</title>
 <meta name="theme-color" content="#07080d">
+<script>try { const t = localStorage.getItem("scout-dash-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="manifest" href="dashboard.webmanifest">
 <link rel="icon" type="image/png" href="dash/favicon-64.png">
 <link rel="apple-touch-icon" href="dash/apple-180.png">
@@ -462,6 +463,12 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   .inbox-tools { grid-template-columns: 1fr 1fr; } .inbox-tools #q { grid-column: 1 / -1; }
   .deal .price { max-width: none; flex: 1; }
 }
+.srow { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.srow:last-child { border-bottom: 0; }
+.srow b { font-size: 14px; font-weight: 600; }
+.srow .muted { grid-column: 1; font-size: 12.5px; }
+.srow.off b, .srow.off .muted { opacity: .5; }
+.srow .toggle { grid-row: 1 / span 2; grid-column: 2; }
 </style>
 </head>
 <body>
@@ -494,6 +501,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <div class="top-right">
         <button class="btn primary sm" id="install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Install app</button>
         <div class="live"><i class="pulse"></i><span id="updated"></span></div>
+        <button class="iconbtn" id="theme" type="button" title="Theme: follows your phone" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="theme-ico" d="M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z"/></svg></button>
         <button class="iconbtn" id="lock" type="button" title="Lock" aria-label="Lock the dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
         <button class="iconbtn" id="refresh" type="button" title="Refresh now" aria-label="Refresh now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
       </div>
@@ -575,6 +583,11 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <div class="card"><div class="chart-head"><h2>Coming up next</h2><span class="muted" id="up-at"></span></div>
           <div id="up-first"></div></div>
         <div class="card"><h2>Follow-ups due in the next 2 days</h2><div id="up-fu"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Lead sources</h2>
+        <p class="muted" style="margin-top:-6px">Switch a source off and its waiting leads aren't emailed (they stay saved; switch it back on any time). Judge by replies and paid work, not volume.</p>
+        <div id="src-list"></div>
       </div>
       <div class="card" style="margin-top:14px">
         <h2>Blocked</h2>
@@ -707,6 +720,11 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
               <small>Each extra mailbox warms up to this: 10 on day one, then 3 more a day (100 takes about a month).</small>
             </div>
             <div class="field">
+              <label for="v-yt">Most of each day's emails that go to YouTubers (%)</label>
+              <input id="v-yt" type="number" min="0" max="100" step="5">
+              <small>YouTubers get the thumbnail and editing pitch. Game development leads always go first; this caps the rest.</small>
+            </div>
+            <div class="field">
               <label>Sending hours (UTC)</label>
               <div class="row" style="flex-wrap:nowrap">
                 <input id="v-from" type="number" min="0" max="23"><span class="muted">to</span><input id="v-to" type="number" min="1" max="24">
@@ -716,7 +734,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
             <div class="field">
               <label for="v-skip">Don't email these countries</label>
               <input id="v-skip" type="text" placeholder="IN">
-              <small>Two-letter codes, comma separated, for example <code>IN,PK,BD</code>. Germany, Austria and Korea are always skipped (consent laws).</small>
+              <small>Two-letter codes, comma separated, for example <code>PK,BD</code>. India is always skipped, and so are Germany, Austria and Korea (consent laws).</small>
             </div>
           </div>
           <div class="field" style="margin-top:14px" id="box-field" hidden>
@@ -811,7 +829,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 (() => {
   const REPO = "iffy13/scouting", BRANCH = "main";
   const DEFAULTS = { ROBLOX_OUTREACH_PAUSED: "false", ROBLOX_DAILY_CAP: "100", ROBLOX_SEND_FROM_HOUR: "6", ROBLOX_SEND_TO_HOUR: "22",
-    SKIP_COUNTRIES: "IN", MAILBOX_MAX: "100", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
+    SKIP_COUNTRIES: "IN", MAILBOX_MAX: "100", YT_SHARE: "0.25", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
   const NICHE_NAMES = { unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant",
     minis: "3D miniatures", product: "Product renders", vtuber: "VTuber models", aivideo: "AI video" };
 
@@ -1115,7 +1133,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     loadLeadIndex(s.lead_index);
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom();
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources();
     renderSpamTest(s.spamtest);
 
     // portfolio
@@ -1449,7 +1467,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   function redrawHQ(full) {
     renderMoney();
     document.querySelectorAll("#inbox .mail").forEach(updateDealUI);
-    drawLeadSearch(); drawUpcoming(); drawBlocked();
+    drawLeadSearch(); drawUpcoming(); drawBlocked(); drawSources();
     if (full) { renderTplEditor(); drawInbox(); fillTestFrom(); }
   }
 
@@ -1676,6 +1694,53 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <div class="legend2"><span style="--sc:var(--good)">Inbox ${n(["inbox"])}</span><span style="--sc:var(--warn)">Tabs ${n(["promotions", "updates", "social"])}</span><span style="--sc:var(--bad)">Spam or missing ${n(["spam", "missing"])}</span>${sp.pending ? `<span style="--sc:var(--accent)">Checking ${sp.pending}</span>` : ""}</div>`;
   }
 
+  /* ---------- lead sources on/off (Leads) ---------- */
+  function stripTool(key) {   // drops the last bracketed part, even when it has brackets inside
+    key = String(key).trim();
+    if (!key.endsWith(")")) return key;
+    let depth = 0;
+    for (let i = key.length - 1; i >= 0; i--) {
+      if (key[i] === ")") depth++;
+      else if (key[i] === "(" && --depth === 0) return key.slice(0, i).trim() || key;
+    }
+    return key;
+  }
+  function drawSources() {
+    if (!$("src-list")) return;
+    const off = new Set(HQ.sources_off || []), agg = new Map();
+    for (const [key, emailed, replied, waiting] of (DATA.sources || [])) {
+      const name = stripTool(key);   // "YouTube channel (YouTube API)" -> "YouTube channel", the name the sending run uses
+      const a = agg.get(name) || [0, 0, 0]; a[0] += emailed; a[1] += replied; a[2] += waiting; agg.set(name, a);
+    }
+    const rows = [...agg.entries()].sort((a, b) => b[1][0] - a[1][0] || b[1][2] - a[1][2]);
+    $("src-list").innerHTML = rows.map(([name, [em, rep, wait]]) => `<div class="srow${off.has(name) ? " off" : ""}"><b>${esc(name)}</b>
+      <label class="toggle"><input type="checkbox" data-src="${esc(name)}"${off.has(name) ? "" : " checked"} aria-label="Email leads from ${esc(name)}"><i></i></label>
+      <span class="muted">${fmt(em)} emailed · ${fmt(rep)} replied${em ? ` (${(100 * rep / em).toFixed(1)}%)` : ""} · ${fmt(wait)} waiting${off.has(name) ? " · switched off" : ""}</span></div>`).join("")
+      || `<p class="muted">Appears after the next refresh.</p>`;
+  }
+  $("src-list").addEventListener("change", e => {
+    const name = e.target.dataset.src; if (!name) return;
+    const on = e.target.checked;
+    saveHQ(h => { const l = new Set(h.sources_off || []); on ? l.delete(name) : l.add(name); h.sources_off = [...l]; },
+      on ? `${name}: on` : `${name}: off. Its leads won't be emailed.`).then(ok => { if (!ok) drawSources(); });
+  });
+
+  /* ---------- light / dark ---------- */
+  const THEMES = ["auto", "light", "dark"], THEME_ICO = { auto: "M12 3a9 9 0 1 0 0 18z M12 3a9 9 0 0 1 0 18", light: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4", dark: "M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z" };
+  function applyTheme(t) {
+    if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+    $("theme-ico").setAttribute("d", THEME_ICO[t]);
+    $("theme").title = t === "auto" ? "Theme: follows your phone" : `Theme: ${t}`;
+    const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#07080d" : "#f4f5fb");
+  }
+  applyTheme(local.get("scout-dash-theme") || "auto");
+  $("theme").addEventListener("click", () => {
+    const next = THEMES[(THEMES.indexOf(local.get("scout-dash-theme") || "auto") + 1) % 3];
+    local.set("scout-dash-theme", next === "auto" ? "" : next); applyTheme(next);
+    toast(next === "auto" ? "Theme follows your phone" : `${next[0].toUpperCase() + next.slice(1)} theme`);
+  });
+
   /* ---------- test email (Controls) ---------- */
   function fillTestFrom() {
     const known = ((DATA.health || {}).mailboxes || []).map(m => m.address);
@@ -1813,6 +1878,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     $("v-cap").value = v.ROBLOX_DAILY_CAP; $("v-from").value = v.ROBLOX_SEND_FROM_HOUR; $("v-to").value = v.ROBLOX_SEND_TO_HOUR;
     $("v-skip").value = v.SKIP_COUNTRIES === "NONE" ? "" : v.SKIP_COUNTRIES;
     $("v-max").value = v.MAILBOX_MAX;
+    $("v-yt").value = Math.round(100 * (parseFloat(v.YT_SHARE) || 0));
     const off = new Set(String(v.ROBLOX_MAILBOXES_OFF).toLowerCase().split(",").map(x => x.trim()));
     const extra = ((DATA.health || {}).mailboxes || []).filter(m => !m.main);
     $("box-field").hidden = !extra.length;
@@ -1863,7 +1929,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const shares = [...document.querySelectorAll("[data-share]")].map(i => `${i.dataset.share}:${Math.max(0, parseInt(i.value, 10) || 0)}`).join(",");
     const next = { ROBLOX_OUTREACH_PAUSED: $("v-on").checked ? "false" : "true", ROBLOX_DAILY_CAP: String(cap),
       ROBLOX_SEND_FROM_HOUR: String(from), ROBLOX_SEND_TO_HOUR: String(to), SKIP_COUNTRIES: skip.join(",") || "NONE", NICHE_SHARES: shares,
-      MAILBOX_MAX: String(max), ROBLOX_MAILBOXES_OFF: offList.join(",") || "none" };
+      MAILBOX_MAX: String(max), ROBLOX_MAILBOXES_OFF: offList.join(",") || "none",
+      YT_SHARE: String(Math.min(100, Math.max(0, parseInt($("v-yt").value, 10) || 0)) / 100) };
     if (cap > 100 && !confirm("Over 100 emails a day from one mailbox raises the chance of landing in spam. Save anyway?")) return;
     const changed = Object.keys(next).filter(k => String(next[k]) !== String(current[k]));
     if (!changed.length) { log.className = "log"; log.textContent = "Nothing changed."; return; }
