@@ -58,6 +58,7 @@ def todays_cap():
 MIN_GAP = float(os.getenv("ROBLOX_MIN_GAP", "3") or 3)
 MAX_GAP = float(os.getenv("ROBLOX_MAX_GAP", "7") or 7)
 FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
+YT_SHARE = float(os.getenv("YT_SHARE", "0.25") or 0.25)   # at most this share of each day's first emails goes to YouTubers (thumbnail pitch)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
 # Share of the daily sends per game, adults first. Set NICHE_SHARES like "unreal:35,minecraft:30,roblox:9,fortnite:6,valorant:5,minis:6,product:6,vtuber:3".
 NICHE_SHARES = {k.strip(): float(v) / 100 for k, v in (p.split(":") for p in
@@ -252,12 +253,12 @@ FORUM_OFFER = {
     "THUMB": "I make Roblox thumbnails and game icons and could take this on.",
     "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players.",
     "YTER": "I edit Roblox videos and make thumbnails and could take this on.",
-    "BUILD": "My team and I do Roblox development (scripting, map building, full game systems) and make the trailer and art for launch.",
+    "BUILD": "My team and I do Roblox development (Luau scripting, game systems, map building and complete games) and could fill the roles you need.",
     "MODEL": "I make Roblox characters, accessories and 3D models and could take this on.",
     "DEV": "My team and I do full Roblox development, scripting, maps and complete games, and could take this on.",
 }
 FORUM_ASK = ["Is it still open?", "Still looking?", "Happy to quote once I know what you need."]
-FORUM_ASK_BUILD = ["Are you planning a trailer or icon for launch?", "Do you have a launch date in mind?", "Is a trailer on your list yet?"]
+FORUM_ASK_BUILD = ["Which roles are still open?", "Is the role still open, and what's the timeline?", "What's the scope and timeline?"]
 FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
                 "Just checking back in case my note got buried. Still looking for help with this?"]
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
@@ -671,8 +672,18 @@ def compose_forum(lead):
     opener = r.choice(FORUM_OPEN).replace("{post}", post).replace("{where}", where)
     if post == "for help":
         opener = "Saw your post" + where + "."
-    offer = FORUM_OFFER.get(lead.get("post_type"), "I make Roblox animations, trailers and thumbnails, and could take this on.")
-    lines = [r.choice(["Hey,", "Hi,", "Hey there,"]), "", opener + " " + offer + " " + r.choice(FORUM_ASK_BUILD if lead.get("post_type") == "BUILD" else FORUM_ASK), "",
+    offer = FORUM_OFFER.get(lead.get("post_type"), "My team and I do Roblox game development and could take this on.")
+    ask = r.choice(FORUM_ASK_BUILD if lead.get("post_type") == "BUILD" else FORUM_ASK)
+    if lead.get("post_type") in ("DEV", "BUILD", None, ""):
+        try:
+            from roblox_scout import wanted_roles
+            roles = wanted_roles(f"{lead.get('post_title', '')} {lead.get('snippet', '')}")
+        except Exception:
+            roles = []
+        if roles:
+            game = {"minecraft": "Minecraft servers", "unreal": "Unreal Engine games"}.get(niche_of(lead), "Roblox games")
+            offer = f"My team and I do {' and '.join(r_[1] for r_ in roles)} for {game}, and could take this on."
+    lines = [r.choice(["Hey,", "Hi,", "Hey there,"]), "", opener + " " + offer + " " + ask, "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
@@ -1138,6 +1149,28 @@ def apply_blocks(leads):
         save_leads(leads)
 
 
+def purge_india(leads):
+    """Deletes Indian leads that were never emailed (they are not worth emailing); leads already emailed keep their history."""
+    try:
+        from roblox_scout import is_india
+    except Exception:
+        return 0
+    keep = [l for l in leads if not (l.get("status", "new") in ("new", "skipped", "duplicate", "invalid", "blocked") and not l.get("sent_at") and is_india(l))]
+    gone = len(leads) - len(keep)
+    if gone:
+        leads[:] = keep
+        print(f"{gone} Indian leads deleted (never emailed)")
+        if not DRY:
+            save_leads(leads)
+    return gone
+
+
+def sources_off():
+    """Lead sources switched off in the dashboard (Leads, Lead sources): their leads are not emailed."""
+    import hq_state
+    return {str(x) for x in hq_state.load().get("sources_off", [])}
+
+
 def refresh_dashboard():
     """New replies: rebuild the dashboard now instead of waiting up to 3 hours."""
     repo, tok = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
@@ -1178,6 +1211,7 @@ def run():
                  "variable to a connected address. Nothing was sent.")
         return
     apply_blocks(leads)
+    purge_india(leads)
     boxes = sending_boxes(svc, mailbox)
     caps, box_since = box_caps(boxes, mailbox)
     total_cap = sum(caps.values())
@@ -1379,10 +1413,15 @@ def run():
     if dupes:
         print(f"{dupes} duplicate leads skipped (already contacted)")
     def tier(l):
-        """Forum posters first, then web leads (adult businesses), then channels of 1,000 to 10,000, then under 1,000."""
+        """Job posts first, then game developers (Steam, Kickstarter, Roblox games), then web leads (adult businesses),
+        and YouTubers (thumbnail and editing pitch) last: game development is the main line of work now."""
         subs = l.get("subscribers")
         if l.get("source") == "forum":
-            return -1  # someone who posted that they need this: first in the queue
+            return -2  # someone who posted that they need this: first in the queue
+        if kind_of(l) in ("GAMEDEV", "THREED"):
+            return -1
+        if kind_of(l) == "YT":
+            return 3 if isinstance(subs, int) and subs >= 1000 else 4
         if not isinstance(subs, int):
             return 0   # studios, servers and agencies: businesses run by adults, with budgets
         return 2 if subs < 1000 else 1   # the tiniest channels are the most likely to be run by young people
@@ -1404,6 +1443,13 @@ def run():
     if len(kept) < len(fresh):
         print(f"{len(fresh) - len(kept)} leads skipped by market")
     fresh = kept
+    off = sources_off()
+    if off:
+        import lead_report
+        before = len(fresh)
+        fresh = [l for l in fresh if lead_report.where(l)[0] not in off]
+        if before - len(fresh):
+            print(f"{before - len(fresh)} leads held: their source is switched off in the dashboard")
     PAY_FIRST = {c.strip().upper() for c in os.getenv("PAY_FIRST_COUNTRIES", "US,CA,GB,AU,NZ,IE,DE,NL,SE,NO,DK,FI,CH,AT,BE,FR,SG,AE,JP,KR").split(",") if c.strip()}
     fresh.sort(key=lambda l: (tier(l), 0 if (l.get("country") or "").upper() in PAY_FIRST else 1, -(l.get("need") or 0), l.get("found", "")))
     # Split the day between the games (NICHE_SHARES). When one game has no leads waiting,
@@ -1431,10 +1477,16 @@ def run():
         done[pick] += 1
         return queue[pick].pop(0)
 
+    yt_cap = round(total_cap * YT_SHARE)
+    yt_done = sum(1 for x in leads if (x.get("sent_at") or "")[:10] == today and kind_of(x) == "YT")
     while budget > 0 and any(v > 0 for v in left.values()):
         l = next_lead()
         if l is None:
             break
+        if kind_of(l) == "YT" and yt_done >= yt_cap:
+            continue   # enough YouTuber (thumbnail and editing) emails today; game development leads get the rest
+        if kind_of(l) == "YT":
+            yt_done += 1
         ok, why = verify_address(l)
         if not ok:
             l["status"] = "invalid"; l["invalid_reason"] = why

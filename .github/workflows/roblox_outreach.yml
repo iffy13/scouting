@@ -88,6 +88,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}                               # starts a dashboard refresh when replies come in
       ROBLOX_MAILBOXES_OFF: ${{ vars.ROBLOX_MAILBOXES_OFF }}
       MAILBOX_MAX: ${{ vars.MAILBOX_MAX || '100' }}   # each extra mailbox warms up to this, like samuel@'s 100
+      YT_SHARE: ${{ vars.YT_SHARE || '0.25' }}         # most of each day's first emails that go to YouTubers (thumbnail pitch)
       ACCOUNT_WHATSAPP_JSON: ${{ secrets.ACCOUNT_WHATSAPP_JSON }}
       ACCOUNT_RECEPTIONIST_JSON: ${{ secrets.ACCOUNT_RECEPTIONIST_JSON }}
       ACCOUNT_BOOKS_JSON: ${{ secrets.ACCOUNT_BOOKS_JSON }}
