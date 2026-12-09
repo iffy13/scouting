@@ -463,6 +463,49 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   .inbox-tools { grid-template-columns: 1fr 1fr; } .inbox-tools #q { grid-column: 1 / -1; }
   .deal .price { max-width: none; flex: 1; }
 }
+
+/* upload samples */
+.ul-head .btn { flex: none; white-space: nowrap; }
+.ul-steps span { white-space: nowrap; }
+.ul-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.ul-need { margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--mute); font-size: 14px; }
+.ul-opts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.ul-opts select { flex: 0 1 240px; } .ul-opts input { flex: 1 1 220px; min-width: 0; }
+.ul-drop { display: grid; justify-items: center; gap: 4px; text-align: center; margin-top: 12px; padding: 26px 16px; border: 2px dashed var(--line-2); border-radius: 18px; background: var(--panel-2); cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+.ul-drop svg { width: 38px; height: 38px; color: var(--brand-2); margin-bottom: 4px; }
+.ul-drop b { font-size: 15px; } .ul-drop span { color: var(--mute); font-size: 13px; }
+.ul-drop:hover, .ul-drop:focus-visible, .ul-drop.over { border-color: var(--brand-2); background: rgba(34, 211, 238, .08); }
+.ul-drop.over { transform: scale(1.01); }
+.ul-overall { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); }
+.ul-ohead { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; margin-bottom: 8px; }
+.ul-bar { height: 9px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.ul-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--grad); transition: width .25s ease; }
+.ul-bar.busy i { background-image: linear-gradient(135deg, var(--brand-1), var(--brand-2)), repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 8px, transparent 8px 16px); background-blend-mode: overlay; animation: ulstripe 1s linear infinite; background-size: auto, 22px 22px; }
+@keyframes ulstripe { to { background-position: 0 0, 22px 0; } }
+.ul-queue { display: grid; gap: 10px; margin-top: 12px; }
+.ul-item { display: grid; grid-template-columns: 72px 1fr; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); }
+.ul-th { width: 72px; height: 72px; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, .06); display: grid; place-items: center; color: var(--mute); font: 600 11px/1 Inter, sans-serif; }
+.ul-th img, .ul-th video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ul-main { min-width: 0; display: grid; gap: 6px; align-content: center; }
+.ul-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.ul-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ul-pill { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 3px 9px; border-radius: 99px; background: rgba(255, 255, 255, .08); color: var(--mute); }
+.ul-item.up .ul-pill { background: rgba(34, 211, 238, .16); color: var(--brand-2); }
+.ul-item.ok .ul-pill { background: rgba(52, 211, 153, .16); color: var(--good); }
+.ul-item.bad .ul-pill { background: rgba(248, 113, 113, .16); color: var(--bad); }
+.ul-item.ok .ul-bar i { background: var(--good); } .ul-item.bad .ul-bar i { background: var(--bad); }
+.ul-meta { font-size: 12.5px; color: var(--mute); display: flex; gap: 6px 12px; flex-wrap: wrap; }
+.ul-steps { display: flex; gap: 14px; font-size: 12px; color: var(--faint); }
+.ul-steps span.on { color: var(--ink); } .ul-steps span.done { color: var(--good); }
+.ul-steps span::before { content: "\25CB  "; } .ul-steps span.on::before { content: "\25CF  "; color: var(--brand-2); } .ul-steps span.done::before { content: "\2713  "; }
+.ul-err { color: var(--bad); font-size: 13px; }
+.ul-sub { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 20px 0 8px; } .ul-sub h3 { margin: 0; font-size: 14px; }
+.ul-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ul-card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel-2); }
+.ul-card .ul-th { width: 100%; height: 92px; border-radius: 0; }
+.ul-card .ul-in { padding: 8px 10px; display: grid; gap: 2px; font-size: 12px; color: var(--mute); }
+.ul-card .ul-in b { color: var(--ink); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ul-empty { grid-column: 1 / -1; padding: 16px; text-align: center; color: var(--mute); font-size: 14px; border: 1px dashed var(--line-2); border-radius: 12px; }
 .srow { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .srow:last-child { border-bottom: 0; }
 .srow b { font-size: 14px; font-weight: 600; }
@@ -619,22 +662,34 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     <!-- PORTFOLIO -->
     <section data-panel="portfolio" hidden>
       <div class="card" id="ul-card">
-        <h2>Upload samples</h2>
-        <p class="muted" style="margin-top:-6px">Put big videos, renders and images in the inbox. Then tell Claude <b>"check the inbox"</b> and it sorts them onto the right pages. Files go to the <code>inbox</code> folder of the repo, up to 100 MB each. Big files upload in parts and are joined again.</p>
-        <div id="ul-need" class="muted" hidden>Add your GitHub key first (Controls tab). It also needs <b>Contents: Read and write</b> permission.</div>
+        <div class="ul-head">
+          <div><h2>Upload samples</h2>
+            <p class="muted" style="margin:-6px 0 0">Drop big videos, renders and images here, up to 100 MB each. Then tell Claude <b>"check the inbox"</b>.</p></div>
+          <button class="btn sm" id="ul-refresh" type="button">Refresh</button>
+        </div>
+        <div id="ul-need" class="ul-need" hidden>Add your GitHub key first (Controls tab). It needs <b>Contents: Read and write</b> permission.</div>
         <div id="ul-form">
-          <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <div class="ul-opts">
             <select id="ul-cat" aria-label="Which page is it for">
-              <option value="">Not sure, you decide</option><option value="ai-video">AI video</option><option value="3d">3D</option><option value="interior">Interior design</option>
+              <option value="">Page: not sure, Claude decides</option><option value="ai-video">AI video</option><option value="3d">3D</option><option value="interior">Interior design</option>
               <option value="roblox-animation">Roblox animation</option><option value="roblox-dev">Roblox game dev</option><option value="thumbnails">Thumbnails</option><option value="steam">Steam and Unreal</option>
             </select>
-            <input id="ul-note" type="text" maxlength="200" placeholder="Optional note: title, who it was for, credits" style="flex:1;min-width:200px">
+            <input id="ul-note" type="text" maxlength="200" placeholder="Optional note: title, who it was for, credits">
           </div>
-          <label class="btn primary" style="display:inline-block;margin-top:10px;cursor:pointer">Choose files<input id="ul-file" type="file" multiple accept="video/*,image/*,.glb,.gltf,.blend,.zip" style="display:none"></label>
-          <div id="ul-log" class="log" role="status"></div>
+          <label id="ul-drop" class="ul-drop" tabindex="0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 7.97"/><path d="M12 21v-9"/><path d="m8.5 15.5 3.5-3.5 3.5 3.5"/></svg>
+            <b>Drop files here, or tap to choose</b>
+            <span>Video, images, 3D files. Up to 100 MB each, several at a time.</span>
+            <input id="ul-file" type="file" multiple accept="video/*,image/*,.glb,.gltf,.blend,.zip" style="display:none">
+          </label>
+          <div id="ul-overall" class="ul-overall" hidden>
+            <div class="ul-ohead"><b id="ul-otitle"></b><span id="ul-ostat" class="muted"></span></div>
+            <div class="ul-bar"><i id="ul-obar"></i></div>
+          </div>
+          <div id="ul-queue" class="ul-queue"></div>
         </div>
-        <h3 style="margin:16px 0 6px;font-size:14px">Waiting in the inbox <button class="linkbtn" id="ul-refresh" type="button">Refresh</button> <button class="linkbtn" id="ul-clear" type="button" hidden>Clear the inbox</button></h3>
-        <table id="ul-list"></table>
+        <div class="ul-sub"><h3>In the inbox, waiting for Claude</h3><button class="linkbtn" id="ul-clear" type="button" hidden>Clear the inbox</button></div>
+        <div id="ul-list" class="ul-grid"></div>
       </div>
       <div id="port-off" class="card" hidden>
         <h3>Portfolio tracking isn't switched on yet</h3>
@@ -2072,73 +2127,168 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
 
   /* upload big samples (up to 100 MB) to the "inbox" branch of the repo, then Claude sorts them.
-     Big files are cut into 40 MB parts, because the contents API takes base64 JSON; Claude joins the parts back. Using a separate
-     branch keeps the large files out of main's history; "Clear the inbox" deletes the branch once everything is sorted. */
+     Files over 40 MB go up in parts (Claude joins them again). Real upload progress comes from XMLHttpRequest. A separate branch keeps big
+     files out of main's history; "Clear the inbox" deletes it once everything is sorted. */
   (function () {
-    const MAX = 100 * 1024 * 1024, PART = 40 * 1024 * 1024, UB = "inbox", ulog = $("ul-log");
+    const MAX = 100 * 1024 * 1024, PART = 40 * 1024 * 1024, UB = "inbox", RAW = `https://raw.githubusercontent.com/${REPO}/${UB}/`;
     const safe = n => n.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "file";
-    const mb = n => (n / 1048576).toFixed(1) + " MB";
+    const mb = n => (n / 1048576 >= 10 ? (n / 1048576).toFixed(0) : (n / 1048576).toFixed(1)) + " MB";
+    const secs = t => t < 60 ? `${Math.max(1, Math.round(t))} s` : `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
+    const ext = n => (n.split(".").pop() || "").toLowerCase();
+    const isVid = n => /^(mp4|mov|webm|m4v|mkv)$/.test(ext(n)), isImg = n => /^(png|jpe?g|webp|gif)$/.test(ext(n));
     const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("could not read the file")); r.readAsDataURL(f); });
     const H = () => ({ Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
     const api = (path, opts = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers: H() });
+    const needKey = () => new Error("the key needs Contents: Read and write permission on this repo");
     function gate() { $("ul-need").hidden = !!token; $("ul-form").hidden = !token; }
+
+    function xhrPut(path, content, msg, onp) {                       /* real byte progress while the file is sent */
+      return new Promise((ok, no) => {
+        const x = new XMLHttpRequest();
+        x.open("PUT", `https://api.github.com/repos/${REPO}/contents/${path}`);
+        const h = H(); Object.keys(h).forEach(k => x.setRequestHeader(k, h[k]));
+        x.upload.onprogress = e => { if (e.lengthComputable) onp(e.loaded / e.total, false); };
+        x.upload.onload = () => onp(1, true);
+        x.onload = () => {
+          if (x.status >= 200 && x.status < 300) return ok();
+          no(x.status === 401 ? new Error("GitHub refused the key") : x.status === 403 || x.status === 404 ? needKey()
+            : x.status === 422 ? new Error("a file with that name is already in the inbox") : new Error("GitHub said " + x.status));
+        };
+        x.onerror = () => no(new Error("the connection dropped"));
+        x.send(JSON.stringify({ message: msg, content, branch: UB }));
+      });
+    }
+    const send = (...a) => (window.__ulPut || xhrPut)(...a);
+
     async function ensureBranch() {
       if ((await api(`/git/ref/heads/${UB}`)).ok) return;
       const m = await api(`/git/ref/heads/${BRANCH}`);
-      if (!m.ok) throw new Error("the key needs Contents: Read and write permission on this repo");
+      if (!m.ok) throw needKey();
       const r = await api("/git/refs", { method: "POST", body: JSON.stringify({ ref: `refs/heads/${UB}`, sha: (await m.json()).object.sha }) });
-      if (!r.ok && r.status !== 422) throw new Error("could not create the upload area (the key needs Contents: Read and write)");
+      if (!r.ok && r.status !== 422) throw needKey();
     }
-    async function ls(dir) {
-      const r = await api(`/contents/${dir}?ref=${UB}&t=${Date.now()}`);
-      return r.ok ? r.json() : [];
+
+    /* ---- queue ---- */
+    const items = []; let running = false, t0 = 0, doneBytes = 0, samples = [];
+    const counted = () => items.filter(i => !i.rej);
+    const total = () => counted().reduce((a, i) => a + i.file.size, 0);
+    const sent = () => items.reduce((a, i) => a + i.sent, 0);
+    function thumb(i) {
+      const f = i.file, url = URL.createObjectURL(f);
+      return isImg(f.name) ? `<img src="${url}" alt="">` : esc(ext(f.name).toUpperCase() || "FILE");
     }
+    function vidThumb(i) {                                           /* a still from the video, drawn on a canvas (works on phones too) */
+      if (!isVid(i.file.name)) return;
+      const v = document.createElement("video"), url = URL.createObjectURL(i.file);
+      v.muted = true; v.playsInline = true; v.preload = "metadata"; v.src = url;
+      const fail = () => URL.revokeObjectURL(url);
+      v.addEventListener("loadeddata", () => { try { v.currentTime = Math.min(1, (v.duration || 2) / 3); } catch (e) { fail(); } });
+      v.addEventListener("seeked", () => {
+        try {
+          const c = document.createElement("canvas"), w = 160; c.width = w; c.height = Math.round(w * (v.videoHeight || 90) / (v.videoWidth || 160));
+          c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); i.th = `<img src="${c.toDataURL("image/jpeg", .7)}" alt="">`; draw(i);
+        } catch (e) { /* keep the label */ }
+        fail();
+      }, { once: true });
+      v.addEventListener("error", fail, { once: true });
+    }
+    function draw(i) {
+      const pct = Math.min(100, Math.round(i.sent / i.file.size * 100));
+      const st = { queued: "Waiting", read: "Reading", up: "Uploading", save: "Saving", ok: "Saved", bad: "Failed" }[i.state];
+      const cls = i.state === "up" || i.state === "read" || i.state === "save" ? "up" : i.state === "queued" ? "" : i.state;
+      i.el.className = `ul-item ${cls}`;
+      const parts = i.n > 1 ? ` · part ${Math.min(i.part + 1, i.n)} of ${i.n}` : "";
+      const step = k => ["read", "up", "ok"].indexOf(k);
+      const cur = i.state === "ok" ? 3 : i.state === "bad" ? -1 : i.state === "queued" ? -1 : (i.state === "read" ? 0 : 1);
+      const sc = k => (cur > k ? "done" : cur === k ? "on" : "");
+      i.el.innerHTML = `<div class="ul-th">${i.th}</div><div class="ul-main">
+        <div class="ul-row"><span class="ul-name" title="${esc(i.file.name)}">${esc(i.file.name)}</span><span class="ul-pill">${st}${i.state === "up" ? " " + pct + "%" : ""}</span></div>
+        <div class="ul-bar${i.state === "save" || i.state === "read" ? " busy" : ""}"><i style="width:${i.state === "ok" ? 100 : pct}%"></i></div>
+        <div class="ul-meta"><span>${mb(i.sent)} of ${mb(i.file.size)}${i.n > 1 ? ` · ${i.n} parts` : ""}${i.state === "up" || i.state === "save" ? parts.replace(/^ · /, " · ") : ""}</span>${i.speed && i.state === "up" ? `<span>${mb(i.speed)}/s</span>` : ""}${i.cat ? `<span>for ${esc(i.catName)}</span>` : ""}</div>
+        <div class="ul-steps"><span class="${sc(0)}">Read</span><span class="${sc(1)}">Upload</span><span class="${sc(2)}">Saved to inbox</span></div>
+        ${i.err ? `<div class="ul-err">${esc(i.err)}${i.rej ? "" : ` <button class="linkbtn" data-retry="${i.id}" type="button">Try again</button>`}</div>` : ""}</div>`;
+    }
+    function drawAll() {
+      const o = $("ul-overall"); if (!items.length) { o.hidden = true; return; }
+      o.hidden = false;
+      const T = total() || 1, S = sent(), live = items.some(i => ["read", "up", "save"].includes(i.state));
+      const okN = items.filter(i => i.state === "ok").length, badN = items.filter(i => i.state === "bad").length, nAll = counted().length;
+      const now = performance.now(); samples.push([now, S]); samples = samples.filter(x => now - x[0] < 6000);
+      const sp = samples.length > 1 ? (S - samples[0][1]) / ((now - samples[0][0]) / 1000) : 0;
+      $("ul-otitle").textContent = live ? `Uploading ${okN + 1} of ${nAll}` : badN ? `${okN} of ${items.length} uploaded, ${badN} failed` : `All ${items.length} uploaded`;
+      $("ul-ostat").textContent = `${mb(S)} of ${mb(T)}${live && sp > 20000 ? ` · ${mb(sp)}/s · about ${secs((T - S) / sp)} left` : ""}`;
+      $("ul-obar").style.width = Math.min(100, S / T * 100) + "%";
+      $("ul-obar").parentElement.classList.toggle("busy", live && sp < 20000);
+    }
+    async function work(i, dir, note) {
+      i.err = ""; i.state = "read"; draw(i); drawAll();
+      for (; i.part < i.n; i.part++) {
+        const lo = i.part * PART, chunk = i.n > 1 ? i.file.slice(lo, lo + PART) : i.file, base = lo;
+        i.state = "read"; draw(i); drawAll();
+        const body = await b64(chunk);
+        i.state = "up"; const tt = performance.now();
+        await send(`${dir}/${i.name}${i.n > 1 ? ".part" + String(i.part + 1).padStart(3, "0") : ""}`, body, `Inbox: ${i.file.name}${i.n > 1 ? ` part ${i.part + 1}/${i.n}` : ""}`, (f, finished) => {
+          i.sent = base + chunk.size * f; i.speed = chunk.size * f / Math.max(.4, (performance.now() - tt) / 1000);
+          if (finished) i.state = "save"; draw(i); drawAll();
+        });
+        i.sent = base + chunk.size; i.state = "up";
+      }
+      if (note) await send(`${dir}/${i.name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${i.file.name}`, () => {});
+      i.state = "ok"; i.sent = i.file.size; draw(i); drawAll();
+    }
+    async function run() {
+      if (running) return; running = true;
+      try { await ensureBranch(); } catch (e) { items.filter(i => i.state === "queued").forEach(i => { i.state = "bad"; i.err = "Could not start: " + e.message + "."; draw(i); }); running = false; drawAll(); return; }
+      for (const i of items) {
+        if (i.state !== "queued") continue;
+        try { await work(i, i.dir, i.note); } catch (e) { i.state = "bad"; i.err = e.message + "."; draw(i); drawAll(); }
+      }
+      running = false; drawAll(); refresh();
+    }
+    function add(files) {
+      const cat = $("ul-cat").value, note = $("ul-note").value.trim(), dir = "inbox" + (cat ? "/" + cat : "");
+      const catName = $("ul-cat").selectedOptions[0].textContent;
+      for (const f of files) {
+        const i = { id: items.length, file: f, state: "queued", sent: 0, part: 0, n: Math.max(1, Math.ceil(f.size / PART)), name: `${new Date().toISOString().slice(0, 10)}-${safe(f.name)}`, dir, note, cat, catName, el: document.createElement("div"), err: "", speed: 0 };
+        if (f.size > MAX) { i.rej = true; i.state = "bad"; i.err = `This file is ${mb(f.size)} and the limit is 100 MB. Trim or compress it first.`; i.n = 1; }
+        i.th = thumb(i); items.push(i); vidThumb(i); $("ul-queue").append(i.el); draw(i);
+      }
+      $("ul-note").value = ""; drawAll(); run();
+    }
+    $("ul-queue").addEventListener("click", e => {
+      const b = e.target.closest("[data-retry]"); if (!b) return;
+      const i = items[+b.dataset.retry]; if (!i || running) return; i.state = "queued"; i.err = ""; draw(i); run();
+    });
+    $("ul-file").addEventListener("change", ev => { const f = [...ev.target.files]; ev.target.value = ""; if (f.length) add(f); });
+    const drop = $("ul-drop");
+    ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", e => { const f = [...(e.dataTransfer || {}).files || []]; if (f.length) add(f); });
+    drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("ul-file").click(); } });
+
+    /* ---- what is waiting in the inbox ---- */
+    async function ls(dir) { const r = await api(`/contents/${dir}?ref=${UB}&t=${Date.now()}`); return r.ok ? r.json() : []; }
     async function refresh() {
       gate(); if (!token) return;
       try {
-        const top = await ls("inbox"); let files = [];
+        const top = await ls("inbox"); const files = [];
         for (const e of top) { if (e.type === "dir") (await ls(e.path)).forEach(x => x.type === "file" && files.push(x)); else if (e.type === "file") files.push(e); }
-        files = files.filter(f => !/^(readme\.md|\.gitkeep)$/i.test(f.name) && !/\.note\.txt$/i.test(f.name));
+        const real = files.filter(f => !/^(readme\.md|\.gitkeep)$/i.test(f.name) && !/\.note\.txt$/i.test(f.name));
         const groups = {};
-        files.forEach(f => { const k = f.path.replace(/^inbox\//, "").replace(/\.part\d{3}$/, ""); (groups[k] = groups[k] || { size: 0, parts: 0 }).size += f.size; groups[k].parts += /\.part\d{3}$/.test(f.name) ? 1 : 0; });
+        real.forEach(f => { const k = f.path.replace(/\.part\d{3}$/, ""); const g = groups[k] = groups[k] || { size: 0, parts: 0, name: f.name.replace(/\.part\d{3}$/, ""), path: f.path }; g.size += f.size; if (/\.part\d{3}$/.test(f.name)) g.parts++; });
         const keys = Object.keys(groups);
-        $("ul-list").innerHTML = keys.length ? keys.map(k => `<tr><td>${esc(k)}</td><td class="muted">${mb(groups[k].size)}${groups[k].parts ? ` (${groups[k].parts} parts)` : ""}</td><td class="muted">waiting</td></tr>`).join("") : '<tr><td class="muted">Nothing waiting.</td></tr>';
+        $("ul-list").innerHTML = keys.length ? keys.map(k => {
+          const g = groups[k], cat = (k.match(/^inbox\/([^/]+)\//) || [])[1];
+          const th = isImg(g.name) && !g.parts ? `<img src="${RAW}${g.path.split("/").map(encodeURIComponent).join("/")}" alt="" loading="lazy">` : esc(ext(g.name).toUpperCase());
+          return `<div class="ul-card"><div class="ul-th">${th}</div><div class="ul-in"><b title="${esc(g.name)}">${esc(g.name)}</b><span>${mb(g.size)}${g.parts ? ` · ${g.parts} parts` : ""}</span><span>${esc(cat || "no page chosen")}</span></div></div>`;
+        }).join("") : '<div class="ul-empty">Nothing waiting. Everything has been sorted.</div>';
         $("ul-clear").hidden = !keys.length;
-      } catch (e) { $("ul-list").innerHTML = `<tr><td class="muted">Could not read the inbox (${esc(e.message)}).</td></tr>`; }
+      } catch (e) { $("ul-list").innerHTML = `<div class="ul-empty">Could not read the inbox (${esc(e.message)}).</div>`; }
     }
-    async function put(path, content, msg) {
-      const r = await api(`/contents/${path}`, { method: "PUT", body: JSON.stringify({ message: msg, content, branch: UB }) });
-      if (r.status === 401) throw new Error("GitHub refused the key");
-      if (r.status === 403 || r.status === 404) throw new Error("the key needs Contents: Read and write permission on this repo");
-      if (r.status === 422) throw new Error("a file with that name is already in the inbox");
-      if (!r.ok) throw new Error("GitHub said " + r.status);
-    }
-    $("ul-file").addEventListener("change", async ev => {
-      const files = [...ev.target.files]; ev.target.value = ""; if (!files.length) return;
-      const cat = $("ul-cat").value, note = $("ul-note").value.trim(), dir = "inbox" + (cat ? "/" + cat : "");
-      let done = 0; ulog.className = "log";
-      try { await ensureBranch(); } catch (e) { ulog.className = "log bad"; ulog.textContent = `Could not start: ${e.message}.`; return; }
-      for (const f of files) {
-        if (f.size > MAX) { ulog.className = "log bad"; ulog.textContent = `${f.name} is ${mb(f.size)}. The limit is 100 MB: trim or compress it first.`; continue; }
-        const name = `${new Date().toISOString().slice(0, 10)}-${safe(f.name)}`, n = Math.ceil(f.size / PART);
-        try {
-          for (let i = 0; i < n; i++) {
-            ulog.textContent = `Uploading ${f.name} (${mb(f.size)})${n > 1 ? `, part ${i + 1} of ${n}` : ""}, file ${done + 1} of ${files.length}. Keep this page open…`;
-            const chunk = n > 1 ? f.slice(i * PART, (i + 1) * PART) : f;
-            await put(`${dir}/${name}${n > 1 ? ".part" + String(i + 1).padStart(3, "0") : ""}`, await b64(chunk), `Inbox: ${f.name}${n > 1 ? ` part ${i + 1}/${n}` : ""}`);
-          }
-          if (note) await put(`${dir}/${name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${f.name}`);
-          done++;
-        } catch (e) { ulog.className = "log bad"; ulog.textContent = `${f.name} did not upload: ${e.message}.`; break; }
-      }
-      if (done) { ulog.className = "log ok"; ulog.textContent = `${done} file${done > 1 ? "s" : ""} uploaded. Tell Claude: check the inbox.`; $("ul-note").value = ""; }
-      refresh();
-    });
     $("ul-clear").addEventListener("click", async () => {
       if (!confirm("Delete everything waiting in the inbox? Only do this after Claude has told you the files are sorted.")) return;
       const r = await api(`/git/refs/heads/${UB}`, { method: "DELETE" });
-      ulog.className = r.ok || r.status === 422 ? "log ok" : "log bad"; ulog.textContent = r.ok || r.status === 422 ? "Inbox cleared." : "Could not clear it (the key needs Contents: Read and write).";
-      refresh();
+      if (!r.ok && r.status !== 422) alert("Could not clear it (the key needs Contents: Read and write)."); refresh();
     });
     $("ul-refresh").addEventListener("click", refresh);
     const t = document.querySelector('[data-tab="portfolio"]'); if (t) t.addEventListener("click", refresh);
