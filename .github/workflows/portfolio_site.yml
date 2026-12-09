@@ -1,6 +1,6 @@
 name: Portfolio site
 
-# Publishes site/ to GitHub Pages: https://iffy13.github.io/scouting/
+# Publishes site/ to GitHub Pages: https://portfolio.iffystudio.site/
 # Works with either Pages setting (Settings, Pages, Source): "GitHub Actions" uses the deploy job,
 # "Deploy from a branch" (gh-pages) uses the branch job. Add work by uploading to site/work or site/before-after.
 on:

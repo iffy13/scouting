@@ -96,10 +96,10 @@ PAGE = """<!doctype html>
 <meta name="description" content="Steam capsule art, library hero, logo and short trailers for indie games, made to Valve's sizes. First piece free.">
 <meta property="og:title" content="Steam art by Iffy Studio">
 <meta property="og:description" content="Capsules, library art and trailers for Steam indie games.">
-<meta property="og:image" content="https://iffy13.github.io/scouting/steam/neon-overdrive/capsule.jpg">
-<meta property="og:url" content="https://iffy13.github.io/scouting/steam.html">
+<meta property="og:image" content="https://portfolio.iffystudio.site/steam/neon-overdrive/capsule.jpg">
+<meta property="og:url" content="https://portfolio.iffystudio.site/steam.html">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://iffy13.github.io/scouting/steam.html">
+<link rel="canonical" href="https://portfolio.iffystudio.site/steam.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">

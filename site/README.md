@@ -1,6 +1,6 @@
 # Portfolio site
 
-Live at **https://iffy13.github.io/scouting/** after a push to `main` (the Portfolio site workflow publishes `site/` to gh-pages).
+Live at **https://portfolio.iffystudio.site/** after a push to `main` (the Portfolio site workflow publishes `site/` to gh-pages).
 
 ## Pages
 

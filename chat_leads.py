@@ -9,7 +9,7 @@ import urllib.parse
 import signals
 
 DISCORD = re.compile(r"(?:https?://)?(?:www\.)?(?:discord\.gg|discord(?:app)?\.com/invite)/([A-Za-z0-9-]{2,32})", re.I)
-PORTFOLIO = "iffy13.github.io/scouting"
+PORTFOLIO = "portfolio.iffystudio.site"
 PAGE = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html"}
 
 

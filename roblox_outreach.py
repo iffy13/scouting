@@ -261,7 +261,7 @@ FORUM_ASK_BUILD = ["Are you planning a trailer or icon for launch?", "Do you hav
 FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
                 "Just checking back in case my note got buried. Still looking for help with this?"]
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
-PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
+PORTFOLIO = os.getenv("PORTFOLIO_URL", "portfolio.iffystudio.site")
 STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
 PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html", "aivideo": "ai-video.html"}
 
