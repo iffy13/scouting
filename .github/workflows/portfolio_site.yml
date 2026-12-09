@@ -15,6 +15,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: read      # the dashboard shows when sending, scouting and hot posts last ran
 
 concurrency:
   group: pages
