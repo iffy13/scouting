@@ -92,8 +92,10 @@ def alerts(stats, health, now):
     """Plain-language list of what needs your attention, most important first."""
     a = []
     if health:
-        if not health.get("dkim"):
-            a.append(["high", "DKIM is missing on your domain", "Gmail trusts your mail less without it. Turn it on in Google Admin (Apps, Gmail, Authenticate email) and add the TXT record in Cloudflare."])
+        if health.get("smtp_host") == "smtp.gmail.com" and not health.get("login_is_mailbox", True):
+            a.append(["medium", "Your emails go out through a free Gmail", "So DKIM for iffystudio.site can't be added, and Google can suspend a free Gmail that sends a lot of cold email. A real mailbox on your domain (Zoho Mail or Google Workspace) fixes both. See Mail health."])
+        elif not health.get("dkim"):
+            a.append(["high", "DKIM is missing on your domain", "Gmail trusts your mail less without it. Turn it on with your mail provider and add the TXT record it gives you in Cloudflare."])
         if health.get("paused_by_bounces"):
             a.append(["high", "Sending is paused: too many bounces", "Tell Claude; the lead checks need tightening before sending resumes."])
         if health.get("gmail_login_errors"):
@@ -164,8 +166,20 @@ def inbox(leads):
 
 TODO = [  # your own to-do list, shown on the Overview tab; delete a line once done
     ["Create more mailboxes on iffystudio.site", "For example hello@, studio@, team@iffystudio.site in Google Workspace. Then tell Claude so they warm up and share the sending."],
-    ["Turn on DKIM for iffystudio.site", "Google Admin, Apps, Google Workspace, Gmail, Authenticate email. Add the TXT record in Cloudflare, then press Start authentication."],
+    ["Choose a mail provider for the new mailboxes", "Free Gmail forwarding can't add sending capacity or DKIM. Zoho Mail Lite or Google Workspace can. See Mail health, More sending mailboxes."],
 ]
+
+
+def with_box_counts(health, leads, today):
+    """Per-mailbox numbers straight from the leads, so they are current even between sending runs."""
+    for m in health.get("mailboxes") or []:
+        b = m.get("address")
+        mine = [l for l in leads if l.get("sender") == b]
+        m["sent_today"] = sum(1 for l in mine if (l.get("sent_at") or "")[:10] == today) + sum(1 for l in mine if (l.get("followup_at") or "")[:10] == today)
+        m["sent_total"] = sum(1 for l in mine if l.get("sent_at"))
+        m["replies"] = sum(1 for l in mine if l.get("status") == "replied")
+        m["bounced"] = sum(1 for l in mine if l.get("status") == "bounced")
+    return health
 
 
 def build():
@@ -215,7 +229,7 @@ def build():
                      "url": l.get("url", ""), "text": (l.get("reply_text") or "")[:220]} for l in replies],
         "serper": load("serper_balance.json", {}),
         "runs": runs(),
-        "health": load("health.json", {}),
+        "health": with_box_counts(load("health.json", {}), leads, today),
         "portfolio": portfolio(leads),
     }
 

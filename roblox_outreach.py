@@ -838,6 +838,57 @@ def pick_mailbox(svc):
     return accounts[0] if accounts and not wanted else None
 
 
+MAILBOX_WARM_START = int(os.getenv("MAILBOX_WARM_START", "10") or 10)   # a new mailbox's first day
+MAILBOX_WARM_STEP = int(os.getenv("MAILBOX_WARM_STEP", "3") or 3)      # added each day after that
+MAILBOX_MAX = int(os.getenv("MAILBOX_MAX", "40") or 40)                # an extra mailbox never sends more than this a day
+
+
+def sending_boxes(svc, primary):
+    """Your main mailbox plus the extra ones on the same domain (MAILBOX_2_JSON and on). An address that logs in
+    through the same account as another one (an alias) shares that account's limit, so it adds nothing and is left out."""
+    off = {x.strip().lower() for x in os.getenv("ROBLOX_MAILBOXES_OFF", "").split(",") if x.strip()}
+    login = lambda a: str(((svc.accounts.get(a) or {}).get("cfg") or {}).get("user") or a).lower()
+    dom = primary.split("@")[-1].lower()
+    boxes, logins = [primary], {login(primary)}
+    for a, acc in svc.accounts.items():
+        if a == primary or acc.get("type") != "smtp" or a.split("@")[-1].lower() != dom or a.lower() in off:
+            continue
+        if login(a) in logins:
+            print(f"{mask(a)} logs in through the same account as another mailbox: not used as an extra sender")
+            continue
+        logins.add(login(a))
+        boxes.append(a)
+    return boxes
+
+
+def box_caps(boxes, primary):
+    """Daily limit per mailbox. The main one uses ROBLOX_DAILY_CAP; a new one starts at 10 a day and adds 3 a day up to MAILBOX_MAX."""
+    path = os.path.join(STATE_DIR, "mailboxes.json")
+    try:
+        seen = json.load(open(path))
+    except Exception:
+        seen = {}
+    today = now().date()
+    caps = {}
+    for b in boxes:
+        if b == primary:
+            caps[b] = todays_cap()
+            continue
+        first = seen.setdefault(b, today.isoformat())
+        days = (today - datetime.fromisoformat(first).date()).days
+        caps[b] = max(1, min(MAILBOX_MAX, MAILBOX_WARM_START + MAILBOX_WARM_STEP * max(0, days)))
+    if not DRY:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        json.dump(seen, open(path, "w"))
+    return caps, seen
+
+
+def sent_by(leads, box, primary):
+    today = now().date().isoformat()
+    return sum(1 for l in leads if l.get("sender", primary) == box and (l.get("sent_at") or "")[:10] == today) + \
+        sum(1 for l in leads if l.get("sender", primary) == box and (l.get("followup_at") or "")[:10] == today)
+
+
 def thread_status(svc, mailbox, lead):
     """'replied', 'bounced' or '' for a lead already emailed. Replies come back with their text."""
     acc = svc.accounts.get(mailbox)
@@ -1057,7 +1108,11 @@ def run():
                  "(MAILBOX_MAP_JSON and the ACCOUNT_*_JSON or SMTP_ACCOUNTS_JSON tokens), or set the ROBLOX_MAILBOX "
                  "variable to a connected address. Nothing was sent.")
         return
-    print(f"sending from {mask(mailbox)}")
+    boxes = sending_boxes(svc, mailbox)
+    caps, box_since = box_caps(boxes, mailbox)
+    total_cap = sum(caps.values())
+    left = {b: max(0, caps[b] - sent_by(leads, b, mailbox)) for b in boxes}
+    print(f"sending from {', '.join(f'{mask(b)} ({caps[b]} a day)' for b in boxes)}")
     domain, dom_ok, dom_text = domain_report(mailbox)
     print(dom_text)
     flag = os.path.join(STATE_DIR, "domain_checked.txt")
@@ -1074,8 +1129,8 @@ def run():
 
     # 1. replies and bounces
     for l in leads:
-        if l.get("status") in ("sent", "followed_up") and l.get("sender") == mailbox:
-            st, text = thread_status(svc, mailbox, l)
+        if l.get("status") in ("sent", "followed_up") and l.get("sender") in boxes:
+            st, text = thread_status(svc, l["sender"], l)
             if st == "bounced":
                 l["status"] = "bounced"
                 report["bounced"] += 1
@@ -1087,7 +1142,7 @@ def run():
     if not DRY:
         save_leads(leads)
     for l, text in report["replied"]:
-        digest.urgent(reply_alert(l, text, mailbox))
+        digest.urgent(reply_alert(l, text, l.get("sender") or mailbox))
         if l.get("latest_video_id") and os.getenv("GEMINI_API_KEY") and not DRY:
             try:  # finished samples, made by the image model, straight to Telegram
                 from thumb_maker import make_samples
@@ -1119,7 +1174,7 @@ def run():
     if not DRY:
         save_leads(leads)
 
-    budget = max(0, min(PER_RUN, todays_cap() - sent_today(leads)))
+    budget = max(0, min(PER_RUN * len(boxes), total_cap - sent_today(leads), sum(left.values())))
     if budget and not (SEND_FROM_HOUR <= now().hour < SEND_TO_HOUR):
         budget = 0
         print("outside sending hours")
@@ -1154,7 +1209,12 @@ def run():
                        "spf": "SPF: OK" in dom_text, "dkim": "DKIM: OK" in dom_text, "dmarc": "DMARC: OK" in dom_text,
                        "gmail_login_errors": _LoginErrors.count, "recent_sent": len(recent), "recent_bounced": len(bounced_leads),
                        "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bool(len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT),
-                       "cap_today": todays_cap(), "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR]},
+                       "cap_today": total_cap, "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR],
+                       "mailboxes": [{"address": b, "main": b == mailbox, "cap": caps[b], "sent_today": sent_by(leads, b, mailbox),
+                                      "since": box_since.get(b, ""), "host": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("host", ""),
+                                      "sent_total": sum(1 for l in leads if l.get("sender") == b and l.get("sent_at")),
+                                      "replies": sum(1 for l in leads if l.get("sender") == b and l.get("status") == "replied"),
+                                      "bounced": sum(1 for l in leads if l.get("sender") == b and l.get("status") == "bounced")} for b in boxes]},
                       open(os.path.join(STATE_DIR, "health.json"), "w"))
         except Exception as e:
             print(f"health file not written ({type(e).__name__})")
@@ -1162,15 +1222,16 @@ def run():
         print("daily cap reached")
 
     def gap():
+        # each mailbox still waits MIN_GAP to MAX_GAP minutes between its own emails; with more mailboxes the run moves faster
         if not DRY:
-            time.sleep(random.uniform(MIN_GAP, MAX_GAP) * 60)
+            time.sleep(random.uniform(MIN_GAP, MAX_GAP) * 60 / max(1, sum(1 for b in boxes if left[b] > 0)))
 
-    def send(l, subject, body, follow):
-        res = None if DRY else svc.send_email(l["email"], subject, body, from_account_email=mailbox,
+    def send(l, subject, body, follow, box):
+        res = None if DRY else svc.send_email(l["email"], subject, body, from_account_email=box,
                                              thread_id=l.get("thread_id") if follow else None,
                                              in_reply_to=l.get("message_id") if follow else None)
         if DRY:
-            print(f"--- would send to {mask(l['email'])} [{kind_of(l)}/{niche_of(l)}]\nSubject: {subject}\n\n{body}\n")
+            print(f"--- would send from {mask(box)} to {mask(l['email'])} [{kind_of(l)}/{niche_of(l)}]\nSubject: {subject}\n\n{body}\n")
             return True
         if not res:
             return svc.last_failure  # 'no_capacity' stops the run, 'rejected' skips this lead
@@ -1178,27 +1239,33 @@ def run():
         if follow:
             l.update(status="followed_up", followup_at=stamp)
         else:
-            l.update(status="sent", sent_at=stamp, sender=mailbox, sent_subject=subject, sent_body=body,
+            l.update(status="sent", sent_at=stamp, sender=box, sent_subject=subject, sent_body=body,
                      thread_id=res.get("thread_id"), message_id=res.get("message_id"))
         save_leads(leads)
         return True
 
     # 2. follow ups first (they get the best reply rate)
-    due = [l for l in leads if l.get("status") == "sent" and l.get("sender") == mailbox and
+    due = [l for l in leads if l.get("status") == "sent" and l.get("sender") in boxes and
            l.get("sent_at") and now() - datetime.fromisoformat(l["sent_at"]) >= timedelta(days=FOLLOWUP_DAYS)]
     first_sent = False
     for l in due[:max(0, budget // 3)]:
+        box = l["sender"]   # a follow-up always comes from the mailbox that wrote first
+        if left[box] <= 0:
+            continue
         subject, body = compose_followup(l)
         if first_sent:
             gap()
-        out = send(l, subject, body, True)
+        out = send(l, subject, body, True, box)
         first_sent = True
         if out is True:
             report["followups"] += 1
             budget -= 1
+            left[box] -= 1
         elif out == "no_capacity":
-            budget = 0
-            break
+            left[box] = 0
+            if not any(left.values()):
+                budget = 0
+                break
 
     # 3. first emails to new leads
     for l in leads:   # forum leads queued before the stricter filter: nobody has read those posts, so they are not emailed
@@ -1283,12 +1350,12 @@ def run():
         open_ = [n for n in share if queue[n]]
         if not open_:
             return None
-        under = [n for n in open_ if done[n] < round(todays_cap() * share[n])]
+        under = [n for n in open_ if done[n] < round(total_cap * share[n])]
         pick = min(under or open_, key=lambda n: done[n] / max(share[n], 0.01))
         done[pick] += 1
         return queue[pick].pop(0)
 
-    while budget > 0:
+    while budget > 0 and any(v > 0 for v in left.values()):
         l = next_lead()
         if l is None:
             break
@@ -1305,16 +1372,20 @@ def run():
             print(f"skipped {mask(l['email'])}: {probs}")
             l["status"] = "skipped"
             continue
+        box = max(boxes, key=lambda b: left[b])   # the mailbox with the most room left today
         if first_sent:
             gap()
-        out = send(l, subject, body, False)
+        out = send(l, subject, body, False, box)
         first_sent = True
         if out is True:
             report["first"].append(l)
             budget -= 1
+            left[box] -= 1
         elif out == "no_capacity":
-            digest.add("Outreach", f"{mailbox} hit a sending limit. It will try again next run.")
-            break
+            digest.add("Outreach", f"{box} hit a sending limit. It will try again next run.")
+            left[box] = 0
+            if not any(v > 0 for v in left.values()):
+                break
         else:
             l["status"] = "failed"
             report["failed"] += 1
@@ -1322,7 +1393,7 @@ def run():
                 save_leads(leads)
 
     waiting = sum(1 for l in leads if l.get("status", "new") == "new")
-    lines = [f"Outreach{' (dry run)' if DRY else ''} from {mailbox}:",
+    lines = [f"Outreach{' (dry run)' if DRY else ''} from {', '.join(boxes)}:",
              f"First emails sent: {len(report['first'])}", f"Follow ups sent: {report['followups']}",
              f"New replies: {len(report['replied'])}", f"Bounced: {report['bounced']}",
              f"Leads waiting: {waiting} (" + ", ".join(

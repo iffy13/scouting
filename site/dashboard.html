@@ -258,10 +258,24 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; b
         </ol>
         <p class="muted">Long term: add your domain in <a href="https://postmaster.google.com" target="_blank" rel="noopener">Google Postmaster Tools</a>. Once you send enough to Gmail users, it shows your spam rate and domain reputation.</p>
       </div>
+      <div class="card scroll" style="margin-top:14px">
+        <h2>Sending mailboxes</h2>
+        <table id="boxes"></table>
+        <p class="muted" style="margin-bottom:0">New mailboxes warm up by themselves: 10 emails on day one, 3 more each day, up to the limit set in Controls. Follow-ups always come from the mailbox that wrote first.</p>
+      </div>
       <div class="card" style="margin-top:14px">
-        <h2>More sending mailboxes</h2>
-        <p style="margin-top:0">Sending from more mailboxes lets you reach more people per day without overloading one address.</p>
-        <p class="muted">Coming next. Each new mailbox should be on your own domain (for example <code>hello@iffystudio.site</code>), not a personal @gmail.com: Gmail often suspends personal accounts that send cold email. New mailboxes start at about 10 emails a day and ramp up over two weeks.</p>
+        <h2>Add a sending mailbox</h2>
+        <p style="margin-top:0">Each mailbox must be a real account with its own login on your domain. Extra addresses that forward to your Gmail share its limit, so they add nothing, and the system leaves them out.</p>
+        <ol class="steps">
+          <li>Create the mailbox with a provider that gives SMTP access and DKIM on your domain. Cheapest: <b>Zoho Mail Lite</b> (about $1 per mailbox a month). Or Google Workspace (about $7 per mailbox a month). Check current prices on their sites.</li>
+          <li>Moving your domain's mail to that provider replaces the Cloudflare forwarding. Move samuel@ there too, so all replies land in one place. Send Claude the setup screen before changing DNS.</li>
+          <li>Turn on DKIM in the provider and add its TXT record in Cloudflare.</li>
+          <li>Create an app password for the mailbox (in its security settings).</li>
+          <li>In GitHub, Settings, Secrets and variables, Actions, add a secret named <code>MAILBOX_2_JSON</code> (then <code>MAILBOX_3_JSON</code> and so on, up to 6) with:<br>
+            <code>{"email": "hello@iffystudio.site", "provider": "zoho", "password": "the app password"}</code><br>
+            <span class="muted">provider is <code>zoho</code>, <code>zoho_eu</code> or <code>google</code>.</span></li>
+          <li>It shows up in the table above after the next sending run, and starts at 10 emails a day.</li>
+        </ol>
       </div>
     </section>
 
@@ -295,9 +309,14 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; b
           </div>
           <div class="form-grid" style="margin-top:14px">
             <div class="field">
-              <label for="v-cap">Emails per day</label>
+              <label for="v-cap">Emails per day from your main mailbox</label>
               <input id="v-cap" type="number" min="0" max="200" step="5">
               <small>Spread through the sending hours. Above 100 a day from one mailbox raises spam risk.</small>
+            </div>
+            <div class="field">
+              <label for="v-max">Most a new mailbox sends a day</label>
+              <input id="v-max" type="number" min="5" max="100" step="5">
+              <small>Each extra mailbox warms up to this: 10 on day one, then 3 more a day.</small>
             </div>
             <div class="field">
               <label>Sending hours (UTC)</label>
@@ -311,6 +330,10 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; b
               <input id="v-skip" type="text" placeholder="IN">
               <small>Two-letter codes, comma separated, for example <code>IN,PK,BD</code>. Germany, Austria and Korea are always skipped (consent laws).</small>
             </div>
+          </div>
+          <div class="field" style="margin-top:14px" id="box-field" hidden>
+            <label>Extra mailboxes sending</label>
+            <div id="box-toggles"></div>
           </div>
           <div class="field" style="margin-top:14px">
             <label>Share of each day's emails by niche</label>
@@ -371,7 +394,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; b
 (() => {
   const REPO = "iffy13/scouting", BRANCH = "main";
   const DEFAULTS = { ROBLOX_OUTREACH_PAUSED: "false", ROBLOX_DAILY_CAP: "100", ROBLOX_SEND_FROM_HOUR: "6", ROBLOX_SEND_TO_HOUR: "22",
-    SKIP_COUNTRIES: "IN", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
+    SKIP_COUNTRIES: "IN", MAILBOX_MAX: "40", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
   const NICHE_NAMES = { unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant",
     minis: "3D miniatures", product: "Product renders", vtuber: "VTuber models", aivideo: "AI video" };
 
@@ -443,7 +466,9 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; b
   const tile = ([l, v, sub]) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${sub || ""}</div></div>`;
   const checkRow = (ok, title, text) => `<div class="check-row"><i class="dot ${ok === true ? "ok" : ok === false ? "bad" : "run"}"></i><div><b>${title}</b><p>${text}</p></div></div>`;
 
+  let DATA = {};
   function render(s) {
+    DATA = s;
     const t = s.totals || {}, emailed = (t.sent || 0) + (t.followed_up || 0) + (t.replied || 0) + (t.bounced || 0);
     const rate = emailed ? (100 * (t.replied || 0) / emailed).toFixed(1) : "0";
     const h = s.health || {}, p = s.portfolio || {};
@@ -504,19 +529,28 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; b
     // health
     if (h.at) {
       const sentRecent = h.recent_sent || 0, bounced = h.recent_bounced || 0, bpct = sentRecent ? Math.round(100 * bounced / sentRecent) : 0;
-      $("mailbox").innerHTML = `<div class="check-row"><i class="dot ok"></i><div><b>${esc(h.mailbox)}</b><p>${h.mailbox_type === "gmail" ? "Google login" : "Own-domain mailbox"} · ${fmt(h.sent_today)} of ${fmt(h.cap_today)} sent today · sends ${h.send_hours[0]}:00 to ${h.send_hours[1]}:00 UTC</p></div></div>`
+      const sendas = h.smtp_host === "smtp.gmail.com" && h.login_is_mailbox === false;
+      $("mailbox").innerHTML = `<div class="check-row"><i class="dot ${sendas ? "run" : "ok"}"></i><div><b>${esc(h.mailbox)}</b><p>${sendas ? "Sent through a free Gmail (Send mail as)" : h.mailbox_type === "gmail" ? "Google login" : "Own-domain mailbox"} · ${fmt(h.sent_today)} of ${fmt(h.cap_today)} sent today · sends ${h.send_hours[0]}:00 to ${h.send_hours[1]}:00 UTC</p></div></div>`
         + (h.gmail_login_errors ? checkRow(false, "Google login needs reconnecting", "Run add_account.py on your computer and update the secret. Sending still works through another route.") : "")
         + `<p class="muted" style="margin:8px 0 0">Checked ${ago(h.at)}.</p>`;
       $("checks").innerHTML =
         checkRow(h.spf, "SPF", h.spf ? "Your domain allows Google to send for it." : "Missing. Add the SPF record in Cloudflare.")
-        + checkRow(h.dkim, "DKIM", h.dkim ? "Your emails are signed." : "Missing. Google Admin, Apps, Google Workspace, Gmail, Authenticate email: generate the key, add the TXT record in Cloudflare, then press Start authentication. This is the single biggest spam fix.")
+        + checkRow(h.dkim, "DKIM", h.dkim ? "Your emails are signed." : sendas
+            ? "Can't be added while mail goes out through a free Gmail: Gmail signs it as gmail.com, not iffystudio.site. A real mailbox on your domain (see below) fixes this."
+            : "Missing. Turn on DKIM with your mail provider and add the TXT record it gives you in Cloudflare. This is the single biggest spam fix.")
         + checkRow(h.dmarc, "DMARC", h.dmarc ? "Present." : "Missing. Add a DMARC record in Cloudflare.");
       const replyRate = emailed ? 100 * (t.replied || 0) / emailed : 0;
       $("spam-signs").innerHTML =
         checkRow(bpct <= 3 ? true : bpct <= 5 ? null : false, `Bounces: ${bpct}% of recent emails`, `${bounced} of ${sentRecent} recent emails bounced. Under 3% is healthy; sending pauses by itself above ${Math.round(100 * (h.bounce_limit || 0.1))}%.`)
         + checkRow(replyRate >= 1 ? true : emailed < 100 ? null : false, `Reply rate: ${replyRate.toFixed(1)}%`, "If this falls close to zero over a few hundred emails, mail is probably landing in spam or Promotions.")
         + checkRow(h.dkim && h.spf && h.dmarc ? true : false, "Domain sign-in records", h.dkim && h.spf && h.dmarc ? "All three are in place." : "Not all in place yet (see above).");
+      $("boxes").innerHTML = `<tr><th>Mailbox</th><th class="n">Today</th><th class="n">Sent</th><th class="n">Replies</th><th class="n">Bounced</th></tr>` + (h.mailboxes || []).map(m => {
+        const day = m.since ? Math.round((Date.now() - new Date(m.since)) / 864e5) + 1 : 0;
+        return `<tr><td>${esc(m.address)}<div class="muted">${m.main ? "Main mailbox" : `Warming up, day ${day}`}${m.host ? " · " + esc(m.host) : ""}</div></td>
+          <td class="n">${fmt(m.sent_today)} / ${fmt(m.cap)}</td><td class="n">${fmt(m.sent_total)}</td><td class="n">${fmt(m.replies)}</td><td class="n">${fmt(m.bounced)}</td></tr>`;
+      }).join("") || `<tr><td colspan="5" class="muted">Appears after the next sending run.</td></tr>`;
     } else {
+      $("boxes").innerHTML = `<tr><td class="muted">Appears after the next sending run.</td></tr>`;
       $("mailbox").innerHTML = `<p class="muted">Appears after the next sending run.</p>`;
       $("checks").innerHTML = $("spam-signs").innerHTML = `<p class="muted">Appears after the next sending run.</p>`;
     }
@@ -595,6 +629,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; b
       const s = await decrypt(pw);
       local.set("scout-dash-pw", remember ? pw : "");
       $("gate").hidden = true; $("app").hidden = false; render(s);
+      if (Object.keys(current).length) fill(current);   // controls loaded first: add the mailbox switches now
       const last = local.get("scout-dash-tab");
       if (last && tabs.some(t => t.dataset.tab === last)) show(last);
     } catch (e) {
@@ -638,6 +673,11 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; b
     $("v-on").checked = on; $("send-state").textContent = on ? "Sending is on" : "Sending is paused";
     $("v-cap").value = v.ROBLOX_DAILY_CAP; $("v-from").value = v.ROBLOX_SEND_FROM_HOUR; $("v-to").value = v.ROBLOX_SEND_TO_HOUR;
     $("v-skip").value = v.SKIP_COUNTRIES === "NONE" ? "" : v.SKIP_COUNTRIES;
+    $("v-max").value = v.MAILBOX_MAX;
+    const off = new Set(String(v.ROBLOX_MAILBOXES_OFF).toLowerCase().split(",").map(x => x.trim()));
+    const extra = ((DATA.health || {}).mailboxes || []).filter(m => !m.main);
+    $("box-field").hidden = !extra.length;
+    $("box-toggles").innerHTML = extra.map(m => `<label class="check"><input type="checkbox" data-box="${esc(m.address)}"${off.has(m.address.toLowerCase()) ? "" : " checked"}> ${esc(m.address)}</label>`).join("");
     const shares = parseShares(v.NICHE_SHARES);
     $("shares").innerHTML = Object.entries(shares).map(([k, n]) => `<div><label class="muted" for="sh-${esc(k)}" style="font-size:12px">${esc(NICHE_NAMES[k] || k)}</label>
       <input type="number" min="0" max="100" id="sh-${esc(k)}" data-share="${esc(k)}" value="${n}"></div>`).join("");
@@ -677,9 +717,13 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; b
       : !(from >= 0 && from <= 23 && to >= 1 && to <= 24 && from < to) ? "Sending hours must be like 6 to 22, with the start before the end."
       : skip.some(c => !/^[A-Z]{2}$/.test(c)) ? "Country codes must be two letters, like IN or PK." : "";
     if (bad) { log.className = "log bad"; log.textContent = bad; return; }
+    const max = parseInt($("v-max").value, 10);
+    if (!(max >= 5 && max <= 100)) { log.className = "log bad"; log.textContent = "A new mailbox's daily limit must be between 5 and 100."; return; }
+    const offList = [...document.querySelectorAll("[data-box]")].filter(i => !i.checked).map(i => i.dataset.box);
     const shares = [...document.querySelectorAll("[data-share]")].map(i => `${i.dataset.share}:${Math.max(0, parseInt(i.value, 10) || 0)}`).join(",");
     const next = { ROBLOX_OUTREACH_PAUSED: $("v-on").checked ? "false" : "true", ROBLOX_DAILY_CAP: String(cap),
-      ROBLOX_SEND_FROM_HOUR: String(from), ROBLOX_SEND_TO_HOUR: String(to), SKIP_COUNTRIES: skip.join(",") || "NONE", NICHE_SHARES: shares };
+      ROBLOX_SEND_FROM_HOUR: String(from), ROBLOX_SEND_TO_HOUR: String(to), SKIP_COUNTRIES: skip.join(",") || "NONE", NICHE_SHARES: shares,
+      MAILBOX_MAX: String(max), ROBLOX_MAILBOXES_OFF: offList.join(",") || "none" };
     if (cap > 100 && !confirm("Over 100 emails a day from one mailbox raises the chance of landing in spam. Save anyway?")) return;
     const changed = Object.keys(next).filter(k => String(next[k]) !== String(current[k]));
     if (!changed.length) { log.className = "log"; log.textContent = "Nothing changed."; return; }

@@ -77,6 +77,13 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       MAILBOX_MAP_JSON: ${{ secrets.MAILBOX_MAP_JSON }}
       SMTP_ACCOUNTS_JSON: ${{ secrets.SMTP_ACCOUNTS_JSON }}
+      MAILBOX_2_JSON: ${{ secrets.MAILBOX_2_JSON }}
+      MAILBOX_3_JSON: ${{ secrets.MAILBOX_3_JSON }}
+      MAILBOX_4_JSON: ${{ secrets.MAILBOX_4_JSON }}
+      MAILBOX_5_JSON: ${{ secrets.MAILBOX_5_JSON }}
+      MAILBOX_6_JSON: ${{ secrets.MAILBOX_6_JSON }}
+      ROBLOX_MAILBOXES_OFF: ${{ vars.ROBLOX_MAILBOXES_OFF }}
+      MAILBOX_MAX: ${{ vars.MAILBOX_MAX || '40' }}
       ACCOUNT_WHATSAPP_JSON: ${{ secrets.ACCOUNT_WHATSAPP_JSON }}
       ACCOUNT_RECEPTIONIST_JSON: ${{ secrets.ACCOUNT_RECEPTIONIST_JSON }}
       ACCOUNT_BOOKS_JSON: ${{ secrets.ACCOUNT_BOOKS_JSON }}
