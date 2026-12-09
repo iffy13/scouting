@@ -37,6 +37,86 @@ def runs():
     return out
 
 
+def gc_get(path):
+    code, token = os.getenv("GOATCOUNTER_CODE", ""), os.getenv("GOATCOUNTER_TOKEN", "")
+    req = urllib.request.Request(f"https://{code}.goatcounter.com/api/v0/{path}",
+                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=25))
+
+
+def portfolio(leads):
+    """Page views from GoatCounter, and which leads opened your samples (matched by the r= code in their link)."""
+    if not (os.getenv("GOATCOUNTER_CODE") and os.getenv("GOATCOUNTER_TOKEN")):
+        return {"configured": False}
+    import hashlib
+    now = datetime.now(timezone.utc)
+    q = f"start={(now - timedelta(days=30)).date().isoformat()}&end={now.date().isoformat()}"
+    out = {"configured": True, "error": ""}
+    try:
+        total = gc_get(f"stats/total?{q}")
+        out["views_30d"] = total.get("total", 0)
+        out["daily"] = [{"day": s.get("day"), "views": s.get("daily", 0)} for s in total.get("stats", [])][-21:]
+    except Exception as e:
+        out["error"] = f"totals: {type(e).__name__}"
+    pages, opened = Counter(), Counter()
+    try:
+        for h in gc_get(f"stats/hits?{q}&limit=200").get("hits", []):
+            path, n = h.get("path", ""), int(h.get("count", 0) or 0)
+            page, _, ref = path.partition("?r=")
+            pages[page or "/"] += n
+            if ref:
+                opened[(ref[:7], page)] += n
+    except Exception as e:
+        out["error"] += f" pages: {type(e).__name__}"
+    by_ref = {hashlib.sha1((l.get("email") or "").strip().lower().encode()).hexdigest()[:7]: l for l in leads if l.get("email")}
+    import lead_report
+    rows = []
+    for (ref, page), n in opened.most_common():
+        l = by_ref.get(ref)
+        if l:
+            rows.append({"name": l.get("channel") or l.get("game") or "", "niche": l.get("niche", ""), "country": l.get("country", ""),
+                         "source": lead_report.where(l)[0], "page": page, "views": n, "status": l.get("status", ""), "url": l.get("url", "")})
+    out["pages"] = pages.most_common(12)
+    out["opened_by"] = rows[:40]
+    out["leads_opened"] = len({r["name"] for r in rows})
+    for name, key in (("countries", "stats/locations"), ("referrers", "stats/toprefs")):
+        try:
+            out[name] = [[s.get("name") or s.get("id") or "?", s.get("count", 0)] for s in gc_get(f"{key}?{q}&limit=10").get("stats", [])]
+        except Exception as e:
+            out[name] = []
+            out["error"] += f" {name}: {type(e).__name__}"
+    return out
+
+
+def alerts(stats, health, now):
+    """Plain-language list of what needs your attention, most important first."""
+    a = []
+    if health:
+        if not health.get("dkim"):
+            a.append(["high", "DKIM is missing on your domain", "Gmail trusts your mail less without it. Turn it on in Google Admin (Apps, Gmail, Authenticate email) and add the TXT record in Cloudflare."])
+        if health.get("paused_by_bounces"):
+            a.append(["high", "Sending is paused: too many bounces", "Tell Claude; the lead checks need tightening before sending resumes."])
+        if health.get("gmail_login_errors"):
+            a.append(["medium", "The Gmail login needs reconnecting", "Run add_account.py on your computer and update the mailbox secret. Sending still works through another route."])
+        rs = health.get("recent_sent") or 0
+        if rs >= 20 and (health.get("recent_bounced") or 0) / rs > 0.05:
+            a.append(["medium", f"Bounces are {100 * health['recent_bounced'] // rs}% of recent emails", "Above 5% hurts your domain. MillionVerifier or ZeroBounce would catch bad addresses first."])
+    bal = (stats.get("serper") or {}).get("balance")
+    if bal is not None and bal < 300:
+        a.append(["medium", f"Serper credits are low ({bal})", "Hiring posts, job boards and brand searches stop when they run out."])
+    r = (stats.get("runs") or {}).get("Sending") or {}
+    if r.get("at"):
+        hours = (now - datetime.fromisoformat(r["at"].replace("Z", "+00:00"))).total_seconds() / 3600
+        if hours > 3 and 6 <= now.hour < 22 and r.get("status") == "completed":
+            a.append(["high", f"No sending run for {int(hours)} hours", "Press Send now in Controls, or tell Claude."])
+    if stats["today"]["replies"]:
+        a.append(["good", f"{stats['today']['replies']} new replies today", "Answer them within the hour, they are your best chance of a sale."])
+    port = stats.get("portfolio") or {}
+    if port.get("configured") is False:
+        a.append(["low", "Portfolio views are not set up yet", "Create a free GoatCounter site, put its code in site/config.js, and add GOATCOUNTER_CODE and GOATCOUNTER_TOKEN secrets."])
+    return a
+
+
 def build():
     import lead_report
     leads = load("email_leads.json", [])
@@ -82,6 +162,8 @@ def build():
                      "url": l.get("url", ""), "text": (l.get("reply_text") or "")[:220]} for l in replies],
         "serper": load("serper_balance.json", {}),
         "runs": runs(),
+        "health": load("health.json", {}),
+        "portfolio": portfolio(leads),
     }
 
 
@@ -102,6 +184,7 @@ def main():
         print("DASHBOARD_PASSWORD is not set: dashboard data not written")
         return
     stats = build()
+    stats["alerts"] = alerts(stats, stats.get("health") or {}, datetime.now(timezone.utc))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(encrypt(stats, pw), open(OUT, "w"))
     print(f"dashboard data written for {stats['leads']} leads (encrypted)")

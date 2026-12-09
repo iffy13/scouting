@@ -91,6 +91,8 @@ jobs:
       ROBLOX_DAILY_CAP: ${{ vars.ROBLOX_DAILY_CAP || '100' }}
       ROBLOX_PER_RUN: ${{ vars.ROBLOX_PER_RUN || '10' }}
       ROBLOX_OUTREACH_PAUSED: ${{ vars.ROBLOX_OUTREACH_PAUSED || 'false' }}
+      NICHE_SHARES: ${{ vars.NICHE_SHARES }}
+      SKIP_COUNTRIES: ${{ vars.SKIP_COUNTRIES || 'IN' }}
       ROBLOX_SEND_FROM_HOUR: ${{ inputs.any_hour && '0' || vars.ROBLOX_SEND_FROM_HOUR || '6' }}
       ROBLOX_SEND_TO_HOUR: ${{ inputs.any_hour && '24' || vars.ROBLOX_SEND_TO_HOUR || '22' }}
       DRY_RUN: ${{ inputs.dry_run }}

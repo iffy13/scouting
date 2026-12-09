@@ -1,6 +1,17 @@
 (() => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const cfg = window.IFTY || {};
+  // Page views for the dashboard (GoatCounter: no cookies, no personal data). The r= code in links from your emails
+  // tells the dashboard which lead opened your samples; the code is a short hash, never the email itself.
+  if (cfg.goatcounter) {
+    const ref = new URLSearchParams(location.search).get("r");
+    const page = location.pathname.replace(/^\/scouting/, "") || "/";
+    window.goatcounter = { path: page + (ref && /^[0-9a-f]{7}$/.test(ref) ? "?r=" + ref : "") };
+    const gc = document.createElement("script");
+    gc.async = true; gc.src = "https://gc.zgo.at/count.js";
+    gc.dataset.goatcounter = `https://${cfg.goatcounter}.goatcounter.com/count`;
+    document.head.appendChild(gc);
+  }
   const GAMEDEV = new Set(["unreal", "steam", "key-art", "3d"]);
   const GAMING = new Set(["fortnite", "valorant", "gaming"]);
   document.querySelectorAll("[data-discord]").forEach(el => {

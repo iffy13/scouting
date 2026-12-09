@@ -78,6 +78,7 @@ jobs:
       ROBLOX_SCOUT_EXTRA: ${{ vars.ROBLOX_SCOUT_EXTRA }}
       YT_MIN_SUBS: ${{ vars.YT_MIN_SUBS || '1' }}
       YT_MAX_SUBS: ${{ vars.YT_MAX_SUBS || '10000' }}
+      SKIP_COUNTRIES: ${{ vars.SKIP_COUNTRIES || 'IN' }}
       WEB_MAX_QUERIES: ${{ vars.WEB_MAX_QUERIES || '8' }}   # studio, creator and school websites reply best per email
       WEB_MAX_SITES: ${{ vars.WEB_MAX_SITES || '60' }}
       DRY_RUN: ${{ inputs.dry_run }}

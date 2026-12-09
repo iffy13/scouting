@@ -61,7 +61,7 @@ FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
 # Share of the daily sends per game, adults first. Set NICHE_SHARES like "unreal:35,minecraft:30,roblox:9,fortnite:6,valorant:5,minis:6,product:6,vtuber:3".
 NICHE_SHARES = {k.strip(): float(v) / 100 for k, v in (p.split(":") for p in
-                os.getenv("NICHE_SHARES", "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11").split(",") if ":" in p)}
+                (os.getenv("NICHE_SHARES") or "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11").split(",") if ":" in p)}
 FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
@@ -283,7 +283,17 @@ def link_for(lead):
     page = "steam.html" if lead.get("source") == "steam" else PAGE_FOR.get(niche, "thumbnails.html")
     if niche in ("fortnite", "valorant", "gaming") and gaming_ready():
         page = "gaming.html"
-    return PORTFOLIO.rstrip("/") + "/" + page
+    ref = lead_ref(lead.get("email", ""))
+    return PORTFOLIO.rstrip("/") + "/" + page + (f"?r={ref}" if ref and TRACK_LINKS else "")
+
+
+TRACK_LINKS = os.getenv("TRACK_LINKS", "1") != "0"
+
+
+def lead_ref(email):
+    """A short code in the portfolio link, so the dashboard can show which lead opened your samples (not the email)."""
+    e = (email or "").strip().lower()
+    return hashlib.sha1(e.encode()).hexdigest()[:7] if e else ""
 FOLLOW_SMALL = [
     "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Happy to talk it through if you want.",
     "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to talk it through if you want.",
@@ -1032,6 +1042,13 @@ def run():
     if not leads:
         digest.add("Outreach", "No email leads saved yet. The scout runs first, then emails start.")
         return
+    import logging
+    class _LoginErrors(logging.Handler):
+        count = 0
+        def emit(self, record):
+            if "Could not load account" in record.getMessage():
+                _LoginErrors.count += 1
+    logging.getLogger().addHandler(_LoginErrors())
     from sender.gmail_client import MultiGmailService
     svc = MultiGmailService(mode="all")
     mailbox = pick_mailbox(svc)
@@ -1129,6 +1146,16 @@ def run():
     if not DRY:
         os.makedirs(STATE_DIR, exist_ok=True)
         json.dump(meta, open(os.path.join(STATE_DIR, "outreach_meta.json"), "w"))
+        try:   # deliverability health for the dashboard
+            json.dump({"at": now().isoformat(), "mailbox": mask(mailbox), "domain": domain,
+                       "mailbox_type": (svc.accounts.get(mailbox) or {}).get("type", "gmail"),
+                       "spf": "SPF: OK" in dom_text, "dkim": "DKIM: OK" in dom_text, "dmarc": "DMARC: OK" in dom_text,
+                       "gmail_login_errors": _LoginErrors.count, "recent_sent": len(recent), "recent_bounced": len(bounced_leads),
+                       "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bool(len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT),
+                       "cap_today": todays_cap(), "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR]},
+                      open(os.path.join(STATE_DIR, "health.json"), "w"))
+        except Exception as e:
+            print(f"health file not written ({type(e).__name__})")
     if budget == 0:
         print("daily cap reached")
 
