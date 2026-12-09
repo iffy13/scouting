@@ -18,4 +18,4 @@ add it to the site and clear it out of this folder.
 - Third-party work (other studios' credits, stock watermarks, real brand names) is flagged before it is published.
 
 ## Upload from the dashboard
-The Portfolio tab of the dashboard has an **Upload samples** card. Pick a page (or "not sure"), add an optional note, choose files (up to about 60 MB each). They land in `inbox/` (in a sub-folder named for the page you picked). Your GitHub key in the Controls tab needs **Contents: Read and write** permission for this. Then tell Claude "check the inbox".
+The Portfolio tab of the dashboard has an **Upload samples** card. Pick a page (or "not sure"), add an optional note, choose files (up to about 60 MB each). Up to 100 MB each; files over 40 MB upload in parts and are joined again. They land on a separate branch named `inbox` (so big files stay out of the main history), in a sub-folder named for the page you picked. After Claude has sorted them, use **Clear the inbox** in the card to delete that branch. Your GitHub key in the Controls tab needs **Contents: Read and write** permission for this. Then tell Claude "check the inbox".

@@ -599,7 +599,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     <section data-panel="portfolio" hidden>
       <div class="card" id="ul-card">
         <h2>Upload samples</h2>
-        <p class="muted" style="margin-top:-6px">Put big videos, renders and images in the inbox. Then tell Claude <b>"check the inbox"</b> and it sorts them onto the right pages. Files go to the <code>inbox</code> folder of the repo, up to about 60 MB each.</p>
+        <p class="muted" style="margin-top:-6px">Put big videos, renders and images in the inbox. Then tell Claude <b>"check the inbox"</b> and it sorts them onto the right pages. Files go to the <code>inbox</code> folder of the repo, up to 100 MB each. Big files upload in parts and are joined again.</p>
         <div id="ul-need" class="muted" hidden>Add your GitHub key first (Controls tab). It also needs <b>Contents: Read and write</b> permission.</div>
         <div id="ul-form">
           <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -612,7 +612,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <label class="btn primary" style="display:inline-block;margin-top:10px;cursor:pointer">Choose files<input id="ul-file" type="file" multiple accept="video/*,image/*,.glb,.gltf,.blend,.zip" style="display:none"></label>
           <div id="ul-log" class="log" role="status"></div>
         </div>
-        <h3 style="margin:16px 0 6px;font-size:14px">Waiting in the inbox <button class="linkbtn" id="ul-refresh" type="button">Refresh</button></h3>
+        <h3 style="margin:16px 0 6px;font-size:14px">Waiting in the inbox <button class="linkbtn" id="ul-refresh" type="button">Refresh</button> <button class="linkbtn" id="ul-clear" type="button" hidden>Clear the inbox</button></h3>
         <table id="ul-list"></table>
       </div>
       <div id="port-off" class="card" hidden>
@@ -1910,15 +1910,26 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   }));
 
 
-  /* upload big samples to inbox/ in the repo (GitHub contents API), then Claude sorts them */
+  /* upload big samples (up to 100 MB) to the "inbox" branch of the repo, then Claude sorts them.
+     Big files are cut into 40 MB parts, because the contents API takes base64 JSON; Claude joins the parts back. Using a separate
+     branch keeps the large files out of main's history; "Clear the inbox" deletes the branch once everything is sorted. */
   (function () {
-    const MAX = 60 * 1024 * 1024, ulog = $("ul-log");
+    const MAX = 100 * 1024 * 1024, PART = 40 * 1024 * 1024, UB = "inbox", ulog = $("ul-log");
     const safe = n => n.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "file";
     const mb = n => (n / 1048576).toFixed(1) + " MB";
     const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("could not read the file")); r.readAsDataURL(f); });
+    const H = () => ({ Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
+    const api = (path, opts = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers: H() });
     function gate() { $("ul-need").hidden = !!token; $("ul-form").hidden = !token; }
+    async function ensureBranch() {
+      if ((await api(`/git/ref/heads/${UB}`)).ok) return;
+      const m = await api(`/git/ref/heads/${BRANCH}`);
+      if (!m.ok) throw new Error("the key needs Contents: Read and write permission on this repo");
+      const r = await api("/git/refs", { method: "POST", body: JSON.stringify({ ref: `refs/heads/${UB}`, sha: (await m.json()).object.sha }) });
+      if (!r.ok && r.status !== 422) throw new Error("could not create the upload area (the key needs Contents: Read and write)");
+    }
     async function ls(dir) {
-      const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${dir}?ref=${BRANCH}&t=${Date.now()}`, { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` } });
+      const r = await api(`/contents/${dir}?ref=${UB}&t=${Date.now()}`);
       return r.ok ? r.json() : [];
     }
     async function refresh() {
@@ -1927,11 +1938,15 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         const top = await ls("inbox"); let files = [];
         for (const e of top) { if (e.type === "dir") (await ls(e.path)).forEach(x => x.type === "file" && files.push(x)); else if (e.type === "file") files.push(e); }
         files = files.filter(f => !/^(readme\.md|\.gitkeep)$/i.test(f.name) && !/\.note\.txt$/i.test(f.name));
-        $("ul-list").innerHTML = files.length ? files.map(f => `<tr><td>${esc(f.path.replace(/^inbox\//, ""))}</td><td class="muted">${mb(f.size)}</td><td class="muted">waiting</td></tr>`).join("") : '<tr><td class="muted">Nothing waiting. Everything has been sorted.</td></tr>';
+        const groups = {};
+        files.forEach(f => { const k = f.path.replace(/^inbox\//, "").replace(/\.part\d{3}$/, ""); (groups[k] = groups[k] || { size: 0, parts: 0 }).size += f.size; groups[k].parts += /\.part\d{3}$/.test(f.name) ? 1 : 0; });
+        const keys = Object.keys(groups);
+        $("ul-list").innerHTML = keys.length ? keys.map(k => `<tr><td>${esc(k)}</td><td class="muted">${mb(groups[k].size)}${groups[k].parts ? ` (${groups[k].parts} parts)` : ""}</td><td class="muted">waiting</td></tr>`).join("") : '<tr><td class="muted">Nothing waiting.</td></tr>';
+        $("ul-clear").hidden = !keys.length;
       } catch (e) { $("ul-list").innerHTML = `<tr><td class="muted">Could not read the inbox (${esc(e.message)}).</td></tr>`; }
     }
     async function put(path, content, msg) {
-      const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ message: msg, content, branch: BRANCH }) });
+      const r = await api(`/contents/${path}`, { method: "PUT", body: JSON.stringify({ message: msg, content, branch: UB }) });
       if (r.status === 401) throw new Error("GitHub refused the key");
       if (r.status === 403 || r.status === 404) throw new Error("the key needs Contents: Read and write permission on this repo");
       if (r.status === 422) throw new Error("a file with that name is already in the inbox");
@@ -1941,17 +1956,27 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const files = [...ev.target.files]; ev.target.value = ""; if (!files.length) return;
       const cat = $("ul-cat").value, note = $("ul-note").value.trim(), dir = "inbox" + (cat ? "/" + cat : "");
       let done = 0; ulog.className = "log";
+      try { await ensureBranch(); } catch (e) { ulog.className = "log bad"; ulog.textContent = `Could not start: ${e.message}.`; return; }
       for (const f of files) {
-        if (f.size > MAX) { ulog.className = "log bad"; ulog.textContent = `${f.name} is ${mb(f.size)}. The limit is 60 MB: trim or compress it first, or send it another way.`; continue; }
-        const name = `${new Date().toISOString().slice(0, 10)}-${safe(f.name)}`;
+        if (f.size > MAX) { ulog.className = "log bad"; ulog.textContent = `${f.name} is ${mb(f.size)}. The limit is 100 MB: trim or compress it first.`; continue; }
+        const name = `${new Date().toISOString().slice(0, 10)}-${safe(f.name)}`, n = Math.ceil(f.size / PART);
         try {
-          ulog.textContent = `Uploading ${f.name} (${mb(f.size)}), ${done + 1} of ${files.length}. Keep this page open…`;
-          await put(`${dir}/${name}`, await b64(f), `Inbox: ${f.name}`);
+          for (let i = 0; i < n; i++) {
+            ulog.textContent = `Uploading ${f.name} (${mb(f.size)})${n > 1 ? `, part ${i + 1} of ${n}` : ""}, file ${done + 1} of ${files.length}. Keep this page open…`;
+            const chunk = n > 1 ? f.slice(i * PART, (i + 1) * PART) : f;
+            await put(`${dir}/${name}${n > 1 ? ".part" + String(i + 1).padStart(3, "0") : ""}`, await b64(chunk), `Inbox: ${f.name}${n > 1 ? ` part ${i + 1}/${n}` : ""}`);
+          }
           if (note) await put(`${dir}/${name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${f.name}`);
           done++;
         } catch (e) { ulog.className = "log bad"; ulog.textContent = `${f.name} did not upload: ${e.message}.`; break; }
       }
       if (done) { ulog.className = "log ok"; ulog.textContent = `${done} file${done > 1 ? "s" : ""} uploaded. Tell Claude: check the inbox.`; $("ul-note").value = ""; }
+      refresh();
+    });
+    $("ul-clear").addEventListener("click", async () => {
+      if (!confirm("Delete everything waiting in the inbox? Only do this after Claude has told you the files are sorted.")) return;
+      const r = await api(`/git/refs/heads/${UB}`, { method: "DELETE" });
+      ulog.className = r.ok || r.status === 422 ? "log ok" : "log bad"; ulog.textContent = r.ok || r.status === 422 ? "Inbox cleared." : "Could not clear it (the key needs Contents: Read and write).";
       refresh();
     });
     $("ul-refresh").addEventListener("click", refresh);

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Lists everything in inbox/ and makes a contact sheet for each file, so each can be seen and sorted.
 
-   python3 sort_inbox.py            sheets go to inbox_sheets/ (ignored by git)
+   git fetch origin inbox && git checkout origin/inbox -- inbox     (files uploaded from the dashboard live on the inbox branch)
+   python3 sort_inbox.py            joins any .partNNN pieces, then makes sheets in inbox_sheets/ (ignored by git)
 
 For each video it prints size, duration, frame size and whether it has sound; the sheet is five frames across.
 Images get a thumbnail. The sorting itself (which page, which title) is a human decision, written into make_*_page.py.
@@ -44,12 +45,33 @@ def sheet(path, name):
     return f"{dur:.0f}s {wh[0]}x{wh[1]} {'sound' if audio else 'silent'}"
 
 
+def join_parts():
+    """Big uploads from the dashboard arrive as name.part001, name.part002 ...; join them back into name."""
+    import re
+    for root, _, files in os.walk(INBOX):
+        groups = {}
+        for fn in files:
+            m = re.match(r"(.+)\.part(\d{3})$", fn)
+            if m:
+                groups.setdefault(m.group(1), []).append((int(m.group(2)), fn))
+        for base, parts in groups.items():
+            out = os.path.join(root, base)
+            with open(out, "wb") as w:
+                for _, fn in sorted(parts):
+                    with open(os.path.join(root, fn), "rb") as r:
+                        w.write(r.read())
+            for _, fn in parts:
+                os.remove(os.path.join(root, fn))
+            print(f"joined {len(parts)} parts into {os.path.relpath(out, INBOX)}")
+
+
 def main():
+    join_parts()
     os.makedirs(OUT, exist_ok=True)
     found = 0
     for root, _, files in os.walk(INBOX):
         for fn in sorted(files):
-            if fn.startswith(".") or fn.lower() == "readme.md":
+            if fn.startswith(".") or fn.lower() == "readme.md" or fn.endswith(".note.txt"):
                 continue
             p = os.path.join(root, fn)
             rel = os.path.relpath(p, INBOX)
