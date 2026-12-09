@@ -87,7 +87,7 @@ jobs:
       DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}       # decrypts HQ_STATE
       GH_TOKEN: ${{ github.token }}                               # starts a dashboard refresh when replies come in
       ROBLOX_MAILBOXES_OFF: ${{ vars.ROBLOX_MAILBOXES_OFF }}
-      MAILBOX_MAX: ${{ vars.MAILBOX_MAX || '40' }}
+      MAILBOX_MAX: ${{ vars.MAILBOX_MAX || '100' }}   # each extra mailbox warms up to this, like samuel@'s 100
       ACCOUNT_WHATSAPP_JSON: ${{ secrets.ACCOUNT_WHATSAPP_JSON }}
       ACCOUNT_RECEPTIONIST_JSON: ${{ secrets.ACCOUNT_RECEPTIONIST_JSON }}
       ACCOUNT_BOOKS_JSON: ${{ secrets.ACCOUNT_BOOKS_JSON }}

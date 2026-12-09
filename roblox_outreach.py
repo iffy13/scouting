@@ -840,7 +840,7 @@ def pick_mailbox(svc):
 
 MAILBOX_WARM_START = int(os.getenv("MAILBOX_WARM_START", "10") or 10)   # a new mailbox's first day
 MAILBOX_WARM_STEP = int(os.getenv("MAILBOX_WARM_STEP", "3") or 3)      # added each day after that
-MAILBOX_MAX = int(os.getenv("MAILBOX_MAX", "40") or 40)                # an extra mailbox never sends more than this a day
+MAILBOX_MAX = int(os.getenv("MAILBOX_MAX", "100") or 100)              # an extra mailbox never sends more than this a day
 
 
 def sending_boxes(svc, primary):

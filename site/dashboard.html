@@ -685,7 +685,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
             <div class="field">
               <label for="v-max">Most a new mailbox sends a day</label>
               <input id="v-max" type="number" min="5" max="100" step="5">
-              <small>Each extra mailbox warms up to this: 10 on day one, then 3 more a day.</small>
+              <small>Each extra mailbox warms up to this: 10 on day one, then 3 more a day (100 takes about a month).</small>
             </div>
             <div class="field">
               <label>Sending hours (UTC)</label>
@@ -792,7 +792,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 (() => {
   const REPO = "iffy13/scouting", BRANCH = "main";
   const DEFAULTS = { ROBLOX_OUTREACH_PAUSED: "false", ROBLOX_DAILY_CAP: "100", ROBLOX_SEND_FROM_HOUR: "6", ROBLOX_SEND_TO_HOUR: "22",
-    SKIP_COUNTRIES: "IN", MAILBOX_MAX: "40", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
+    SKIP_COUNTRIES: "IN", MAILBOX_MAX: "100", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
   const NICHE_NAMES = { unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant",
     minis: "3D miniatures", product: "Product renders", vtuber: "VTuber models", aivideo: "AI video" };
 
