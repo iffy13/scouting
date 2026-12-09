@@ -18,7 +18,7 @@ import make_favicon
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
-BASE = os.environ.get("OG_BASE", "https://iffy13.github.io/scouting").rstrip("/")
+BASE = os.environ.get("OG_BASE", "https://portfolio.iffystudio.site").rstrip("/")
 DISCORD = "iffy_studio"
 W, H = 1200, 630
 INTER_BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"

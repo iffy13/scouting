@@ -1,6 +1,6 @@
 name: Portfolio site
 
-# Publishes site/ to GitHub Pages: https://iffy13.github.io/scouting/
+# Publishes site/ to the gh-pages branch. Netlify serves it at https://portfolio.iffystudio.site (backup: https://iffy13.github.io/scouting/).
 # Works with either Pages setting (Settings, Pages, Source): "GitHub Actions" uses the deploy job,
 # "Deploy from a branch" (gh-pages) uses the branch job. Add work by uploading to site/work or site/before-after.
 on:
@@ -49,6 +49,8 @@ jobs:
         run: |
           pip install -q cryptography
           python dashboard_stats.py || echo "dashboard data skipped"
+      - name: Version stamp (lets the check below see whether the live site has this version)
+        run: echo "${GITHUB_SHA::7}-${GITHUB_RUN_ID}" > site/version.txt
       - name: Push site/ to the gh-pages branch (used when the source is a branch)
         run: |
           rm -rf /tmp/pub && cp -r site /tmp/pub && cd /tmp/pub
@@ -69,3 +71,14 @@ jobs:
         if: steps.configure.outcome == 'success'
         continue-on-error: true
         uses: actions/deploy-pages@v4
+      - name: Check portfolio.iffystudio.site is serving this version
+        continue-on-error: true
+        run: |
+          want=$(cat site/version.txt)
+          for i in $(seq 1 20); do
+            got=$(curl -fsS --max-time 15 "https://portfolio.iffystudio.site/version.txt?t=$i$RANDOM" 2>/dev/null | tr -d '[:space:]')
+            if [ "$got" = "$want" ]; then echo "portfolio.iffystudio.site is up to date ($want)"; exit 0; fi
+            sleep 15
+          done
+          echo "::warning::portfolio.iffystudio.site is not serving the latest version (wanted $want, got '${got:-no answer}'). Check the Netlify project."
+          exit 1

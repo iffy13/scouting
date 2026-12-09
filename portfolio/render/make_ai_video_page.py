@@ -54,7 +54,7 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI video ads, product spots and story shorts | Iffy Studio</title>
 <meta name="description" content="AI-made product spots, UGC-style ads and animated story shorts for brands and creators. First test clip free.">
-<link rel="canonical" href="https://iffy13.github.io/scouting/ai-video.html">
+<link rel="canonical" href="https://portfolio.iffystudio.site/ai-video.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">

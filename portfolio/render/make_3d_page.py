@@ -120,7 +120,7 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>3D product renders, miniatures and characters | Iffy Studio</title>
 <meta name="description" content="3D product renders, tabletop miniatures and character model art for brands, miniature makers and VTubers. First piece free.">
-<link rel="canonical" href="https://iffy13.github.io/scouting/3d.html">
+<link rel="canonical" href="https://portfolio.iffystudio.site/3d.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
