@@ -558,6 +558,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <button class="btn primary" type="submit" id="unlock">Open</button>
       <div class="err" id="err" role="alert"></div>
     </form>
+    <p class="muted" style="font-size:12px;text-align:center;margin:14px 0 0">Version <span data-ui-build></span> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
   </div>
 
   <div id="app" hidden>
@@ -790,6 +791,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <div><h2 style="margin:0">Appearance</h2><p class="muted" style="margin:4px 0 0;font-size:13px">Light, dark, or follow your phone. The same button is at the top right of every page.</p></div>
           <div class="seg" id="theme-seg" role="group" aria-label="Theme"><button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div>
         </div>
+        <p class="muted" style="margin:12px 0 0;font-size:12.5px">Dashboard version <b data-ui-build></b> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
       </div>
       <div class="card" id="ctl-auth">
         <h2>Connect to GitHub</h2>
@@ -936,6 +938,14 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 </div>
 <script>
 (() => {
+  /* dashboard.html?fresh=1 : forget the saved copy of the app and load the newest one */
+  if (/[?&]fresh=/.test(location.search)) {
+    Promise.all([
+      navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0,
+      window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0,
+    ]).catch(() => {}).then(() => location.replace(location.pathname));
+    return;
+  }
   const REPO = "iffy13/scouting", BRANCH = "main";
   const DEFAULTS = { ROBLOX_OUTREACH_PAUSED: "false", ROBLOX_DAILY_CAP: "100", ROBLOX_SEND_FROM_HOUR: "6", ROBLOX_SEND_TO_HOUR: "22",
     SKIP_COUNTRIES: "IN", MAILBOX_MAX: "100", YT_SHARE: "0.25", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
@@ -1937,6 +1947,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   }
   $("theme").addEventListener("click", () => setTheme(THEMES[(THEMES.indexOf(local.get("scout-dash-theme") || "auto") + 1) % 3]));
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
+
+  /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
+  const UI_BUILD = 7;
+  document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = UI_BUILD; });
 
   /* ---------- test email (Controls) ---------- */
   function fillTestFrom() {
