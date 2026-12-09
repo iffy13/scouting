@@ -95,6 +95,7 @@ svg rect.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: 
 .spark .ar { animation: fade 1s .8s both; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes fade { from { opacity: 0; } }
+.fadein { animation: fade .5s ease both; }
 
 /* gate */
 .gate .logo { animation: bob 4s ease-in-out infinite; position: relative; }
@@ -911,7 +912,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
       const s = await decrypt(pw);
       PW = pw; local.set("scout-dash-pw", remember ? pw : "");
       if (!$("gate").hidden && !calm) { $("gate").classList.add("out"); await sleep(380); }
-      $("gate").hidden = true; $("app").hidden = false; $("app").classList.add("rise"); render(s);
+      $("gate").hidden = true; $("app").hidden = false; $("app").classList.add("fadein"); render(s);
       if (Object.keys(current).length) fill(current);   // controls loaded first: add the mailbox switches now
       const want = new URLSearchParams(location.search).get("tab") || local.get("scout-dash-tab");
       show(want && tabs.some(t => t.dataset.tab === want) ? want : "overview", true);
