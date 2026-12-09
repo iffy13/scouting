@@ -77,7 +77,12 @@ jobs:
           want=$(cat site/version.txt)
           for i in $(seq 1 20); do
             got=$(curl -fsS --max-time 15 "https://portfolio.iffystudio.site/version.txt?t=$i$RANDOM" 2>/dev/null | tr -d '[:space:]')
-            if [ "$got" = "$want" ]; then echo "portfolio.iffystudio.site is up to date ($want)"; exit 0; fi
+            if [ "$got" = "$want" ]; then
+              echo "portfolio.iffystudio.site is up to date ($want)"
+              echo "Anything Netlify adds to the dashboard page:"
+              curl -fsS --max-time 15 "https://portfolio.iffystudio.site/dashboard.html" | grep -io '<script[^>]*netlify[^>]*>\|<iframe[^>]*netlify[^>]*>\|[a-z-]*netlify[a-z-]*badge[a-z-]*' | sort -u | head -5 || echo "(nothing)"
+              exit 0
+            fi
             sleep 15
           done
           echo "::warning::portfolio.iffystudio.site is not serving the latest version (wanted $want, got '${got:-no answer}'). Check the Netlify project."

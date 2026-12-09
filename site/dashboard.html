@@ -313,10 +313,79 @@ a { color: var(--accent); }
 .todo p { margin: 2px 0 0; font-size: 13px; color: var(--mute); }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; background: var(--panel-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; word-break: break-word; }
 
+/* bento layout */
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.bento > * { grid-column: span 12; min-width: 0; margin: 0 !important; }
+@media (min-width: 900px) { .b8 { grid-column: span 8; } .b4 { grid-column: span 4; } .b6 { grid-column: span 6; } }
+.bento .kpis { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+@media (max-width: 520px) { .bento .kpis { grid-template-columns: 1fr 1fr; gap: 10px; } .bento .kpi .value { font-size: 24px; } }
+
+/* insight card */
+.insight { color: #fff; border: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; min-height: 200px;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .28), transparent 50%), linear-gradient(140deg, #6d4dff 0%, #3aa8f5 55%, #f472b6 120%); }
+.insight::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 180px; height: 180px; border-radius: 50%; border: 28px solid rgba(255, 255, 255, .12); }
+.insight .tag { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .18); width: max-content; }
+.insight .big { font: 700 52px/1 "Space Grotesk", sans-serif; letter-spacing: -.03em; margin: 14px 0 6px; }
+.insight p { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(255, 255, 255, .92); position: relative; z-index: 1; }
+.insight p b { color: #fff; }
+
+/* attention list */
+.attn { padding: 0; }
+.attn summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.attn summary::-webkit-details-marker { display: none; }
+.attn summary .chev { margin-left: auto; transition: transform .25s; color: var(--mute); }
+.attn[open] summary .chev { transform: rotate(180deg); }
+.attn #alerts { padding: 0 14px 4px; }
+.count-pill { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--bad); }
+
+/* deltas, segmented control, link button */
+.delta { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-right: 6px; }
+.delta.up { color: var(--good); background: var(--tint-good); } .delta.down { color: var(--bad); background: var(--tint-bad); } .delta.flat { color: var(--mute); background: var(--panel-2); }
+.seg { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--line); }
+.seg button { border: 0; background: none; color: var(--mute); font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 8px; }
+.seg button[aria-pressed="true"] { background: var(--panel-solid); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.linkbtn { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13px; padding: 0; }
+
+/* gauge */
+.gauge { display: grid; justify-items: center; }
+.gauge svg { width: 100%; max-width: 260px; height: auto; overflow: visible; }
+.gauge .needle { transform-origin: 130px 130px; transition: transform 1.3s cubic-bezier(.2, .9, .25, 1.15); }
+.gauge .score { font: 700 40px/1 "Space Grotesk", sans-serif; margin-top: 6px; letter-spacing: -.02em; }
+.gauge .verdict { font-size: 13px; font-weight: 600; margin-top: 4px; }
+.gauge .chips { justify-content: center; margin-top: 14px; }
+
+/* funnel */
+.funnel { display: grid; gap: 12px; }
+.fstep { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: baseline; }
+.fstep .fl { font-size: 13px; color: var(--mute); }
+.fstep .fv { font: 700 18px/1 "Space Grotesk", sans-serif; }
+.fstep .fb { grid-column: 1 / -1; height: 12px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+.fstep .fb i { display: block; height: 100%; border-radius: 6px; background: var(--c, var(--grad)); width: 0; transition: width 1.1s cubic-bezier(.2, .9, .25, 1); }
+.fconv { font-size: 12px; color: var(--mute); padding-left: 2px; margin: -4px 0 -2px; }
+.fconv b { color: var(--ink); }
+
+/* donut */
+.donut { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
+@media (max-width: 420px) { .donut { grid-template-columns: 1fr; justify-items: center; } }
+.donut svg { width: 150px; height: 150px; transform: rotate(-90deg); }
+.donut .seg-arc { transition: stroke-dasharray 1.1s cubic-bezier(.2, .9, .25, 1); }
+.donut .center { position: relative; }
+.donut .center .mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.donut .center b { font: 700 24px/1 "Space Grotesk", sans-serif; }
+.donut .center span { font-size: 11px; color: var(--mute); }
+.dlist { display: grid; gap: 8px; width: 100%; }
+.dlist div { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 8px; align-items: center; font-size: 13px; }
+.dlist i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.dlist span { color: var(--mute); font-variant-numeric: tabular-nums; }
+.perf { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; vertical-align: middle; margin-right: 8px; }
+.perf i { display: block; height: 100%; border-radius: 4px; background: var(--grad); }
+@media (max-width: 520px) { .perf { width: 44px; } }
+
 /* entrance */
 .rise { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
+  .gauge .needle, .fstep .fb i, .donut .seg-arc { transition: none !important; }
   .rise, .pulse, .orbs i, .hero, .enter > *, svg rect.grow, .spark .ln, .spark .ar, .gate .logo, .gate .logo::after, .tabs button svg { animation: none !important; }
   .spark .ln { stroke-dashoffset: 0; } .ring .bar, .tab-ink { transition: none; } .kpi:hover { transform: none; } }
 @media (max-width: 520px) { .rate { display: none; } th, td { padding: 8px 4px; } .kpi .value { font-size: 26px; } h1 { font-size: 22px; } .card { padding: 15px; } }
@@ -358,25 +427,31 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
 
     <!-- OVERVIEW -->
     <section data-panel="overview">
-      <div class="card hero rise">
-        <div class="ring" id="ring"></div>
-        <div class="hero-right">
-          <p class="hero-title" id="hero-title"></p>
-          <div class="hero-stats" id="hero-stats"></div>
-          <div class="window" id="window"></div>
+      <div class="bento">
+        <div class="card hero b8">
+          <div class="ring" id="ring"></div>
+          <div class="hero-right">
+            <p class="hero-title" id="hero-title"></p>
+            <div class="hero-stats" id="hero-stats"></div>
+            <div class="window" id="window"></div>
+          </div>
         </div>
-      </div>
-      <div id="alerts"></div>
-      <div class="grid kpis" id="kpis"></div>
-      <div class="card" id="todo-card" style="margin-bottom:14px" hidden><h2>Your to-do list</h2><div id="todo"></div></div>
-      <div class="card">
-        <div class="chart-head"><h2>Last 21 days</h2>
-        <div class="legend"><span style="--c: var(--bar)">Emails sent</span><span style="--c: var(--bar-2)">Replies</span></div></div>
-        <div id="chart"></div>
-      </div>
-      <div class="grid two">
-        <div class="card"><h2>Automation</h2><div class="chips" id="runs"></div><p class="muted" id="serper" style="margin:12px 0 0"></p></div>
-        <div class="card"><h2>All leads by status</h2><div class="chips" id="status"></div></div>
+        <div class="card insight b4" id="insight"></div>
+        <details class="card attn b12" id="attn" hidden><summary id="attn-sum"></summary><div id="alerts"></div></details>
+        <div class="grid kpis b12" id="kpis"></div>
+        <div class="card b8">
+          <div class="chart-head"><h2>Emails and replies</h2>
+            <div class="seg" role="group" aria-label="Range"><button type="button" data-range="7">7 days</button><button type="button" data-range="21" aria-pressed="true">21 days</button></div></div>
+          <div class="legend"><span style="--c: var(--bar)">Emails sent</span><span style="--c: var(--bar-2)">Replies</span></div>
+          <div id="chart"></div>
+        </div>
+        <div class="card b4"><h2>Mail health score</h2><div id="gauge"></div></div>
+        <div class="card b6"><h2>From lead to reply</h2><div id="funnel"></div></div>
+        <div class="card b6"><h2>Emails by niche</h2><div id="donut"></div></div>
+        <div class="card b12 scroll"><div class="chart-head"><h2>Best sources</h2><button class="linkbtn" type="button" data-goto="leads">See all</button></div><table id="top-sources"></table></div>
+        <div class="card b12" id="todo-card" hidden><h2>Your to-do list</h2><div id="todo"></div></div>
+        <div class="card b6"><h2>Automation</h2><div class="chips" id="runs"></div><p class="muted" id="serper" style="margin:12px 0 0"></p></div>
+        <div class="card b6"><h2>All leads by status</h2><div class="chips" id="status"></div></div>
       </div>
     </section>
 
@@ -610,6 +685,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
 
   /* ---------- tabs ---------- */
   const tabs = [...document.querySelectorAll("[data-tab]")];
+  document.getElementById("attn").addEventListener("toggle", e => { if (!e.target.open) local.set("scout-dash-attn-seen", "1"); });
   const ink = document.querySelector(".tab-ink");
   function moveInk() {
     const b = tabs.find(t => t.getAttribute("aria-selected") === "true");
@@ -715,6 +791,68 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
   const tile = ([l, v, sub, ic, color, vals], i) => `<div class="card kpi rise" style="--i:${i};--c:${color || "var(--accent)"}">
     <div class="head"><span class="ico">${icon(ic || "send")}</span><span class="label">${l}</span></div>
     <div class="value">${v}</div><div class="sub">${sub || ""}</div>${vals ? spark(vals, color || "var(--accent)") : ""}</div>`;
+  let RANGE = innerWidth < 600 ? 7 : 21;   // phones: a week, so the bars stay readable
+  function renderChart() {
+    const days = (DATA.daily || []).slice(-RANGE);
+    bars($("chart"), days, [
+      { name: "sent", color: "var(--bar)", get: d => d.sent + d.followups },
+      { name: "replies", color: "var(--bar-2)", get: d => d.replies }], "Emails sent and replies per day");
+    document.querySelectorAll("[data-range]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.range === RANGE)));
+  }
+  document.querySelectorAll("[data-range]").forEach(b => b.addEventListener("click", () => { RANGE = +b.dataset.range; renderChart(); }));
+  document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => { show(b.dataset.goto); scrollTo({ top: 0, behavior: "smooth" }); }));
+
+  function healthScore(h, emailed) {
+    if (!h || !h.at) return null;
+    let sc = 100;
+    if (!h.dkim) sc -= 22; if (!h.spf) sc -= 18; if (!h.dmarc) sc -= 10;
+    const b = h.recent_sent ? 100 * (h.recent_bounced || 0) / h.recent_sent : 0;
+    sc -= Math.min(30, b * 4);
+    if (h.paused_by_bounces) sc -= 30;
+    return { score: Math.max(0, Math.round(sc)), bounce: b };
+  }
+  function renderGauge(h, t, emailed) {
+    const r = healthScore(h, emailed);
+    if (!r) { $("gauge").innerHTML = `<p class="muted">Appears after the next sending run.</p>`; return; }
+    const sc = r.score, verdict = sc >= 80 ? ["Strong", "var(--good)"] : sc >= 60 ? ["Fair", "var(--warn)"] : ["At risk", "var(--bad)"];
+    const arc = (a0, a1, col) => { const p = a => [130 + 100 * Math.cos(Math.PI * (1 - a)), 130 - 100 * Math.sin(Math.PI * (1 - a))];
+      const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0} ${y0} A100 100 0 0 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="20" stroke-linecap="round"/>`; };
+    $("gauge").innerHTML = `<div class="gauge"><svg viewBox="0 0 260 150" aria-label="Mail health ${sc} out of 100">
+      ${arc(0.02, 0.3, "#f87171")}${arc(0.36, 0.64, "#fbbf24")}${arc(0.7, 0.98, "#34d399")}
+      <g class="needle" style="transform: rotate(-90deg)"><path d="M130 130 L130 58" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="130" cy="130" r="9" fill="var(--ink)"/><circle cx="130" cy="130" r="3.5" fill="var(--panel-solid)"/></g></svg>
+      <div class="score">${num(sc)}</div><div class="verdict" style="color:${verdict[1]}">${verdict[0]}</div>
+      <div class="chips">${[["SPF", h.spf], ["DKIM", h.dkim], ["DMARC", h.dmarc]].map(([k, ok]) => `<span class="chip"><i class="dot ${ok ? "ok" : "bad"}"></i>${k}</span>`).join("")}
+      <span class="chip"><i class="dot ${r.bounce <= 3 ? "ok" : r.bounce <= 5 ? "run" : "bad"}"></i>Bounces ${r.bounce.toFixed(0)}%</span></div></div>`;
+    const nd = $("gauge").querySelector(".needle");
+    requestAnimationFrame(() => requestAnimationFrame(() => { nd.style.transform = `rotate(${-90 + 180 * sc / 100}deg)`; }));
+  }
+  function renderFunnel(found, emailed, replied, p) {
+    const steps = [["Leads found", found, "linear-gradient(90deg,#7c5cff,#8b7bff)"], ["Emailed", emailed, "linear-gradient(90deg,#5b8cff,#22d3ee)"],
+      ["Replied", replied, "linear-gradient(90deg,#10b981,#34d399)"]];
+    if (p && p.configured) steps.push(["Opened your samples", p.leads_opened || 0, "linear-gradient(90deg,#ec4899,#f472b6)"]);
+    const max = Math.max(1, steps[0][1]);
+    $("funnel").innerHTML = `<div class="funnel">` + steps.map(([l, v, c], i) => (i ? `<div class="fconv"><b>${steps[i - 1][1] ? (100 * v / steps[i - 1][1]).toFixed(1) : 0}%</b> of ${steps[i - 1][0].toLowerCase()}</div>` : "")
+      + `<div class="fstep"><span class="fl">${l}</span><span class="fv">${num(v)}</span><div class="fb"><i style="--c:${c}" data-w="${Math.max(v ? 2 : 0, 100 * v / max)}"></i></div></div>`).join("") + `</div>`
+      + (p && p.configured ? "" : `<p class="muted" style="margin:12px 0 0">Add GoatCounter to also see who opened your samples.</p>`);
+    requestAnimationFrame(() => requestAnimationFrame(() => $("funnel").querySelectorAll(".fb i").forEach(i => { i.style.width = i.dataset.w + "%"; })));
+  }
+  const PALETTE = ["#8b7bff", "#22d3ee", "#34d399", "#fbbf24", "#f472b6", "#94a3b8"];
+  const NICHE_LABEL = { unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant", minis: "3D minis", product: "Product renders", vtuber: "VTuber", aivideo: "AI video" };
+  function renderDonut(rows) {
+    let items = rows.filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
+    if (items.length > 6) { const rest = items.slice(5); items = items.slice(0, 5).concat([["Other", rest.reduce((a, r) => a + r[1], 0), rest.reduce((a, r) => a + r[2], 0)]]); }
+    const total = items.reduce((a, r) => a + r[1], 0);
+    if (!total) { $("donut").innerHTML = `<p class="muted">Nothing emailed yet.</p>`; return; }
+    const R = 60, C = 2 * Math.PI * R; let off = 0;
+    const segs = items.map((r, i) => { const len = C * r[1] / total, gap = items.length > 1 ? 3 : 0;
+      const s = `<circle class="seg-arc" cx="75" cy="75" r="${R}" fill="none" stroke="${PALETTE[i]}" stroke-width="18" stroke-dasharray="0 ${C}" data-d="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}"/>`;
+      off += len; return s; }).join("");
+    $("donut").innerHTML = `<div class="donut"><div class="center"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--panel-2)" stroke-width="18"/>${segs}</svg>
+      <div class="mid"><b>${num(total)}</b><span>emailed</span></div></div>
+      <div class="dlist">${items.map((r, i) => `<div><i style="--c:${PALETTE[i]}"></i>${esc(NICHE_LABEL[r[0]] || r[0])}<span>${Math.round(100 * r[1] / total)}%</span><span>${r[1] ? (100 * r[2] / r[1]).toFixed(0) : 0}% reply</span></div>`).join("")}</div></div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => $("donut").querySelectorAll(".seg-arc").forEach(c => c.setAttribute("stroke-dasharray", c.dataset.d))));
+  }
+
   function ring(sent, cap) {
     const r = 70, c = 2 * Math.PI * r, pct = cap ? Math.min(1, sent / cap) : 0;
     $("ring").innerHTML = `<svg viewBox="0 0 168 168" aria-hidden="true"><defs><linearGradient id="rg" x1="0" x2="1" y1="0" y2="1">
@@ -754,18 +892,50 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
       .map(([v, l]) => `<div class="hero-stat"><b>${num(v)}</b><span>${l}</span></div>`).join("");
     const hs = (h.send_hours || [6, 22]), uh = new Date().getUTCHours(), on = uh >= hs[0] && uh < hs[1];
     $("window").innerHTML = `<i class="dot ${on ? "ok" : "run"}"></i>${on ? "Sending now" : "Paused for the night"} · ${hs[0] + 1}:00 to ${hs[1] + 1}:00 Lagos time`;
+    // week against the week before
+    const sum = (arr, from, to) => arr.slice(from, to).reduce((x, y) => x + y, 0);
+    const sentD = daily.map(d => (d.sent || 0) + (d.followups || 0)), repD = col("replies"), foundD = col("found"), n = daily.length;
+    const w = (arr) => [sum(arr, Math.max(0, n - 7), n), sum(arr, Math.max(0, n - 14), Math.max(0, n - 7))];
+    const [s7, s7p] = w(sentD), [r7, r7p] = w(repD), [f7, f7p] = w(foundD);
+    const rr7 = s7 ? 100 * r7 / s7 : 0, rr7p = s7p ? 100 * r7p / s7p : 0;
+    const delta = (now, before, pts) => {
+      if (!before && !now) return `<span class="delta flat">no change</span>`;
+      if (!before) return `<span class="delta up">new</span>`;
+      const ch = pts ? now - before : 100 * (now - before) / before, cls = Math.abs(ch) < 0.5 ? "flat" : ch > 0 ? "up" : "down";
+      return `<span class="delta ${cls}">${cls === "up" ? "▲" : cls === "down" ? "▼" : ""} ${Math.abs(ch).toFixed(pts ? 1 : 0)}${pts ? " pts" : "%"}</span>`;
+    };
     $("kpis").innerHTML = [
-      ["Replies", num(t.replied), `${fmt(s.today.replies)} today`, "msg", "var(--good)", col("replies")],
-      ["Reply rate", num(rate, 1, "%"), `of ${fmt(emailed)} emailed`, "pct", "#22d3ee", null],
-      ["Emails sent", num(emailed), `${fmt(s.today.followups)} follow-ups today`, "send", "var(--accent)", daily.map(d => d.sent + d.followups)],
-      ["Opened your samples", p.configured ? num(p.leads_opened) : "–", p.configured ? "leads, last 30 days" : "set up in Portfolio", "eye", "#f472b6", p.configured ? (p.daily || []).map(d => d.views) : null],
-      ["Waiting to send", num(t.new), `${fmt(s.leads)} leads saved`, "clock", "var(--warn)", col("found")],
-      ["Bounced", num(t.bounced), emailed ? `${(100 * (t.bounced || 0) / emailed).toFixed(1)}% of emailed` : "", "warn", "var(--bad)", null],
+      ["Emails sent", num(s7), `${delta(s7, s7p)}last 7 days`, "send", "var(--accent)", sentD],
+      ["Replies", num(r7), `${delta(r7, r7p)}last 7 days`, "msg", "var(--good)", repD],
+      ["Reply rate", num(rr7, 1, "%"), `${delta(rr7, rr7p, true)}last 7 days`, "pct", "#22d3ee", daily.map((d, i) => { const a = sum(sentD, Math.max(0, i - 6), i + 1); return a ? 100 * sum(repD, Math.max(0, i - 6), i + 1) / a : 0; })],
+      ["New leads found", num(f7), `${delta(f7, f7p)}last 7 days`, "clock", "var(--warn)", foundD],
     ].map(tile).join("");
+
+    // alerts, folded into one line
+    const att = (s.alerts || []).filter(a => a[0] !== "good");
+    $("attn").hidden = !alerts.length;
+    $("attn-sum").innerHTML = `<span class="count-pill" style="background:${att.some(a => a[0] === "high") ? "var(--bad)" : att.length ? "var(--warn)" : "var(--good)"}">${alerts.length}</span>
+      ${att.length ? `${att.length} ${att.length === 1 ? "thing needs" : "things need"} your attention` : "Good news"}
+      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>`;
+    if (att.some(a => a[0] === "high") && !local.get("scout-dash-attn-seen")) $("attn").open = true;
+
+    // insight: the source whose emails get the most replies
+    const best = (rows, min) => rows.filter(r => r[1] >= min && r[0] && !/^(not listed|unknown|\?|other)$/i.test(String(r[0]).trim())).map(r => [r[0], r[1], r[2], r[2] / r[1]]).sort((a, b) => b[3] - a[3])[0];
+    const bs = best(s.sources || [], 20) || best(s.sources || [], 5), bc = best(s.countries || [], 15), bn = best(s.niches || [], 15);
+    $("insight").innerHTML = bs ? `<span class="tag">✦ Insight</span>
+      <div><div class="big">${num(100 * bs[3], 0, "%")}</div>
+      <p>of people found through <b>${esc(bs[0])}</b> replied (${fmt(bs[2])} of ${fmt(bs[1])}). That's your best source${bn ? `, and <b>${esc(NICHE_LABEL[bn[0]] || bn[0])}</b> is your best niche` : ""}${bc ? `. Top country: <b>${esc(bc[0])}</b>` : ""}.</p></div>`
+      : `<span class="tag">✦ Insight</span><div><div class="big">${num(rate, 1, "%")}</div><p>of everyone you've emailed replied. Insights get sharper as more replies come in.</p></div>`;
+
+    renderChart();
+    renderGauge(h, t, emailed);
+    renderFunnel(s.leads || 0, emailed, t.replied || 0, p);
+    renderDonut(s.niches || []);
+    const top = (s.sources || []).filter(r => r[1] > 0).slice(0, 6), maxRate = Math.max(0.01, ...top.map(r => r[2] / r[1]));
+    $("top-sources").innerHTML = `<tr><th>Source</th><th class="n">Emailed</th><th class="n">Replies</th><th>Reply rate</th></tr>` + (top.map(r =>
+      `<tr><td>${esc(String(r[0]).replace(/\s*\([^()]*\)\s*$/, ""))}</td><td class="n">${fmt(r[1])}</td><td class="n">${fmt(r[2])}</td><td><span class="perf"><i style="width:${Math.round(100 * (r[2] / r[1]) / maxRate)}%"></i></span>${(100 * r[2] / r[1]).toFixed(1)}%</td></tr>`).join("")
+      || `<tr><td colspan="4" class="muted">Nothing emailed yet.</td></tr>`);
     countUp(document.querySelector('[data-panel="overview"]'));
-    bars($("chart"), s.daily || [], [
-      { name: "sent", color: "var(--bar)", get: d => d.sent + d.followups },
-      { name: "replies", color: "var(--bar-2)", get: d => d.replies }], "Emails sent and replies per day");
     $("runs").innerHTML = Object.entries(s.runs || {}).map(([k, r]) => {
       const cls = r.status !== "completed" ? "run" : r.result === "success" ? "ok" : "bad";
       return `<span class="chip"><i class="dot ${cls}"></i>${esc(k)}: ${r.status === "completed" ? esc(r.result || "done") : esc(String(r.status).replace("_", " "))}, ${ago(r.at)}</span>`;
