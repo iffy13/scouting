@@ -1,6 +1,6 @@
 // Scouting HQ app: opens instantly and works offline with the last data it saw.
 // The data file stays encrypted in the cache, exactly as it is on the server.
-const SHELL = "hq-shell-v1", DATA = "hq-data-v1", FONTS = "hq-fonts-v1";
+const SHELL = "hq-shell-v2", DATA = "hq-data-v1", FONTS = "hq-fonts-v1";   // bump SHELL when the page changes a lot
 const SHELL_FILES = ["dashboard.html", "dashboard.webmanifest", "dash/icon-192.png", "dash/icon-512.png", "dash/apple-180.png", "dash/favicon-64.png"];
 
 self.addEventListener("install", e => {
@@ -11,10 +11,13 @@ self.addEventListener("activate", e => {
     .then(() => self.clients.claim()));
 });
 
-async function networkFirst(req, cacheName, key) {
+// Network first, but on a slow connection (Glo data) fall back to the saved copy after `wait` ms instead of hanging.
+function timeout(ms) { return new Promise((_, no) => setTimeout(() => no(new Error("slow")), ms)); }
+async function networkFirst(req, cacheName, key, wait) {
   const cache = await caches.open(cacheName);
   try {
-    const res = await fetch(req, { cache: "no-store" });
+    const net = fetch(req, { cache: "no-store" });
+    const res = await (wait ? Promise.race([net, cache.match(key || req, { ignoreSearch: true }).then(hit => hit ? timeout(wait) : net)]) : net);
     if (res.ok) cache.put(key || req, res.clone());
     return res;
   } catch (err) {
@@ -29,7 +32,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;                                   // GitHub controls go straight to GitHub
   if (url.origin === location.origin) {
     if (req.mode === "navigate" || url.pathname.endsWith("/dashboard.html"))
-      return e.respondWith(networkFirst(req, SHELL, new URL("dashboard.html", self.registration.scope.replace(/dashboard$/, "")).href));
+      return e.respondWith(networkFirst(req, SHELL, new URL("dashboard.html", self.registration.scope.replace(/dashboard$/, "")).href, 6000));
     if (url.pathname.endsWith("/dashboard/stats.enc.json"))
       return e.respondWith(networkFirst(req, DATA, url.origin + url.pathname));
     if (SHELL_FILES.some(f => url.pathname.endsWith("/" + f)))

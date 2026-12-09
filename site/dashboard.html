@@ -257,6 +257,16 @@ button { font: inherit; cursor: pointer; }
 .gate .btn { margin-top: 14px; width: 100%; padding: 13px; font-size: 15px; }
 label.check { font-size: 14px; display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 .err { color: var(--bad); font-size: 14px; min-height: 20px; margin-top: 10px; }
+.err.info { color: var(--mute); }
+.pwbox { position: relative; }
+.pwbox input { padding-right: 50px; }
+.eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border: 0; border-radius: 10px; background: none; color: var(--mute); display: grid; place-items: center; }
+.eye:hover, .eye:focus-visible { color: var(--ink); background: var(--panel-2); }
+.eye svg { width: 20px; height: 20px; } .eye .off, .eye[aria-pressed="true"] .on { display: none; } .eye[aria-pressed="true"] .off { display: block; }
+.caps { color: var(--warn); font-size: 13px; margin: 6px 0 0; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.warm { display: block; height: 5px; border-radius: 3px; background: var(--panel-2); margin-top: 6px; overflow: hidden; max-width: 220px; }
+.warm i { display: block; height: 100%; background: var(--grad); }
 a { color: var(--accent); }
 [hidden] { display: none !important; }
 
@@ -462,9 +472,17 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     <div class="logo">IS</div>
     <h1>Scouting HQ</h1>
     <p class="muted">The numbers are encrypted. Enter your dashboard password to open them.</p>
-    <form id="form">
-      <input id="pw" type="password" autocomplete="current-password" placeholder="Dashboard password" required>
-      <label class="check"><input id="remember" type="checkbox"> Remember on this device</label>
+    <form id="form" method="post" action="#" autocomplete="on">
+      <input class="sr-only" type="text" name="username" autocomplete="username" value="Scouting HQ" tabindex="-1" aria-hidden="true" readonly>
+      <div class="pwbox">
+        <input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Dashboard password" required autocapitalize="off" spellcheck="false">
+        <button class="eye" id="eye" type="button" aria-label="Show password" aria-pressed="false">
+          <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        </button>
+      </div>
+      <p class="caps" id="caps" hidden>Caps Lock is on</p>
+      <label class="check"><input id="remember" type="checkbox" checked> Keep me signed in on this device</label>
       <button class="btn primary" type="submit" id="unlock">Open</button>
       <div class="err" id="err" role="alert"></div>
     </form>
@@ -476,6 +494,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <div class="top-right">
         <button class="btn primary sm" id="install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Install app</button>
         <div class="live"><i class="pulse"></i><span id="updated"></span></div>
+        <button class="iconbtn" id="lock" type="button" title="Lock" aria-label="Lock the dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
         <button class="iconbtn" id="refresh" type="button" title="Refresh now" aria-label="Refresh now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
       </div>
     </div>
@@ -837,10 +856,31 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.tab)));
 
   /* ---------- data ---------- */
+  class LoginError extends Error { constructor(kind) { super(kind); this.kind = kind; } }
+  async function fetchBox() {
+    for (let i = 0; i < 3; i++) {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
+      try {
+        const res = await fetch(`dashboard/stats.enc.json?t=${Date.now()}`, { cache: "no-store", signal: ctl.signal });
+        if (res.status === 404) throw new LoginError("nodata");
+        if (res.ok) return await res.json();
+      } catch (e) { if (e.kind === "nodata") throw e; }
+      finally { clearTimeout(timer); }
+      await new Promise(r => setTimeout(r, 900 * (i + 1)));   // weak connection: wait a moment and try again
+    }
+    try { const hit = await caches.match("dashboard/stats.enc.json", { ignoreSearch: true }); if (hit) { OFFLINE = true; return await hit.json(); } } catch (e) {}
+    throw new LoginError("network");
+  }
+  let OFFLINE = false;
   async function decrypt(pw) {
-    const res = await fetch("dashboard/stats.enc.json", { cache: "no-store" });
-    if (!res.ok) throw new Error("nodata");
-    return openBox(await res.json(), pw);
+    OFFLINE = false;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const box = await fetchBox();
+      if (box.z && typeof DecompressionStream === "undefined") throw new LoginError("oldbrowser");
+      try { return await openBox(box, pw); }
+      catch (e) { if (e && e.name === "OperationError") throw new LoginError("badpw"); }   // only a wrong password fails this check
+    }
+    throw new LoginError("corrupt");
   }
 
   function table(el, rows, label) {
@@ -1002,7 +1042,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     $("alert-count").hidden = !urgent; $("alert-count").textContent = urgent;
 
     const daily = s.daily || [], col = k => daily.map(d => d[k] || 0);
-    const sentToday = (s.today.sent || 0) + (s.today.followups || 0), cap = s.today.cap || 0;
+    const sentToday = (s.today.sent || 0) + (s.today.followups || 0), cap = h.cap_today || s.today.cap || 0;   // all mailboxes together
     ring(sentToday, cap);
     const hr = new Date().getHours();
     $("hello").textContent = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + ", Samuel";
@@ -1119,7 +1159,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         + checkRow(h.dkim && h.spf && h.dmarc ? true : false, "Domain sign-in records", h.dkim && h.spf && h.dmarc ? "All three are in place." : "Not all in place yet (see above).");
       $("boxes").innerHTML = `<tr><th>Mailbox</th><th class="n">Today</th><th class="n">Sent</th><th class="n">Replies</th><th class="n">Bounced</th></tr>` + (h.mailboxes || []).map(m => {
         const day = m.since ? Math.round((Date.now() - new Date(m.since)) / 864e5) + 1 : 0;
-        return `<tr><td>${esc(m.address)}<div class="muted">${m.main ? "Main mailbox" : `Warming up, day ${day}`}${m.host ? " · " + esc(m.host) : ""}</div></td>
+        const max = Number(current.MAILBOX_MAX) || 100, full = !m.main && m.cap >= max;
+        const warm = m.main ? "" : `<span class="warm" title="${m.cap} of ${max} a day"><i style="width:${Math.min(100, 100 * m.cap / max)}%"></i></span>`;
+        return `<tr><td>${esc(m.address)}<div class="muted">${m.main ? "Main mailbox" : full ? "Fully warmed up" : `Warming up, day ${day}: ${m.cap} of ${max} a day, full speed in about ${Math.max(1, Math.ceil((max - m.cap) / 3))} days`}${m.host ? " · " + esc(m.host) : ""}</div>${warm}</td>
           <td class="n">${fmt(m.sent_today)} / ${fmt(m.cap)}</td><td class="n">${fmt(m.sent_total)}</td><td class="n">${fmt(m.replies)}</td><td class="n">${fmt(m.bounced)}</td></tr>`;
       }).join("") || `<tr><td colspan="5" class="muted">Appears after the next sending run.</td></tr>`;
     } else {
@@ -1239,14 +1281,42 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
   let PW = "";
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  async function open(pw, remember) {
-    $("err").textContent = "";
+  const LOGIN_MSG = {
+    badpw: "Wrong password. Check Caps Lock, or tap the eye to see what you typed.",
+    network: "Couldn't reach your data. The connection looks weak. Tap Open to try again.",
+    nodata: "No dashboard data yet. It appears after the next refresh.",
+    oldbrowser: "This browser is too old to open the data. Use Chrome, Edge, Safari or Firefox, updated.",
+    corrupt: "The data didn't download fully. Tap Open to try again.",
+  };
+  let retryTimer = null;
+  async function open(pw, remember, auto) {
+    clearTimeout(retryTimer);
+    $("err").className = "err"; $("err").textContent = "";
     const btn = $("unlock"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Unlocking…`;
+    let s;
+    try { s = await decrypt(pw); }
+    catch (e) {
+      const kind = e.kind || "network";
+      btn.disabled = false; btn.textContent = "Open";
+      if (kind === "badpw") {
+        local.set("scout-dash-pw", "");   // the only case where the saved password is wrong
+        if (auto) { $("pw").value = ""; $("err").textContent = "Your dashboard password changed. Type the new one."; return; }
+        const g = $("gate"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
+      }
+      $("err").textContent = LOGIN_MSG[kind] || LOGIN_MSG.network;
+      if (kind === "network" || kind === "corrupt") {
+        $("pw").value = pw; $("err").className = "err info";
+        if (auto) { $("err").textContent += " Retrying by itself…"; retryTimer = setTimeout(() => open(pw, remember, true), 8000); }
+      }
+      return;
+    }
+    PW = pw; local.set("scout-dash-pw", remember ? pw : "");
+    if (!auto) saveCredential(pw);
     try {
-      const s = await decrypt(pw);
-      PW = pw; local.set("scout-dash-pw", remember ? pw : "");
       if (!$("gate").hidden && !calm) { $("gate").classList.add("out"); await sleep(380); }
-      $("gate").hidden = true; $("app").hidden = false; $("app").classList.add("fadein"); render(s);
+      $("gate").hidden = true; $("app").hidden = false; $("app").classList.add("fadein");
+      LAST_LOAD = Date.now(); render(s);
+      if (OFFLINE) toast("Offline: showing the last saved data", "warn");
       if (Object.keys(current).length) fill(current);   // controls loaded first: add the mailbox switches now
       const want = new URLSearchParams(location.search).get("tab") || local.get("scout-dash-tab");
       show(want && tabs.some(t => t.dataset.tab === want) ? want : "overview", true);
@@ -1254,13 +1324,40 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const lead = new URLSearchParams(location.search).get("lead");
       if (lead && !jumpToReply(lead)) { if (LEAD_BY.has(lead)) openLead(lead); else toast("That reply reaches the dashboard within a few minutes. Pull to refresh soon.", "warn"); }
       if (token) loadHQ();
-    } catch (e) {
-      local.set("scout-dash-pw", "");
-      $("err").textContent = e.message === "nodata" ? "No dashboard data yet. It appears after the next refresh." : "That password didn't open the data.";
-      const g = $("gate"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
+    } catch (e) {   // a drawing problem must never look like a wrong password
+      console.error(e);
+      toast("Part of the dashboard couldn't load. Tell Claude what you were doing.", "warn");
     }
     btn.disabled = false; btn.textContent = "Open";
   }
+  async function saveCredential(pw) {   // lets the browser offer "Save password?"
+    try { if (window.PasswordCredential && navigator.credentials) await navigator.credentials.store(new PasswordCredential({ id: "Scouting HQ", password: pw, name: "Scouting HQ" })); } catch (e) {}
+  }
+  let LAST_LOAD = 0;
+  async function quietRefresh() {
+    if (!PW || document.hidden || Date.now() - LAST_LOAD < 5 * 60e3) return;
+    try {
+      const s = await decrypt(PW); LAST_LOAD = Date.now();
+      const tab = (tabs.find(t => t.getAttribute("aria-selected") === "true") || {}).dataset;
+      render(s); if (tab) show(tab.tab, true);
+    } catch (e) { if (e.kind === "badpw") lockApp("Your dashboard password changed. Type the new one."); }
+  }
+  document.addEventListener("visibilitychange", quietRefresh);
+  setInterval(quietRefresh, 60e3);
+  function lockApp(msg) {
+    PW = ""; local.set("scout-dash-pw", "");
+    $("app").hidden = true; $("gate").hidden = false; $("gate").classList.remove("out");
+    $("pw").value = ""; $("err").className = "err info"; $("err").textContent = msg || "Locked.";
+    setTimeout(() => $("pw").focus(), 50);
+  }
+  $("lock").addEventListener("click", () => lockApp("Locked. Your password is no longer kept on this device."));
+  $("eye").addEventListener("click", () => {
+    const show = $("pw").type === "password";
+    $("pw").type = show ? "text" : "password";
+    $("eye").setAttribute("aria-pressed", String(show)); $("eye").setAttribute("aria-label", show ? "Hide password" : "Show password");
+    $("pw").focus();
+  });
+  ["keydown", "keyup"].forEach(ev => $("pw").addEventListener(ev, e => { if (e.getModifierState) $("caps").hidden = !e.getModifierState("CapsLock"); }));
 
   /* ---------- shared state: deals, blocks, quick replies (encrypted GitHub variable HQ_STATE) ---------- */
   const STAGES = [["replied", "Replied", "var(--mute)"], ["interested", "Interested", "var(--accent)"], ["quoted", "Quoted", "var(--warn)"],
@@ -1644,10 +1741,13 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     if (!PW) return;
     const b = $("refresh"); b.classList.add("busy");
     try {
-      const s = await decrypt(PW); render(s);
+      const s = await decrypt(PW); LAST_LOAD = Date.now(); render(s);
       show(tabs.find(t => t.getAttribute("aria-selected") === "true").dataset.tab);
-      toast(navigator.onLine === false ? "Offline: showing the last saved data" : "Up to date", navigator.onLine === false ? "warn" : "ok");
-    } catch (e) { toast("Couldn't refresh. Check your connection.", "bad"); }
+      toast(OFFLINE ? "Offline: showing the last saved data" : "Up to date", OFFLINE ? "warn" : "ok");
+    } catch (e) {
+      if (e.kind === "badpw") lockApp("Your dashboard password changed. Type the new one.");
+      else toast("Couldn't refresh. The connection looks weak. Try again in a moment.", "bad");
+    }
     setTimeout(() => b.classList.remove("busy"), 500);
   });
   document.addEventListener("pointermove", e => {
@@ -1793,7 +1893,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
   if (token) connect();
   const saved = local.get("scout-dash-pw");
-  if (saved) { $("remember").checked = true; open(saved, true); }
+  if (saved) { $("remember").checked = true; $("pw").value = saved; open(saved, true, true); }
+  else if (window.PasswordCredential && navigator.credentials) {
+    navigator.credentials.get({ password: true, mediation: "silent" }).then(c => { if (c && c.password && !PW) { $("pw").value = c.password; open(c.password, $("remember").checked, true); } }).catch(() => {});
+  }
 })();
 </script>
 </body>
