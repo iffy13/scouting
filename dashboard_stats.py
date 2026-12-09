@@ -117,6 +117,57 @@ def alerts(stats, health, now):
     return a
 
 
+COUNTRY_NAMES = {"US": "United States", "GB": "United Kingdom", "CA": "Canada", "AU": "Australia", "NZ": "New Zealand", "IE": "Ireland",
+    "FR": "France", "ES": "Spain", "PT": "Portugal", "BR": "Brazil", "MX": "Mexico", "AR": "Argentina", "CL": "Chile", "CO": "Colombia",
+    "IT": "Italy", "NL": "Netherlands", "BE": "Belgium", "CH": "Switzerland", "SE": "Sweden", "NO": "Norway", "DK": "Denmark", "FI": "Finland",
+    "PL": "Poland", "CZ": "Czechia", "JP": "Japan", "SG": "Singapore", "AE": "United Arab Emirates", "SA": "Saudi Arabia", "IL": "Israel",
+    "ZA": "South Africa", "NG": "Nigeria", "PH": "Philippines", "ID": "Indonesia", "MY": "Malaysia", "TR": "Turkey", "UA": "Ukraine",
+    "RO": "Romania", "HU": "Hungary", "GR": "Greece", "IN": "India", "PK": "Pakistan", "VN": "Vietnam", "TH": "Thailand", "HK": "Hong Kong", "TW": "Taiwan"}
+TLD_COUNTRY = {"uk": "GB", "au": "AU", "ca": "CA", "nz": "NZ", "ie": "IE", "fr": "FR", "es": "ES", "pt": "PT", "br": "BR", "mx": "MX",
+    "ar": "AR", "cl": "CL", "co": "CO", "it": "IT", "nl": "NL", "be": "BE", "ch": "CH", "se": "SE", "no": "NO", "dk": "DK", "fi": "FI",
+    "pl": "PL", "cz": "CZ", "jp": "JP", "sg": "SG", "ae": "AE", "za": "ZA", "ng": "NG", "ph": "PH", "id": "ID", "my": "MY", "tr": "TR",
+    "ua": "UA", "ro": "RO", "hu": "HU", "gr": "GR", "in": "IN", "pk": "PK", "vn": "VN", "th": "TH", "hk": "HK", "tw": "TW"}
+LANG_NAMES = {"en": "English", "pt": "Portuguese", "es": "Spanish", "fr": "French", "ja": "Japanese", "it": "Italian", "de": "German", "ko": "Korean"}
+
+
+def place(l):
+    """Country for a lead: the one we found, else a guess from their email's ending (.co.uk, .fr ...)."""
+    c = (l.get("country") or "").upper()
+    if c:
+        return c, COUNTRY_NAMES.get(c, c), False
+    tld = (l.get("email") or "").rsplit(".", 1)[-1].lower()
+    g = TLD_COUNTRY.get(tld)
+    return (g, COUNTRY_NAMES.get(g, g), True) if g else ("", "", False)
+
+
+def inbox(leads):
+    """Every reply, newest first, with who they are, where they're from, what we sent and what they said."""
+    import lead_report
+    out = []
+    for l in sorted((l for l in leads if l.get("status") == "replied" or l.get("replied_at")),
+                    key=lambda l: l.get("replied_at") or "", reverse=True)[:200]:
+        code, cname, guessed = place(l)
+        out.append({
+            "name": l.get("channel") or l.get("game") or l.get("name") or "",
+            "email": l.get("email", ""), "url": l.get("url", ""),
+            "country": code, "country_name": cname, "country_guessed": guessed,
+            "lang": LANG_NAMES.get(l.get("lang") or "en", l.get("lang") or ""),
+            "source": lead_report.where(l)[0], "niche": l.get("niche", ""),
+            "subscribers": l.get("subscribers"), "discord": l.get("discord", ""), "whatsapp": l.get("whatsapp", ""),
+            "found": (l.get("found") or "")[:10], "sent": (l.get("sent_at") or "")[:16], "followup": (l.get("followup_at") or "")[:16],
+            "replied": (l.get("replied_at") or "")[:16], "from_box": l.get("sender", ""),
+            "subject": l.get("sent_subject", ""), "our_email": (l.get("sent_body") or "")[:3000],
+            "their_reply": (l.get("reply_text") or "")[:1500],
+        })
+    return out
+
+
+TODO = [  # your own to-do list, shown on the Overview tab; delete a line once done
+    ["Create more mailboxes on iffystudio.site", "For example hello@, studio@, team@iffystudio.site in Google Workspace. Then tell Claude so they warm up and share the sending."],
+    ["Turn on DKIM for iffystudio.site", "Google Admin, Apps, Google Workspace, Gmail, Authenticate email. Add the TXT record in Cloudflare, then press Start authentication."],
+]
+
+
 def build():
     import lead_report
     leads = load("email_leads.json", [])
@@ -157,6 +208,8 @@ def build():
                   "replies": sum(1 for l in leads if (l.get("replied_at") or "")[:10] == today), "cap": cap},
         "daily": [{"day": d, **v} for d, v in daily.items()],
         "sources": rows(by_src), "niches": rows(by_niche), "countries": rows(by_country)[:15], "languages": rows(by_lang),
+        "inbox": inbox(leads),
+        "todo": TODO,
         "replies": [{"name": l.get("channel") or l.get("game") or "", "source": lead_report.where(l)[0], "niche": l.get("niche", ""),
                      "country": l.get("country", ""), "lang": l.get("lang", ""), "replied": (l.get("replied_at") or "")[:10],
                      "url": l.get("url", ""), "text": (l.get("reply_text") or "")[:220]} for l in replies],
