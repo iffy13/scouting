@@ -25,7 +25,33 @@ def mask(e):
     return (u[:2] + "***@" + d) if d else "***"
 
 
+def check():
+    """Logs in to every own-domain mailbox (SMTP and IMAP) without sending anything, and says what it found."""
+    for i in range(2, 7):
+        raw = os.getenv(f"MAILBOX_{i}_JSON", "").strip()
+        if raw:
+            try:
+                cfg = json.loads(raw)
+                keys = sorted(k for k in cfg if k != "password")
+                print(f"MAILBOX_{i}_JSON: found, readable, fields {keys}, password {'present' if cfg.get('password') else 'MISSING'}")
+            except Exception as e:
+                print(f"MAILBOX_{i}_JSON: found but NOT valid JSON ({type(e).__name__}). Re-paste it exactly like the example.")
+        elif i == 2:
+            print("MAILBOX_2_JSON: not found. It must be a Repository secret (Settings, Secrets and variables, Actions, Secrets tab), named exactly MAILBOX_2_JSON.")
+    from sender import smtp_mailbox
+    lines = []
+    for addr, cfg in smtp_mailbox.load_accounts().items():
+        err = smtp_mailbox.test_login(cfg, addr)
+        who = f"{mask(addr)} (login {mask(cfg.get('user', addr))}, {cfg.get('host')})"
+        print(f"{who}: {'logs in OK' if not err else err}")
+        lines.append(f"{addr}: {'connected, login OK' if not err else 'NOT connected: ' + err}")
+    digest.urgent("Mailbox check:\n" + ("\n".join(lines) or "No own-domain mailboxes found."))
+    return 0
+
+
 def main():
+    if "--check" in sys.argv:
+        return check()
     t = hq_state.load().get("test") or {}
     to = [e.strip().lower() for e in t.get("to", []) if "@" in str(e)][:MAX_TO]
     frm = str(t.get("from") or "").strip().lower()

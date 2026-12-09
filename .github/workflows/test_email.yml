@@ -4,6 +4,11 @@ name: Test email
 # encrypted, in HQ_STATE. Only masked addresses appear in this log. It does not change the saved leads.
 on:
   workflow_dispatch:
+    inputs:
+      check:
+        description: "Only check that each mailbox logs in (sends nothing)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,4 +53,4 @@ jobs:
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
       - name: Send the test
-        run: python mailbox_test.py
+        run: python mailbox_test.py ${{ inputs.check && '--check' || '' }}
