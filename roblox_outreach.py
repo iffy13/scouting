@@ -61,7 +61,7 @@ FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
 # Share of the daily sends per game, adults first. Set NICHE_SHARES like "unreal:35,minecraft:30,roblox:9,fortnite:6,valorant:5,minis:6,product:6,vtuber:3".
 NICHE_SHARES = {k.strip(): float(v) / 100 for k, v in (p.split(":") for p in
-                os.getenv("NICHE_SHARES", "unreal:35,minecraft:30,roblox:9,fortnite:6,valorant:5,minis:6,product:6,vtuber:3").split(",") if ":" in p)}
+                (os.getenv("NICHE_SHARES") or "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11").split(",") if ":" in p)}
 FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
@@ -263,7 +263,7 @@ FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "iffy13.github.io/scouting")
 STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
-PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html"}
+PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html", "aivideo": "ai-video.html"}
 
 
 def gaming_ready():
@@ -283,7 +283,17 @@ def link_for(lead):
     page = "steam.html" if lead.get("source") == "steam" else PAGE_FOR.get(niche, "thumbnails.html")
     if niche in ("fortnite", "valorant", "gaming") and gaming_ready():
         page = "gaming.html"
-    return PORTFOLIO.rstrip("/") + "/" + page
+    ref = lead_ref(lead.get("email", ""))
+    return PORTFOLIO.rstrip("/") + "/" + page + (f"?r={ref}" if ref and TRACK_LINKS else "")
+
+
+TRACK_LINKS = os.getenv("TRACK_LINKS", "1") != "0"
+
+
+def lead_ref(email):
+    """A short code in the portfolio link, so the dashboard can show which lead opened your samples (not the email)."""
+    e = (email or "").strip().lower()
+    return hashlib.sha1(e.encode()).hexdigest()[:7] if e else ""
 FOLLOW_SMALL = [
     "Quick idea while I'm here: on thumbnails, one big face or character and three words or fewer usually beats a busy screenshot. Happy to talk it through if you want.",
     "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to talk it through if you want.",
@@ -363,6 +373,39 @@ def is_small(lead):
 # ---- Other languages (Portuguese, Spanish, French): the same plain, honest approach, written in their language.
 # No free offer and no price in the first message. Have a native speaker read these before you rely on them.
 LANG_PACK = {
+    "ja": {
+        "name": "Japanese",
+        "greet": ["{name}様", "{name}様、はじめまして。"], "greet0": ["はじめまして。", "突然のご連絡失礼いたします。"],
+        "subjects": ["{name}様へ", "チャンネルについてのご相談", "次の動画のサムネイルについて", "{name}様 サムネイルのご提案"],
+        "subjects0": ["チャンネルについてのご相談", "次の動画のサムネイルについて"],
+        "open_t": ["「{title}」を拝見しました。", "「{title}」からチャンネルを拝見しました。"],
+        "open": ["チャンネルを拝見しました。", "先日チャンネルを拝見しました。"],
+        "thumb_open": ["「{title}」を拝見しました。個人的には、サムネイルで動画の魅力がもっと伝わると思いました。",
+                       "「{title}」を拝見しました。サムネイルを工夫すると、さらにクリックされると思います。"],
+        "thumb_offer": ["{game}のサムネイルを制作しており、改善案がいくつかあります。", "{game}のサムネイル制作をしており、変更案をお見せできます。"],
+        "offer": ["{game}のサムネイルと動画編集を制作しています。", "{game}チャンネル向けにサムネイルや編集を制作しています。"],
+        "ask": ["よろしければ、少しお話しできますか？", "ご興味はございますか？"],
+        "sign": ["よろしくお願いいたします。", "何卒よろしくお願いいたします。"], "work": "制作実績: {p}",
+        "optout": "ご不要でしたら「不要」とご返信ください。以後ご連絡はいたしません。",
+        "follow": ["先日お送りしたメールが埋もれていないか気になり、再度ご連絡いたしました。ご興味はございますか？",
+                   "先日のご連絡の件、もしご興味があればお気軽にご返信ください。"],
+    },
+    "it": {
+        "name": "Italian",
+        "greet": ["Ciao {name},", "Ciao {name}!"], "greet0": ["Ciao,", "Buongiorno,"],
+        "subjects": ["{name}", "una domanda sul tuo canale", "un'idea per il prossimo video", "miniature per {name}?"],
+        "subjects0": ["una domanda sul tuo canale", "un'idea per il prossimo video"],
+        "open_t": ["Ho visto il tuo video \"{title}\" oggi.", "Ho trovato il tuo canale grazie a \"{title}\"."],
+        "open": ["Ho trovato il tuo canale oggi.", "Mi sono imbattuto nel tuo canale oggi."],
+        "thumb_open": ["Ho visto il tuo video \"{title}\" oggi. Secondo me la miniatura non mostra il meglio del video.",
+                       "Ho trovato il tuo canale grazie a \"{title}\". Credo che la miniatura potrebbe fare di più."],
+        "thumb_offer": ["Realizzo miniature per {game} e ho qualche idea per questa.", "Realizzo miniature per {game} e posso mostrarti cosa cambierei."],
+        "offer": ["Realizzo miniature ed editing per canali {game} della tua dimensione.", "Realizzo miniature per {game}, soprattutto per canali in crescita."],
+        "ask": ["Ti va di parlarne un attimo?", "Ti interessa?"],
+        "sign": ["Un saluto,", "Grazie,"], "work": "I miei lavori: {p}",
+        "optout": "Se non ti interessa, rispondi \"no\" e non ti scriverò più.",
+        "follow": ["Ti riscrivo nel caso la mia email si fosse persa. Ti interessa?", "Volevo solo sapere se hai visto il mio messaggio. Ne parliamo?"],
+    },
     "pt": {
         "name": "Portuguese",
         "greet": ["Oi {name},", "Olá {name},", "E aí {name},"], "greet0": ["Oi,", "Olá,"],
@@ -434,7 +477,8 @@ def compose_lang(lead):
         opener, offer = r.choice(P["open_t"]).replace("{title}", title), r.choice(P["offer"])
     else:
         opener, offer = r.choice(P["open"]), r.choice(P["offer"])
-    lines = [greet, "", opener + " " + offer.replace("{game}", game) + " " + r.choice(P["ask"]), "",
+    sep = "" if lead["lang"] == "ja" else " "   # Japanese sentences run on without spaces
+    lines = [greet, "", opener + sep + offer.replace("{game}", game) + sep + r.choice(P["ask"]), "",
              r.choice(P["sign"]) + "\n" + FIRST_NAME, P["work"].replace("{p}", link_for(lead)), "", P["optout"]]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
@@ -513,7 +557,8 @@ def compose_gamedev(lead):
         greet = r.choice(["Hey {name},", "Hi {name},"]).replace("{name}", name) if name else r.choice(["Hey,", "Hi,"])
     offer = locals().get("offer") or r.choice(GD_OFFER)
     ask = locals().get("ask") or r.choice(GD_ASK)
-    lines = [greet, "", opener + " " + offer + " " + ask, "",
+    hl = holiday_line(r, "game") if lead.get("source") in ("roblox_game", "steam", "kickstarter") else ""
+    lines = [greet, "", opener + " " + offer + hl + " " + ask, "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
@@ -531,7 +576,10 @@ def compose_followup_gamedev(lead):
 
 
 # ---- 3D niches: miniature brands, e-commerce brands, VTubers
+TD_OFFER_AIV = ["We make AI video ads for brands: UGC-style creator ads, product spots and short animated stories, with no film shoot.",
+                "My team and I make AI video ads, creator-style UGC ads and cinematic product spots, ready for TikTok, Reels and Meta."]
 TD_OFFER = {
+    "aivideo": TD_OFFER_AIV,
     "minis": ["My team and I sculpt tabletop miniatures and print-ready STLs, supported and tested for resin.",
               "We sculpt custom miniatures, heroes, monsters and bases, delivered as print-ready STLs."],
     "product": ["My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
@@ -540,15 +588,35 @@ TD_OFFER = {
                "We make rigged 3D VTuber models, plus mascots and emotes."],
 }
 TD_ASK = {
+    "aivideo": ["Would a few video ads be useful for your next campaign?", "Are you running video ads at the moment?"],
     "minis": ["Are you commissioning sculpts for your next release?", "Is a new set or campaign coming up?"],
     "product": ["Would renders be useful for your next launch?", "Are there products you haven't been able to shoot yet?"],
     "vtuber": ["Is a 3D model or a model refresh on your list?", "Have you thought about a 3D model for your channel?"],
 }
 TD_OPEN = {
+    "aivideo": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
     "minis": ["Came across {name} on {where}.", "Found {name} while looking at miniature creators on {where}."],
     "product": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
     "vtuber": ["Came across your stream \"{title}\".", "Found your channel through \"{title}\"."],
 }
+
+
+HOLIDAY_UNTIL = os.getenv("HOLIDAY_UNTIL", "2027-01-05")
+HOLIDAY_LINE = {
+    "aivideo": ["For Christmas and New Year we can turn a holiday promo around in 48 hours.",
+                "If you want something for Christmas or New Year, we can have it ready in 48 hours."],
+    "game": ["We're also doing winter and New Year event trailers this month, ready in a few days.",
+             "If you're planning a Christmas or New Year event update, we can have the trailer and art ready in time."],
+}
+
+
+def holiday_line(r, kind="aivideo"):
+    try:
+        if datetime.now(timezone.utc).date() > datetime.fromisoformat(HOLIDAY_UNTIL).date():
+            return ""
+    except Exception:
+        return ""
+    return " " + r.choice(HOLIDAY_LINE[kind])
 
 
 def compose_3d(lead):
@@ -556,6 +624,17 @@ def compose_3d(lead):
     niche = lead.get("niche") if lead.get("niche") in TD_OFFER else "product"
     name = clean_name(lead) or "your shop"
     title = clean_title(lead.get("latest_title", ""))
+    if niche == "aivideo":
+        import niche3d
+        offer, ask = niche3d.aiv_pitch(lead.get("category"))
+        opener = r.choice(["Came across {name} earlier today.", "Found {name} while looking around online."]).replace("{name}", name)
+        subject = r.choice([f"{name}", f"Christmas video for {name}", f"video for {name}", "quick question"] if name != "your shop" else ["quick question", "a Christmas video idea"])
+        lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer}{holiday_line(r)} {ask}", "",
+                 r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
+        lines = [l.lstrip("\n") for l in lines]
+        if POSTAL_ADDRESS:
+            lines.append(POSTAL_ADDRESS)
+        return subject, "\n".join(lines)
     if niche == "vtuber" and not title:
         opener = "Came across your channel today."
     else:
@@ -573,6 +652,10 @@ def threed_ready(niche):
     """3D emails link to your portfolio, so each 3D niche only sends once the site shows 2 or more pieces for it."""
     if os.getenv("THREED_READY") == "1":
         return True
+    page = {"aivideo": ("site/ai-video.html", "site/ai-video"), "minis": ("site/3d.html", "site/3d"),
+            "product": ("site/3d.html", "site/3d"), "vtuber": ("site/3d.html", "site/3d")}.get(niche)
+    if page and os.path.exists(page[0]) and os.path.isdir(page[1]) and len(os.listdir(page[1])) >= 3:
+        return True   # the portfolio has a page with samples for this niche
     try:
         works = json.load(open("site/works.json")).get("work", [])
     except Exception:
@@ -687,6 +770,9 @@ def lint(subject, body):
     """Problems that would make an email look like bulk mail. Empty list = fine."""
     probs = []
     words = len(re.findall(r"\w+", body))
+    cjk = len(re.findall(r"[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]", body))
+    if cjk > 40:
+        words = 25 + cjk // 4   # Japanese has no spaces: about 3 to 4 characters make one word
     if SPAM_WORDS.search(subject + " " + body):
         probs.append("spam word or link")
     if not 25 <= words <= 140:
@@ -956,6 +1042,13 @@ def run():
     if not leads:
         digest.add("Outreach", "No email leads saved yet. The scout runs first, then emails start.")
         return
+    import logging
+    class _LoginErrors(logging.Handler):
+        count = 0
+        def emit(self, record):
+            if "Could not load account" in record.getMessage():
+                _LoginErrors.count += 1
+    logging.getLogger().addHandler(_LoginErrors())
     from sender.gmail_client import MultiGmailService
     svc = MultiGmailService(mode="all")
     mailbox = pick_mailbox(svc)
@@ -989,6 +1082,7 @@ def run():
             elif st == "replied":
                 l["status"] = "replied"
                 l["replied_at"] = now().isoformat()
+                l["reply_text"] = (text or "")[:1500]
                 report["replied"].append((l, text))
     if not DRY:
         save_leads(leads)
@@ -1052,6 +1146,16 @@ def run():
     if not DRY:
         os.makedirs(STATE_DIR, exist_ok=True)
         json.dump(meta, open(os.path.join(STATE_DIR, "outreach_meta.json"), "w"))
+        try:   # deliverability health for the dashboard
+            json.dump({"at": now().isoformat(), "mailbox": mask(mailbox), "domain": domain,
+                       "mailbox_type": (svc.accounts.get(mailbox) or {}).get("type", "gmail"),
+                       "spf": "SPF: OK" in dom_text, "dkim": "DKIM: OK" in dom_text, "dmarc": "DMARC: OK" in dom_text,
+                       "gmail_login_errors": _LoginErrors.count, "recent_sent": len(recent), "recent_bounced": len(bounced_leads),
+                       "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bool(len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT),
+                       "cap_today": todays_cap(), "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR]},
+                      open(os.path.join(STATE_DIR, "health.json"), "w"))
+        except Exception as e:
+            print(f"health file not written ({type(e).__name__})")
     if budget == 0:
         print("daily cap reached")
 
@@ -1137,7 +1241,26 @@ def run():
         if not isinstance(subs, int):
             return 0   # studios, servers and agencies: businesses run by adults, with budgets
         return 2 if subs < 1000 else 1   # the tiniest channels are the most likely to be run by young people
-    fresh.sort(key=lambda l: (tier(l), -(l.get("need") or 0), l.get("found", "")))
+    # Markets: leads already saved from skipped countries are not emailed; leads from strong-paying markets go first.
+    try:
+        from roblox_scout import skip_market
+    except Exception:
+        skip_market = lambda c, t="", e="": False
+    kept = []
+    for l in fresh:
+        e = (l.get("email") or "").lower()
+        if l.get("lang") in ("de", "ko") or (l.get("country") or "").upper() in ("DE", "AT", "KR") or e.endswith((".de", ".at", ".kr")):
+            l["status"], l["skip_reason"] = "skipped", "email law (Germany, Austria, Korea need prior consent)"
+            continue
+        if skip_market(l.get("country", ""), f"{l.get('channel', '')} {l.get('latest_title', '')} {l.get('angle', '')}", l.get("email", "")):
+            l["status"], l["skip_reason"] = "skipped", "market"
+        else:
+            kept.append(l)
+    if len(kept) < len(fresh):
+        print(f"{len(fresh) - len(kept)} leads skipped by market")
+    fresh = kept
+    PAY_FIRST = {c.strip().upper() for c in os.getenv("PAY_FIRST_COUNTRIES", "US,CA,GB,AU,NZ,IE,DE,NL,SE,NO,DK,FI,CH,AT,BE,FR,SG,AE,JP,KR").split(",") if c.strip()}
+    fresh.sort(key=lambda l: (tier(l), 0 if (l.get("country") or "").upper() in PAY_FIRST else 1, -(l.get("need") or 0), l.get("found", "")))
     # Split the day between the games (NICHE_SHARES). When one game has no leads waiting,
     # the other one uses the free places so the daily total is still reached.
     today = now().date().isoformat()

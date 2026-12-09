@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Builds the scouting dashboard data and encrypts it with DASHBOARD_PASSWORD (AES-GCM, key from PBKDF2-SHA256), so the
+public site only ever holds an encrypted file. The page decrypts it in your browser after you type the password.
+
+Writes site/dashboard/stats.enc.json. Without DASHBOARD_PASSWORD it writes nothing.
+"""
+import base64
+import json
+import os
+import urllib.request
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
+
+STATE = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
+OUT = os.path.join("site", "dashboard", "stats.enc.json")
+ITER = 210_000
+
+
+def load(name, default):
+    try:
+        return json.load(open(os.path.join(STATE, name)))
+    except Exception:
+        return default
+
+
+def runs():
+    repo, token = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GITHUB_TOKEN", "")
+    out = {}
+    for wf, label in (("roblox_outreach.yml", "Sending"), ("roblox_scout.yml", "Scout"), ("roblox_hot.yml", "Hot posts")):
+        try:
+            req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/{wf}/runs?per_page=1",
+                                         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+            r = json.load(urllib.request.urlopen(req, timeout=20))["workflow_runs"][0]
+            out[label] = {"at": r["created_at"], "status": r["status"], "result": r.get("conclusion") or ""}
+        except Exception:
+            out[label] = {"at": "", "status": "unknown", "result": ""}
+    return out
+
+
+def gc_get(path):
+    code, token = os.getenv("GOATCOUNTER_CODE", ""), os.getenv("GOATCOUNTER_TOKEN", "")
+    req = urllib.request.Request(f"https://{code}.goatcounter.com/api/v0/{path}",
+                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=25))
+
+
+def portfolio(leads):
+    """Page views from GoatCounter, and which leads opened your samples (matched by the r= code in their link)."""
+    if not (os.getenv("GOATCOUNTER_CODE") and os.getenv("GOATCOUNTER_TOKEN")):
+        return {"configured": False}
+    import hashlib
+    now = datetime.now(timezone.utc)
+    q = f"start={(now - timedelta(days=30)).date().isoformat()}&end={now.date().isoformat()}"
+    out = {"configured": True, "error": ""}
+    try:
+        total = gc_get(f"stats/total?{q}")
+        out["views_30d"] = total.get("total", 0)
+        out["daily"] = [{"day": s.get("day"), "views": s.get("daily", 0)} for s in total.get("stats", [])][-21:]
+    except Exception as e:
+        out["error"] = f"totals: {type(e).__name__}"
+    pages, opened = Counter(), Counter()
+    try:
+        for h in gc_get(f"stats/hits?{q}&limit=200").get("hits", []):
+            path, n = h.get("path", ""), int(h.get("count", 0) or 0)
+            page, _, ref = path.partition("?r=")
+            pages[page or "/"] += n
+            if ref:
+                opened[(ref[:7], page)] += n
+    except Exception as e:
+        out["error"] += f" pages: {type(e).__name__}"
+    by_ref = {hashlib.sha1((l.get("email") or "").strip().lower().encode()).hexdigest()[:7]: l for l in leads if l.get("email")}
+    import lead_report
+    rows = []
+    for (ref, page), n in opened.most_common():
+        l = by_ref.get(ref)
+        if l:
+            rows.append({"name": l.get("channel") or l.get("game") or "", "niche": l.get("niche", ""), "country": l.get("country", ""),
+                         "source": lead_report.where(l)[0], "page": page, "views": n, "status": l.get("status", ""), "url": l.get("url", "")})
+    out["pages"] = pages.most_common(12)
+    out["opened_by"] = rows[:40]
+    out["leads_opened"] = len({r["name"] for r in rows})
+    for name, key in (("countries", "stats/locations"), ("referrers", "stats/toprefs")):
+        try:
+            out[name] = [[s.get("name") or s.get("id") or "?", s.get("count", 0)] for s in gc_get(f"{key}?{q}&limit=10").get("stats", [])]
+        except Exception as e:
+            out[name] = []
+            out["error"] += f" {name}: {type(e).__name__}"
+    return out
+
+
+def alerts(stats, health, now):
+    """Plain-language list of what needs your attention, most important first."""
+    a = []
+    if health:
+        if not health.get("dkim"):
+            a.append(["high", "DKIM is missing on your domain", "Gmail trusts your mail less without it. Turn it on in Google Admin (Apps, Gmail, Authenticate email) and add the TXT record in Cloudflare."])
+        if health.get("paused_by_bounces"):
+            a.append(["high", "Sending is paused: too many bounces", "Tell Claude; the lead checks need tightening before sending resumes."])
+        if health.get("gmail_login_errors"):
+            a.append(["medium", "The Gmail login needs reconnecting", "Run add_account.py on your computer and update the mailbox secret. Sending still works through another route."])
+        rs = health.get("recent_sent") or 0
+        if rs >= 20 and (health.get("recent_bounced") or 0) / rs > 0.05:
+            a.append(["medium", f"Bounces are {100 * health['recent_bounced'] // rs}% of recent emails", "Above 5% hurts your domain. MillionVerifier or ZeroBounce would catch bad addresses first."])
+    bal = (stats.get("serper") or {}).get("balance")
+    if bal is not None and bal < 300:
+        a.append(["medium", f"Serper credits are low ({bal})", "Hiring posts, job boards and brand searches stop when they run out."])
+    r = (stats.get("runs") or {}).get("Sending") or {}
+    if r.get("at"):
+        hours = (now - datetime.fromisoformat(r["at"].replace("Z", "+00:00"))).total_seconds() / 3600
+        if hours > 3 and 6 <= now.hour < 22 and r.get("status") == "completed":
+            a.append(["high", f"No sending run for {int(hours)} hours", "Press Send now in Controls, or tell Claude."])
+    if stats["today"]["replies"]:
+        a.append(["good", f"{stats['today']['replies']} new replies today", "Answer them within the hour, they are your best chance of a sale."])
+    port = stats.get("portfolio") or {}
+    if port.get("configured") is False:
+        a.append(["low", "Portfolio views are not set up yet", "Create a free GoatCounter site, put its code in site/config.js, and add GOATCOUNTER_CODE and GOATCOUNTER_TOKEN secrets."])
+    return a
+
+
+COUNTRY_NAMES = {"US": "United States", "GB": "United Kingdom", "CA": "Canada", "AU": "Australia", "NZ": "New Zealand", "IE": "Ireland",
+    "FR": "France", "ES": "Spain", "PT": "Portugal", "BR": "Brazil", "MX": "Mexico", "AR": "Argentina", "CL": "Chile", "CO": "Colombia",
+    "IT": "Italy", "NL": "Netherlands", "BE": "Belgium", "CH": "Switzerland", "SE": "Sweden", "NO": "Norway", "DK": "Denmark", "FI": "Finland",
+    "PL": "Poland", "CZ": "Czechia", "JP": "Japan", "SG": "Singapore", "AE": "United Arab Emirates", "SA": "Saudi Arabia", "IL": "Israel",
+    "ZA": "South Africa", "NG": "Nigeria", "PH": "Philippines", "ID": "Indonesia", "MY": "Malaysia", "TR": "Turkey", "UA": "Ukraine",
+    "RO": "Romania", "HU": "Hungary", "GR": "Greece", "IN": "India", "PK": "Pakistan", "VN": "Vietnam", "TH": "Thailand", "HK": "Hong Kong", "TW": "Taiwan"}
+TLD_COUNTRY = {"uk": "GB", "au": "AU", "ca": "CA", "nz": "NZ", "ie": "IE", "fr": "FR", "es": "ES", "pt": "PT", "br": "BR", "mx": "MX",
+    "ar": "AR", "cl": "CL", "co": "CO", "it": "IT", "nl": "NL", "be": "BE", "ch": "CH", "se": "SE", "no": "NO", "dk": "DK", "fi": "FI",
+    "pl": "PL", "cz": "CZ", "jp": "JP", "sg": "SG", "ae": "AE", "za": "ZA", "ng": "NG", "ph": "PH", "id": "ID", "my": "MY", "tr": "TR",
+    "ua": "UA", "ro": "RO", "hu": "HU", "gr": "GR", "in": "IN", "pk": "PK", "vn": "VN", "th": "TH", "hk": "HK", "tw": "TW"}
+LANG_NAMES = {"en": "English", "pt": "Portuguese", "es": "Spanish", "fr": "French", "ja": "Japanese", "it": "Italian", "de": "German", "ko": "Korean"}
+
+
+def place(l):
+    """Country for a lead: the one we found, else a guess from their email's ending (.co.uk, .fr ...)."""
+    c = (l.get("country") or "").upper()
+    if c:
+        return c, COUNTRY_NAMES.get(c, c), False
+    tld = (l.get("email") or "").rsplit(".", 1)[-1].lower()
+    g = TLD_COUNTRY.get(tld)
+    return (g, COUNTRY_NAMES.get(g, g), True) if g else ("", "", False)
+
+
+def inbox(leads):
+    """Every reply, newest first, with who they are, where they're from, what we sent and what they said."""
+    import lead_report
+    out = []
+    for l in sorted((l for l in leads if l.get("status") == "replied" or l.get("replied_at")),
+                    key=lambda l: l.get("replied_at") or "", reverse=True)[:200]:
+        code, cname, guessed = place(l)
+        out.append({
+            "name": l.get("channel") or l.get("game") or l.get("name") or "",
+            "email": l.get("email", ""), "url": l.get("url", ""),
+            "country": code, "country_name": cname, "country_guessed": guessed,
+            "lang": LANG_NAMES.get(l.get("lang") or "en", l.get("lang") or ""),
+            "source": lead_report.where(l)[0], "niche": l.get("niche", ""),
+            "subscribers": l.get("subscribers"), "discord": l.get("discord", ""), "whatsapp": l.get("whatsapp", ""),
+            "found": (l.get("found") or "")[:10], "sent": (l.get("sent_at") or "")[:16], "followup": (l.get("followup_at") or "")[:16],
+            "replied": (l.get("replied_at") or "")[:16], "from_box": l.get("sender", ""),
+            "subject": l.get("sent_subject", ""), "our_email": (l.get("sent_body") or "")[:3000],
+            "their_reply": (l.get("reply_text") or "")[:1500],
+        })
+    return out
+
+
+TODO = [  # your own to-do list, shown on the Overview tab; delete a line once done
+    ["Create more mailboxes on iffystudio.site", "For example hello@, studio@, team@iffystudio.site in Google Workspace. Then tell Claude so they warm up and share the sending."],
+    ["Turn on DKIM for iffystudio.site", "Google Admin, Apps, Google Workspace, Gmail, Authenticate email. Add the TXT record in Cloudflare, then press Start authentication."],
+]
+
+
+def build():
+    import lead_report
+    leads = load("email_leads.json", [])
+    now = datetime.now(timezone.utc)
+    days = [(now - timedelta(days=i)).date().isoformat() for i in range(20, -1, -1)]
+    daily = {d: {"found": 0, "sent": 0, "followups": 0, "replies": 0} for d in days}
+    for l in leads:
+        for field, key in (("found", "found"), ("sent_at", "sent"), ("followup_at", "followups"), ("replied_at", "replies")):
+            d = (l.get(field) or "")[:10]
+            if d in daily:
+                daily[d][key] += 1
+    emailed = lambda l: l.get("status") in ("sent", "followed_up", "replied", "bounced")
+    by_src, by_niche, by_country, by_lang = defaultdict(Counter), defaultdict(Counter), defaultdict(Counter), defaultdict(Counter)
+    for l in leads:
+        st = l.get("status", "new")
+        w, tool = lead_report.where(l)
+        for table, key in ((by_src, f"{w} ({tool})"), (by_niche, l.get("niche") or "roblox"),
+                           (by_country, (l.get("country") or "not listed").upper() if l.get("country") else "not listed"),
+                           (by_lang, l.get("lang") or "en")):
+            table[key]["emailed"] += emailed(l)
+            table[key]["replied"] += st == "replied"
+            table[key]["waiting"] += st == "new"
+            table[key]["bounced"] += st == "bounced"
+    rows = lambda t: sorted(([k, v["emailed"], v["replied"], v["waiting"], v["bounced"]] for k, v in t.items()), key=lambda r: (-r[1], -r[3]))
+    replies = sorted([l for l in leads if l.get("status") == "replied"], key=lambda l: l.get("replied_at", ""), reverse=True)[:20]
+    today = now.date().isoformat()
+    try:
+        import roblox_outreach
+        cap = roblox_outreach.todays_cap()
+    except Exception:
+        cap = None
+    return {
+        "generated_at": now.isoformat(),
+        "totals": dict(Counter(l.get("status", "new") for l in leads)),
+        "leads": len(leads),
+        "today": {"sent": sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today),
+                  "followups": sum(1 for l in leads if (l.get("followup_at") or "")[:10] == today),
+                  "replies": sum(1 for l in leads if (l.get("replied_at") or "")[:10] == today), "cap": cap},
+        "daily": [{"day": d, **v} for d, v in daily.items()],
+        "sources": rows(by_src), "niches": rows(by_niche), "countries": rows(by_country)[:15], "languages": rows(by_lang),
+        "inbox": inbox(leads),
+        "todo": TODO,
+        "replies": [{"name": l.get("channel") or l.get("game") or "", "source": lead_report.where(l)[0], "niche": l.get("niche", ""),
+                     "country": l.get("country", ""), "lang": l.get("lang", ""), "replied": (l.get("replied_at") or "")[:10],
+                     "url": l.get("url", ""), "text": (l.get("reply_text") or "")[:220]} for l in replies],
+        "serper": load("serper_balance.json", {}),
+        "runs": runs(),
+        "health": load("health.json", {}),
+        "portfolio": portfolio(leads),
+    }
+
+
+def encrypt(obj, password):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    from cryptography.hazmat.primitives import hashes
+    salt, iv = os.urandom(16), os.urandom(12)
+    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=ITER).derive(password.encode())
+    data = AESGCM(key).encrypt(iv, json.dumps(obj).encode(), None)
+    b = lambda x: base64.b64encode(x).decode()
+    return {"v": 1, "iter": ITER, "salt": b(salt), "iv": b(iv), "data": b(data)}
+
+
+def main():
+    pw = os.getenv("DASHBOARD_PASSWORD", "")
+    if not pw:
+        print("DASHBOARD_PASSWORD is not set: dashboard data not written")
+        return
+    stats = build()
+    stats["alerts"] = alerts(stats, stats.get("health") or {}, datetime.now(timezone.utc))
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    json.dump(encrypt(stats, pw), open(OUT, "w"))
+    print(f"dashboard data written for {stats['leads']} leads (encrypted)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,33 @@
+name: Replies report
+
+# Sends your replies to Telegram: who replied, their email, where they came from (YouTube, Steam, Serper search,
+# Roblox games, server lists, forum posts...) and what they said.
+# Nothing personal is printed in this log, because the repository is public.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 18 * * 0"    # every Sunday evening
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.SCOUT_TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.SCOUT_TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore the saved leads (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Send the replies report
+        run: python lead_report.py

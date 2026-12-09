@@ -63,7 +63,7 @@ YT_COMMENT_VIDEOS = int(os.getenv("YT_COMMENT_VIDEOS", "12"))  # big videos per 
 YT_COMMENTS = os.getenv("YT_COMMENTS", "1").lower() not in ("0", "false", "no")
 NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "roblox,minecraft,fortnite,valorant,unreal,vtuber").split(",") if n.strip()]
 YT_MAX_QUERIES = int(os.getenv("YT_MAX_QUERIES", "0") or 0) or max(2, 10 // max(1, len(NICHES)))  # per game; each YouTube search costs 100 of 10,000 daily units
-YT_SERPER_QUERIES = int(os.getenv("YT_SERPER_QUERIES", "8"))  # fallback searches when there is no YouTube key
+YT_SERPER_QUERIES = int(os.getenv("YT_SERPER_QUERIES", "0"))   # YouTube pages found by Google: 0 replies, off  # fallback searches when there is no YouTube key
 YT_RECENT_DAYS = int(os.getenv("YT_RECENT_DAYS", "21"))
 STATE_DIR = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
 ARGS = set(sys.argv[1:])
@@ -72,6 +72,10 @@ DRY = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes") or "--dry" in ARG
 # =========================================================================== source 1: posts
 # (search, lead type it usually finds). Add your own with ROBLOX_SCOUT_EXTRA, one per line as: TYPE|search
 POST_QUERIES = [
+    # People asking for AI video, video ads, UGC ads, music videos or book trailers
+    ('site:reddit.com/r/forhire OR site:reddit.com/r/HungryArtists "[hiring]" "AI video" OR "video ad" OR "UGC" OR "music video"', "VIDEO"),
+    ('site:upwork.com/freelance-jobs "AI video" OR "UGC video" OR "AI commercial" OR "video ads"', "VIDEO"),
+    ('"looking for" OR "need" OR hiring "AI video creator" OR "UGC creator" OR "AI commercial" OR "music video editor" site:x.com', "VIDEO"),
     ('site:kickstarter.com/projects "video game" OR "indie game" "Unreal Engine" OR "Steam" -"board game" -"card game"', "BUILD"),
     # Paid contract art and game work on job and request boards (listings are buyers by definition)
     ('site:artstation.com/jobs contract OR freelance "3D character artist" OR "trailer" OR "key art" OR "capsule" OR "environment artist"', "ART"),
@@ -156,7 +160,9 @@ ROBLOX_SUBS = ("/r/robloxgamedev", "/r/roblox", "/r/robloxdevelopers")
 MC_HOSTS = ("spigotmc.org", "builtbybit.com", "mc-market.org", "planetminecraft.com", "minecraftforum.net",
             "curseforge.com/minecraft", "modrinth.com")
 MC_SUBS = ("/r/admincraft", "/r/minecraft", "/r/minecraftbuddies", "/r/feedthebeast", "/r/minecraftserver")
-NEED = [(r"\bcapsule art\b", 3), (r"\bkey art\b", 3), (r"\bsteam (page|store|capsule|assets?)\b", 2), (r"\bgame art(ist)?\b", 2),
+NEED = [(r"\bai (video|videos|commercial|ad|ads|trailer|music video)\b", 3), (r"\bugc (video|videos|ad|ads|content)\b", 3),
+        (r"\b(video|tiktok|facebook|meta|instagram) ads?\b", 3), (r"\b(commercial|product|promo(tional)?|explainer|music) video\b", 3),
+        (r"\bbook trailer\b", 3), (r"\bcapsule art\b", 3), (r"\bkey art\b", 3), (r"\bsteam (page|store|capsule|assets?)\b", 2), (r"\bgame art(ist)?\b", 2),
         (r"\bconcept (art|artist)s?\b", 2), (r"\b(environment|technical|vfx|ui|ux|prop|hard[- ]surface|character|3d) artists?\b", 3),
         (r"\b3d (model|modell?er|animator|generalist|artist)s?\b", 2),
         (r"\banimat(or|ors|ion|ions|e)\b", 3), (r"\btrailer\b", 3), (r"\bcinematic", 2), (r"\bcutscene", 2),
@@ -292,13 +298,17 @@ def niche_of(item):
     if re.search(r"\bgaming (channel|youtube|content)|\bgaming youtuber|\blet'?s plays?\b|\bgamer\b", text) and \
             re.search(r"r/(newtubers|thumbnails|youtubers)|forhire|hungryartists|hireanartist", link):
         return "gaming"
+    if re.search(r"\bai (video|videos|commercial|ad|ads|trailer|music video)\b|\bugc (video|videos|ad|ads|content|creator)\b|"
+                 r"\b(video|tiktok|facebook|meta|instagram) ads?\b|\bcommercial video\b|\bproduct (video|ad)\b|\bmusic video\b|"
+                 r"\bbook trailer\b|\bpromo(tional)? video\b|\bexplainer video\b", text):
+        return "aivideo"
     if re.search(r"unreal engine|\bue[45]\b|\bsteam\b.{0,40}(page|capsule|release|launch|store)|indie (game|dev|studio)|video game|"
                  r"game (studio|trailer|artist|developer|art)|capsule art|key art|3d character|steam capsule", text):
         return "unreal"
     return ""
 
 
-NICHE_NAME = {"vtuber": "VTuber", "unreal": "Unreal Engine", "roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
+NICHE_NAME = {"aivideo": "AI video", "vtuber": "VTuber", "unreal": "Unreal Engine", "roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
 
 
 def is_roblox(item):
@@ -370,7 +380,7 @@ def rule_score(item, hint):
     score += DOMAIN_BONUS.get(host_of(item.get("link", "")), 0)
     if _hits(UNPAID, text):
         score -= 4
-    return score, classify(text, hint)
+    return score, ("VIDEO" if niche_of(item) == "aivideo" else classify(text, hint))
 
 
 TEMPLATES = {
@@ -436,7 +446,13 @@ TEMPLATES_UE = {
 TEMPLATES_UE["THUMB"] = TEMPLATES_UE["LAUNCH"] = TEMPLATES_UE["YTER"] = TEMPLATES_UE["BUILD"]
 
 
+TEMPLATE_AIV = ("Hey, we make AI video: UGC-style ads, product spots, music videos and cinematic trailers, without a film shoot. "
+                "What's the product or story, how long should it be, and where will it run?")
+
+
 def template_for(kind, niche):
+    if niche == "aivideo":
+        return TEMPLATE_AIV
     if niche == "unreal":
         return TEMPLATES_UE.get(kind) or TEMPLATES_UE["BUILD"]
     if niche == "minecraft":
@@ -526,10 +542,11 @@ YT_TOPICS_VAL = [
     "valorant lineups", "valorant radiant", "valorant gameplay", "valorant clips", "valorant episode",
     "valorant 1v5", "valorant custom", "valorant tournament", "valorant new agent", "valorant sova",
 ]
-LANGS = [l.strip() for l in os.getenv("SCOUT_LANGS", "pt,es,fr").split(",") if l.strip()]
+LANGS = [l.strip() for l in os.getenv("SCOUT_LANGS", "pt,es,fr,ja").split(",") if l.strip()]
+PAY_REGIONS = [r.strip() for r in os.getenv("PAY_REGIONS", "US,GB,CA,AU,US,NZ,IE,US,SG,AE").split(",") if r.strip()]
 LANG_NICHES = ("roblox", "minecraft")
-LANG_REGIONS = {"pt": ["BR", "PT"], "es": ["MX", "AR", "CO", "ES", "CL", "PE"], "fr": ["FR", "CA", "BE"]}
-LANG_NAME = {"pt": "Portuguese", "es": "Spanish", "fr": "French", "en": "English"}
+LANG_REGIONS = {"pt": ["BR", "PT"], "es": ["MX", "ES", "AR", "CL", "CO"], "fr": ["FR", "CA", "BE", "CH"], "ja": ["JP"]}
+LANG_NAME = {"ja": "Japanese", "pt": "Portuguese", "es": "Spanish", "fr": "French", "en": "English"}
 LANG_TOPICS = {
     "pt": {"roblox": ["roblox brasil", "roblox história", "roblox engraçado", "roblox obby", "roblox terror", "criando um jogo no roblox",
                       "roblox tycoon", "roblox adopt me", "roblox brookhaven rp", "roblox blox fruits", "roblox shorts", "roblox roleplay"],
@@ -541,6 +558,8 @@ LANG_TOPICS = {
            "minecraft": ["minecraft supervivencia", "minecraft servidor", "minecraft mods", "minecraft hardcore", "minecraft serie",
                          "minecraft construcción", "minecraft redstone", "minecraft modpack", "minecraft shorts", "minecraft animación",
                          "minecraft reto", "minecraft español"]},
+    "ja": {"roblox": ["ロブロックス 実況", "roblox 実況", "ロブロックス ゲーム", "roblox 日本", "ロブロックス 脱出", "roblox ホラー"],
+           "minecraft": ["マイクラ 実況", "マインクラフト 実況", "マイクラ 建築", "マイクラ サバイバル", "マイクラ ハードコア", "マイクラ MOD"]},
     "fr": {"roblox": ["roblox français", "roblox histoire", "roblox drôle", "roblox obby", "roblox horreur", "créer un jeu roblox",
                       "roblox tycoon", "roblox brookhaven", "roblox adopt me", "roblox shorts", "roblox roleplay", "roblox blox fruits"],
            "minecraft": ["minecraft survie", "minecraft serveur", "minecraft mods", "minecraft hardcore", "minecraft série",
@@ -694,6 +713,47 @@ CHAT_FOUND = []          # leads with a Discord or WhatsApp but no email, collec
 CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "0"))   # Discord-only channels did not post a need, so they are not collected
 
 
+# Markets: leave out the countries where your replies have not turned into paid work (SKIP_COUNTRIES, ISO codes,
+# default India). Channels that do not set a country are judged by language, script and wording instead.
+SKIP_COUNTRIES = {c.strip().upper() for c in os.getenv("SKIP_COUNTRIES", "IN").split(",") if c.strip()}
+INDIA_HINTS = re.compile(r"[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F]|"
+                         r"\b(hindi|india|indian|bharat|desi|tamil|telugu|bengali|marathi|kannada|malayalam|punjabi)\b", re.I)
+
+
+KANA = re.compile(r"[\u3040-\u30ff]")
+HANGUL = re.compile(r"[\uac00-\ud7af]")
+DISTINCT = {
+    "pt": r"\b(não|você|vídeos|inscreva|inscritos|meu canal|minha|também|então|obrigad[oa]|é|com|para)\b",
+    "es": r"\b(el|los|las|que|para|con|suscríbete|suscriptores|mi canal|también|gracias|juegos|está)\b",
+    "fr": r"\b(le|les|des|une|abonnez|abonnés|chaîne|vidéos|merci|avec|pour|je|mes|est)\b",
+    "de": r"\b(der|die|das|und|ich|mit|für|auf|nicht|abonnieren|abonnenten|kanal)\b",
+    "it": r"\b(il|gli|che|per|con|iscriviti|iscritti|canale|anche|grazie|sono)\b",
+}
+ENGLISH = r"\b(the|and|you|my|to|of|is|in|for|with|subscribe|videos|channel|this|on)\b"
+
+
+def detect_lang(text):
+    """The language a channel writes in, from its own name and description. 'en' when unsure."""
+    t = text or ""
+    if len(KANA.findall(t)) >= 5:
+        return "ja"
+    if len(HANGUL.findall(t)) >= 5:
+        return "ko"
+    low = t.lower()
+    en = len(re.findall(ENGLISH, low))
+    scores = {k: len(re.findall(v, low)) for k, v in DISTINCT.items()}
+    best = max(scores, key=scores.get)
+    return best if scores[best] >= 3 and scores[best] > en else "en"
+
+
+def skip_market(country, text="", email=""):
+    if (country or "").upper() in SKIP_COUNTRIES:
+        return True
+    if "IN" in SKIP_COUNTRIES and (INDIA_HINTS.search(text or "") or (email or "").lower().endswith((".in", ".co.in"))):
+        return True
+    return False
+
+
 def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang="en"):
     """Fetches channel details 50 at a time and keeps small creators with a business email."""
     leads, checked = [], []
@@ -716,6 +776,8 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang
                 continue
             if need_word and niche not in words:
                 continue  # commenters must actually make content about this game
+            if skip_market(sn.get("country", ""), sn.get("title", "") + " " + desc):
+                continue  # a market where replies have not turned into paid work
             if looks_like_child(sn.get("title", "") + " " + desc) or sn.get("madeForKids") or is_seller_channel(sn.get("title", "") + " " + desc):
                 continue
             emails = [e for e in find_emails(desc) if usable_email(e)]
@@ -727,8 +789,12 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang
                                        "subscribers": subs, "discord": disc, "whatsapp": wa, "uploads": uploads, "snippet": desc[:200],
                                        "key": f"yt:{cid}"})
                 continue  # only addresses the creator presents as a contact; random ones in descriptions bounce
+            if lang == "en":
+                lang_found = detect_lang(sn.get("title", "") + " " + desc)
+            else:
+                lang_found = lang
             leads.append({
-                "source": source, "niche": niche, "lang": lang, "channel": sn.get("title", ""), "channel_id": cid,
+                "source": source, "niche": niche, "lang": lang_found, "channel": sn.get("title", ""), "channel_id": cid,
                 "url": f"https://www.youtube.com/channel/{cid}", "email": emails[0], "other_emails": emails[1:],
                 "subscribers": subs, "videos": int(st.get("videoCount", 0) or 0),
                 "country": sn.get("country", ""), "last_upload": (last_upload.get(cid, "") or "")[:10],
@@ -782,9 +848,8 @@ def youtube_api_leads(seen, niche="roblox", lang="en"):
     for q in topics[:per]:
         params = {"part": "snippet", "q": q, "type": "video", "order": "date",
                   "publishedAfter": after, "maxResults": 50, "relevanceLanguage": lang}
-        if lang != "en":
-            regions = LANG_REGIONS[lang]
-            params["regionCode"] = regions[_slot(len(regions), 1) % len(regions)]
+        regions = LANG_REGIONS[lang] if lang != "en" else PAY_REGIONS
+        params["regionCode"] = regions[_slot(len(regions), 1) % len(regions)]
         try:
             data = yt_get("search", params)
         except urllib.error.HTTPError as e:
@@ -1066,9 +1131,11 @@ def web_leads(seen):
     leads, checked, sites = [], [], []
     per = max(1, WEB_MAX_QUERIES // max(1, len(NICHES))) if WEB_MAX_QUERIES else 0
     queries = []
+    skip = {k.strip().upper() for k in os.getenv("WEB_SKIP_KINDS", "UGC,AGENCY").split(",") if k.strip()}   # 0 replies so far
     for niche, pool in (("roblox", WEB_QUERIES), ("minecraft", WEB_QUERIES_MC)):
         if niche not in NICHES:
             continue
+        pool = [(q, kind) for q, kind in pool if kind not in skip]
         k = _slot(len(pool), per)
         queries += [(q, kind, niche) for q, kind in (pool[k:] + pool[:k])[:per]]
     for q, kind, niche in queries:
@@ -1521,6 +1588,10 @@ def forum_dm(lead):
     post = re.sub(BOILERPLATE, "", lead.get("title", "")).strip()
     post = re.sub(r"^\[[^\]]*\]\s*", "", post)[:70]
     game = NICHE_NAME.get(niche_of(lead) or "roblox", "Roblox")
+    if niche_of(lead) == "aivideo":
+        return (f"Hey, saw your post \"{post}\"{where}. We make AI video: UGC-style ads, product spots, music videos and trailers, "
+                f"without a film shoot. My work: {os.getenv('PORTFOLIO_URL', 'iffy13.github.io/scouting')}/ai-video.html. "
+                f"What's the product or story and when do you need it? I'll send a quote once I know.")
     if niche_of(lead) == "unreal":
         what = {"ART": "Steam capsule and key art", "VIDEO": "game trailers", "MODEL": "3D characters", "ANIM": "character animation",
                 "DEV": "Unreal Engine development"}.get(lead.get("type"), "Steam capsule art, trailers and 3D characters")
@@ -1753,6 +1824,10 @@ def has_chat(c):
     return bool(c.get("discord") or c.get("whatsapp"))
 
 
+def holiday_active():
+    return datetime.now(timezone.utc).date() <= datetime.fromisoformat(os.getenv("HOLIDAY_UNTIL", "2027-01-05")).date()
+
+
 NICHE3D_PER_RUN = int(os.getenv("NICHE3D_QUERIES_PER_RUN", "2"))
 
 
@@ -1760,15 +1835,22 @@ def run_3d(seen):
     """Miniature brands and e-commerce brands (search, one query per niche per paid run). VTubers come from YouTube."""
     leads, checked = [], []
     for niche, pool in niche3d.QUERIES.items():
-        k = _slot(len(pool), 1)
-        for q, where in (pool[k:] + pool[:k])[:max(1, NICHE3D_PER_RUN // 2)]:
+        per = int(os.getenv("AIVIDEO_QUERIES_PER_RUN", "4")) if niche == "aivideo" else max(1, NICHE3D_PER_RUN // 2)
+        k = _slot(len(pool), per)
+        picks = (pool[k:] + pool[:k])[:per]
+        if niche == "aivideo" and holiday_active():   # half the AI video searches go to Christmas and New Year buyers
+            h = niche3d.HOLIDAY_QUERIES
+            hk = _slot(len(h), 2)
+            picks = (h[hk:] + h[:hk])[:2] + picks[:max(1, per - 2)]
+        for entry in picks:
+            q, where, category = (entry + ("",))[:3]
             try:
                 results = serper(q, window="y")
             except Exception as e:
                 print(f"3d search failed ({type(e).__name__}): {q[:50]}")
                 continue
             for item in results:
-                lead = niche3d.lead_from_result(item, niche, where)
+                lead = niche3d.lead_from_result(item, niche, where, category)
                 if not lead or lead["key"] in seen or any(l["key"] == lead["key"] for l in leads):
                     continue
                 checked.append(lead["key"])
@@ -1797,14 +1879,14 @@ def main_3d(seen, now):
         print("\n\n".join(format_3d(l) for l in leads))
         return len(leads)
     emails = [{"source": f"3d_{l['niche']}", "niche": l["niche"], "lang": "en", "channel": l["name"], "channel_id": l["host"],
-               "url": l["url"], "email": l["email"], "subscribers": None, "where": l["where"], "angle": f"3D {l['niche_label']}",
+               "url": l["url"], "email": l["email"], "subscribers": None, "where": l["where"], "angle": f"3D {l['niche_label']}", "category": l.get("category", ""),
                "key": l["key"]} for l in leads if l["email"]]
     if emails:
         save_email_leads(emails)
     for k in checked:
         seen[k] = now
     if leads:
-        digest.add(f"3D leads: {len(leads)} miniature and product brands to contact", "\n\n".join(format_3d(l) for l in leads))
+        digest.add(f"3D and AI video leads: {len(leads)} brands to contact", "\n\n".join(format_3d(l) for l in leads))
         digest.bump(leads_3d=len(leads))
     return len(leads)
 
@@ -1911,6 +1993,8 @@ def main():
     global MAX_POST_QUERIES, WEB_MAX_QUERIES, YT_SERPER_QUERIES
     balance = serper_balance()
     print(f"Serper credits left: {balance if balance is not None else 'unknown'}", flush=True)
+    if balance is not None and not DRY:
+        save_json("serper_balance.json", {"balance": balance, "at": datetime.now(timezone.utc).isoformat()})
     if balance is not None and balance < 300:   # stretch what is left
         MAX_POST_QUERIES, WEB_MAX_QUERIES, YT_SERPER_QUERIES = min(MAX_POST_QUERIES, 10), min(WEB_MAX_QUERIES, 3), 2
     if balance is not None and balance < 40:

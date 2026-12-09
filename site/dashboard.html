@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Scouting Dashboard</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f8; --panel: #ffffff; --panel-2: #f0f1f5; --line: #e1e3ea; --ink: #14161d; --mute: #646b7d;
+  --accent: #2f6bff; --good: #1f9d55; --warn: #c27c0e; --bad: #d64545; --bar: #2f6bff; --bar-2: #1f9d55;
+  --tint-good: #e7f6ed; --tint-warn: #fdf3e2; --tint-bad: #fdeaea; --tint-info: #eaf0ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0e14; --panel: #161822; --panel-2: #1c1f2b; --line: #262a38; --ink: #f2f3f8; --mute: #9ba1b4;
+    --accent: #6d97ff; --good: #4cc77e; --warn: #f0b13a; --bad: #ff6b6b; --bar: #6d97ff; --bar-2: #4cc77e;
+    --tint-good: #12291c; --tint-warn: #2c2310; --tint-bad: #2f1517; --tint-info: #151f38;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0e14; --panel: #161822; --panel-2: #1c1f2b; --line: #262a38; --ink: #f2f3f8; --mute: #9ba1b4;
+  --accent: #6d97ff; --good: #4cc77e; --warn: #f0b13a; --bad: #ff6b6b; --bar: #6d97ff; --bar-2: #4cc77e;
+  --tint-good: #12291c; --tint-warn: #2c2310; --tint-bad: #2f1517; --tint-info: #151f38;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: 13px; margin: 0 0 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+h3 { font-size: 15px; margin: 0 0 4px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.muted { color: var(--mute); font-size: 13px; }
+.grid { display: grid; gap: 12px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.kpi .label { font-size: 13px; color: var(--mute); }
+.kpi .value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.kpi .sub { font-size: 12px; color: var(--mute); }
+.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 14px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; gap: 6px; align-items: center; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mute); flex: none; }
+.dot.ok { background: var(--good); } .dot.run { background: var(--warn); } .dot.bad { background: var(--bad); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--mute); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rate { display: inline-block; width: 56px; height: 6px; background: var(--panel-2); border-radius: 3px; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+.rate i { display: block; height: 100%; background: var(--good); }
+.scroll { overflow-x: auto; }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--mute); margin-bottom: 8px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+svg text { fill: var(--mute); font-size: 10px; }
+.reply { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.reply:last-child { border-bottom: 0; }
+.reply b { font-weight: 600; }
+.reply p { margin: 4px 0 0; color: var(--mute); font-size: 14px; }
+.gate { max-width: 380px; margin: 12vh auto 0; }
+input[type=password], input[type=text], input[type=number], select {
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font-size: 16px; font-family: inherit; }
+button { font: inherit; cursor: pointer; }
+.btn { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--ink); font-weight: 600; font-size: 14px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .5; cursor: default; }
+.gate .btn { margin-top: 10px; width: 100%; }
+label.check { font-size: 14px; display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.err { color: var(--bad); font-size: 14px; min-height: 20px; margin-top: 8px; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 16px; scrollbar-width: none; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; color: var(--mute); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+
+.alert { display: flex; gap: 12px; padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--line); background: var(--panel); }
+.alert .dot { margin-top: 7px; }
+.alert.high { background: var(--tint-bad); } .alert.high .dot { background: var(--bad); }
+.alert.medium { background: var(--tint-warn); } .alert.medium .dot { background: var(--warn); }
+.alert.good { background: var(--tint-good); } .alert.good .dot { background: var(--good); }
+.alert.low { background: var(--tint-info); } .alert.low .dot { background: var(--accent); }
+.alert b { display: block; font-size: 14px; }
+.alert span { font-size: 13px; color: var(--mute); }
+
+.check-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.check-row:last-child { border-bottom: 0; }
+.check-row .dot { margin-top: 7px; }
+.check-row b { font-size: 14px; font-weight: 600; }
+.check-row p { margin: 2px 0 0; font-size: 13px; color: var(--mute); }
+
+.form-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.field small { display: block; color: var(--mute); font-size: 12px; margin-top: 4px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.switch b { font-size: 15px; }
+.toggle { position: relative; width: 48px; height: 28px; flex: none; }
+.toggle input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.toggle i { position: absolute; inset: 0; border-radius: 14px; background: var(--line); transition: background .15s; pointer-events: none; }
+.toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.toggle input:checked + i { background: var(--good); }
+.toggle input:checked + i::after { transform: translateX(20px); }
+.toggle input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+.log { font-size: 13px; color: var(--mute); margin-top: 10px; min-height: 18px; }
+.log.ok { color: var(--good); } .log.bad { color: var(--bad); }
+.actions { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.action { padding: 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.action p { margin: 0; font-size: 13px; color: var(--mute); flex: 1; }
+.steps { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+.steps li { margin-bottom: 6px; }
+.inbox-tools { display: grid; gap: 8px; grid-template-columns: 2fr 1fr 1fr; margin-bottom: 12px; }
+@media (max-width: 620px) { .inbox-tools { grid-template-columns: 1fr 1fr; } .inbox-tools input { grid-column: 1 / -1; } }
+.mail { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+.mail summary { list-style: none; cursor: pointer; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.mail summary::-webkit-details-marker { display: none; }
+.mail .who { font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mail .when { color: var(--mute); font-size: 13px; white-space: nowrap; }
+.mail .meta { grid-column: 1 / -1; color: var(--mute); font-size: 13px; }
+.mail .preview { grid-column: 1 / -1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mail[open] .preview { display: none; }
+.mail.done { opacity: .6; }
+.mail .body { padding: 0 16px 16px; }
+.pill { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--tint-good); color: var(--good); }
+.pill.done { background: var(--panel-2); color: var(--mute); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.facts div { background: var(--panel-2); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.facts span { display: block; color: var(--mute); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.bubble { white-space: pre-wrap; word-wrap: break-word; font-size: 14px; padding: 12px; border-radius: 10px; margin-bottom: 10px; }
+.bubble.them { background: var(--tint-info); }
+.bubble.us { background: var(--panel-2); color: var(--mute); }
+.bubble-label { font-size: 12px; color: var(--mute); margin: 0 0 4px; font-weight: 600; }
+.todo { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.todo:last-child { border-bottom: 0; }
+.todo input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.todo.done b { text-decoration: line-through; color: var(--mute); }
+.todo p { margin: 2px 0 0; font-size: 13px; color: var(--mute); }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+@media (max-width: 520px) { .rate { display: none; } th, td { padding: 7px 4px; } .kpi .value { font-size: 24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="gate" class="gate card">
+    <h1>Scouting dashboard</h1>
+    <p class="muted">The numbers are encrypted. Enter your dashboard password to open them.</p>
+    <form id="form">
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Dashboard password" required>
+      <label class="check"><input id="remember" type="checkbox"> Remember on this device</label>
+      <button class="btn primary" type="submit">Open</button>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <div class="top">
+      <h1>Scouting dashboard</h1>
+      <div class="muted" id="updated"></div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="overview" aria-selected="true">Overview <span class="badge" id="alert-count" hidden></span></button>
+      <button role="tab" data-tab="inbox" aria-selected="false">Inbox <span class="badge" id="inbox-count" hidden style="background:var(--good)"></span></button>
+      <button role="tab" data-tab="leads" aria-selected="false">Leads</button>
+      <button role="tab" data-tab="portfolio" aria-selected="false">Portfolio views</button>
+      <button role="tab" data-tab="health" aria-selected="false">Mail health</button>
+      <button role="tab" data-tab="controls" aria-selected="false">Controls</button>
+    </nav>
+
+    <!-- OVERVIEW -->
+    <section data-panel="overview">
+      <div id="alerts"></div>
+      <div class="grid kpis" id="kpis"></div>
+      <div class="card" id="todo-card" style="margin-bottom:14px" hidden><h2>Your to-do list</h2><div id="todo"></div></div>
+      <div class="card">
+        <h2>Last 21 days</h2>
+        <div class="legend"><span style="--c: var(--bar)">Emails sent</span><span style="--c: var(--bar-2)">Replies</span></div>
+        <div id="chart"></div>
+      </div>
+      <div class="grid two">
+        <div class="card"><h2>Automation</h2><div class="chips" id="runs"></div><p class="muted" id="serper" style="margin:12px 0 0"></p></div>
+        <div class="card"><h2>All leads by status</h2><div class="chips" id="status"></div></div>
+      </div>
+    </section>
+
+    <!-- LEADS -->
+    <section data-panel="inbox" hidden>
+      <div class="inbox-tools">
+        <input id="q" type="text" placeholder="Search name, email or words in a reply" aria-label="Search replies">
+        <select id="f-country" aria-label="Country"></select>
+        <select id="f-show" aria-label="Show">
+          <option value="all">All replies</option><option value="open">Not answered yet</option><option value="done">Answered</option>
+        </select>
+      </div>
+      <p class="muted" id="inbox-sum" style="margin:0 0 10px"></p>
+      <div id="inbox"></div>
+    </section>
+
+    <section data-panel="leads" hidden>
+      <div class="grid two" style="margin-top:0">
+        <div class="card scroll"><h2>Where leads come from</h2><table id="sources"></table></div>
+        <div class="card scroll"><h2>By niche</h2><table id="niches"></table></div>
+      </div>
+      <div class="grid two">
+        <div class="card scroll"><h2>By country</h2><table id="countries"></table></div>
+        <div class="card scroll"><h2>By language</h2><table id="languages"></table></div>
+      </div>
+    </section>
+
+    <!-- PORTFOLIO -->
+    <section data-panel="portfolio" hidden>
+      <div id="port-off" class="card" hidden>
+        <h3>Portfolio tracking isn't switched on yet</h3>
+        <p class="muted">Every email already carries a private code in its sample link, so once this is on you'll see which leads opened your samples.</p>
+        <ol class="steps">
+          <li>Make a free account at <a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com</a>. The site code you choose (for example <code>iffystudio</code>) becomes <code>iffystudio.goatcounter.com</code>.</li>
+          <li>In GoatCounter, open Settings, API, create a token with "Read statistics".</li>
+          <li>In GitHub, Settings, Secrets and variables, Actions, add the secrets <code>GOATCOUNTER_CODE</code> (the site code) and <code>GOATCOUNTER_TOKEN</code> (the token).</li>
+          <li>Tell Claude the site code so it goes into the portfolio pages.</li>
+        </ol>
+      </div>
+      <div id="port-on" hidden>
+        <div class="grid kpis" id="port-kpis"></div>
+        <div class="card"><h2>Portfolio views, last 21 days</h2><div id="port-chart"></div></div>
+        <div class="card scroll" style="margin-top:14px">
+          <h2>Leads who opened your samples</h2>
+          <p class="muted" style="margin-top:-6px">Matched by the private code in each email's link. Reach out while they're warm.</p>
+          <table id="opened"></table>
+        </div>
+        <div class="grid two">
+          <div class="card scroll"><h2>Pages viewed</h2><table id="pages"></table></div>
+          <div class="card scroll"><h2>Visitors by country</h2><table id="port-countries"></table></div>
+        </div>
+        <div class="grid two">
+          <div class="card scroll"><h2>Where visitors came from</h2><table id="referrers"></table></div>
+        </div>
+        <p class="muted" id="port-err"></p>
+      </div>
+    </section>
+
+    <!-- HEALTH -->
+    <section data-panel="health" hidden>
+      <div class="grid two" style="margin-top:0">
+        <div class="card"><h2>Sending mailbox</h2><div id="mailbox"></div></div>
+        <div class="card"><h2>Will Gmail trust your mail?</h2><div id="checks"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Are emails landing in spam?</h2>
+        <p style="margin-top:0">No tool can read the inboxes of the people you email, so we watch the signs and you run a quick test now and then.</p>
+        <div id="spam-signs"></div>
+        <h3 style="margin-top:14px">5-minute inbox test</h3>
+        <ol class="steps">
+          <li>Open <a href="https://www.mail-tester.com" target="_blank" rel="noopener">mail-tester.com</a> and copy the address it shows.</li>
+          <li>From samuel@iffystudio.site, send that address one of your real outreach emails (same subject and links).</li>
+          <li>Click "Then check your score". 9/10 or more is good. Below 8 means a fix is needed; send Claude a screenshot.</li>
+          <li>Also send the same email to a personal Gmail and an Outlook/Hotmail address and see if it lands in Inbox, Promotions or Spam.</li>
+        </ol>
+        <p class="muted">Long term: add your domain in <a href="https://postmaster.google.com" target="_blank" rel="noopener">Google Postmaster Tools</a>. Once you send enough to Gmail users, it shows your spam rate and domain reputation.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>More sending mailboxes</h2>
+        <p style="margin-top:0">Sending from more mailboxes lets you reach more people per day without overloading one address.</p>
+        <p class="muted">Coming next. Each new mailbox should be on your own domain (for example <code>hello@iffystudio.site</code>), not a personal @gmail.com: Gmail often suspends personal accounts that send cold email. New mailboxes start at about 10 emails a day and ramp up over two weeks.</p>
+      </div>
+    </section>
+
+    <!-- CONTROLS -->
+    <section data-panel="controls" hidden>
+      <div class="card" id="ctl-auth">
+        <h2>Connect to GitHub</h2>
+        <p style="margin-top:0">Controls change your automation directly. They need a GitHub access key that only works on this repository. It stays on this device.</p>
+        <ol class="steps">
+          <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub, new fine-grained token</a>.</li>
+          <li>Name it <code>dashboard</code>. Under Repository access choose "Only select repositories", then <code>iffy13/scouting</code>.</li>
+          <li>Under Repository permissions set <b>Actions</b> to "Read and write" and <b>Variables</b> to "Read and write". Nothing else.</li>
+          <li>Generate it and paste it below. Don't paste it anywhere else.</li>
+        </ol>
+        <form id="tok-form" class="row" style="margin-top:10px">
+          <input id="tok" type="password" autocomplete="off" placeholder="github_pat_..." style="flex:1; min-width:200px">
+          <button class="btn primary" type="submit">Connect</button>
+        </form>
+        <div class="log" id="tok-log"></div>
+      </div>
+
+      <div id="ctl" hidden>
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h2 style="margin:0">Sending</h2>
+            <button class="btn danger" id="tok-forget" type="button">Disconnect</button>
+          </div>
+          <div class="switch" style="margin-top:12px">
+            <div><b id="send-state">Sending is on</b><div class="muted">Turn off to stop all outreach emails at once. Scouting keeps running.</div></div>
+            <label class="toggle"><input type="checkbox" id="v-on" aria-label="Sending on"><i></i></label>
+          </div>
+          <div class="form-grid" style="margin-top:14px">
+            <div class="field">
+              <label for="v-cap">Emails per day</label>
+              <input id="v-cap" type="number" min="0" max="200" step="5">
+              <small>Spread through the sending hours. Above 100 a day from one mailbox raises spam risk.</small>
+            </div>
+            <div class="field">
+              <label>Sending hours (UTC)</label>
+              <div class="row" style="flex-wrap:nowrap">
+                <input id="v-from" type="number" min="0" max="23"><span class="muted">to</span><input id="v-to" type="number" min="1" max="24">
+              </div>
+              <small id="lagos-hours">Lagos time is UTC+1.</small>
+            </div>
+            <div class="field">
+              <label for="v-skip">Don't email these countries</label>
+              <input id="v-skip" type="text" placeholder="IN">
+              <small>Two-letter codes, comma separated, for example <code>IN,PK,BD</code>. Germany, Austria and Korea are always skipped (consent laws).</small>
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px">
+            <label>Share of each day's emails by niche</label>
+            <div class="form-grid" id="shares" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:8px"></div>
+            <small id="shares-total"></small>
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn primary" id="save" type="button">Save changes</button>
+            <button class="btn" id="reload" type="button">Undo</button>
+          </div>
+          <div class="log" id="save-log"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h2>Run now</h2>
+          <div class="actions">
+            <div class="action">
+              <b>Send emails now</b>
+              <p>Starts a sending run instead of waiting for the next one.</p>
+              <label class="check" style="margin:0"><input type="checkbox" id="any-hour"> Ignore sending hours</label>
+              <button class="btn primary" data-run="roblox_outreach.yml" type="button">Send now</button>
+            </div>
+            <div class="action">
+              <b>Preview emails</b>
+              <p>Writes the next emails into the run log without sending anything.</p>
+              <button class="btn" data-run="roblox_outreach.yml" data-dry="1" type="button">Preview</button>
+            </div>
+            <div class="action">
+              <b>Scout for new leads</b>
+              <p>Searches for new buyers now.</p>
+              <select id="scout-only" aria-label="What to scout">
+                <option value="auto">Everything due now</option>
+                <option value="posts">Hiring posts</option>
+                <option value="emails">Emails</option>
+                <option value="langs">Other languages</option>
+              </select>
+              <button class="btn" data-run="roblox_scout.yml" type="button">Scout now</button>
+            </div>
+            <div class="action">
+              <b>Check job posts</b>
+              <p>Looks for fresh posts by people hiring right now. Those with Discord or WhatsApp go to Telegram.</p>
+              <button class="btn" data-run="roblox_hot.yml" type="button">Check now</button>
+            </div>
+            <div class="action">
+              <b>Refresh this dashboard</b>
+              <p>Rebuilds the numbers (takes 2 to 3 minutes), then reload the page.</p>
+              <button class="btn" data-run="portfolio_site.yml" type="button">Refresh</button>
+            </div>
+          </div>
+          <div class="log" id="run-log"></div>
+          <p class="muted">See every run on <a href="https://github.com/iffy13/scouting/actions" target="_blank" rel="noopener">GitHub Actions</a>.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+(() => {
+  const REPO = "iffy13/scouting", BRANCH = "main";
+  const DEFAULTS = { ROBLOX_OUTREACH_PAUSED: "false", ROBLOX_DAILY_CAP: "100", ROBLOX_SEND_FROM_HOUR: "6", ROBLOX_SEND_TO_HOUR: "22",
+    SKIP_COUNTRIES: "IN", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
+  const NICHE_NAMES = { unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant",
+    minis: "3D miniatures", product: "Product renders", vtuber: "VTuber models", aivideo: "AI video" };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const fmt = n => Number(n || 0).toLocaleString();
+  const ago = iso => {
+    if (!iso) return "unknown";
+    const m = Math.round((Date.now() - new Date(iso)) / 60000);
+    return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+  };
+  const local = {
+    get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+    set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} },
+  };
+
+  /* ---------- tabs ---------- */
+  const tabs = [...document.querySelectorAll("[data-tab]")];
+  function show(name) {
+    tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+    document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== name; });
+    local.set("scout-dash-tab", name);
+  }
+  tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.tab)));
+
+  /* ---------- data ---------- */
+  async function decrypt(pw) {
+    const res = await fetch("dashboard/stats.enc.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("nodata");
+    const box = await res.json();
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(box.salt), iterations: box.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(box.iv) }, key, b64(box.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  function table(el, rows, label) {
+    const head = `<tr><th>${label}</th><th class="n">Emailed</th><th class="n">Replied</th><th class="n">Waiting</th></tr>`;
+    el.innerHTML = head + (rows.map(([k, e, r, w]) => {
+      const pct = e ? Math.round(100 * r / e) : 0;
+      return `<tr><td>${esc(k)}</td><td class="n">${fmt(e)}</td><td class="n"><span class="rate"><i style="width:${Math.min(100, pct * 3)}%"></i></span>${fmt(r)}${e ? ` · ${pct}%` : ""}</td><td class="n">${fmt(w)}</td></tr>`;
+    }).join("") || `<tr><td colspan="4" class="muted">Nothing yet.</td></tr>`);
+  }
+  function simple(el, rows, label, unit) {
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    el.innerHTML = `<tr><th>${label}</th><th class="n">${unit}</th></tr>` + (rows.map(([k, n]) =>
+      `<tr><td>${esc(k)}</td><td class="n"><span class="rate"><i style="width:${Math.round(100 * n / max)}%;background:var(--accent)"></i></span>${fmt(n)}</td></tr>`).join("")
+      || `<tr><td colspan="2" class="muted">Nothing yet.</td></tr>`);
+  }
+
+  function bars(el, days, series, label) {
+    const W = 680, H = 180, pad = 22, n = Math.max(1, days.length), bw = (W - pad) / n, share = 0.85 / series.length;
+    const max = Math.max(1, ...days.flatMap(d => series.map(s => s.get(d))));
+    let out = "";
+    days.forEach((d, i) => {
+      const x = pad + i * bw;
+      series.forEach((s, j) => {
+        const v = s.get(d), h = (H - 30) * v / max;
+        out += `<rect x="${x + 2 + j * bw * share}" y="${H - 18 - h}" width="${bw * share * 0.9}" height="${h}" rx="2" fill="${s.color}"><title>${d.day}: ${v} ${s.name}</title></rect>`;
+      });
+      if (i % 3 === 0 || i === n - 1) out += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${String(d.day).slice(5)}</text>`;
+    });
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${label}">
+      <text x="0" y="12">${max}</text><line x1="${pad}" x2="${W}" y1="${H - 18}" y2="${H - 18}" stroke="var(--line)"/>${out}</svg>`;
+  }
+
+  const tile = ([l, v, sub]) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${sub || ""}</div></div>`;
+  const checkRow = (ok, title, text) => `<div class="check-row"><i class="dot ${ok === true ? "ok" : ok === false ? "bad" : "run"}"></i><div><b>${title}</b><p>${text}</p></div></div>`;
+
+  function render(s) {
+    const t = s.totals || {}, emailed = (t.sent || 0) + (t.followed_up || 0) + (t.replied || 0) + (t.bounced || 0);
+    const rate = emailed ? (100 * (t.replied || 0) / emailed).toFixed(1) : "0";
+    const h = s.health || {}, p = s.portfolio || {};
+
+    // alerts
+    const alerts = s.alerts || [];
+    $("alerts").innerHTML = alerts.map(([lvl, title, text]) => `<div class="alert ${esc(lvl)}"><i class="dot"></i><div><b>${esc(title)}</b><span>${esc(text)}</span></div></div>`).join("");
+    const urgent = alerts.filter(a => a[0] === "high" || a[0] === "medium").length;
+    $("alert-count").hidden = !urgent; $("alert-count").textContent = urgent;
+
+    $("kpis").innerHTML = [
+      ["Sent today", `${fmt(s.today.sent)}${s.today.cap ? ` / ${s.today.cap}` : ""}`, `${fmt(s.today.followups)} follow-ups today`],
+      ["Replies", fmt(t.replied), `${fmt(s.today.replies)} today`],
+      ["Reply rate", `${rate}%`, `of ${fmt(emailed)} emailed`],
+      ["Opened your samples", p.configured ? fmt(p.leads_opened) : "–", p.configured ? "leads, last 30 days" : "set up in Portfolio views"],
+      ["Waiting to send", fmt(t.new), `${fmt(s.leads)} leads saved`],
+      ["Bounced", fmt(t.bounced), emailed ? `${(100 * (t.bounced || 0) / emailed).toFixed(1)}% of emailed` : ""],
+    ].map(tile).join("");
+    bars($("chart"), s.daily || [], [
+      { name: "sent", color: "var(--bar)", get: d => d.sent + d.followups },
+      { name: "replies", color: "var(--bar-2)", get: d => d.replies }], "Emails sent and replies per day");
+    $("runs").innerHTML = Object.entries(s.runs || {}).map(([k, r]) => {
+      const cls = r.status !== "completed" ? "run" : r.result === "success" ? "ok" : "bad";
+      return `<span class="chip"><i class="dot ${cls}"></i>${esc(k)}: ${r.status === "completed" ? esc(r.result || "done") : esc(String(r.status).replace("_", " "))}, ${ago(r.at)}</span>`;
+    }).join("") || `<span class="muted">No run info.</span>`;
+    $("serper").textContent = s.serper && s.serper.balance != null ? `Serper search credits: ${fmt(s.serper.balance)} (checked ${ago(s.serper.at)})` : "";
+    $("status").innerHTML = Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${esc(k.replace("_", " "))}: ${fmt(v)}</span>`).join("");
+
+    // leads
+    table($("sources"), s.sources || [], "Source");
+    table($("niches"), s.niches || [], "Niche");
+    table($("countries"), s.countries || [], "Country");
+    table($("languages"), s.languages || [], "Language");
+    renderInbox(s.inbox || []);
+    renderTodo(s.todo || []);
+
+    // portfolio
+    $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
+    if (p.configured) {
+      const pages = p.pages || [];
+      $("port-kpis").innerHTML = [
+        ["Views", fmt(p.views_30d), "last 30 days"],
+        ["Leads who opened", fmt(p.leads_opened), "from your emails"],
+        ["Top page", pages[0] ? esc(pages[0][0]) : "–", pages[0] ? `${fmt(pages[0][1])} views` : ""],
+        ["Top country", (p.countries || [])[0] ? esc(p.countries[0][0]) : "–", (p.countries || [])[0] ? `${fmt(p.countries[0][1])} visits` : ""],
+      ].map(tile).join("");
+      bars($("port-chart"), p.daily || [], [{ name: "views", color: "var(--accent)", get: d => d.views }], "Portfolio views per day");
+      $("opened").innerHTML = `<tr><th>Lead</th><th>Page</th><th>From</th><th>Status</th><th class="n">Views</th></tr>` + ((p.opened_by || []).map(r =>
+        `<tr><td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name || "Lead")}</a>` : esc(r.name || "Lead")}<div class="muted">${esc(r.niche)}${r.country ? " · " + esc(r.country) : ""}</div></td>
+         <td>${esc(r.page)}</td><td>${esc(r.source)}</td><td>${esc(String(r.status).replace("_", " "))}</td><td class="n">${fmt(r.views)}</td></tr>`).join("")
+        || `<tr><td colspan="5" class="muted">No lead has opened a sample link yet. Links with codes go out from now on.</td></tr>`);
+      simple($("pages"), pages, "Page", "Views");
+      simple($("port-countries"), p.countries || [], "Country", "Visits");
+      simple($("referrers"), p.referrers || [], "Came from", "Visits");
+      $("port-err").textContent = p.error ? `Some numbers couldn't load (${p.error.trim()}).` : "";
+    }
+
+    // health
+    if (h.at) {
+      const sentRecent = h.recent_sent || 0, bounced = h.recent_bounced || 0, bpct = sentRecent ? Math.round(100 * bounced / sentRecent) : 0;
+      $("mailbox").innerHTML = `<div class="check-row"><i class="dot ok"></i><div><b>${esc(h.mailbox)}</b><p>${h.mailbox_type === "gmail" ? "Google login" : "Own-domain mailbox"} · ${fmt(h.sent_today)} of ${fmt(h.cap_today)} sent today · sends ${h.send_hours[0]}:00 to ${h.send_hours[1]}:00 UTC</p></div></div>`
+        + (h.gmail_login_errors ? checkRow(false, "Google login needs reconnecting", "Run add_account.py on your computer and update the secret. Sending still works through another route.") : "")
+        + `<p class="muted" style="margin:8px 0 0">Checked ${ago(h.at)}.</p>`;
+      $("checks").innerHTML =
+        checkRow(h.spf, "SPF", h.spf ? "Your domain allows Google to send for it." : "Missing. Add the SPF record in Cloudflare.")
+        + checkRow(h.dkim, "DKIM", h.dkim ? "Your emails are signed." : "Missing. Google Admin, Apps, Google Workspace, Gmail, Authenticate email: generate the key, add the TXT record in Cloudflare, then press Start authentication. This is the single biggest spam fix.")
+        + checkRow(h.dmarc, "DMARC", h.dmarc ? "Present." : "Missing. Add a DMARC record in Cloudflare.");
+      const replyRate = emailed ? 100 * (t.replied || 0) / emailed : 0;
+      $("spam-signs").innerHTML =
+        checkRow(bpct <= 3 ? true : bpct <= 5 ? null : false, `Bounces: ${bpct}% of recent emails`, `${bounced} of ${sentRecent} recent emails bounced. Under 3% is healthy; sending pauses by itself above ${Math.round(100 * (h.bounce_limit || 0.1))}%.`)
+        + checkRow(replyRate >= 1 ? true : emailed < 100 ? null : false, `Reply rate: ${replyRate.toFixed(1)}%`, "If this falls close to zero over a few hundred emails, mail is probably landing in spam or Promotions.")
+        + checkRow(h.dkim && h.spf && h.dmarc ? true : false, "Domain sign-in records", h.dkim && h.spf && h.dmarc ? "All three are in place." : "Not all in place yet (see above).");
+    } else {
+      $("mailbox").innerHTML = `<p class="muted">Appears after the next sending run.</p>`;
+      $("checks").innerHTML = $("spam-signs").innerHTML = `<p class="muted">Appears after the next sending run.</p>`;
+    }
+    $("updated").textContent = `Data from ${new Date(s.generated_at).toLocaleString()} · refreshes every 3 hours`;
+  }
+
+  /* ---------- inbox ---------- */
+  const flag = c => c && /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : "";
+  const when = iso => iso ? new Date(iso.length > 10 ? iso + "Z" : iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const doneSet = () => new Set(JSON.parse(local.get("scout-dash-done") || "[]"));
+  let INBOX = [];
+  function renderInbox(items) {
+    INBOX = items;
+    const countries = [...new Map(items.filter(m => m.country).map(m => [m.country, m.country_name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    $("f-country").innerHTML = `<option value="">All countries</option>` + countries.map(([c, n]) => `<option value="${esc(c)}">${flag(c)} ${esc(n)}</option>`).join("")
+      + (items.some(m => !m.country) ? `<option value="?">Country unknown</option>` : "");
+    drawInbox();
+  }
+  function drawInbox() {
+    const q = $("q").value.trim().toLowerCase(), fc = $("f-country").value, show = $("f-show").value, done = doneSet();
+    const open = INBOX.filter(m => !done.has(m.email)).length;
+    $("inbox-count").hidden = !open; $("inbox-count").textContent = open;
+    const list = INBOX.filter(m => (!q || [m.name, m.email, m.their_reply, m.niche, m.source].join(" ").toLowerCase().includes(q))
+      && (!fc || (fc === "?" ? !m.country : m.country === fc))
+      && (show === "all" || (show === "done") === done.has(m.email)));
+    $("inbox-sum").textContent = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${open} not answered yet` : "";
+    $("inbox").innerHTML = list.map((m, i) => {
+      const isDone = done.has(m.email);
+      const where = m.country ? `${flag(m.country)} ${esc(m.country_name)}${m.country_guessed ? " (from their email address)" : ""}` : "Country unknown";
+      const gmail = m.from_box ? `https://mail.google.com/mail/u/${encodeURIComponent(m.from_box)}/#search/${encodeURIComponent(m.email)}` : `https://mail.google.com/mail/#search/${encodeURIComponent(m.email)}`;
+      const facts = [["From", where], ["Language", esc(m.lang)], ["Found through", esc(m.source)], ["Niche", esc(m.niche)],
+        m.subscribers ? ["Subscribers", fmt(m.subscribers)] : null, m.discord ? ["Discord", esc(m.discord)] : null, m.whatsapp ? ["WhatsApp", esc(m.whatsapp)] : null,
+        ["Found", esc(m.found)], ["We emailed", esc(when(m.sent))], m.followup ? ["Follow-up", esc(when(m.followup))] : null, ["They replied", esc(when(m.replied))]]
+        .filter(Boolean).map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join("");
+      return `<details class="mail${isDone ? " done" : ""}">
+        <summary><div class="who">${esc(m.name || m.email)} ${isDone ? `<span class="pill done">answered</span>` : `<span class="pill">new</span>`}</div>
+          <div class="when">${esc(when(m.replied))}</div>
+          <div class="meta">${where} · ${esc(m.niche)} · ${esc(m.source)}</div>
+          <div class="preview">${esc(m.their_reply) || "<i>Reply text wasn't saved for this one. Open it in Gmail.</i>"}</div></summary>
+        <div class="body">
+          <div class="facts">${facts}</div>
+          <p class="bubble-label">They wrote</p>
+          <div class="bubble them">${esc(m.their_reply) || "Reply text wasn't saved for this one (older reply). Open it in Gmail."}</div>
+          ${m.our_email ? `<p class="bubble-label">You wrote${m.subject ? `: ${esc(m.subject)}` : ""}</p><div class="bubble us">${esc(m.our_email)}</div>` : ""}
+          <div class="row">
+            <a class="btn primary" href="${gmail}" target="_blank" rel="noopener" style="text-decoration:none">Reply in Gmail</a>
+            ${m.url ? `<a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
+            <button class="btn" type="button" data-done="${esc(m.email)}">${isDone ? "Mark not answered" : "Mark answered"}</button>
+          </div>
+          <p class="muted" style="margin:8px 0 0">${esc(m.email)}</p>
+        </div></details>`;
+    }).join("") || `<p class="muted">${INBOX.length ? "No replies match." : "No replies yet. They show here with the full message as soon as they come in."}</p>`;
+  }
+  ["q", "f-country", "f-show"].forEach(id => $(id).addEventListener("input", drawInbox));
+  $("inbox").addEventListener("click", e => {
+    const b = e.target.closest("[data-done]"); if (!b) return;
+    const set = doneSet(), k = b.dataset.done; set.has(k) ? set.delete(k) : set.add(k);
+    local.set("scout-dash-done", JSON.stringify([...set])); drawInbox();
+  });
+
+  function renderTodo(items) {
+    const done = new Set(JSON.parse(local.get("scout-dash-todo") || "[]"));
+    $("todo-card").hidden = !items.length;
+    $("todo").innerHTML = items.map(([t, txt], i) => `<label class="todo${done.has(t) ? " done" : ""}"><input type="checkbox" data-todo="${esc(t)}"${done.has(t) ? " checked" : ""}>
+      <div><b>${esc(t)}</b><p>${esc(txt)}</p></div></label>`).join("");
+    $("todo").onchange = e => {
+      const k = e.target.dataset.todo; if (!k) return;
+      e.target.checked ? done.add(k) : done.delete(k);
+      local.set("scout-dash-todo", JSON.stringify([...done])); e.target.closest(".todo").classList.toggle("done", e.target.checked);
+    };
+  }
+
+  async function open(pw, remember) {
+    $("err").textContent = "";
+    try {
+      const s = await decrypt(pw);
+      local.set("scout-dash-pw", remember ? pw : "");
+      $("gate").hidden = true; $("app").hidden = false; render(s);
+      const last = local.get("scout-dash-tab");
+      if (last && tabs.some(t => t.dataset.tab === last)) show(last);
+    } catch (e) {
+      local.set("scout-dash-pw", "");
+      $("err").textContent = e.message === "nodata" ? "No dashboard data yet. It appears after the next refresh." : "That password didn't open the data.";
+    }
+  }
+  $("form").addEventListener("submit", e => { e.preventDefault(); open($("pw").value, $("remember").checked); });
+
+  /* ---------- controls (GitHub API, with the user's own token) ---------- */
+  let token = local.get("scout-dash-gh"), current = {};
+  async function gh(path, opts = {}) {
+    const res = await fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers: {
+      Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28",
+      ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+    if (!res.ok && res.status !== 404) {
+      const msg = res.status === 401 ? "the key was refused (expired or mistyped)" : res.status === 403 ? "the key is missing a permission (Actions and Variables need Read and write)" : `GitHub said ${res.status}`;
+      throw new Error(msg);
+    }
+    return res;
+  }
+  async function getVar(name) {
+    const r = await gh(`/actions/variables/${name}`);
+    return r.status === 404 ? null : (await r.json()).value;
+  }
+  async function setVar(name, value) {
+    const r = await gh(`/actions/variables/${name}`, { method: "PATCH", body: JSON.stringify({ name, value }) });
+    if (r.status === 404) await gh(`/actions/variables`, { method: "POST", body: JSON.stringify({ name, value }) });
+  }
+  const parseShares = s => Object.fromEntries(String(s).split(",").map(x => x.split(":")).filter(x => x[0] && x[0].trim()).map(([k, v]) => [k.trim(), Math.max(0, parseInt(v, 10) || 0)]));
+  function sharesTotal() {
+    const total = [...document.querySelectorAll("[data-share]")].reduce((a, i) => a + (parseInt(i.value, 10) || 0), 0);
+    $("shares-total").textContent = `Total ${total}. These are weights: they don't need to add up to 100.`;
+  }
+  function lagos() {
+    const f = parseInt($("v-from").value, 10), t = parseInt($("v-to").value, 10);
+    $("lagos-hours").textContent = Number.isFinite(f) && Number.isFinite(t) ? `That's ${(f + 1) % 24}:00 to ${(t + 1) % 24 || 24}:00 in Lagos.` : "Lagos time is UTC+1.";
+  }
+  function fill(v) {
+    const on = String(v.ROBLOX_OUTREACH_PAUSED).toLowerCase() !== "true";
+    $("v-on").checked = on; $("send-state").textContent = on ? "Sending is on" : "Sending is paused";
+    $("v-cap").value = v.ROBLOX_DAILY_CAP; $("v-from").value = v.ROBLOX_SEND_FROM_HOUR; $("v-to").value = v.ROBLOX_SEND_TO_HOUR;
+    $("v-skip").value = v.SKIP_COUNTRIES === "NONE" ? "" : v.SKIP_COUNTRIES;
+    const shares = parseShares(v.NICHE_SHARES);
+    $("shares").innerHTML = Object.entries(shares).map(([k, n]) => `<div><label class="muted" for="sh-${esc(k)}" style="font-size:12px">${esc(NICHE_NAMES[k] || k)}</label>
+      <input type="number" min="0" max="100" id="sh-${esc(k)}" data-share="${esc(k)}" value="${n}"></div>`).join("");
+    document.querySelectorAll("[data-share]").forEach(i => i.addEventListener("input", sharesTotal));
+    sharesTotal(); lagos();
+  }
+  async function loadVars() {
+    $("save-log").className = "log"; $("save-log").textContent = "Loading your settings…";
+    const out = {};
+    for (const k of Object.keys(DEFAULTS)) { const v = await getVar(k); out[k] = v === null || v === "" ? DEFAULTS[k] : v; }
+    current = out; fill(out);
+    $("save-log").textContent = "";
+  }
+  async function connect() {
+    $("tok-log").className = "log"; $("tok-log").textContent = "Checking the key…";
+    try {
+      await loadVars();
+      $("ctl").hidden = false; $("ctl-auth").hidden = true; $("tok-log").textContent = "";
+    } catch (e) {
+      $("tok-log").className = "log bad"; $("tok-log").textContent = `Couldn't connect: ${e.message}.`;
+      token = ""; local.set("scout-dash-gh", "");
+    }
+  }
+  $("tok-form").addEventListener("submit", e => {
+    e.preventDefault(); token = $("tok").value.trim(); $("tok").value = "";
+    if (token) { local.set("scout-dash-gh", token); connect(); }
+  });
+  $("tok-forget").addEventListener("click", () => { token = ""; local.set("scout-dash-gh", ""); $("ctl").hidden = true; $("ctl-auth").hidden = false; });
+  $("v-on").addEventListener("change", () => { $("send-state").textContent = $("v-on").checked ? "Sending is on" : "Sending is paused"; });
+  ["v-from", "v-to"].forEach(id => $(id).addEventListener("input", lagos));
+  $("reload").addEventListener("click", () => fill(current));
+
+  $("save").addEventListener("click", async () => {
+    const log = $("save-log"), cap = parseInt($("v-cap").value, 10), from = parseInt($("v-from").value, 10), to = parseInt($("v-to").value, 10);
+    const skip = $("v-skip").value.toUpperCase().split(/[\s,]+/).filter(Boolean);
+    const bad = !(cap >= 0 && cap <= 200) ? "Emails per day must be between 0 and 200."
+      : !(from >= 0 && from <= 23 && to >= 1 && to <= 24 && from < to) ? "Sending hours must be like 6 to 22, with the start before the end."
+      : skip.some(c => !/^[A-Z]{2}$/.test(c)) ? "Country codes must be two letters, like IN or PK." : "";
+    if (bad) { log.className = "log bad"; log.textContent = bad; return; }
+    const shares = [...document.querySelectorAll("[data-share]")].map(i => `${i.dataset.share}:${Math.max(0, parseInt(i.value, 10) || 0)}`).join(",");
+    const next = { ROBLOX_OUTREACH_PAUSED: $("v-on").checked ? "false" : "true", ROBLOX_DAILY_CAP: String(cap),
+      ROBLOX_SEND_FROM_HOUR: String(from), ROBLOX_SEND_TO_HOUR: String(to), SKIP_COUNTRIES: skip.join(",") || "NONE", NICHE_SHARES: shares };
+    if (cap > 100 && !confirm("Over 100 emails a day from one mailbox raises the chance of landing in spam. Save anyway?")) return;
+    const changed = Object.keys(next).filter(k => String(next[k]) !== String(current[k]));
+    if (!changed.length) { log.className = "log"; log.textContent = "Nothing changed."; return; }
+    const btn = $("save"); btn.disabled = true; log.className = "log"; log.textContent = "Saving…";
+    try {
+      for (const k of changed) await setVar(k, next[k]);
+      Object.assign(current, next);
+      log.className = "log ok"; log.textContent = `Saved. The next run uses the new settings (${changed.length} changed).`;
+    } catch (e) { log.className = "log bad"; log.textContent = `Not saved: ${e.message}.`; }
+    btn.disabled = false;
+  });
+
+  document.querySelectorAll("[data-run]").forEach(btn => btn.addEventListener("click", async () => {
+    const wf = btn.dataset.run, log = $("run-log"), inputs = {};
+    if (wf === "roblox_outreach.yml") { if (btn.dataset.dry) inputs.dry_run = "true"; else if ($("any-hour").checked) inputs.any_hour = "true"; }
+    if (wf === "roblox_scout.yml") inputs.only = $("scout-only").value;
+    btn.disabled = true; log.className = "log"; log.textContent = "Starting…";
+    try {
+      const r = await gh(`/actions/workflows/${wf}/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs }) });
+      if (r.status === 404) throw new Error("workflow not found");
+      log.className = "log ok"; log.textContent = `Started "${btn.closest(".action").querySelector("b").textContent}". It shows on GitHub Actions within a minute.`;
+    } catch (e) { log.className = "log bad"; log.textContent = `Didn't start: ${e.message}.`; }
+    setTimeout(() => { btn.disabled = false; }, 4000);
+  }));
+
+  if (token) connect();
+  const saved = local.get("scout-dash-pw");
+  if (saved) { $("remember").checked = true; open(saved, true); }
+})();
+</script>
+</body>
+</html>

@@ -23,6 +23,29 @@ QUERIES = {
         ('site:etsy.com/shop "STL" miniatures OR "3D printable" tabletop', "Etsy"),
         ('"tabletop miniatures" "3D printable" brand "contact us" -fiverr', "Brand site"),
     ],
+    "aivideo": [   # (search, where found, the kind of business, used in the message)
+        ('"powered by shopify" "energy drink" OR beverage OR coffee OR tea brand "contact us"', "Shopify", "drinks"),
+        ('"powered by shopify" snacks OR sauce OR "hot sauce" OR chocolate brand "contact us"', "Shopify", "food"),
+        ('"powered by shopify" skincare OR haircare OR cosmetics brand "contact us"', "Shopify", "beauty"),
+        ('"powered by shopify" supplements OR protein OR wellness brand "contact us"', "Shopify", "wellness"),
+        ('"powered by shopify" streetwear OR clothing OR sneakers brand "contact us"', "Shopify", "fashion"),
+        ('"powered by shopify" jewelry OR watches OR accessories brand "contact us"', "Shopify", "jewelry and accessories"),
+        ('"powered by shopify" gadget OR "phone accessories" OR tech brand "contact us"', "Shopify", "tech"),
+        ('"powered by shopify" "pet" OR dog OR cat products brand "contact us"', "Shopify", "pet"),
+        ('"powered by shopify" candles OR "home decor" OR kitchen brand "contact us"', "Shopify", "home"),
+        ('"powered by shopify" toys OR "baby products" brand "contact us"', "Shopify", "kids"),
+        ('restaurant OR cafe OR bakery "order online" "catering" "contact us" -yelp -tripadvisor -doordash -ubereats', "Restaurant site", "restaurant"),
+        ('"real estate" agent OR realtor "new listing" "contact me" -zillow -realtor.com -redfin', "Agent site", "real estate"),
+        ('"personal trainer" OR "fitness coach" OR gym "online coaching" "contact" -instagram.com', "Coach site", "fitness"),
+        ('"download on the app store" startup app "press" OR "contact us" -apple.com -play.google.com', "App site", "app"),
+        ('SaaS startup "book a demo" "contact us" product launch -g2 -capterra', "Startup site", "software"),
+        ('independent artist "new single" "booking" OR "management" email -spotify.com -apple.com', "Artist site", "music"),
+        ('"children\'s book" author "new release" OR "out now" website "contact" -amazon -goodreads', "Author site", "book"),
+        ('author "new novel" OR "debut novel" "out now" website "contact" -amazon -goodreads -wikipedia', "Author site", "book"),
+        ('"online course" OR "coaching program" creator "work with me" "contact" -udemy -coursera', "Coach site", "course"),
+        ('event OR festival OR conference "2027" "sponsors" "contact us" -eventbrite -ticketmaster', "Event site", "event"),
+        ('site:kickstarter.com/projects product OR gadget OR design "launching soon" -game -"board game"', "Kickstarter", "product launch"),
+    ],
     "product": [
         ('site:myshopify.com furniture OR lighting OR "home decor" "add to cart"', "Shopify"),
         ('"powered by shopify" furniture OR lamp OR "kitchen" brand "contact us"', "Shopify"),
@@ -43,6 +66,17 @@ X_HANDLE = re.compile(r"(?:twitter|x)\.com/([A-Za-z0-9_]{2,15})(?=[\"'\s/?#<]|$)
 BAD_HANDLES = {"share", "intent", "home", "search", "i", "p", "explore", "accounts", "reel", "reels", "stories", "tv",
                "hashtag", "about", "privacy", "legal", "help", "login", "signup", "watch"}
 CONTACT_PATHS = ("/pages/contact", "/contact", "/contact-us", "/about", "/pages/about-us")
+
+
+# Christmas and New Year: buyers with a hard deadline this month (used until HOLIDAY_UNTIL)
+HOLIDAY_QUERIES = [
+    ('restaurant OR cafe "christmas menu" OR "new year\'s eve dinner" "book a table" "contact" -tripadvisor -yelp -opentable', "Restaurant site", "restaurant"),
+    ('"new year\'s eve" party OR gala OR countdown 2027 tickets "contact us" -eventbrite -ticketmaster -facebook', "Event site", "event"),
+    ('"powered by shopify" "christmas sale" OR "holiday gift guide" OR "black friday" brand "contact us"', "Shopify", "holiday shop"),
+    ('independent artist "christmas single" OR "holiday single" OR "christmas song" "out now" "booking" OR "contact" -spotify.com', "Artist site", "music"),
+    ('"christmas market" OR "holiday market" OR "winter festival" 2026 vendors "contact us" -facebook', "Event site", "event"),
+    ('salon OR spa OR boutique "christmas" "gift card" "book now" "contact us" -yelp -groupon', "Business site", "local business"),
+]
 
 
 def contacts_from_html(html):
@@ -89,29 +123,74 @@ OFFER = {
     "minis": "My team and I sculpt tabletop miniatures and 3D-print-ready STLs (heroes, monsters, bases), supported and tested for resin.",
     "product": "My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
     "vtuber": "My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio, plus mascots and emotes.",
+    "aivideo": "We make AI video for {category}: UGC-style creator ads, product spots and short cinematic or animated stories, without a film shoot.",
 }
 ASK = {
     "minis": "Are you commissioning sculpts for your next release?",
     "product": "Would renders be useful for your next launch or for the products you haven't shot yet?",
     "vtuber": "Is a 3D model or a model refresh on your list?",
+    "aivideo": "Would a few video ads be useful for your next campaign?",
 }
+
+
+AIV_FOR = {"drinks": "drinks brands", "food": "food brands", "beauty": "beauty brands", "wellness": "wellness brands",
+           "fashion": "fashion brands", "jewelry and accessories": "jewelry and accessory brands", "tech": "tech brands",
+           "pet": "pet brands", "home": "home brands", "kids": "kids' brands", "restaurant": "restaurants", "real estate": "property listings",
+           "fitness": "coaches and gyms", "app": "apps", "software": "software launches", "music": "artists (music videos and visualizers)",
+           "book": "authors (book trailers)", "course": "course creators", "event": "events", "product launch": "product launches",
+           "holiday shop": "brands", "local business": "local businesses"}
+
+
+# What we offer and ask, per kind of business (products get UGC ads and spots; authors get trailers, and so on)
+AIV_OFFER = {
+    "book": ("We make cinematic AI book trailers for authors, short and made for TikTok, Reels and your book page.",
+             "Is a trailer on your list for the launch?"),
+    "music": ("We make AI music videos and visualizers for artists, without a video shoot.",
+              "Is a video planned for your next release?"),
+    "restaurant": ("We make short AI video ads for restaurants: dishes, offers and the vibe of the place, ready for Reels and TikTok.",
+                   "Would a few short ads be useful for your page?"),
+    "real estate": ("We make AI property videos from listing photos, so each listing gets a tour-style video for Reels and TikTok.",
+                    "Would that help with your current listings?"),
+    "app": ("We make AI promo videos and short ads for apps, ready for the App Store, TikTok and Reels.",
+            "Is a launch or update video on your list?"),
+    "software": ("We make AI promo and explainer videos for software launches.",
+                 "Is a launch video on your list?"),
+    "event": ("We make AI promo videos for events: teasers, speaker and lineup reveals and countdowns.",
+              "Would a teaser be useful for promotion?"),
+    "course": ("We make AI promo videos for courses and coaching programs, ready for ads and your sales page.",
+               "Would a promo video help your next launch?"),
+    "fitness": ("We make AI promo videos for coaches and gyms, for ads, programs and offers.",
+                "Would a few short ads be useful?"),
+}
+AIV_DEFAULT = ("We make AI video ads for {what}: UGC-style creator ads and cinematic product spots, without a film shoot.",
+               "Would a few video ads be useful for your next campaign?")
+
+
+def aiv_pitch(category):
+    offer, ask = AIV_OFFER.get(category, AIV_DEFAULT)
+    return offer.replace("{what}", AIV_FOR.get(category, "brands")), ask
 
 
 def dm_text(lead, link):
     who = lead.get("name") or "there"
     seen_on = lead.get("where") or "online"
-    return (f"Hi {who}, came across your {lead['niche_label']} on {seen_on}. {OFFER[lead['niche']]} "
+    if lead.get("niche") == "aivideo":
+        offer, ask = aiv_pitch(lead.get("category"))
+        where = "your website" if seen_on.endswith("site") else seen_on
+        return f"Hi {who}, came across your {lead['niche_label']} on {where}. {offer} My work: {link}. {ask}"
+    return (f"Hi {who}, came across your {lead['niche_label']} on {seen_on}. {OFFER[lead['niche']].replace('{category}', AIV_FOR.get(lead.get('category'), 'brands'))} "
             f"My work: {link}. {ASK[lead['niche']]}")
 
 
-def lead_from_result(item, niche, where):
+def lead_from_result(item, niche, where, category=""):
     link = item.get("link", "")
     host = urllib.parse.urlparse(link).netloc.lower().replace("www.", "")
     if not link or any(h in host for h in SKIP_HOSTS):
         return None
     title = re.sub(r"\s*[|\-–]\s*(Etsy|Patreon|Kickstarter|Cults|MyMiniFactory|Shopify).*$", "", item.get("title", ""), flags=re.I).strip()
     return {"niche": niche, "where": where, "name": title[:60], "url": link, "host": host, "snippet": item.get("snippet", "")[:240],
-            "niche_label": {"minis": "miniatures", "product": "products", "vtuber": "channel"}[niche], "key": f"3d:{niche}:{link.split('?')[0]}"}
+            "niche_label": {"minis": "miniatures", "product": "products", "vtuber": "channel", "aivideo": {"music": "music", "book": "book", "restaurant": "restaurant", "real estate": "listings", "app": "app", "software": "product", "event": "event", "course": "course", "fitness": "coaching"}.get(category, "brand")}[niche],
+            "category": category, "key": f"3d:{niche}:{link.split('?')[0]}"}
 
 
 def enrich(lead, fetch):

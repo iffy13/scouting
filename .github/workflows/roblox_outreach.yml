@@ -45,6 +45,7 @@ jobs:
     outputs:
       skip: ${{ steps.g.outputs.skip }}
     steps:
+      - uses: actions/checkout@v4
       - id: g
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,9 +54,7 @@ jobs:
         run: |
           skip=false
           if [ "${{ github.event_name }}" = "schedule" ] || [ "$CHAIN" = "true" ]; then
-            n=$(gh api "repos/${{ github.repository }}/actions/workflows/roblox_outreach.yml/runs?per_page=15" \
-              --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }} and (.id|tostring) != \"${PARENT:-0}\" and .conclusion != \"cancelled\" and .conclusion != \"skipped\" and ((.status != \"completed\") or ((.updated_at|fromdateiso8601) > (now - 2400))))] | length")
-            [ "${n:-0}" -gt 0 ] && skip=true
+            skip=$(bash ci/guard.sh roblox_outreach.yml 40)
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
           echo "another run is recent: $skip"
@@ -92,6 +91,8 @@ jobs:
       ROBLOX_DAILY_CAP: ${{ vars.ROBLOX_DAILY_CAP || '100' }}
       ROBLOX_PER_RUN: ${{ vars.ROBLOX_PER_RUN || '10' }}
       ROBLOX_OUTREACH_PAUSED: ${{ vars.ROBLOX_OUTREACH_PAUSED || 'false' }}
+      NICHE_SHARES: ${{ vars.NICHE_SHARES }}
+      SKIP_COUNTRIES: ${{ vars.SKIP_COUNTRIES || 'IN' }}
       ROBLOX_SEND_FROM_HOUR: ${{ inputs.any_hour && '0' || vars.ROBLOX_SEND_FROM_HOUR || '6' }}
       ROBLOX_SEND_TO_HOUR: ${{ inputs.any_hour && '24' || vars.ROBLOX_SEND_TO_HOUR || '22' }}
       DRY_RUN: ${{ inputs.dry_run }}

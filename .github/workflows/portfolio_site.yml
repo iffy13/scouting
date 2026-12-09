@@ -8,11 +8,14 @@ on:
     branches: [main]
     paths: ["site/**", ".github/workflows/portfolio_site.yml"]
   workflow_dispatch:
+  schedule:
+    - cron: "17 */3 * * *"   # refresh the encrypted dashboard data every 3 hours
 
 permissions:
   contents: write
   pages: write
   id-token: write
+  actions: read      # the dashboard shows when sending, scouting and hot posts last ran
 
 concurrency:
   group: pages
@@ -31,6 +34,21 @@ jobs:
           python-version: "3.12"
       - name: Build the gallery list
         run: python site/build.py && touch site/.nojekyll
+      - name: Restore the saved leads (read only, for the dashboard)
+        uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Dashboard data (encrypted with DASHBOARD_PASSWORD; nothing readable is published)
+        env:
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GOATCOUNTER_CODE: ${{ secrets.GOATCOUNTER_CODE }}     # portfolio views (optional)
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: |
+          pip install -q cryptography
+          python dashboard_stats.py || echo "dashboard data skipped"
       - name: Push site/ to the gh-pages branch (used when the source is a branch)
         run: |
           rm -rf /tmp/pub && cp -r site /tmp/pub && cd /tmp/pub

@@ -34,6 +34,7 @@ jobs:
     outputs:
       skip: ${{ steps.g.outputs.skip }}
     steps:
+      - uses: actions/checkout@v4
       - id: g
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,9 +43,7 @@ jobs:
         run: |
           skip=false
           if [ "${{ github.event_name }}" = "schedule" ] || [ "$CHAIN" = "true" ]; then
-            n=$(gh api "repos/${{ github.repository }}/actions/workflows/roblox_hot.yml/runs?per_page=15" \
-              --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }} and (.id|tostring) != \"${PARENT:-0}\" and .conclusion != \"cancelled\" and .conclusion != \"skipped\" and ((.status != \"completed\") or ((.updated_at|fromdateiso8601) > (now - 3600))))] | length")
-            [ "${n:-0}" -gt 0 ] && skip=true
+            skip=$(bash ci/guard.sh roblox_hot.yml 60)
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
           echo "another run is recent: $skip"

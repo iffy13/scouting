@@ -43,6 +43,7 @@ jobs:
     outputs:
       skip: ${{ steps.g.outputs.skip }}
     steps:
+      - uses: actions/checkout@v4
       - id: g
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,9 +52,7 @@ jobs:
         run: |
           skip=false
           if [ "${{ github.event_name }}" = "schedule" ] || [ "$CHAIN" = "true" ]; then
-            n=$(gh api "repos/${{ github.repository }}/actions/workflows/roblox_scout.yml/runs?per_page=15" \
-              --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }} and (.id|tostring) != \"${PARENT:-0}\" and .conclusion != \"cancelled\" and .conclusion != \"skipped\" and ((.status != \"completed\") or ((.updated_at|fromdateiso8601) > (now - 6000))))] | length")
-            [ "${n:-0}" -gt 0 ] && skip=true
+            skip=$(bash ci/guard.sh roblox_scout.yml 100)
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
           echo "another run is recent: $skip"
@@ -79,6 +78,9 @@ jobs:
       ROBLOX_SCOUT_EXTRA: ${{ vars.ROBLOX_SCOUT_EXTRA }}
       YT_MIN_SUBS: ${{ vars.YT_MIN_SUBS || '1' }}
       YT_MAX_SUBS: ${{ vars.YT_MAX_SUBS || '10000' }}
+      SKIP_COUNTRIES: ${{ vars.SKIP_COUNTRIES || 'IN' }}
+      WEB_MAX_QUERIES: ${{ vars.WEB_MAX_QUERIES || '8' }}   # studio, creator and school websites reply best per email
+      WEB_MAX_SITES: ${{ vars.WEB_MAX_SITES || '60' }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - uses: actions/checkout@v4
