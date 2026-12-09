@@ -1,0 +1,29 @@
+name: Live site check
+
+# Reads the live pages from the internet and prints what they contain, so a stale copy can be told apart from a missing feature.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look at the live pages
+        run: |
+          for u in https://portfolio.iffystudio.site https://iffy13.github.io/scouting; do
+            for f in dashboard.html upload.html version.txt dashboard-sw.js; do
+              echo "=== $u/$f"
+              curl -sS -L --max-time 30 -D /tmp/h -o /tmp/b "$u/$f?nocache=$RANDOM" || { echo "request failed"; continue; }
+              head -1 /tmp/h; grep -iE '^(cache-control|age|etag|last-modified|x-nf-request-id|server):' /tmp/h | head -6
+              echo "bytes: $(wc -c < /tmp/b)"
+              case $f in
+                dashboard.html) echo "upload tab: $(grep -c 'data-tab="upload"' /tmp/b)  appearance: $(grep -c 'id="appearance"' /tmp/b)  upload drop zone: $(grep -c 'ul-drop' /tmp/b)";;
+                upload.html) echo "drop zone: $(grep -c 'ul-drop' /tmp/b)  history: $(grep -c 'ul-search' /tmp/b)";;
+                version.txt) echo "version: $(cat /tmp/b)";;
+                dashboard-sw.js) echo "cache name: $(grep -o 'hq-shell-v[0-9]*' /tmp/b | head -1)";;
+              esac
+            done
+          done
