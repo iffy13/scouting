@@ -6,6 +6,13 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Scouting Dashboard</title>
 <meta name="theme-color" content="#07080d">
+<link rel="manifest" href="dashboard.webmanifest">
+<link rel="icon" type="image/png" href="dash/favicon-64.png">
+<link rel="apple-touch-icon" href="dash/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scouting HQ">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -44,12 +51,81 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; color: var(--ink); min-height: 100vh;
   font: 15px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background:
-    radial-gradient(900px 500px at -10% -10%, var(--bg-glow-1), transparent 60%),
-    radial-gradient(700px 500px at 110% 0%, var(--bg-glow-2), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
 }
+/* drifting glow behind everything */
+.orbs { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.orbs i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; will-change: transform;
+  background: radial-gradient(closest-side, var(--bg-glow-1), transparent); animation: drift 28s ease-in-out infinite alternate; }
+.orbs i:nth-child(1) { left: -28vmax; top: -32vmax; }
+.orbs i:nth-child(2) { right: -30vmax; top: -18vmax; background: radial-gradient(closest-side, var(--bg-glow-2), transparent); animation-duration: 34s; animation-direction: alternate-reverse; }
+.orbs i:nth-child(3) { left: 10vw; bottom: -45vmax; width: 60vmax; height: 60vmax; background: radial-gradient(closest-side, rgba(244, 114, 182, .10), transparent); animation-duration: 40s; }
+@keyframes drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(7vmax, 5vmax) scale(1.1); } 100% { transform: translate(-5vmax, 9vmax) scale(.94); } }
+
+/* cursor glow on cards (mouse only) */
+.card { position: relative; }
+.card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(139, 123, 255, .12), transparent 45%); }
+@media (hover: hover) { .card:hover::before { opacity: 1; } }
+
+/* hero: slowly turning gradient border */
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.card.hero { border: 1.5px solid transparent;
+  background: linear-gradient(var(--panel-solid), var(--panel-solid)) padding-box,
+              conic-gradient(from var(--ang), #7c5cff, #22d3ee, #f472b6, #7c5cff) border-box;
+  animation: turn 9s linear infinite; }
+@keyframes turn { to { --ang: 360deg; } }
+
+/* sliding tab highlight */
+.tabs { position: relative; }
+.tab-ink { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; width: 0; border-radius: 11px; background: var(--grad);
+  box-shadow: 0 8px 22px -8px var(--brand-1); transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), width .5s cubic-bezier(.3, 1.35, .5, 1); }
+.tabs button { z-index: 1; }
+.tabs button[aria-selected="true"] { background: none !important; box-shadow: none !important; }
+.tabs button[aria-selected="true"] svg { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes pop { 0% { transform: scale(.7); } 100% { transform: scale(1); } }
+@media (max-width: 720px) { .tab-ink { top: 6px; bottom: 6px; border-radius: 14px; } }
+
+/* panels slide in, their cards one after another */
+.enter > * { animation: rise .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+/* chart bars grow, sparklines draw themselves */
+svg rect.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .8s cubic-bezier(.2, .9, .25, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes grow { from { transform: scaleY(0); } }
+.spark .ln { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s .35s cubic-bezier(.4, 0, .2, 1) forwards; }
+.spark .ar { animation: fade 1s .8s both; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fade { from { opacity: 0; } }
+
+/* gate */
+.gate .logo { animation: bob 4s ease-in-out infinite; position: relative; }
+.gate .logo::after { content: ""; position: absolute; inset: -10px; border-radius: 24px; background: var(--grad); filter: blur(18px); opacity: .45; z-index: -1; animation: breathe 4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@keyframes breathe { 50% { opacity: .75; transform: scale(1.08); } }
+.shake { animation: shake .45s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.out { animation: out .45s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes out { to { opacity: 0; transform: scale(.94) translateY(-10px); filter: blur(6px); } }
+.spin { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; border-radius: 50%; animation: rot .7s linear infinite; vertical-align: -3px; margin-right: 8px; }
+@keyframes rot { to { transform: rotate(360deg); } }
+
+/* header buttons, toast, install sheet */
+.top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.iconbtn { width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); display: grid; place-items: center; }
+.iconbtn svg { width: 17px; height: 17px; }
+.iconbtn.busy svg { animation: rot .8s linear infinite; }
+.btn.sm { padding: 8px 13px; font-size: 13px; border-radius: 11px; display: inline-flex; align-items: center; gap: 7px; }
+.btn.sm svg { width: 15px; height: 15px; }
+.toast { position: fixed; z-index: 50; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+  padding: 12px 18px; border-radius: 14px; background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .6);
+  font-size: 14px; font-weight: 500; display: flex; gap: 10px; align-items: center; transition: transform .4s cubic-bezier(.3, 1.4, .5, 1), opacity .3s; max-width: calc(100vw - 32px); }
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+@media (max-width: 720px) { .toast { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+.sheet { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; justify-items: center; background: rgba(0, 0, 0, .55); animation: fade .25s both; }
+.sheet .card { width: min(440px, 100%); border-radius: 24px 24px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); animation: up .4s cubic-bezier(.2, .9, .3, 1) both; }
+@media (min-width: 721px) { .sheet { align-items: center; } .sheet .card { border-radius: 24px; } }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.sheet ol { margin: 10px 0 16px; padding-left: 20px; } .sheet li { margin-bottom: 8px; }
+@media (display-mode: standalone) { .wrap { padding-top: calc(20px + env(safe-area-inset-top)); } }
 .wrap { max-width: 1160px; margin: 0 auto; padding: 20px 16px 48px; }
 h1, h2, h3, .display { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; }
 h1 { font-size: 26px; margin: 0; letter-spacing: -.02em; font-weight: 700; }
@@ -239,11 +315,15 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
 /* entrance */
 .rise { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .rise, .pulse { animation: none; } .ring .bar { transition: none; } .kpi:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .pulse, .orbs i, .hero, .enter > *, svg rect.grow, .spark .ln, .spark .ar, .gate .logo, .gate .logo::after, .tabs button svg { animation: none !important; }
+  .spark .ln { stroke-dashoffset: 0; } .ring .bar, .tab-ink { transition: none; } .kpi:hover { transform: none; } }
 @media (max-width: 520px) { .rate { display: none; } th, td { padding: 8px 4px; } .kpi .value { font-size: 26px; } h1 { font-size: 22px; } .card { padding: 15px; } }
 </style>
 </head>
 <body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="wrap">
   <div id="gate" class="gate card rise">
     <div class="logo">IS</div>
@@ -252,7 +332,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
     <form id="form">
       <input id="pw" type="password" autocomplete="current-password" placeholder="Dashboard password" required>
       <label class="check"><input id="remember" type="checkbox"> Remember on this device</label>
-      <button class="btn primary" type="submit">Open</button>
+      <button class="btn primary" type="submit" id="unlock">Open</button>
       <div class="err" id="err" role="alert"></div>
     </form>
   </div>
@@ -260,9 +340,13 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
   <div id="app" hidden>
     <div class="top">
       <div class="brand"><div class="logo">IS</div><div><p class="hello" id="hello">Welcome back</p><h1>Scouting HQ</h1></div></div>
-      <div class="live"><i class="pulse"></i><span id="updated"></span></div>
+      <div class="top-right">
+        <button class="btn primary sm" id="install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Install app</button>
+        <div class="live"><i class="pulse"></i><span id="updated"></span></div>
+        <button class="iconbtn" id="refresh" type="button" title="Refresh now" aria-label="Refresh now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      </div>
     </div>
-    <nav class="tabs" role="tablist">
+    <nav class="tabs" role="tablist"><span class="tab-ink" aria-hidden="true"></span>
       <button role="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="tl">Home</span><span class="badge" id="alert-count" hidden></span></button>
       <button role="tab" data-tab="inbox" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="tl">Inbox</span><span class="badge" id="inbox-count" hidden style="background:var(--good)"></span></button>
       <button role="tab" data-tab="leads" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="tl">Leads</span></button>
@@ -525,9 +609,24 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
 
   /* ---------- tabs ---------- */
   const tabs = [...document.querySelectorAll("[data-tab]")];
-  function show(name) {
+  const ink = document.querySelector(".tab-ink");
+  function moveInk() {
+    const b = tabs.find(t => t.getAttribute("aria-selected") === "true");
+    if (!b || !b.offsetWidth) return;
+    ink.style.width = b.offsetWidth + "px"; ink.style.transform = `translateX(${b.offsetLeft}px)`;
+  }
+  addEventListener("resize", moveInk);
+  function show(name, quiet) {
     tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
-    document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== name; });
+    document.querySelectorAll("[data-panel]").forEach(p => {
+      p.hidden = p.dataset.panel !== name;
+      if (!p.hidden && !quiet) {
+        [...p.children].forEach((c, i) => c.style.setProperty("--i", i));
+        p.classList.remove("enter"); void p.offsetWidth; p.classList.add("enter");
+        countUp(p);
+      }
+    });
+    moveInk();
     local.set("scout-dash-tab", name);
   }
   tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.tab)));
@@ -573,7 +672,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
       const x = pad + i * bw;
       series.forEach((s, j) => {
         const v = s.get(d), h = Math.max(v ? 3 : 0, span * v / top), w = bw * share * 0.86;
-        out += `<rect x="${x + bw * 0.1 + j * bw * share}" y="${base - h}" width="${w}" height="${h}" rx="${Math.min(4, w / 2)}" fill="url(#${id}-${j})"><title>${d.day}: ${v} ${s.name}</title></rect>`;
+        out += `<rect x="${x + bw * 0.1 + j * bw * share}" y="${base - h}" width="${w}" height="${h}" rx="${Math.min(4, w / 2)}" fill="url(#${id}-${j})" class="grow" style="--d:${i * 28 + j * 60}ms"><title>${d.day}: ${v} ${s.name}</title></rect>`;
       });
       if (i % 3 === 0 || i === n - 1) out += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${String(d.day).slice(5)}</text>`;
     });
@@ -597,7 +696,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
     const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
     return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1">
       <stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
-      <path d="${line} L${W} ${H} L0 ${H} Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+      <path class="ar" d="${line} L${W} ${H} L0 ${H} Z" fill="url(#${id})"/><path class="ln" pathLength="1" d="${line}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
   }
   // a number that counts up when shown: <span data-count="12.5" data-dec="1">0</span>
   const num = (v, dec = 0, suffix = "") => `<span data-count="${Number(v) || 0}" data-dec="${dec}" data-suffix="${suffix}">${(Number(v) || 0).toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec })}${suffix}</span>`;
@@ -752,6 +851,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
     const q = $("q").value.trim().toLowerCase(), fc = $("f-country").value, show = $("f-show").value, done = doneSet();
     const open = INBOX.filter(m => !done.has(m.email)).length;
     $("inbox-count").hidden = !open; $("inbox-count").textContent = open;
+    try { if (navigator.setAppBadge) open ? navigator.setAppBadge(open) : navigator.clearAppBadge(); } catch (e) {}
     const list = INBOX.filter(m => (!q || [m.name, m.email, m.their_reply, m.niche, m.source].join(" ").toLowerCase().includes(q))
       && (!fc || (fc === "?" ? !m.country : m.country === fc))
       && (show === "all" || (show === "done") === done.has(m.email)));
@@ -802,20 +902,71 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
     };
   }
 
+  let PW = "";
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function open(pw, remember) {
     $("err").textContent = "";
+    const btn = $("unlock"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Unlocking…`;
     try {
       const s = await decrypt(pw);
-      local.set("scout-dash-pw", remember ? pw : "");
-      $("gate").hidden = true; $("app").hidden = false; render(s);
+      PW = pw; local.set("scout-dash-pw", remember ? pw : "");
+      if (!$("gate").hidden && !calm) { $("gate").classList.add("out"); await sleep(380); }
+      $("gate").hidden = true; $("app").hidden = false; $("app").classList.add("rise"); render(s);
       if (Object.keys(current).length) fill(current);   // controls loaded first: add the mailbox switches now
-      const last = local.get("scout-dash-tab");
-      if (last && tabs.some(t => t.dataset.tab === last)) show(last);
+      const want = new URLSearchParams(location.search).get("tab") || local.get("scout-dash-tab");
+      show(want && tabs.some(t => t.dataset.tab === want) ? want : "overview", true);
+      requestAnimationFrame(moveInk);
     } catch (e) {
       local.set("scout-dash-pw", "");
       $("err").textContent = e.message === "nodata" ? "No dashboard data yet. It appears after the next refresh." : "That password didn't open the data.";
+      const g = $("gate"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
     }
+    btn.disabled = false; btn.textContent = "Open";
   }
+
+  /* ---------- toast, refresh, cursor glow, install as an app ---------- */
+  let toastTimer;
+  function toast(msg, kind) {
+    const t = $("toast");
+    t.innerHTML = `<i class="dot ${kind === "bad" ? "bad" : kind === "warn" ? "run" : "ok"}"></i>${esc(msg)}`;
+    t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+  $("refresh").addEventListener("click", async () => {
+    if (!PW) return;
+    const b = $("refresh"); b.classList.add("busy");
+    try {
+      const s = await decrypt(PW); render(s);
+      show(tabs.find(t => t.getAttribute("aria-selected") === "true").dataset.tab);
+      toast(navigator.onLine === false ? "Offline: showing the last saved data" : "Up to date", navigator.onLine === false ? "warn" : "ok");
+    } catch (e) { toast("Couldn't refresh. Check your connection.", "bad"); }
+    setTimeout(() => b.classList.remove("busy"), 500);
+  });
+  document.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    const c = e.target.closest && e.target.closest(".card"); if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", `${e.clientX - r.left}px`); c.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }, { passive: true });
+  addEventListener("online", () => toast("Back online"));
+  addEventListener("offline", () => toast("You're offline. Showing saved data.", "warn"));
+
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  let installEvt = null;
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install").hidden = false; });
+  addEventListener("appinstalled", () => { $("install").hidden = true; toast("Scouting HQ is on your home screen"); });
+  if (!standalone && ios) $("install").hidden = false;
+  $("install").addEventListener("click", async () => {
+    if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r.outcome === "accepted") $("install").hidden = true; return; }
+    const sh = document.createElement("div"); sh.className = "sheet";
+    sh.innerHTML = `<div class="card"><h3>Add Scouting HQ to your home screen</h3>
+      <ol><li>Tap the <b>Share</b> button in Safari (the square with an arrow).</li><li>Choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. It opens full screen like an app.</li></ol>
+      <button class="btn primary" type="button" style="width:100%">Got it</button></div>`;
+    sh.addEventListener("click", e => { if (e.target === sh || e.target.tagName === "BUTTON") sh.remove(); });
+    document.body.appendChild(sh);
+  });
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost"))
+    navigator.serviceWorker.register("dashboard-sw.js", { scope: "dashboard" }).catch(() => {});
   $("form").addEventListener("submit", e => { e.preventDefault(); open($("pw").value, $("remember").checked); });
 
   /* ---------- controls (GitHub API, with the user's own token) ---------- */
@@ -911,6 +1062,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
       for (const k of changed) await setVar(k, next[k]);
       Object.assign(current, next);
       log.className = "log ok"; log.textContent = `Saved. The next run uses the new settings (${changed.length} changed).`;
+      toast("Settings saved");
     } catch (e) { log.className = "log bad"; log.textContent = `Not saved: ${e.message}.`; }
     btn.disabled = false;
   });
@@ -924,6 +1076,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
       const r = await gh(`/actions/workflows/${wf}/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs }) });
       if (r.status === 404) throw new Error("workflow not found");
       log.className = "log ok"; log.textContent = `Started "${btn.closest(".action").querySelector("b").textContent}". It shows on GitHub Actions within a minute.`;
+      toast(`${btn.closest(".action").querySelector("b").textContent}: started`);
     } catch (e) { log.className = "log bad"; log.textContent = `Didn't start: ${e.message}.`; }
     setTimeout(() => { btn.disabled = false; }, 4000);
   }));
