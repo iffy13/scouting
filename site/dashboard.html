@@ -84,7 +84,11 @@ body {
 .tabs button[aria-selected="true"] { background: none !important; box-shadow: none !important; }
 .tabs button[aria-selected="true"] svg { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes pop { 0% { transform: scale(.7); } 100% { transform: scale(1); } }
-@media (max-width: 720px) { .tab-ink { top: 6px; bottom: 6px; border-radius: 14px; } }
+@media (max-width: 720px) { .tab-ink { top: 6px; bottom: 6px; border-radius: 14px; }
+  /* Netlify's free-plan badge sits in the bottom corner: keep the bar and toasts just above it */
+  .nf-badge .tabs { bottom: calc(62px + env(safe-area-inset-bottom)); }
+  .nf-badge .wrap { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .nf-badge .toast { bottom: calc(150px + env(safe-area-inset-bottom)); } }
 
 /* panels slide in, their cards one after another */
 .enter > * { animation: rise .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
@@ -686,6 +690,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
   /* ---------- tabs ---------- */
   const tabs = [...document.querySelectorAll("[data-tab]")];
   document.getElementById("attn").addEventListener("toggle", e => { if (!e.target.open) local.set("scout-dash-attn-seen", "1"); });
+  if (document.querySelector('script[src*="/.netlify/scripts/hud"]') || location.hostname.endsWith("iffystudio.site")) document.body.classList.add("nf-badge");
   const ink = document.querySelector(".tab-ink");
   function moveInk() {
     const b = tabs.find(t => t.getAttribute("aria-selected") === "true");
