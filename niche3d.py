@@ -68,6 +68,17 @@ BAD_HANDLES = {"share", "intent", "home", "search", "i", "p", "explore", "accoun
 CONTACT_PATHS = ("/pages/contact", "/contact", "/contact-us", "/about", "/pages/about-us")
 
 
+# Christmas and New Year: buyers with a hard deadline this month (used until HOLIDAY_UNTIL)
+HOLIDAY_QUERIES = [
+    ('restaurant OR cafe "christmas menu" OR "new year\'s eve dinner" "book a table" "contact" -tripadvisor -yelp -opentable', "Restaurant site", "restaurant"),
+    ('"new year\'s eve" party OR gala OR countdown 2027 tickets "contact us" -eventbrite -ticketmaster -facebook', "Event site", "event"),
+    ('"powered by shopify" "christmas sale" OR "holiday gift guide" OR "black friday" brand "contact us"', "Shopify", "holiday shop"),
+    ('independent artist "christmas single" OR "holiday single" OR "christmas song" "out now" "booking" OR "contact" -spotify.com', "Artist site", "music"),
+    ('"christmas market" OR "holiday market" OR "winter festival" 2026 vendors "contact us" -facebook', "Event site", "event"),
+    ('salon OR spa OR boutique "christmas" "gift card" "book now" "contact us" -yelp -groupon', "Business site", "local business"),
+]
+
+
 def contacts_from_html(html):
     """Every public way to reach the owner that the page itself lists."""
     out = {}
@@ -126,7 +137,8 @@ AIV_FOR = {"drinks": "drinks brands", "food": "food brands", "beauty": "beauty b
            "fashion": "fashion brands", "jewelry and accessories": "jewelry and accessory brands", "tech": "tech brands",
            "pet": "pet brands", "home": "home brands", "kids": "kids' brands", "restaurant": "restaurants", "real estate": "property listings",
            "fitness": "coaches and gyms", "app": "apps", "software": "software launches", "music": "artists (music videos and visualizers)",
-           "book": "authors (book trailers)", "course": "course creators", "event": "events", "product launch": "product launches"}
+           "book": "authors (book trailers)", "course": "course creators", "event": "events", "product launch": "product launches",
+           "holiday shop": "brands", "local business": "local businesses"}
 
 
 # What we offer and ask, per kind of business (products get UGC ads and spots; authors get trailers, and so on)

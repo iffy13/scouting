@@ -1824,6 +1824,10 @@ def has_chat(c):
     return bool(c.get("discord") or c.get("whatsapp"))
 
 
+def holiday_active():
+    return datetime.now(timezone.utc).date() <= datetime.fromisoformat(os.getenv("HOLIDAY_UNTIL", "2027-01-05")).date()
+
+
 NICHE3D_PER_RUN = int(os.getenv("NICHE3D_QUERIES_PER_RUN", "2"))
 
 
@@ -1833,7 +1837,12 @@ def run_3d(seen):
     for niche, pool in niche3d.QUERIES.items():
         per = int(os.getenv("AIVIDEO_QUERIES_PER_RUN", "4")) if niche == "aivideo" else max(1, NICHE3D_PER_RUN // 2)
         k = _slot(len(pool), per)
-        for entry in (pool[k:] + pool[:k])[:per]:
+        picks = (pool[k:] + pool[:k])[:per]
+        if niche == "aivideo" and holiday_active():   # half the AI video searches go to Christmas and New Year buyers
+            h = niche3d.HOLIDAY_QUERIES
+            hk = _slot(len(h), 2)
+            picks = (h[hk:] + h[:hk])[:2] + picks[:max(1, per - 2)]
+        for entry in picks:
             q, where, category = (entry + ("",))[:3]
             try:
                 results = serper(q, window="y")
@@ -1984,6 +1993,8 @@ def main():
     global MAX_POST_QUERIES, WEB_MAX_QUERIES, YT_SERPER_QUERIES
     balance = serper_balance()
     print(f"Serper credits left: {balance if balance is not None else 'unknown'}", flush=True)
+    if balance is not None and not DRY:
+        save_json("serper_balance.json", {"balance": balance, "at": datetime.now(timezone.utc).isoformat()})
     if balance is not None and balance < 300:   # stretch what is left
         MAX_POST_QUERIES, WEB_MAX_QUERIES, YT_SERPER_QUERIES = min(MAX_POST_QUERIES, 10), min(WEB_MAX_QUERIES, 3), 2
     if balance is not None and balance < 40:

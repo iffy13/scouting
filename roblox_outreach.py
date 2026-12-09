@@ -547,7 +547,8 @@ def compose_gamedev(lead):
         greet = r.choice(["Hey {name},", "Hi {name},"]).replace("{name}", name) if name else r.choice(["Hey,", "Hi,"])
     offer = locals().get("offer") or r.choice(GD_OFFER)
     ask = locals().get("ask") or r.choice(GD_ASK)
-    lines = [greet, "", opener + " " + offer + " " + ask, "",
+    hl = holiday_line(r, "game") if lead.get("source") in ("roblox_game", "steam", "kickstarter") else ""
+    lines = [greet, "", opener + " " + offer + hl + " " + ask, "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
     if POSTAL_ADDRESS:
@@ -590,6 +591,24 @@ TD_OPEN = {
 }
 
 
+HOLIDAY_UNTIL = os.getenv("HOLIDAY_UNTIL", "2027-01-05")
+HOLIDAY_LINE = {
+    "aivideo": ["For Christmas and New Year we can turn a holiday promo around in 48 hours.",
+                "If you want something for Christmas or New Year, we can have it ready in 48 hours."],
+    "game": ["We're also doing winter and New Year event trailers this month, ready in a few days.",
+             "If you're planning a Christmas or New Year event update, we can have the trailer and art ready in time."],
+}
+
+
+def holiday_line(r, kind="aivideo"):
+    try:
+        if datetime.now(timezone.utc).date() > datetime.fromisoformat(HOLIDAY_UNTIL).date():
+            return ""
+    except Exception:
+        return ""
+    return " " + r.choice(HOLIDAY_LINE[kind])
+
+
 def compose_3d(lead):
     r = _rng(lead, "3d")
     niche = lead.get("niche") if lead.get("niche") in TD_OFFER else "product"
@@ -599,8 +618,8 @@ def compose_3d(lead):
         import niche3d
         offer, ask = niche3d.aiv_pitch(lead.get("category"))
         opener = r.choice(["Came across {name} earlier today.", "Found {name} while looking around online."]).replace("{name}", name)
-        subject = r.choice([f"{name}", "quick question", f"video for {name}"] if name != "your shop" else ["quick question", "a quick idea"])
-        lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer} {ask}", "",
+        subject = r.choice([f"{name}", f"Christmas video for {name}", f"video for {name}", "quick question"] if name != "your shop" else ["quick question", "a Christmas video idea"])
+        lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer}{holiday_line(r)} {ask}", "",
                  r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
         lines = [l.lstrip("\n") for l in lines]
         if POSTAL_ADDRESS:
