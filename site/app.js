@@ -209,7 +209,9 @@
   /* "Send a brief": an email with the useful questions already in it, so buyers do not face a blank message */
   document.querySelectorAll("[data-brief]").forEach(a => {
     const to = cfg.email || "samuel@iffystudio.site", topic = a.dataset.topic || "Game art";
-    const body = ["Hi,", "", "I'd like help with: " + topic, "", "My game or channel (link):", "", "What I need (for example capsule, thumbnail, trailer, animation):", "",
+    const dev = topic === "Game development";
+    const body = ["Hi,", "", "I'd like help with: " + topic, "", dev ? "Platform (Roblox, FiveM, UEFN, Minecraft, Unreal, Discord):" : "My game or channel (link):", "",
+      dev ? "What I need built or fixed (scripts, systems, a whole game):" : "What I need (for example capsule, thumbnail, trailer, animation):", "",
       "Deadline:", "", "Budget in USD (optional):", "", "Anything I should look at (references, style, existing art):", "", "Thanks,"].join("\r\n");
     a.href = "mailto:" + to + "?subject=" + encodeURIComponent("Brief: " + topic) + "&body=" + encodeURIComponent(body);
   });

@@ -84,6 +84,21 @@ POST_QUERIES = [
     ('site:x.com ("#robloxdev" OR roblox) hiring OR "looking for" scripter OR programmer paid', "DEV"),
     ('site:builtbybit.com/threads OR site:spigotmc.org/threads hiring OR "looking for" "plugin developer" OR "java developer" paid', "DEV"),
     ('site:fiverr.com/requests OR site:freelancer.com/projects "roblox game" OR "roblox script" OR "unreal engine game"', "DEV"),
+    # FiveM (GTA V roleplay servers): custom Lua scripts
+    ('site:forum.cfx.re "looking for" OR hiring OR "[paid]" developer OR scripter OR "custom script"', "DEV"),
+    ('site:reddit.com/r/FiveM OR site:reddit.com/r/FiveMRP "[hiring]" OR "looking for" OR paying developer OR scripter', "DEV"),
+    ('site:x.com fivem hiring OR "looking for" developer OR scripter qbcore OR esx', "DEV"),
+    ('site:upwork.com/freelance-jobs OR site:fiverr.com/requests fivem OR qbcore OR esx script', "DEV"),
+    # Fortnite UEFN islands (Verse)
+    ('site:reddit.com/r/FortniteCreative OR site:reddit.com/r/UEFN "[hiring]" OR "looking for" OR paid developer OR verse', "DEV"),
+    ('site:x.com UEFN hiring OR "looking for" developer OR "verse programmer" OR "map maker" paid', "DEV"),
+    ('site:upwork.com/freelance-jobs UEFN OR "fortnite creative" OR "verse" island OR map', "DEV"),
+    # Discord bots for gaming communities
+    ('site:reddit.com/r/forhire OR site:reddit.com/r/Discord_Bots "[hiring]" "discord bot" gaming OR server OR community', "DEV"),
+    ('site:upwork.com/freelance-jobs "discord bot" gaming OR game OR roblox OR minecraft', "DEV"),
+    # Minecraft networks: plugins and setup
+    ('site:reddit.com/r/admincraft OR site:reddit.com/r/Minecraft_Servers hiring OR "looking for" "plugin developer" OR developer network paid', "DEV"),
+    ('site:builtbybit.com/threads "[hiring]" OR "looking for" developer OR "server setup" network', "DEV"),
     # People asking for AI video, video ads, UGC ads, music videos or book trailers
     ('site:reddit.com/r/forhire OR site:reddit.com/r/HungryArtists "[hiring]" "AI video" OR "video ad" OR "UGC" OR "music video"', "VIDEO"),
     ('site:upwork.com/freelance-jobs "AI video" OR "UGC video" OR "AI commercial" OR "video ads"', "VIDEO"),
@@ -178,7 +193,8 @@ NEED = [(r"\bai (video|videos|commercial|ad|ads|trailer|music video)\b", 3), (r"
          r"plugins?|mod(s)? (dev|fix|developer)|server setup|set ?up (a |my |our )?(minecraft |roblox )?server|discord bot|bug ?fix(es|ing)?|"
          r"anti ?cheat|datastore|lag fix|system|ui (designer|design)|map ?maker|builder)\b", 2),
         (r"\b(3d )?(model|models|modell?er|modell?ing|rig|rigging|rigger)\b", 2), (r"\bcustom (character|avatar|skin|model)s?\b", 3),
-        (r"no players|0 players|zero players|nobody plays|no one plays|get (more )?players|player count", 3)]
+        (r"no players|0 players|zero players|nobody plays|no one plays|get (more )?players|player count", 3),
+        (r"\b(fivem|qb-?core|esx|uefn|verse (code|script|programmer|dev\w*)|redm|discord bots?)\b", 2)]
 # Contract and freelance postings on job and request boards are buyers by definition: someone posted a paid need.
 JOB_HOSTS = ("artstation.com/jobs", "gamedev.net", "freelancer.com", "peopleperhour.com", "upwork.com", "gamesindustry.biz",
              "workwithindies.com", "remotegamejobs.com", "itch.io/jobs", "guru.com", "indiegamejobs", "gamejobs.co")
@@ -280,6 +296,17 @@ ROLES = [
 ]
 
 
+NICHE_DEV = {   # niche: (what they build, what the team does there)
+    "roblox": ("Roblox games", "Luau scripting, game systems, maps, UI and complete games"),
+    "minecraft": ("Minecraft servers", "plugins (Java, Paper and Spigot), server setup and builds"),
+    "unreal": ("Unreal Engine games", "Unreal Engine gameplay, Blueprints and game systems"),
+    "fivem": ("FiveM servers", "FiveM Lua scripts on QBCore and ESX: jobs, vehicles, phones, heists and custom systems"),
+    "uefn": ("Fortnite creators and brands", "UEFN islands in Verse and Unreal: game modes, devices and custom systems"),
+    "discord": ("gaming communities", "Discord bots: tickets, moderation, economy, game stats and server tools"),
+}
+OWN_OFFER = ("fivem", "uefn", "discord")   # niches where the scripting words mean their own language, not Luau
+
+
 def wanted_roles(text):
     """[(who they want, what we do)] in the order they appear in the post, at most 2."""
     t = (text or "").lower()
@@ -294,13 +321,17 @@ def wanted_roles(text):
 def dev_reply(text, niche):
     """A developer's reply to a job post, about the exact role it asks for."""
     roles = wanted_roles(text)
-    game = {"minecraft": "Minecraft servers", "unreal": "Unreal Engine games"}.get(niche, "Roblox games")
+    game, default = NICHE_DEV.get(niche, NICHE_DEV["roblox"])
+    if niche in OWN_OFFER:
+        extra = [r for r in roles if r[0] in ("a builder", "a 3D modeller", "a UI designer", "an animator", "a VFX artist")]
+        return (f"Hey, saw your post. My team and I do {default}" + (f", plus {' and '.join(r[1] for r in extra)}" if extra else "")
+                + f" for {game}, and can take this on. What's the scope, and what timeline and budget are you working with?")
     if roles:
         who = " and ".join(r[0] for r in roles)
         what = " and ".join(r[1] for r in roles)
         return (f"Hey, saw you're looking for {who}. My team and I do {what} for {game}, and can take this on. "
                 "What's the scope, and what timeline and budget are you working with?")
-    return (f"Hey, my team and I build {game}: scripting, systems, maps, UI and complete games. "
+    return (f"Hey, my team and I build {game}: {default}. "
             "What do you need built, and what's your timeline and budget?")
 
 
@@ -331,6 +362,12 @@ def niche_of(item):
     """'roblox', 'minecraft' or '' for a search result."""
     link = item.get("link", "").lower()
     text = f"{item.get('title', '')} {item.get('snippet', '')}".lower()
+    if re.search(r"\bfivem\b|\bcfx\b|qb-?core|\besx\b|gta ?(v|5)? ?rp\b|\bredm\b", text) or "forum.cfx.re" in link or "/r/fivem" in link:
+        return "fivem"
+    if re.search(r"\buefn\b|fortnite creative|\bverse (code|script|programmer|dev)|creative 2\.0", text) or "/r/uefn" in link or "/r/fortnitecreative" in link:
+        return "uefn"
+    if re.search(r"\bdiscord bots?\b", text):
+        return "discord"
     if "minecraft" in text or any(h in link for h in MC_HOSTS) or any(s in link for s in MC_SUBS):
         return "minecraft"
     if "roblox" in text or any(h in link for h in ROBLOX_HOSTS) or any(s in link for s in ROBLOX_SUBS):
@@ -352,7 +389,7 @@ def niche_of(item):
     return ""
 
 
-NICHE_NAME = {"aivideo": "AI video", "vtuber": "VTuber", "unreal": "Unreal Engine", "roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
+NICHE_NAME = {"fivem": "FiveM", "uefn": "Fortnite UEFN", "discord": "Discord bots", "aivideo": "AI video", "vtuber": "VTuber", "unreal": "Unreal Engine", "roblox": "Roblox", "minecraft": "Minecraft", "fortnite": "Fortnite", "valorant": "Valorant", "gaming": "gaming"}
 
 
 def is_roblox(item):
@@ -414,6 +451,8 @@ def rule_score(item, hint):
     if need == 0 and (buyer or seeking) and STRICT_PAY.search(text) and re.search(BUILD_ROLE, text, re.I) and re.search(BUILD_PROJECT, text, re.I):
         score = 3 + min(2, buyer + (1 if seeking else 0)) + recency_bonus(item.get("date", "")) + DOMAIN_BONUS.get(host_of(item.get("link", "")), 0)
         return (score - 7 if _hits(UNPAID, text) else score), "BUILD"
+    if buyer == 0 and seeking and STRICT_PAY.search(text) and (re.search(DEV_ROLE, text, re.I) or niche_of(item) in OWN_OFFER):
+        buyer = 1   # "looking for a developer, paid": a buyer even without a [hiring] tag
     if need == 0 or (buyer == 0 and not struggling):
         return 0, None
     kind = classify(text, hint)
@@ -512,7 +551,8 @@ LABEL = {"ART": "Needs game art (capsule, key art, concept, logo)", "DEV": "Need
 
 SYSTEM_PROMPT = """You help Samuel, who runs Iffy Studio, a small game development team. Their main work is paid game development:
 Roblox games (Luau scripting, game systems, UI, map building, complete games), Minecraft servers (plugins, setup, builds),
-Unreal Engine games, and 3D models, characters and animation. They also make trailers, key art and thumbnails, but those
+Unreal Engine games, FiveM server scripts (Lua, QBCore and ESX), Fortnite UEFN islands (Verse), Discord bots for gaming
+communities, and 3D models, characters and animation. They also make trailers, key art and thumbnails, but those
 are a side line. You judge a public post found by search.
 Reply with JSON only, no other text, with these keys:
 fit: 0 to 10, how likely the poster would pay Samuel's team for this. The poster must be a BUYER. Score 0 for anyone
@@ -1006,6 +1046,9 @@ WEB_QUERIES = [
     ('"roblox" "press kit" OR "presskit" game contact email', "STUDIO"),
     ('"roblox experience" agency OR studio brands "contact" -site:roblox.com', "AGENCY"),
     ('"roblox marketing agency" OR "roblox agency" contact', "AGENCY"),
+    ('"roblox" "brand experiences" OR "branded experiences" agency OR studio "contact"', "AGENCY"),
+    ('"metaverse" agency roblox OR fortnite OR uefn brands "contact us"', "AGENCY"),
+    ('"UEFN" studio OR agency "fortnite creative" brands "contact"', "AGENCY"),
     ('"roblox" "ugc" shop OR brand OR group "business inquiries" OR "contact us" -commissions', "UGC"),
     ('"roblox ugc" "limited" brand OR store "contact"', "UGC"),
     ('"roblox coding" class OR camp OR academy OR course "contact us"', "EDU"),
@@ -1115,8 +1158,8 @@ WEB_SKIP = ("roblox.com", "rbxcdn.com", "youtube.com", "youtu.be", "reddit.com",
 LINK_IN_BIO = ("linktr.ee", "beacons.ai", "carrd.co", "bio.link", "about.me", "lnk.bio", "solo.to")
 CONTACT_PATHS = ("/contact", "/contact-us", "/about", "/press", "/work-with-us")
 WEB_ANGLE = {
-    "STUDIO": "Studio: offer animations, a trailer or cinematics for their current or next game",
-    "AGENCY": "Agency: offer to be their outside animator or trailer editor for client projects",
+    "STUDIO": "Studio: offer development help (scripting, systems, builds, UI) for their current or next game",
+    "AGENCY": "Agency: offer to be their outside development team (scripting, systems, builds) for client games",
     "UGC": "UGC brand: offer item thumbnails, promo videos or accessory showcase clips",
     "EDU": "Coding class or camp: offer promo videos or animated explainer clips",
     "CREATOR": "Creator: offer editing, thumbnails or an animated intro",

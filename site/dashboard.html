@@ -469,6 +469,13 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .srow .muted { grid-column: 1; font-size: 12.5px; }
 .srow.off b, .srow.off .muted { opacity: .5; }
 .srow .toggle { grid-row: 1 / span 2; grid-column: 2; }
+.nextstep { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); }
+.nextstep .row { margin-top: 8px; }
+.fuline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.fuline .when2 { font-weight: 700; }
+.fuline.due .when2 { color: var(--bad); }
+.chips2 { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.chips2 button[aria-pressed="true"] { background: var(--grad); color: #fff; border-color: transparent; }
 </style>
 </head>
 <body>
@@ -549,6 +556,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <div class="card b6"><h2>From lead to reply</h2><div id="funnel"></div></div>
         <div class="card b6"><h2>Emails by niche</h2><div id="donut"></div></div>
         <div class="card b12 scroll"><div class="chart-head"><h2>Best sources</h2><button class="linkbtn" type="button" data-goto="leads">See all</button></div><table id="top-sources"></table></div>
+        <div class="card b12" id="fu-card" hidden><div class="chart-head"><h2>Follow-ups</h2><button class="linkbtn" type="button" id="fu-all">See the list</button></div><div id="fu-home"></div></div>
         <div class="card b12" id="todo-card" hidden><h2>Your to-do list</h2><div id="todo"></div></div>
         <div class="card b6"><h2>Automation</h2><div class="chips" id="runs"></div><p class="muted" id="serper" style="margin:12px 0 0"></p></div>
         <div class="card b6"><h2>All leads by status</h2><div class="chips" id="status"></div></div>
@@ -561,7 +569,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <input id="q" type="text" placeholder="Search name, email or words in a reply" aria-label="Search replies">
         <select id="f-country" aria-label="Country"></select>
         <select id="f-show" aria-label="Show">
-          <option value="all">All replies</option><option value="open">Not answered yet</option><option value="done">Answered</option>
+          <option value="all">All replies</option><option value="open">Not answered yet</option><option value="done">Answered</option><option value="fu">Follow-up list</option><option value="due">Follow-ups due</option><option value="nomsg">Don't message</option>
         </select>
         <select id="f-stage" aria-label="Deal stage">
           <option value="">Every stage</option><option value="replied">Replied</option><option value="interested">Interested</option>
@@ -848,7 +856,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   const REPO = "iffy13/scouting", BRANCH = "main";
   const DEFAULTS = { ROBLOX_OUTREACH_PAUSED: "false", ROBLOX_DAILY_CAP: "100", ROBLOX_SEND_FROM_HOUR: "6", ROBLOX_SEND_TO_HOUR: "22",
     SKIP_COUNTRIES: "IN", MAILBOX_MAX: "100", YT_SHARE: "0.25", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
-  const NICHE_NAMES = { unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant",
+  const NICHE_NAMES = { fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant",
     minis: "3D miniatures", product: "Product renders", vtuber: "VTuber models", aivideo: "AI video" };
 
   const $ = id => document.getElementById(id);
@@ -1036,7 +1044,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     requestAnimationFrame(() => requestAnimationFrame(() => $("funnel").querySelectorAll(".fb i").forEach(i => { i.style.width = i.dataset.w + "%"; })));
   }
   const PALETTE = ["#8b7bff", "#22d3ee", "#34d399", "#fbbf24", "#f472b6", "#94a3b8"];
-  const NICHE_LABEL = { unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant", minis: "3D minis", product: "Product renders", vtuber: "VTuber", aivideo: "AI video" };
+  const NICHE_LABEL = { fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant", minis: "3D minis", product: "Product renders", vtuber: "VTuber", aivideo: "AI video" };
   function renderDonut(rows) {
     let items = rows.filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
     if (items.length > 6) { const rest = items.slice(5); items = items.slice(0, 5).concat([["Other", rest.reduce((a, r) => a + r[1], 0), rest.reduce((a, r) => a + r[2], 0)]]); }
@@ -1151,7 +1159,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     loadLeadIndex(s.lead_index);
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources();
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources(); renderFollowHome();
     renderSpamTest(s.spamtest);
 
     // portfolio
@@ -1230,7 +1238,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     try { if (navigator.setAppBadge) open ? navigator.setAppBadge(open) : navigator.clearAppBadge(); } catch (e) {}
     const list = INBOX.filter(m => (!q || [m.name, m.email, m.their_reply, m.niche, m.source].join(" ").toLowerCase().includes(q))
       && (!fc || (fc === "?" ? !m.country : m.country === fc))
-      && (show === "all" || (show === "done") === done.has(m.email))
+      && (show === "all" || (show === "fu" ? !!fuOf(m.lid) : show === "due" ? !!(fuOf(m.lid) && fuOf(m.lid).due <= todayISO()) : show === "nomsg" ? blockedEmail(m.email) : (show === "done") === done.has(m.email)))
       && (!fs || (dealOf(m.lid).stage || "replied") === fs));
     $("inbox-sum").textContent = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${open} not answered yet` : "";
     $("inbox").innerHTML = list.map((m, i) => {
@@ -1257,6 +1265,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
             ${m.url ? `<a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
             <button class="btn" type="button" data-done="${esc(m.email)}">${isDone ? "Mark not answered" : "Mark answered"}</button>
           </div>
+          <div class="nextstep" data-lid="${esc(m.lid || "")}">${nextStepHTML(m.lid, m.email)}</div>
           <p class="muted" style="margin:8px 0 0">${esc(m.email)}</p>
         </div></details>`;
     }).join("") || `<p class="muted">${INBOX.length ? "No replies match." : "No replies yet. They show here with the full message as soon as they come in."}</p>`;
@@ -1485,7 +1494,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   function redrawHQ(full) {
     renderMoney();
     document.querySelectorAll("#inbox .mail").forEach(updateDealUI);
-    drawLeadSearch(); drawUpcoming(); drawBlocked(); drawSources();
+    drawLeadSearch(); drawUpcoming(); drawBlocked(); drawSources(); renderFollowHome();
+    document.querySelectorAll("#inbox .nextstep").forEach(n => { const m = INBOX.find(x => x.lid === n.dataset.lid); if (m) n.innerHTML = nextStepHTML(m.lid, m.email); });
     if (full) { renderTplEditor(); drawInbox(); fillTestFrom(); }
   }
 
@@ -1623,13 +1633,15 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <div class="row">
         ${inInbox ? `<button class="btn primary" type="button" data-x="inbox">Open reply</button>` : ""}
         ${l.url ? `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
-        <button class="btn ${blockedEmail(l.email) ? "" : "danger"}" type="button" data-x="block">${blockedEmail(l.email) ? "Unblock" : "Block this person"}</button>
+        ${["sent", "followed_up", "replied"].includes(l.status) && !blockedEmail(l.email) ? `<button class="btn" type="button" data-x="fu">🔔 ${fuOf(lid) ? "Change follow-up" : "Follow up later"}</button>` : ""}
+        <button class="btn ${blockedEmail(l.email) ? "" : "danger"}" type="button" data-x="block">${blockedEmail(l.email) ? "Unblock" : "⛔ Don't email again"}</button>
         ${freeDom ? "" : `<button class="btn ${blockedDomain(dom) ? "" : "danger"}" type="button" data-x="dom">${blockedDomain(dom) ? "Unblock " : "Block all of "}${esc(dom)}</button>`}
         <button class="btn" type="button" data-x="close" style="margin-left:auto">Close</button></div></div>`;
     sh.addEventListener("click", e => {
       const x = e.target.closest("[data-x]"); if (e.target !== sh && !x) return;
       const act = x && x.dataset.x; sh.remove();
       if (act === "inbox") jumpToReply(lid);
+      if (act === "fu") followupSheet(lid, l.name || l.email, l.status === "replied");
       if (act === "block") { const on = !blockedEmail(l.email); saveHQ(h => setBlock(h, "emails", l.email, on), on ? "Blocked. Takes effect on the next sending run." : "Unblocked"); }
       if (act === "dom") { const on = !blockedDomain(dom); saveHQ(h => setBlock(h, "domains", dom, on), on ? `Blocked ${dom}. Takes effect on the next sending run.` : `Unblocked ${dom}`); }
     });
@@ -1711,6 +1723,88 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <div class="days" aria-label="Last 14 days">${days}</div>
       <div class="legend2"><span style="--sc:var(--good)">Inbox ${n(["inbox"])}</span><span style="--sc:var(--warn)">Tabs ${n(["promotions", "updates", "social"])}</span><span style="--sc:var(--bad)">Spam or missing ${n(["spam", "missing"])}</span>${sp.pending ? `<span style="--sc:var(--accent)">Checking ${sp.pending}</span>` : ""}</div>`;
   }
+
+  /* ---------- follow-ups and "don't message again" ---------- */
+  const todayISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const plusDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const fuOf = lid => (HQ.followups || {})[lid];
+  const niceDay = iso => new Date(iso + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  function nextStepHTML(lid, email) {
+    if (!lid) return "";
+    if (blockedEmail(email)) return `<div class="fuline"><span>⛔ <b>Don't message again.</b> They won't get any more emails.</span>
+      <button class="linkbtn" type="button" data-nomsg="off">Undo</button></div>`;
+    const f = fuOf(lid);
+    if (f) {
+      const due = f.due <= todayISO();
+      return `<div class="fuline${due ? " due" : ""}"><span>🔔 Follow up <span class="when2">${due ? (f.due < todayISO() ? "overdue, " : "today, ") : ""}${esc(niceDay(f.due))}</span>${f.kind === "email" ? " · a check-in email goes out by itself" : " · Telegram reminds you"}</span></div>
+        ${f.note ? `<p class="hint" style="margin:4px 0 0">${esc(f.note)}</p>` : ""}
+        <div class="row"><button class="btn sm" type="button" data-fu="edit">Change</button><button class="btn sm" type="button" data-fu="done">Done, clear it</button>
+          <button class="btn sm danger" type="button" data-nomsg="on">Don't message again</button></div>`;
+    }
+    return `<p class="bubble-label" style="margin:0">Next step</p>
+      <div class="row"><button class="btn sm" type="button" data-fu="edit">🔔 Follow up later</button>
+        <button class="btn sm danger" type="button" data-nomsg="on">⛔ Don't message again</button></div>`;
+  }
+  function followupSheet(lid, who, replied) {
+    const f = fuOf(lid) || {}, opts = [["In 3 days", 3], ["1 week", 7], ["2 weeks", 14], ["1 month", 30]];
+    let due = f.due || plusDays(7);
+    const sh = document.createElement("div"); sh.className = "sheet";
+    sh.innerHTML = `<div class="card wide" role="dialog" aria-label="Follow up later">
+      <h3 style="margin:0 0 4px">Follow up with ${esc(who)}</h3>
+      <p class="muted" style="margin:0">For people who gave a green light, asked you to check back, or said they'll get back to you.</p>
+      <div class="chips2">${opts.map(([l, n]) => `<button class="btn sm" type="button" data-days="${n}" aria-pressed="${plusDays(n) === due}">${l}</button>`).join("")}</div>
+      <div class="field"><label for="fu-date">Or pick a day</label><input id="fu-date" type="date" min="${todayISO()}" value="${due}"></div>
+      <div class="field" style="margin-top:10px"><label for="fu-note">Note to yourself</label><input id="fu-note" type="text" maxlength="200" placeholder="e.g. said he'll get back after his update" value="${esc(f.note || "")}"></div>
+      <label class="check"><input id="fu-email" type="checkbox"${f.kind === "email" || (!f.kind && !replied) ? " checked" : ""}> Email them for me on that day (a short check-in in the same email thread)</label>
+      <p class="hint">Unticked: Telegram reminds you on the day and it shows on Home, so you write to them yourself.</p>
+      <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-x="save">Save</button><button class="btn" type="button" data-x="close">Cancel</button></div></div>`;
+    const set = d => { due = d; sh.querySelector("#fu-date").value = d; sh.querySelectorAll("[data-days]").forEach(b => b.setAttribute("aria-pressed", String(plusDays(+b.dataset.days) === d))); };
+    sh.addEventListener("click", e => {
+      const dd = e.target.closest("[data-days]"); if (dd) { set(plusDays(+dd.dataset.days)); return; }
+      const x = e.target.closest("[data-x]"); if (e.target !== sh && !x) return;
+      if (x && x.dataset.x === "save") {
+        const d = sh.querySelector("#fu-date").value || due, note = sh.querySelector("#fu-note").value.trim(), kind = sh.querySelector("#fu-email").checked ? "email" : "remind";
+        saveHQ(h => { h.followups = h.followups || {}; h.followups[lid] = { due: d, note, kind, at: new Date().toISOString() }; }, `Follow-up set for ${niceDay(d)}`);
+      }
+      sh.remove();
+    });
+    sh.querySelector("#fu-date").addEventListener("change", e => set(e.target.value));
+    document.body.appendChild(sh);
+  }
+  function clearFollowup(lid) { saveHQ(h => { if (h.followups) delete h.followups[lid]; }, "Follow-up cleared"); }
+  function noMessage(lid, email, on) {
+    saveHQ(h => {
+      setBlock(h, "emails", email, on);
+      if (on) { if (h.followups) delete h.followups[lid]; setDeal(h, lid, { stage: "lost", note: (h.deals[lid] || {}).note || "Asked not to be contacted" }); }
+    }, on ? "Done. They won't get any more emails." : "Undone. They can be emailed again.");
+    if (on) { const set = doneSet(); set.add(email); local.set("scout-dash-done", JSON.stringify([...set])); }
+  }
+  function renderFollowHome() {
+    if (!$("fu-card")) return;
+    const fus = Object.entries(HQ.followups || {}).sort((a, b) => a[1].due.localeCompare(b[1].due));
+    $("fu-card").hidden = !fus.length;
+    const t = todayISO(), soon = plusDays(7);
+    const list = fus.filter(([, f]) => f.due <= soon).slice(0, 8);
+    const who = lid => { const m = INBOX.find(x => x.lid === lid) || LEAD_BY.get(lid); return m ? (m.name || m.email) : "A lead"; };
+    $("fu-home").innerHTML = list.map(([lid, f]) => `<div class="lrow" data-fujump="${esc(lid)}"><span class="avatar" style="--av:${avatarBg(who(lid))}">${esc(who(lid).charAt(0).toUpperCase())}</span>
+      <div class="nm">${esc(who(lid))}</div><div class="act"><span class="pill st" style="--sc:${f.due <= t ? "var(--bad)" : "var(--accent)"}">${f.due < t ? "Overdue" : f.due === t ? "Today" : esc(niceDay(f.due))}</span></div>
+      <div class="sub">${f.kind === "email" ? "Check-in email goes out by itself" : "Write to them yourself"}${f.note ? " · " + esc(f.note) : ""}</div></div>`).join("")
+      || `<p class="muted">${fus.length} scheduled, none in the next 7 days.</p>`;
+    const due = fus.filter(([, f]) => f.due <= t).length;
+    $("alert-count").dataset.fu = due;
+  }
+  document.addEventListener("click", e => {
+    const j = e.target.closest("[data-fujump]");
+    if (j) { if (!jumpToReply(j.dataset.fujump)) openLead(j.dataset.fujump); }
+  });
+  $("fu-all").addEventListener("click", () => { show("inbox"); $("f-show").value = "fu"; drawInbox(); scrollTo({ top: 0, behavior: "smooth" }); });
+  $("inbox").addEventListener("click", e => {
+    const a = e.target.closest("[data-fu],[data-nomsg]"); if (!a) return;
+    const card = e.target.closest(".mail"), lid = card && card.dataset.lid, m = INBOX.find(x => x.lid === lid); if (!m) return;
+    if (a.dataset.fu === "edit") followupSheet(lid, m.name || m.email, true);
+    if (a.dataset.fu === "done") clearFollowup(lid);
+    if (a.dataset.nomsg) noMessage(lid, m.email, a.dataset.nomsg === "on");
+  });
 
   /* ---------- lead sources on/off (Leads) ---------- */
   function stripTool(key) {   // drops the last bracketed part, even when it has brackets inside

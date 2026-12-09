@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game development: Roblox, FiveM, UEFN, Minecraft | Iffy Studio</title>
+<meta name="description" content="Paid game development: Roblox scripting and full games, FiveM scripts, Fortnite UEFN islands, Minecraft plugins, Unreal gameplay and Discord bots. Fixed quotes, playable builds as we go.">
+<!-- social:start -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Iffy Studio">
+<meta property="og:title" content="Game development | Iffy Studio">
+<meta property="og:description" content="Roblox, FiveM, UEFN, Minecraft and Unreal development. From one bug fix to a whole game.">
+<meta property="og:url" content="https://portfolio.iffystudio.site/dev.html">
+<meta name="twitter:card" content="summary">
+<!-- social:end -->
+<link rel="canonical" href="https://portfolio.iffystudio.site/dev.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0d0e14">
+<style>
+.codecard { background: #0a0b10; border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; margin: 0; overflow: auto; box-shadow: 0 20px 60px -20px rgba(0,0,0,.7); }
+.codecard .bar { display: flex; gap: 6px; margin-bottom: 14px; } .codecard .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a3f52; }
+.codecard pre { margin: 0; font: 500 13px/1.6 "JetBrains Mono", monospace; color: #cfd3e0; white-space: pre; }
+.codecard .k { color: #ff7ab6; } .codecard .f { color: #7cc7ff; } .codecard .s { color: #ffd21f; } .codecard .c { color: #6b7187; }
+.platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 24px; }
+.platform { background: var(--panel); border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; }
+.platform h3 { margin: 0 0 8px; font-size: 19px; } .platform p { margin: 0 0 10px; color: var(--mute); font-size: 15px; }
+.platform ul { margin: 0; padding-left: 18px; color: #cfd3e0; font-size: 15px; } .platform li { margin-bottom: 5px; }
+</style>
+</head>
+<body data-gallery="dev">
+
+<header class="top wrap">
+  <a class="logo" href="index.html">IFFY <b>STUDIO</b></a>
+  <nav class="nav" aria-label="Portfolio sections">
+    <a href="dev.html">Game dev</a>
+    <a href="games.html">Roblox</a>
+    <a href="minecraft.html">Minecraft</a>
+    <a href="steam.html">Steam &amp; Unreal</a>
+    <a href="3d.html">3D</a>
+    <a href="ai-video.html">AI Video</a>
+    <a href="gaming.html" data-needs="gaming" hidden>Fortnite &amp; Valorant</a>
+    <a href="thumbnails.html">YouTube</a>
+    <a href="animation.html">Animation</a>
+  </nav>
+  <button class="btn small hdr-discord" type="button" aria-label="Copy my Discord username"><span class="hd-k">Discord</span><span class="hd-v">iffy_studio</span></button>
+  <a class="btn small" href="#contact">Free test piece</a>
+</header>
+<aside class="contactbar wrap" aria-label="Contact">
+  <span class="cb-label">Message me</span>
+  <span class="cb-item" data-kind="discord"><span class="cb-k">Discord</span><code>iffy_studio</code><button class="cb-copy" type="button" aria-label="Copy Discord username">Copy</button></span>
+  <span class="cb-item" data-kind="email"><span class="cb-k">Email</span><code>samuel@iffystudio.site</code><button class="cb-copy" type="button" aria-label="Copy email address">Copy</button></span>
+  <span class="cb-item" data-kind="gmail" hidden><span class="cb-k">Gmail</span><code></code><button class="cb-copy" type="button" aria-label="Copy Gmail address">Copy</button></span>
+  <a class="cb-brief btn small" data-brief data-topic="Game development" href="mailto:samuel@iffystudio.site">Send a brief</a>
+</aside>
+
+
+<main class="wrap">
+  <section class="hero" aria-labelledby="h1">
+    <div class="copy">
+      <p class="eyebrow">Game development</p>
+      <h1 id="h1">Your game, <span class="hl">built and shipped</span></h1>
+      <p class="lede">Samuel and a small team build games and the systems inside them: Roblox experiences, FiveM scripts, Fortnite UEFN islands, Minecraft plugins, Unreal Engine gameplay and Discord bots. Paid jobs of any size, from one bug fix to a whole game.</p>
+      <div class="ctas"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="#build">What we build</a></div>
+      <div class="facts"><span>Fixed quotes</span><span>Playable builds as we go</span><span>Source code is yours</span><span>Quoted in USD</span></div>
+    </div>
+    <figure class="hero-shot codecard" aria-label="Example: a Roblox damage handler in Luau">
+      <div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="c">-- Server: validate and apply a hit</span>
+<span class="k">local</span> Players = game:<span class="f">GetService</span>(<span class="s">"Players"</span>)
+<span class="k">local</span> COOLDOWN, RANGE = <span class="s">0.45</span>, <span class="s">8</span>
+<span class="k">local</span> lastHit = {}
+
+Remotes.Hit.OnServerEvent:<span class="f">Connect</span>(<span class="k">function</span>(player, target)
+  <span class="k">local</span> char = player.Character
+  <span class="k">if not</span> char <span class="k">or not</span> target <span class="k">then return end</span>
+  <span class="k">local</span> now = os.<span class="f">clock</span>()
+  <span class="k">if</span> now - (lastHit[player] <span class="k">or</span> <span class="s">0</span>) &lt; COOLDOWN <span class="k">then return end</span>
+  <span class="k">local</span> dist = (char.HumanoidRootPart.Position
+    - target.HumanoidRootPart.Position).Magnitude
+  <span class="k">if</span> dist &gt; RANGE <span class="k">then return end</span>  <span class="c">-- no reach exploits</span>
+  lastHit[player] = now
+  target.Humanoid:<span class="f">TakeDamage</span>(Stats.<span class="f">damageFor</span>(player))
+<span class="k">end</span>)</pre>
+    </figure>
+  </section>
+
+  <section id="build" aria-labelledby="build-h">
+    <p class="eyebrow">What we build</p>
+    <h2 id="build-h">One team, six platforms</h2>
+    <div class="platforms">
+      <div class="platform"><h3>Roblox</h3><p>Luau scripting and complete experiences.</p>
+        <ul><li>Combat, abilities and hit validation</li><li>Data saving, inventories and trading</li><li>Shops, game passes and developer products</li><li>UI scripting, maps and builds</li><li>Whole games, from idea to launch</li></ul></div>
+      <div class="platform"><h3>FiveM</h3><p>Lua scripts for GTA V roleplay servers.</p>
+        <ul><li>QBCore and ESX resources</li><li>Jobs, heists, vehicles and phones</li><li>Converting scripts between frameworks</li><li>Performance and bug fixes</li></ul></div>
+      <div class="platform"><h3>Fortnite UEFN</h3><p>Islands and game modes in Verse.</p>
+        <ul><li>Custom game modes and progression</li><li>Verse devices and systems</li><li>Islands for creators and brands</li></ul></div>
+      <div class="platform"><h3>Minecraft</h3><p>Plugins and servers.</p>
+        <ul><li>Paper and Spigot plugins</li><li>Server and network setup</li><li>Minigames, builds and maps</li></ul></div>
+      <div class="platform"><h3>Unreal Engine</h3><p>Gameplay for indie games.</p>
+        <ul><li>Blueprints gameplay and systems</li><li>Prototypes and vertical slices</li><li>3D characters, rigs and animation</li></ul></div>
+      <div class="platform"><h3>Discord bots</h3><p>Tools for gaming communities.</p>
+        <ul><li>Tickets, moderation and roles</li><li>Economy, levels and game stats</li><li>Linking your bot to your game</li></ul></div>
+    </div>
+    <p class="lede" style="margin-top:22px">Launching soon? We also make the <a href="games.html">icons and thumbnails</a>, <a href="steam.html">store art and trailers</a> and <a href="animation.html">animation</a>, so the whole launch comes from one place.</p>
+  </section>
+
+  <section aria-labelledby="steps-h">
+    <p class="eyebrow">Working together</p>
+    <h2 id="steps-h">How it works</h2>
+    <div class="steps">
+      <div class="step"><div><h3>Tell us what you need</h3><p>The platform, what it should do, your deadline and budget. A rough idea is fine.</p></div></div>
+      <div class="step"><div><h3>Fixed quote and plan</h3><p>A price and milestones before any work starts, so there are no surprises.</p></div></div>
+      <div class="step"><div><h3>Build, test, hand over</h3><p>Playable builds as we go, then all the source code and files are yours.</p></div></div>
+    </div>
+    <div class="honest">
+      <p class="eyebrow">Want proof first?</p>
+      <p>Ask for code samples, live game links or a short call over Discord about your project. I'll show the work that is closest to what you're building, and tell you straight if it isn't the right fit.</p>
+    </div>
+  </section>
+
+  <section id="contact" aria-labelledby="contact-h">
+    <div class="contact">
+      <p class="eyebrow">Get a quote</p>
+      <h2 id="contact-h">Tell me what you're building</h2>
+      <p class="lede">Send the platform, what you need built or fixed, the deadline and budget. You'll get a fixed quote back.</p>
+      <div class="mail">
+        <code id="addr">samuel@iffystudio.site</code>
+        <button class="btn small" id="copy" type="button">Copy email</button>
+        <span class="dc">Discord <code data-discord>@iffy</code></span>
+      </div>
+      <p class="brief-row"><a class="btn" data-brief data-topic="Game development" href="mailto:samuel@iffystudio.site">Send a brief by email</a><span class="small-note">Opens your email app with the questions already filled in.</span></p>
+      <p class="small-note" id="copyNote" role="status">Quotes in USD.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">Iffy Studio &middot; Game development, art and animation. Not affiliated with Roblox Corporation, Epic Games, Mojang, Cfx.re or Discord; their names are trademarks of their owners.</footer>
+
+<dialog id="viewer"><img id="viewerImg" alt=""><video id="viewerVid" muted loop playsinline controls hidden></video><button type="button" id="close">Close</button></dialog>
+<script src="config.js"></script>
+<script src="app.js" defer></script>
+</body>
+</html>

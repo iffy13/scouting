@@ -111,10 +111,10 @@ def kind_of(lead):
 # Each list is a pool. Every lead gets its own pick from each pool, so the emails differ in subject, opening,
 # middle, question and sign off. Wording is plain and honest: only things that are true for every lead.
 SUBJECTS = {
-    "STUDIO": ["{name}", "question about {name}", "animations at {name}", "who does your animations?",
-               "{name} trailer", "quick question", "for the {name} team", "next update at {name}"],
-    "AGENCY": ["roblox animation help", "quick question", "extra hands on roblox projects?", "{name}",
-               "animator for {name} projects", "question for the {name} team", "roblox trailers"],
+    "STUDIO": ["{name}", "question about {name}", "dev help at {name}?", "extra developers for {name}?",
+               "quick question", "for the {name} team", "next update at {name}"],
+    "AGENCY": ["roblox development help", "quick question", "extra hands on roblox projects?", "{name}",
+               "dev team for {name} projects", "question for the {name} team", "roblox and uefn builds"],
     "UGC": ["{name} items", "showcase clips for {name}?", "quick one", "question about {name}", "{name}",
             "item promos"],
     "EDU": ["{name}", "question about {name}", "videos for {name}", "quick question", "roblox class promo"],
@@ -159,12 +159,12 @@ CONTEXT["SERVER"] = ["I came across {name} while looking at Minecraft servers th
                      "Found {name} while going through smaller Minecraft networks.",
                      "Ran into {name} while looking at Minecraft servers this week."]
 WHO_I_AM = {
-    "STUDIO": ["I make Roblox animations, mostly combat, idles, emotes and cutscenes, plus short game trailers.",
-               "I animate for Roblox games (R6 and R15) and cut trailers for game pages and Shorts.",
-               "I do Roblox animation work and short trailers, the kind used on the game page and TikTok."],
-    "AGENCY": ["I'm a Roblox animator and I also cut trailers, so I usually work as extra hands when a team is busy.",
-               "I do Roblox animation and trailer editing, and I often help teams that are short on time.",
-               "I make Roblox animations and short promo videos, mostly as outside help for teams."],
+    "STUDIO": ["My team and I build Roblox games: Luau scripting, game systems, maps and UI, plus animation when it's needed.",
+               "I run a small Roblox development team. We script game systems, build maps and UI, and take on whole updates.",
+               "My team and I do Roblox development, from single systems (combat, data saving, shops) to complete games."],
+    "AGENCY": ["My team and I build Roblox games and Fortnite UEFN islands, and we often work as the outside dev team when an agency is busy.",
+               "I run a small development team for Roblox and UEFN: scripting, game systems, maps and UI for client projects.",
+               "My team and I do Roblox and UEFN development, usually as extra hands for teams with client deadlines."],
     "UGC": ["I make short showcase clips and thumbnails for Roblox items, the kind that work on TikTok and the item page.",
             "I do Roblox animation and short item showcase videos.",
             "I make Roblox item thumbnails and short animated showcases."],
@@ -182,15 +182,13 @@ WHO_I_AM["SERVER"] = ["I make Minecraft server trailers and short promo clips, t
                       "I do Minecraft cinematics and server trailers, plus thumbnails and banners for listings.",
                       "I edit Minecraft trailers and make short animated promos for servers."]
 QUESTION = {
-    "STUDIO": ["Are you doing animations in house right now, or is that something you'd hand off?",
-               "Do you have a trailer for your current game yet, or is that still on the list?",
-               "Who handles animations on your side at the moment?",
-               "Is there anything animation wise slowing down your next update?",
-               "Would it help to have someone on call for animations when you need them?"],
-    "AGENCY": ["Do you ever bring in outside animators when projects stack up?",
-               "Is animation something you keep in house, or do you sometimes hand it off?",
-               "Who usually cuts the trailers for your Roblox projects?",
-               "Would it be useful to have an animator you can call on for busy weeks?"],
+    "STUDIO": ["Is there anything on the dev side slowing down your next update?",
+               "Do you ever bring in outside scripters or builders when the team is stretched?",
+               "Would it help to have a dev team on call for systems or whole updates?",
+               "What's the next big thing you're building, and is anything short on hands?"],
+    "AGENCY": ["Do you ever bring in an outside dev team when client projects stack up?",
+               "Is development something you keep in house, or do you sometimes hand projects off?",
+               "Would it be useful to have Roblox and UEFN developers you can call on for busy weeks?"],
     "UGC": ["How are you promoting new items at the moment?",
             "Do you make your own showcase clips, or is that something you'd hand off?",
             "Would short showcase clips be useful for your next drop?"],
@@ -264,7 +262,7 @@ FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "portfolio.iffystudio.site")
 STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
-PAGE_FOR = {"roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html", "aivideo": "ai-video.html"}
+PAGE_FOR = {"fivem": "dev.html", "uefn": "dev.html", "discord": "dev.html", "roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html", "aivideo": "ai-video.html"}
 
 
 def gaming_ready():
@@ -284,6 +282,8 @@ def link_for(lead):
     page = "steam.html" if lead.get("source") == "steam" else PAGE_FOR.get(niche, "thumbnails.html")
     if niche in ("fortnite", "valorant", "gaming") and gaming_ready():
         page = "gaming.html"
+    if (lead.get("source") == "forum" and lead.get("post_type") in ("DEV", "BUILD", "", None)) or kind_of(lead) in ("STUDIO", "AGENCY"):
+        page = "dev.html"   # development pitches land on the game development page
     ref = lead_ref(lead.get("email", ""))
     return PORTFOLIO.rstrip("/") + "/" + page + (f"?r={ref}" if ref and TRACK_LINKS else "")
 
@@ -676,12 +676,15 @@ def compose_forum(lead):
     ask = r.choice(FORUM_ASK_BUILD if lead.get("post_type") == "BUILD" else FORUM_ASK)
     if lead.get("post_type") in ("DEV", "BUILD", None, ""):
         try:
-            from roblox_scout import wanted_roles
+            from roblox_scout import wanted_roles, NICHE_DEV, OWN_OFFER
             roles = wanted_roles(f"{lead.get('post_title', '')} {lead.get('snippet', '')}")
         except Exception:
-            roles = []
-        if roles:
-            game = {"minecraft": "Minecraft servers", "unreal": "Unreal Engine games"}.get(niche_of(lead), "Roblox games")
+            roles, NICHE_DEV, OWN_OFFER = [], {}, ()
+        n = niche_of(lead)
+        game, default = NICHE_DEV.get(n, ("Roblox games", "Roblox development"))
+        if n in OWN_OFFER:
+            offer = f"My team and I do {default} for {game}, and could take this on."
+        elif roles:
             offer = f"My team and I do {' and '.join(r_[1] for r_ in roles)} for {game}, and could take this on."
     lines = [r.choice(["Hey,", "Hi,", "Hey there,"]), "", opener + " " + offer + " " + ask, "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
@@ -1171,6 +1174,69 @@ def sources_off():
     return {str(x) for x in hq_state.load().get("sources_off", [])}
 
 
+EXTRA_FU = ["Just checking back in on this, as promised. Is it still something you'd like help with?",
+            "Checking in again on this. Happy to pick it up whenever it suits you.",
+            "Following up as we discussed. Is now a good time to get this moving?"]
+
+
+def compose_followup_extra(lead):
+    """The check-in you scheduled from the dashboard: short, in the same thread."""
+    r = _rng(lead, "extra-" + str(len(lead.get("extra_followups") or [])))
+    text = r.choice(["Hi,", "Hey,", "Hi again,"]) + "\n\n" + r.choice(EXTRA_FU) + "\n\n" + r.choice(["Thanks,", "Cheers,"]) + "\n" + FIRST_NAME
+    text += "\n\n" + r.choice(OPT_OUT) + (("\n" + POSTAL_ADDRESS) if POSTAL_ADDRESS else "")
+    subj = lead.get("sent_subject") or "quick question"
+    return ("Re: " + subj) if not subj.lower().startswith("re:") else subj, text
+
+
+def dashboard_followups(svc, leads, boxes, left):
+    """Follow-ups scheduled in the dashboard (Inbox, Follow up later). On the day: a Telegram reminder, or, when you
+    ticked "email them for me", a short check-in in the same email thread. Each one happens once."""
+    import hq_state
+    fus = hq_state.load().get("followups") or {}
+    if not fus:
+        return 0
+    by_lid = {hq_state.lid(l.get("email", "")): l for l in leads}
+    today = now().date().isoformat()
+    path = os.path.join(STATE_DIR, "reminded.json")
+    try:
+        reminded = set(json.load(open(path)))
+    except Exception:
+        reminded = set()
+    sent = 0
+    for lid, f in fus.items():
+        l, due = by_lid.get(lid), str(f.get("due") or "")
+        if not l or not due or due > today:
+            continue
+        key = f"{lid}:{due}"
+        if f.get("kind") == "email":
+            if key in (l.get("extra_followups") or []) or l.get("status") in ("blocked", "bounced") or l.get("no_followup"):
+                continue
+            box = l.get("sender")
+            if box not in boxes or left.get(box, 0) <= 0 or not (SEND_FROM_HOUR <= now().hour < SEND_TO_HOUR):
+                continue   # tried again on the next run
+            subject, body = compose_followup_extra(l)
+            res = None if DRY else svc.send_email(l["email"], subject, body, from_account_email=box,
+                                                  thread_id=l.get("thread_id"), in_reply_to=l.get("message_id"))
+            if res or DRY:
+                l.setdefault("extra_followups", []).append(key)
+                l["extra_followup_at"] = now().isoformat()
+                left[box] -= 1
+                sent += 1
+                print(f"scheduled check-in sent to {mask(l['email'])}")
+                if not DRY:
+                    save_leads(leads)
+        elif key not in reminded:
+            name = l.get("channel") or l.get("game") or l.get("name") or l["email"]
+            digest.urgent(f"FOLLOW UP today: {name} ({l['email']})" + (f"\nYour note: {f['note']}" if f.get("note") else "")
+                          + f"\nLast subject: {l.get('sent_subject', '')}",
+                          buttons=[("Open in Scouting HQ", f"{DASHBOARD_URL}?tab=inbox&lead={lid}")])
+            reminded.add(key)
+    if not DRY:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        json.dump(sorted(reminded), open(path, "w"))
+    return sent
+
+
 def refresh_dashboard():
     """New replies: rebuild the dashboard now instead of waiting up to 3 hours."""
     repo, tok = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
@@ -1377,6 +1443,14 @@ def run():
                 budget = 0
                 break
 
+    # 2b. follow-ups you scheduled in the dashboard
+    try:
+        extra = dashboard_followups(svc, leads, boxes, left)
+        report["followups"] += extra
+        budget = max(0, budget - extra)
+    except Exception as e:
+        print(f"scheduled follow-ups skipped ({type(e).__name__}: {e})")
+
     # 3. first emails to new leads
     for l in leads:   # forum leads queued before the stricter filter: nobody has read those posts, so they are not emailed
         if l.get("source") == "forum" and l.get("status", "new") == "new" and not l.get("forum_checked"):
@@ -1466,9 +1540,12 @@ def run():
     if held3d:
         fresh = [l for l in fresh if l not in held3d]
         print(f"3D emails held until the portfolio has 2 pieces per niche ({len(held3d)} waiting)")
-    queue = {n: [l for l in fresh if niche_of(l) == n] for n in share}
+    jobs = [l for l in fresh if l.get("source") == "forum"]   # people who posted a paid job: first, whatever the niche
+    queue = {n: [l for l in fresh if niche_of(l) == n and l.get("source") != "forum"] for n in share}
 
     def next_lead():
+        if jobs:
+            return jobs.pop(0)
         open_ = [n for n in share if queue[n]]
         if not open_:
             return None
@@ -1522,7 +1599,7 @@ def run():
 
     def peek(k=25):
         """Who the next runs email first, in order (same rules as next_lead, without changing anything)."""
-        d, q, out = dict(done), {n: list(v) for n, v in queue.items()}, []
+        d, q, out = dict(done), {n: list(v) for n, v in queue.items()}, list(jobs[:k])
         while len(out) < k:
             open_ = [n for n in share if q[n]]
             if not open_:
