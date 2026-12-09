@@ -48,6 +48,10 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* nothing may make the page wider than the screen (that drags the phone bar sideways) */
+html, body { max-width: 100%; overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+.card { min-width: 0; overflow-wrap: anywhere; }
 body {
   margin: 0; color: var(--ink); min-height: 100vh;
   font: 15px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -78,17 +82,18 @@ body {
 
 /* sliding tab highlight */
 .tabs { position: relative; }
-.tab-ink { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; width: 0; border-radius: 11px; background: var(--grad);
+.tab-ink { position: absolute; z-index: 0; top: 0; height: 0; left: 0; width: 0; border-radius: 11px; background: var(--grad);
   box-shadow: 0 8px 22px -8px var(--brand-1); transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), width .5s cubic-bezier(.3, 1.35, .5, 1); }
 .tabs button { z-index: 1; }
 .tabs button[aria-selected="true"] { background: none !important; box-shadow: none !important; }
 .tabs button[aria-selected="true"] svg { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes pop { 0% { transform: scale(.7); } 100% { transform: scale(1); } }
-@media (max-width: 720px) { .tab-ink { top: 6px; bottom: 6px; border-radius: 14px; }
+@media (max-width: 720px) { .tab-ink { border-radius: 14px; }
   /* Netlify's free-plan badge sits in the bottom corner: keep the bar and toasts just above it */
-  .nf-badge .tabs { bottom: calc(62px + env(safe-area-inset-bottom)); }
-  .nf-badge .wrap { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
-  .nf-badge .toast { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+  /* Netlify's free-plan badge sits in the bottom corner: the docked bar gets a strip underneath for it */
+  .nf-badge .tabs { padding-bottom: calc(54px + env(safe-area-inset-bottom)); }
+  .nf-badge .wrap { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+  .nf-badge .toast { bottom: calc(136px + env(safe-area-inset-bottom)); } }
 
 /* panels slide in, their cards one after another */
 .enter > * { animation: rise .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
@@ -169,8 +174,11 @@ section > .card + .card, section > .card + .grid { margin-top: 14px; }
 .tabs button[aria-selected="true"] .badge { background: rgba(255, 255, 255, .25); }
 @media (max-width: 720px) {
   .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  .tabs { position: fixed; z-index: 20; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 0;
-    justify-content: space-between; padding: 6px; border-radius: 20px; background: var(--panel-solid); overflow: visible; }
+  /* docked flat to the bottom edge, full width, like a phone app */
+  .tabs { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; width: 100%; margin: 0;
+    justify-content: space-between; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0;
+    border-width: 1px 0 0; background: var(--panel-solid); overflow: visible; box-shadow: 0 -10px 30px -12px rgba(0, 0, 0, .55); }
+  .card table { display: block; overflow-x: auto; max-width: 100%; }
   .tabs button { flex: 1; flex-direction: column; gap: 3px; padding: 7px 2px; font-size: 10.5px; border-radius: 14px; min-width: 0; }
   .tabs button .tl { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .tabs button svg { width: 21px; height: 21px; }
@@ -695,7 +703,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
   function moveInk() {
     const b = tabs.find(t => t.getAttribute("aria-selected") === "true");
     if (!b || !b.offsetWidth) return;
-    ink.style.width = b.offsetWidth + "px"; ink.style.transform = `translateX(${b.offsetLeft}px)`;
+    ink.style.width = b.offsetWidth + "px"; ink.style.height = b.offsetHeight + "px"; ink.style.top = b.offsetTop + "px"; ink.style.transform = `translateX(${b.offsetLeft}px)`;
   }
   addEventListener("resize", moveInk);
   function show(name, quiet) {
