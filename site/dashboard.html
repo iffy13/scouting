@@ -780,6 +780,12 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
     <!-- CONTROLS -->
     <section data-panel="controls" hidden>
+      <div class="card" id="appearance">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><h2 style="margin:0">Appearance</h2><p class="muted" style="margin:4px 0 0;font-size:13px">Light, dark, or follow your phone. The same button is at the top right of every page.</p></div>
+          <div class="seg" id="theme-seg" role="group" aria-label="Theme"><button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div>
+        </div>
+      </div>
       <div class="card" id="ctl-auth">
         <h2>Connect to GitHub</h2>
         <p style="margin-top:0">Controls change your automation directly. They need a GitHub access key that only works on this repository. It stays on this device.</p>
@@ -1914,16 +1920,18 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   function applyTheme(t) {
     if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
     $("theme-ico").setAttribute("d", THEME_ICO[t]);
+    document.querySelectorAll("#theme-seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
     $("theme").title = t === "auto" ? "Theme: follows your phone" : `Theme: ${t}`;
     const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
     document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#07080d" : "#f4f5fb");
   }
   applyTheme(local.get("scout-dash-theme") || "auto");
-  $("theme").addEventListener("click", () => {
-    const next = THEMES[(THEMES.indexOf(local.get("scout-dash-theme") || "auto") + 1) % 3];
+  function setTheme(next) {
     local.set("scout-dash-theme", next === "auto" ? "" : next); applyTheme(next);
     toast(next === "auto" ? "Theme follows your phone" : `${next[0].toUpperCase() + next.slice(1)} theme`);
-  });
+  }
+  $("theme").addEventListener("click", () => setTheme(THEMES[(THEMES.indexOf(local.get("scout-dash-theme") || "auto") + 1) % 3]));
+  $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* ---------- test email (Controls) ---------- */
   function fillTestFrom() {

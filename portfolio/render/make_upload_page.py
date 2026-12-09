@@ -18,6 +18,7 @@ def main():
     head = d[:d.index("<body>")]
     head = re.sub(r"<title>.*?</title>", "<title>Upload samples</title>", head, count=1)
     head = re.sub(r'<link rel="manifest"[^>]*>\n?', "", head)
+    head = head.replace("</head>", "<script>try{var t=localStorage.getItem('scout-dash-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n</head>", 1)
     card = d[d.index('<div class="card" id="ul-card">'):d.index('<div id="port-off"')].rstrip()
     card = card.replace("Add your GitHub key first (Controls tab). It needs <b>Contents: Read and write</b> permission.",
                         "Paste your GitHub key once. It needs <b>Contents: Read and write</b> permission for the scouting repo."
@@ -28,7 +29,7 @@ def main():
 <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="wrap" style="padding-top:max(18px,env(safe-area-inset-top))">
   <div class="top" style="margin-bottom:14px"><div class="brand"><div class="logo">IS</div><div><p class="hello">Scouting HQ</p><h1>Upload samples</h1></div></div>
-    <div class="top-right"><a class="btn sm" href="dashboard.html">Dashboard</a></div></div>
+    <div class="top-right"><div class="seg" id="theme-seg" role="group" aria-label="Theme"><button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div><a class="btn sm" href="dashboard.html">Dashboard</a></div></div>
   {card}
 </div>
 <script>
@@ -41,6 +42,14 @@ def main():
     set(k, v) {{ try {{ v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }} catch (e) {{}} }},
   }};
   let token = local.get("scout-dash-gh");
+  function applyTheme(t) {{
+    if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+    document.querySelectorAll("#theme-seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+    const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", dark ? "#07080d" : "#f4f5fb");
+  }}
+  applyTheme(local.get("scout-dash-theme") || "auto");
+  $("theme-seg").addEventListener("click", e => {{ const b = e.target.closest("[data-t]"); if (!b) return; local.set("scout-dash-theme", b.dataset.t === "auto" ? "" : b.dataset.t); applyTheme(b.dataset.t); }});
   const kf = $("ul-keyform");
   if (kf) kf.addEventListener("submit", e => {{ e.preventDefault(); token = $("ul-key").value.trim(); if (token) {{ local.set("scout-dash-gh", token); location.reload(); }} }});
 {js}  refreshWhenReady();
