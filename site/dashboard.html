@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Scouting Dashboard</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f8; --panel: #ffffff; --panel-2: #f0f1f5; --line: #e1e3ea; --ink: #14161d; --mute: #646b7d;
+  --accent: #2f6bff; --good: #1f9d55; --warn: #c27c0e; --bad: #d64545; --bar: #2f6bff; --bar-2: #1f9d55;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0e14; --panel: #161822; --panel-2: #1c1f2b; --line: #262a38; --ink: #f2f3f8; --mute: #9ba1b4;
+    --accent: #6d97ff; --good: #4cc77e; --warn: #f0b13a; --bad: #ff6b6b; --bar: #6d97ff; --bar-2: #4cc77e;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0e14; --panel: #161822; --panel-2: #1c1f2b; --line: #262a38; --ink: #f2f3f8; --mute: #9ba1b4;
+  --accent: #6d97ff; --good: #4cc77e; --warn: #f0b13a; --bad: #ff6b6b; --bar: #6d97ff; --bar-2: #4cc77e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: 15px; margin: 0 0 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.muted { color: var(--mute); font-size: 13px; }
+.grid { display: grid; gap: 12px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.kpi .label { font-size: 13px; color: var(--mute); }
+.kpi .value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.kpi .sub { font-size: 12px; color: var(--mute); }
+.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 14px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; gap: 6px; align-items: center; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+.dot.ok { background: var(--good); } .dot.run { background: var(--warn); } .dot.bad { background: var(--bad); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--mute); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rate { display: inline-block; width: 56px; height: 6px; background: var(--panel-2); border-radius: 3px; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+.rate i { display: block; height: 100%; background: var(--good); }
+.scroll { overflow-x: auto; }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--mute); margin-bottom: 8px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+svg text { fill: var(--mute); font-size: 10px; }
+.reply { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.reply:last-child { border-bottom: 0; }
+.reply b { font-weight: 600; }
+.reply p { margin: 4px 0 0; color: var(--mute); font-size: 14px; }
+.gate { max-width: 380px; margin: 12vh auto 0; }
+.gate input[type=password] { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font-size: 16px; }
+.gate button { margin-top: 10px; width: 100%; padding: 11px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
+.gate label { font-size: 13px; color: var(--mute); display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+.err { color: var(--bad); font-size: 14px; min-height: 20px; margin-top: 8px; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+@media (max-width: 520px) { .rate { display: none; } th, td { padding: 7px 4px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="gate" class="gate card">
+    <h1>Scouting dashboard</h1>
+    <p class="muted">The numbers are encrypted. Enter your dashboard password to open them.</p>
+    <form id="form">
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Dashboard password" required>
+      <label><input id="remember" type="checkbox"> Remember on this device</label>
+      <button type="submit">Open</button>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <div class="top">
+      <h1>Scouting dashboard</h1>
+      <div class="muted" id="updated"></div>
+    </div>
+    <div class="grid kpis" id="kpis"></div>
+    <div class="card">
+      <h2>Last 21 days</h2>
+      <div class="legend"><span style="--c: var(--bar)">Emails sent</span><span style="--c: var(--bar-2)">Replies</span></div>
+      <div id="chart"></div>
+    </div>
+    <div class="grid two">
+      <div class="card"><h2>Automation</h2><div class="chips" id="runs"></div><p class="muted" id="serper" style="margin:12px 0 0"></p></div>
+      <div class="card"><h2>All leads by status</h2><div class="chips" id="status"></div></div>
+    </div>
+    <div class="grid two">
+      <div class="card scroll"><h2>Where leads come from</h2><table id="sources"></table></div>
+      <div class="card scroll"><h2>By niche</h2><table id="niches"></table></div>
+    </div>
+    <div class="grid two">
+      <div class="card scroll"><h2>By country</h2><table id="countries"></table></div>
+      <div class="card scroll"><h2>By language</h2><table id="languages"></table></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h2>Latest replies</h2><div id="replies"></div></div>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const fmt = n => Number(n || 0).toLocaleString();
+  const ago = iso => {
+    if (!iso) return "unknown";
+    const m = Math.round((Date.now() - new Date(iso)) / 60000);
+    return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+  };
+  const store = {
+    get() { try { return localStorage.getItem("scout-dash-pw") || ""; } catch (e) { return ""; } },
+    set(v) { try { v ? localStorage.setItem("scout-dash-pw", v) : localStorage.removeItem("scout-dash-pw"); } catch (e) {} },
+  };
+
+  async function decrypt(pw) {
+    const res = await fetch("dashboard/stats.enc.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("nodata");
+    const box = await res.json();
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(box.salt), iterations: box.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(box.iv) }, key, b64(box.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  function table(el, rows, label) {
+    const head = `<tr><th>${label}</th><th class="n">Emailed</th><th class="n">Replied</th><th class="n">Waiting</th></tr>`;
+    el.innerHTML = head + rows.map(([k, e, r, w]) => {
+      const pct = e ? Math.round(100 * r / e) : 0;
+      return `<tr><td>${esc(k)}</td><td class="n">${fmt(e)}</td><td class="n"><span class="rate"><i style="width:${Math.min(100, pct * 3)}%"></i></span>${fmt(r)}${e ? ` · ${pct}%` : ""}</td><td class="n">${fmt(w)}</td></tr>`;
+    }).join("");
+  }
+
+  function chart(days) {
+    const W = 680, H = 180, pad = 22, n = days.length, bw = (W - pad) / n;
+    const max = Math.max(1, ...days.map(d => d.sent + d.followups), ...days.map(d => d.replies));
+    let bars = "";
+    days.forEach((d, i) => {
+      const x = pad + i * bw, sent = d.sent + d.followups, hs = (H - 30) * sent / max, hr = (H - 30) * d.replies / max;
+      bars += `<rect x="${x + 2}" y="${H - 18 - hs}" width="${bw * 0.55}" height="${hs}" rx="2" fill="var(--bar)"><title>${d.day}: ${sent} sent</title></rect>`;
+      bars += `<rect x="${x + 2 + bw * 0.55}" y="${H - 18 - hr}" width="${bw * 0.3}" height="${hr}" rx="2" fill="var(--bar-2)"><title>${d.day}: ${d.replies} replies</title></rect>`;
+      if (i % 3 === 0 || i === n - 1) bars += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${d.day.slice(5)}</text>`;
+    });
+    $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Emails sent and replies per day">
+      <text x="0" y="12">${max}</text><line x1="${pad}" x2="${W}" y1="${H - 18}" y2="${H - 18}" stroke="var(--line)"/>${bars}</svg>`;
+  }
+
+  function render(s) {
+    const t = s.totals || {}, emailed = (t.sent || 0) + (t.followed_up || 0) + (t.replied || 0) + (t.bounced || 0);
+    const rate = emailed ? (100 * (t.replied || 0) / emailed).toFixed(1) : "0";
+    const tiles = [
+      ["Sent today", `${fmt(s.today.sent)}${s.today.cap ? ` / ${s.today.cap}` : ""}`, `${fmt(s.today.followups)} follow-ups today`],
+      ["Replies", fmt(t.replied), `${fmt(s.today.replies)} today`],
+      ["Reply rate", `${rate}%`, `of ${fmt(emailed)} emailed`],
+      ["Waiting to send", fmt(t.new), `${fmt(s.leads)} leads saved`],
+      ["Bounced", fmt(t.bounced), emailed ? `${(100 * (t.bounced || 0) / emailed).toFixed(1)}% of emailed` : ""],
+    ];
+    $("kpis").innerHTML = tiles.map(([l, v, sub]) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${sub}</div></div>`).join("");
+    chart(s.daily || []);
+    $("runs").innerHTML = Object.entries(s.runs || {}).map(([k, r]) => {
+      const cls = r.status !== "completed" ? "run" : r.result === "success" ? "ok" : "bad";
+      return `<span class="chip"><i class="dot ${cls}"></i>${k}: ${r.status === "completed" ? (r.result || "done") : r.status.replace("_", " ")}, ${ago(r.at)}</span>`;
+    }).join("");
+    $("serper").textContent = s.serper && s.serper.balance != null ? `Serper search credits: ${fmt(s.serper.balance)} (checked ${ago(s.serper.at)})` : "";
+    $("status").innerHTML = Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${esc(k.replace("_", " "))}: ${fmt(v)}</span>`).join("");
+    table($("sources"), s.sources || [], "Source");
+    table($("niches"), s.niches || [], "Niche");
+    table($("countries"), s.countries || [], "Country");
+    table($("languages"), s.languages || [], "Language");
+    $("replies").innerHTML = (s.replies || []).map(r => `<div class="reply"><b>${esc(r.name)}</b> <span class="muted">· ${esc(r.source)} · ${esc(r.niche)}${r.country ? " · " + esc(r.country) : ""} · ${esc(r.replied)}</span>
+      ${r.url ? `<br><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a>` : ""}${r.text ? `<p>${esc(r.text)}</p>` : ""}</div>`).join("") || `<p class="muted">No replies yet.</p>`;
+    $("updated").textContent = `Data from ${new Date(s.generated_at).toLocaleString()} · refreshes every 3 hours`;
+  }
+
+  async function open(pw, remember) {
+    $("err").textContent = "";
+    try {
+      const s = await decrypt(pw);
+      store.set(remember ? pw : "");
+      $("gate").hidden = true; $("app").hidden = false; render(s);
+    } catch (e) {
+      store.set("");
+      $("err").textContent = e.message === "nodata" ? "No dashboard data yet. It appears after the next refresh." : "That password didn't open the data.";
+    }
+  }
+  $("form").addEventListener("submit", e => { e.preventDefault(); open($("pw").value, $("remember").checked); });
+  const saved = store.get();
+  if (saved) { $("remember").checked = true; open(saved, true); }
+})();
+</script>
+</body>
+</html>
