@@ -1,6 +1,6 @@
 # Portfolio site
 
-Live at **https://iffy13.github.io/scouting/** after a push to `main` (the Portfolio site workflow publishes `site/` to gh-pages).
+Live at **https://portfolio.iffystudio.site/** after a push to `main` (the Portfolio site workflow publishes `site/` to gh-pages).
 
 ## Pages
 
@@ -48,6 +48,6 @@ The 3D pieces are deliberately NOT in `works.json`, so `threed_ready()` stays fa
 
 
 ## AI video page and character models (added)
-- `ai-video.html` is built by `portfolio/render/make_ai_video_page.py` from the clips in `site/ai-video/` (an .mp4 and a poster .jpg each; edit `GROUPS` in the script to change what is shown). The page states plainly that the clips are AI generated sample work with invented brands, and the clips keep their sound.
+- `ai-video.html` is built by `portfolio/render/make_ai_video_page.py` from the clips in `site/ai-video/` (an .mp4 and a poster .jpg each; edit `GROUPS` in the script to change what is shown). The page states plainly that the clips are AI generated sample work (a few concept pieces use well-known brand names as a test, and the page says so), and the clips keep their sound. `RATIO` and `CONTAIN` in the script set each clip's real frame shape.
 - The "Finished character models" section of `3d.html` comes from `make_3d_page.py`. The stills and loops of the knight, anime character, harpy and rigged runner are rendered by `portfolio/render/models/run.js` from the .glb files in the iffy-portfolio repo (`MODELS=<folder with the .glb files> node run.js`). The Naija Life cast still and clip are copied from the same repo.
 - `contactbar.ensure()` now also adds the "AI Video" nav link after "3D", so rebuilding any page from its template keeps it.

@@ -59,12 +59,13 @@
           f.dataset.game = w.game;
           const label = w.game === "minecraft" ? "Minecraft" : (w.game === "roblox" ? "Roblox" : (GAMEDEV.has(w.game) ? "Unreal & Steam" : (w.game === "fortnite" ? "Fortnite" : (w.game === "valorant" ? "Valorant" : ""))));
           const media = w.video
-            ? `<video src="${esc(w.src)}" muted loop playsinline autoplay preload="metadata" aria-label="${esc((label ? label + " animation: " : "Animation: ") + w.title)}" data-zoom></video>`
+            ? `<video data-src="${esc(w.src)}" muted loop playsinline preload="none" aria-label="${esc((label ? label + " animation: " : "Animation: ") + w.title)}" data-zoom></video>`
             : `<img src="${esc(w.src)}" alt="${esc((label ? label + " thumbnail: " : "Thumbnail: ") + w.title)}" loading="${i < 4 ? "eager" : "lazy"}" data-zoom>`;
           f.innerHTML = media +
             `<figcaption><span class="name">${esc(w.title)}</span>${w.format ? `<span class="tag ${w.game === "minecraft" ? "mc" : ""}">${esc(w.format)}</span>` : ""}</figcaption>`;
           wall.appendChild(f);
         });
+        lazyClips(wall);
       }
       if (ba) {
         (data.beforeAfter || [])
@@ -82,6 +83,21 @@
       if (wall) wall.innerHTML = '<p class="lede">The gallery could not load. Refresh the page to try again.</p>';
     });
   }
+
+  /* animation clips load and play only when they scroll near the screen, and pause when they leave it */
+  function lazyClips(root) {
+    const clips = root.querySelectorAll("video[data-src]");
+    if (!clips.length) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!("IntersectionObserver" in window)) { clips.forEach(v => { v.src = v.dataset.src; if (!reduce) v.autoplay = true; }); return; }
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      const v = e.target;
+      if (e.isIntersecting) { if (!v.getAttribute("src")) v.src = v.dataset.src; if (!reduce) v.play().catch(() => {}); }
+      else v.pause();
+    }), { rootMargin: "200px" });
+    clips.forEach(v => io.observe(v));
+  }
+  lazyClips(document);
 
   const chips = document.querySelectorAll(".chip");
   chips.forEach(c => c.addEventListener("click", () => {
@@ -103,7 +119,7 @@
         vi.hidden = true;
         vv.hidden = false;
         const full = media.dataset.full;
-        vv.src = full || media.currentSrc || media.src;
+        vv.src = full || media.currentSrc || media.src || media.dataset.src;
         vv.muted = !full;
         vv.loop = !full;
         vv.play().catch(() => {});
