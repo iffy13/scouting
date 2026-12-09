@@ -518,6 +518,21 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .fuline.due .when2 { color: var(--bad); }
 .chips2 { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
 .chips2 button[aria-pressed="true"] { background: var(--grad); color: #fff; border-color: transparent; }
+
+.ul-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.ul-tools input { flex: 1 1 180px; min-width: 0; }
+.ul-chips { display: flex; gap: 6px; } .ul-chips button { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--mute); border-radius: 99px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+.ul-chips button.on { color: #fff; background: var(--grad); border-color: transparent; }
+.ul-hist { display: grid; gap: 8px; }
+.ul-h { display: grid; grid-template-columns: 56px 1fr auto; gap: 11px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.ul-h .ul-th { width: 56px; height: 56px; border-radius: 9px; }
+.ul-h .nm { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ul-h .sub { font-size: 12.5px; color: var(--mute); margin-top: 2px; }
+.ul-h .ul-pill.w { background: rgba(251, 191, 36, .16); color: var(--warn); } .ul-h .ul-pill.d { background: rgba(52, 211, 153, .16); color: var(--good); }
+.ul-dup { color: var(--warn); font-size: 13px; } .ul-dup button { margin-left: 8px; }
+.ul-item.dup .ul-pill { background: rgba(251, 191, 36, .16); color: var(--warn); }
+.ul-item.dup .ul-steps, .ul-item.dup .ul-bar, .ul-item.dup .ul-meta span:nth-child(n+2) { display: none; }
+.ul-sub .linkbtn { white-space: nowrap; flex: none; }
 </style>
 </head>
 <body>
@@ -552,8 +567,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           </div>
           <div id="ul-queue" class="ul-queue"></div>
         </div>
-        <div class="ul-sub"><h3>In the inbox, waiting for Claude</h3><button class="linkbtn" id="ul-clear" type="button" hidden>Clear the inbox</button></div>
-        <div id="ul-list" class="ul-grid"></div>
+        <div class="ul-sub"><h3 id="ul-count">Your uploads</h3><button class="linkbtn" id="ul-clear" type="button" hidden>Clear the inbox</button></div>
+        <p class="muted" style="margin:-4px 0 10px;font-size:13px">Everything you have uploaded, newest first, so you never send the same file twice. <b>Waiting</b> = in the inbox for Claude. <b>Processed</b> = Claude has sorted it, or the inbox was cleared.</p>
+        <div class="ul-tools"><input id="ul-search" type="search" placeholder="Search your uploads" autocomplete="off"><div class="ul-chips" id="ul-chips"><button type="button" data-f="all" class="on">All</button><button type="button" data-f="waiting">Waiting</button><button type="button" data-f="done">Processed</button></div></div>
+        <div id="ul-list" class="ul-hist"></div>
       </div>
 </div>
 <script>
@@ -572,7 +589,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
      Files over 40 MB go up in parts (Claude joins them again). Real upload progress comes from XMLHttpRequest. A separate branch keeps big
      files out of main's history; "Clear the inbox" deletes it once everything is sorted. */
   (function () {
-    const MAX = 100 * 1024 * 1024, PART = 40 * 1024 * 1024, UB = "inbox", RAW = `https://raw.githubusercontent.com/${REPO}/${UB}/`;
+    const MAX = 100 * 1024 * 1024, PART = 40 * 1024 * 1024, UB = "inbox", LOGPATH = "inbox-log/uploads.json", RAW = `https://raw.githubusercontent.com/${REPO}/${UB}/`;
     const safe = n => n.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "file";
     const mb = n => (n / 1048576 >= 10 ? (n / 1048576).toFixed(0) : (n / 1048576).toFixed(1)) + " MB";
     const secs = t => t < 60 ? `${Math.max(1, Math.round(t))} s` : `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
@@ -612,7 +629,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
     /* ---- queue ---- */
     const items = []; let running = false, t0 = 0, doneBytes = 0, samples = [];
-    const counted = () => items.filter(i => !i.rej);
+    const counted = () => items.filter(i => !i.rej && i.state !== "dup" && i.state !== "skip");
     const total = () => counted().reduce((a, i) => a + i.file.size, 0);
     const sent = () => items.reduce((a, i) => a + i.sent, 0);
     function thumb(i) {
@@ -636,8 +653,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     }
     function draw(i) {
       const pct = Math.min(100, Math.round(i.sent / i.file.size * 100));
-      const st = { queued: "Waiting", read: "Reading", up: "Uploading", save: "Saving", ok: "Saved", bad: "Failed" }[i.state];
-      const cls = i.state === "up" || i.state === "read" || i.state === "save" ? "up" : i.state === "queued" ? "" : i.state;
+      const st = { queued: "Waiting", read: "Reading", up: "Uploading", save: "Saving", ok: "Saved", bad: "Failed", dup: "Already uploaded", skip: "Skipped" }[i.state];
+      const cls = i.state === "up" || i.state === "read" || i.state === "save" ? "up" : i.state === "queued" || i.state === "skip" ? "" : i.state;
       i.el.className = `ul-item ${cls}`;
       const parts = i.n > 1 ? ` · part ${Math.min(i.part + 1, i.n)} of ${i.n}` : "";
       const step = k => ["read", "up", "ok"].indexOf(k);
@@ -648,16 +665,16 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <div class="ul-bar${i.state === "save" || i.state === "read" ? " busy" : ""}"><i style="width:${i.state === "ok" ? 100 : pct}%"></i></div>
         <div class="ul-meta"><span>${mb(i.sent)} of ${mb(i.file.size)}${i.n > 1 ? ` · ${i.n} parts` : ""}${i.state === "up" || i.state === "save" ? parts.replace(/^ · /, " · ") : ""}</span>${i.speed && i.state === "up" ? `<span>${mb(i.speed)}/s</span>` : ""}${i.cat ? `<span>for ${esc(i.catName)}</span>` : ""}</div>
         <div class="ul-steps"><span class="${sc(0)}">Read</span><span class="${sc(1)}">Upload</span><span class="${sc(2)}">Saved to inbox</span></div>
-        ${i.err ? `<div class="ul-err">${esc(i.err)}${i.rej ? "" : ` <button class="linkbtn" data-retry="${i.id}" type="button">Try again</button>`}</div>` : ""}</div>`;
+        ${i.state === "dup" ? `<div class="ul-dup">You already uploaded this file on ${esc(fmtDate(i.dup.d))} (${esc(i.dup.status || "in your history")}). <button class="linkbtn" data-skip="${i.id}" type="button">Skip it</button> <button class="linkbtn" data-force="${i.id}" type="button">Upload anyway</button></div>` : ""}${i.err ? `<div class="ul-err">${esc(i.err)}${i.rej ? "" : ` <button class="linkbtn" data-retry="${i.id}" type="button">Try again</button>`}</div>` : ""}</div>`;
     }
     function drawAll() {
       const o = $("ul-overall"); if (!items.length) { o.hidden = true; return; }
       o.hidden = false;
       const T = total() || 1, S = sent(), live = items.some(i => ["read", "up", "save"].includes(i.state));
-      const okN = items.filter(i => i.state === "ok").length, badN = items.filter(i => i.state === "bad").length, nAll = counted().length;
+      const okN = items.filter(i => i.state === "ok").length, badN = items.filter(i => i.state === "bad").length, nAll = counted().length, dupN = items.filter(i => i.state === "dup").length;
       const now = performance.now(); samples.push([now, S]); samples = samples.filter(x => now - x[0] < 6000);
       const sp = samples.length > 1 ? (S - samples[0][1]) / ((now - samples[0][0]) / 1000) : 0;
-      $("ul-otitle").textContent = live ? `Uploading ${okN + 1} of ${nAll}` : badN ? `${okN} of ${items.length} uploaded, ${badN} failed` : `All ${items.length} uploaded`;
+      $("ul-otitle").textContent = live ? `Uploading ${okN + 1} of ${nAll}` : badN ? `${okN} of ${nAll} uploaded, ${badN} failed` : dupN ? `${okN} uploaded, ${dupN} already in your history` : `All ${nAll} uploaded`;
       $("ul-ostat").textContent = `${mb(S)} of ${mb(T)}${live && sp > 20000 ? ` · ${mb(sp)}/s · about ${secs((T - S) / sp)} left` : ""}`;
       $("ul-obar").style.width = Math.min(100, S / T * 100) + "%";
       $("ul-obar").parentElement.classList.toggle("busy", live && sp < 20000);
@@ -677,6 +694,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       }
       if (note) await send(`${dir}/${i.name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${i.file.name}`, () => {});
       i.state = "ok"; i.sent = i.file.size; draw(i); drawAll();
+      await record({ n: i.file.name, s: i.file.size, d: new Date().toISOString(), c: i.cat, st: `${i.dir}/${i.name}`, note: i.note || "" });
     }
     async function run() {
       if (running) return; running = true;
@@ -687,17 +705,22 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       }
       running = false; drawAll(); refresh();
     }
-    function add(files) {
+    async function add(files) {
+      if (!logLoaded) await refresh();
       const cat = $("ul-cat").value, note = $("ul-note").value.trim(), dir = "inbox" + (cat ? "/" + cat : "");
       const catName = $("ul-cat").selectedOptions[0].textContent;
       for (const f of files) {
         const i = { id: items.length, file: f, state: "queued", sent: 0, part: 0, n: Math.max(1, Math.ceil(f.size / PART)), name: `${new Date().toISOString().slice(0, 10)}-${safe(f.name)}`, dir, note, cat, catName, el: document.createElement("div"), err: "", speed: 0 };
         if (f.size > MAX) { i.rej = true; i.state = "bad"; i.err = `This file is ${mb(f.size)} and the limit is 100 MB. Trim or compress it first.`; i.n = 1; }
+        const hit = !i.rej && findDup(f); if (hit) { i.state = "dup"; i.dup = hit; }
         i.th = thumb(i); items.push(i); vidThumb(i); $("ul-queue").append(i.el); draw(i);
       }
       $("ul-note").value = ""; drawAll(); run();
     }
     $("ul-queue").addEventListener("click", e => {
+      const sk = e.target.closest("[data-skip]"), fc = e.target.closest("[data-force]");
+      if (sk) { const i = items[+sk.dataset.skip]; i.state = "skip"; i.rej = true; i.el.remove(); drawAll(); return; }
+      if (fc) { const i = items[+fc.dataset.force]; i.state = "queued"; i.dup = null; draw(i); run(); return; }
       const b = e.target.closest("[data-retry]"); if (!b) return;
       const i = items[+b.dataset.retry]; if (!i || running) return; i.state = "queued"; i.err = ""; draw(i); run();
     });
@@ -708,25 +731,67 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     drop.addEventListener("drop", e => { const f = [...(e.dataTransfer || {}).files || []]; if (f.length) add(f); });
     drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("ul-file").click(); } });
 
-    /* ---- what is waiting in the inbox ---- */
+    /* ---- history: every upload ever made, kept in inbox-log/uploads.json on main (names only) ---- */
+    const fmtDate = d => { try { return new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } };
+    const b64u = t => btoa(unescape(encodeURIComponent(t)));
+    const fromB64 = t => decodeURIComponent(escape(atob(t.replace(/\s/g, ""))));
+    const localLog = () => { try { return JSON.parse(localStorage.getItem("ul-local-log") || "[]"); } catch (e) { return []; } };
+    let LOG = [], WAIT = new Map(), logLoaded = false, filter = "all";
+    async function readLog() {
+      const r = await api(`/contents/${LOGPATH}?ref=${BRANCH}&t=${Date.now()}`);
+      if (!r.ok) return { sha: null, items: [] };
+      const j = await r.json(); let items = [];
+      try { items = (JSON.parse(fromB64(j.content)).items) || []; } catch (e) { items = []; }
+      return { sha: j.sha, items };
+    }
+    async function record(entry) {
+      try { localStorage.setItem("ul-local-log", JSON.stringify(localLog().concat([entry]).slice(-300))); } catch (e) {}
+      for (let k = 0; k < 4; k++) {
+        const { sha, items: old } = await readLog();
+        if (old.some(x => x.st === entry.st)) return;
+        const body = { message: "Upload history", content: b64u(JSON.stringify({ items: old.concat([entry]) }, null, 1)), branch: BRANCH };
+        if (sha) body.sha = sha;
+        const r = await api(`/contents/${LOGPATH}`, { method: "PUT", body: JSON.stringify(body) });
+        if (r.ok) return; if (r.status !== 409 && r.status !== 422) return;
+      }
+    }
+    function allEntries() {
+      const seen = new Set(LOG.map(x => x.st)), extra = localLog().filter(x => !seen.has(x.st));
+      const list = LOG.concat(extra);
+      const known = new Set(list.map(x => x.st));
+      WAIT.forEach((g, k) => { if (!known.has(k)) list.push({ n: g.name, s: g.size, d: null, c: (k.match(/^inbox\/([^/]+)\//) || [])[1] || "", st: k, note: "", extra: true }); });
+      return list.map(x => ({ ...x, status: WAIT.has(x.st) ? "waiting" : "done" })).sort((a, b) => (b.d || "").localeCompare(a.d || ""));
+    }
+    function findDup(f) {
+      const nm = f.name.toLowerCase();
+      const e = allEntries().find(x => x.n && x.n.toLowerCase() === nm && x.s === f.size);
+      return e ? { d: e.d, status: e.status === "waiting" ? "still waiting in the inbox" : "already processed" } : null;
+    }
+    function renderHist() {
+      const q = ($("ul-search").value || "").trim().toLowerCase(), all = allEntries();
+      const w = all.filter(x => x.status === "waiting").length;
+      $("ul-count").textContent = `Your uploads (${all.length}): ${w} waiting, ${all.length - w} processed`;
+      const rows = all.filter(x => (filter === "all" || (filter === "waiting") === (x.status === "waiting")) && (!q || x.n.toLowerCase().includes(q) || (x.c || "").includes(q)));
+      $("ul-list").innerHTML = rows.length ? rows.map(x => {
+        const g = WAIT.get(x.st), th = g && isImg(x.n) && !g.parts ? `<img src="${RAW}${x.st.split("/").map(encodeURIComponent).join("/")}" alt="" loading="lazy">` : esc(ext(x.n).toUpperCase());
+        return `<div class="ul-h"><div class="ul-th">${th}</div><div style="min-width:0"><div class="nm" title="${esc(x.n)}">${esc(x.n)}</div><div class="sub">${mb(x.s)}${x.d ? " · " + esc(fmtDate(x.d)) : ""}${x.c ? " · " + esc(x.c) : ""}${x.note ? " · " + esc(x.note) : ""}</div></div><span class="ul-pill ${x.status === "waiting" ? "w" : "d"}">${x.status === "waiting" ? "Waiting" : "Processed"}</span></div>`;
+      }).join("") : `<div class="ul-empty">${all.length ? "No uploads match." : "Nothing uploaded yet."}</div>`;
+    }
     async function ls(dir) { const r = await api(`/contents/${dir}?ref=${UB}&t=${Date.now()}`); return r.ok ? r.json() : []; }
     async function refresh() {
       gate(); if (!token) return;
       try {
-        const top = await ls("inbox"); const files = [];
+        const [log, top] = await Promise.all([readLog(), ls("inbox")]); const files = [];
         for (const e of top) { if (e.type === "dir") (await ls(e.path)).forEach(x => x.type === "file" && files.push(x)); else if (e.type === "file") files.push(e); }
         const real = files.filter(f => !/^(readme\.md|\.gitkeep)$/i.test(f.name) && !/\.note\.txt$/i.test(f.name));
-        const groups = {};
-        real.forEach(f => { const k = f.path.replace(/\.part\d{3}$/, ""); const g = groups[k] = groups[k] || { size: 0, parts: 0, name: f.name.replace(/\.part\d{3}$/, ""), path: f.path }; g.size += f.size; if (/\.part\d{3}$/.test(f.name)) g.parts++; });
-        const keys = Object.keys(groups);
-        $("ul-list").innerHTML = keys.length ? keys.map(k => {
-          const g = groups[k], cat = (k.match(/^inbox\/([^/]+)\//) || [])[1];
-          const th = isImg(g.name) && !g.parts ? `<img src="${RAW}${g.path.split("/").map(encodeURIComponent).join("/")}" alt="" loading="lazy">` : esc(ext(g.name).toUpperCase());
-          return `<div class="ul-card"><div class="ul-th">${th}</div><div class="ul-in"><b title="${esc(g.name)}">${esc(g.name)}</b><span>${mb(g.size)}${g.parts ? ` · ${g.parts} parts` : ""}</span><span>${esc(cat || "no page chosen")}</span></div></div>`;
-        }).join("") : '<div class="ul-empty">Nothing waiting. Everything has been sorted.</div>';
-        $("ul-clear").hidden = !keys.length;
-      } catch (e) { $("ul-list").innerHTML = `<div class="ul-empty">Could not read the inbox (${esc(e.message)}).</div>`; }
+        WAIT = new Map();
+        real.forEach(f => { const k = f.path.replace(/\.part\d{3}$/, ""); const g = WAIT.get(k) || { size: 0, parts: 0, name: f.name.replace(/\.part\d{3}$/, "") }; g.size += f.size; if (/\.part\d{3}$/.test(f.name)) g.parts++; WAIT.set(k, g); });
+        LOG = log.items; logLoaded = true;
+        renderHist(); $("ul-clear").hidden = !WAIT.size;
+      } catch (e) { $("ul-list").innerHTML = `<div class="ul-empty">Could not read your uploads (${esc(e.message)}).</div>`; }
     }
+    $("ul-search").addEventListener("input", renderHist);
+    $("ul-chips").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.f; [...$("ul-chips").children].forEach(x => x.classList.toggle("on", x === b)); renderHist(); });
     $("ul-clear").addEventListener("click", async () => {
       if (!confirm("Delete everything waiting in the inbox? Only do this after Claude has told you the files are sorted.")) return;
       const r = await api(`/git/refs/heads/${UB}`, { method: "DELETE" });

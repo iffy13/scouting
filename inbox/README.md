@@ -19,3 +19,6 @@ add it to the site and clear it out of this folder.
 
 ## Upload from the dashboard
 The Portfolio tab of the dashboard has an **Upload samples** card. Pick a page (or "not sure"), add an optional note, choose files (up to about 60 MB each). Up to 100 MB each; files over 40 MB upload in parts and are joined again. They land on a separate branch named `inbox` (so big files stay out of the main history), in a sub-folder named for the page you picked. After Claude has sorted them, use **Clear the inbox** in the card to delete that branch. Your GitHub key in the Controls tab needs **Contents: Read and write** permission for this. Then tell Claude "check the inbox".
+
+## Upload history
+The upload page (`upload.html`) keeps a permanent list of every file you have uploaded (names, sizes, dates only, in `inbox-log/uploads.json`). It warns you before you upload the same file twice. **Waiting** means it is in the inbox for Claude; **Processed** means it has been sorted or the inbox was cleared.
