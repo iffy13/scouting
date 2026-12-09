@@ -542,10 +542,11 @@ YT_TOPICS_VAL = [
     "valorant lineups", "valorant radiant", "valorant gameplay", "valorant clips", "valorant episode",
     "valorant 1v5", "valorant custom", "valorant tournament", "valorant new agent", "valorant sova",
 ]
-LANGS = [l.strip() for l in os.getenv("SCOUT_LANGS", "pt,es,fr").split(",") if l.strip()]
+LANGS = [l.strip() for l in os.getenv("SCOUT_LANGS", "pt,es,fr,ja").split(",") if l.strip()]
+PAY_REGIONS = [r.strip() for r in os.getenv("PAY_REGIONS", "US,GB,CA,AU,US,NZ,IE,US,SG,AE").split(",") if r.strip()]
 LANG_NICHES = ("roblox", "minecraft")
-LANG_REGIONS = {"pt": ["BR", "PT"], "es": ["MX", "AR", "CO", "ES", "CL", "PE"], "fr": ["FR", "CA", "BE"]}
-LANG_NAME = {"pt": "Portuguese", "es": "Spanish", "fr": "French", "en": "English"}
+LANG_REGIONS = {"pt": ["BR", "PT"], "es": ["MX", "ES", "AR", "CL", "CO"], "fr": ["FR", "CA", "BE", "CH"], "ja": ["JP"]}
+LANG_NAME = {"ja": "Japanese", "pt": "Portuguese", "es": "Spanish", "fr": "French", "en": "English"}
 LANG_TOPICS = {
     "pt": {"roblox": ["roblox brasil", "roblox história", "roblox engraçado", "roblox obby", "roblox terror", "criando um jogo no roblox",
                       "roblox tycoon", "roblox adopt me", "roblox brookhaven rp", "roblox blox fruits", "roblox shorts", "roblox roleplay"],
@@ -557,6 +558,8 @@ LANG_TOPICS = {
            "minecraft": ["minecraft supervivencia", "minecraft servidor", "minecraft mods", "minecraft hardcore", "minecraft serie",
                          "minecraft construcción", "minecraft redstone", "minecraft modpack", "minecraft shorts", "minecraft animación",
                          "minecraft reto", "minecraft español"]},
+    "ja": {"roblox": ["ロブロックス 実況", "roblox 実況", "ロブロックス ゲーム", "roblox 日本", "ロブロックス 脱出", "roblox ホラー"],
+           "minecraft": ["マイクラ 実況", "マインクラフト 実況", "マイクラ 建築", "マイクラ サバイバル", "マイクラ ハードコア", "マイクラ MOD"]},
     "fr": {"roblox": ["roblox français", "roblox histoire", "roblox drôle", "roblox obby", "roblox horreur", "créer un jeu roblox",
                       "roblox tycoon", "roblox brookhaven", "roblox adopt me", "roblox shorts", "roblox roleplay", "roblox blox fruits"],
            "minecraft": ["minecraft survie", "minecraft serveur", "minecraft mods", "minecraft hardcore", "minecraft série",
@@ -717,6 +720,32 @@ INDIA_HINTS = re.compile(r"[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF
                          r"\b(hindi|india|indian|bharat|desi|tamil|telugu|bengali|marathi|kannada|malayalam|punjabi)\b", re.I)
 
 
+KANA = re.compile(r"[\u3040-\u30ff]")
+HANGUL = re.compile(r"[\uac00-\ud7af]")
+DISTINCT = {
+    "pt": r"\b(não|você|vídeos|inscreva|inscritos|meu canal|minha|também|então|obrigad[oa]|é|com|para)\b",
+    "es": r"\b(el|los|las|que|para|con|suscríbete|suscriptores|mi canal|también|gracias|juegos|está)\b",
+    "fr": r"\b(le|les|des|une|abonnez|abonnés|chaîne|vidéos|merci|avec|pour|je|mes|est)\b",
+    "de": r"\b(der|die|das|und|ich|mit|für|auf|nicht|abonnieren|abonnenten|kanal)\b",
+    "it": r"\b(il|gli|che|per|con|iscriviti|iscritti|canale|anche|grazie|sono)\b",
+}
+ENGLISH = r"\b(the|and|you|my|to|of|is|in|for|with|subscribe|videos|channel|this|on)\b"
+
+
+def detect_lang(text):
+    """The language a channel writes in, from its own name and description. 'en' when unsure."""
+    t = text or ""
+    if len(KANA.findall(t)) >= 5:
+        return "ja"
+    if len(HANGUL.findall(t)) >= 5:
+        return "ko"
+    low = t.lower()
+    en = len(re.findall(ENGLISH, low))
+    scores = {k: len(re.findall(v, low)) for k, v in DISTINCT.items()}
+    best = max(scores, key=scores.get)
+    return best if scores[best] >= 3 and scores[best] > en else "en"
+
+
 def skip_market(country, text="", email=""):
     if (country or "").upper() in SKIP_COUNTRIES:
         return True
@@ -760,8 +789,12 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang
                                        "subscribers": subs, "discord": disc, "whatsapp": wa, "uploads": uploads, "snippet": desc[:200],
                                        "key": f"yt:{cid}"})
                 continue  # only addresses the creator presents as a contact; random ones in descriptions bounce
+            if lang == "en":
+                lang_found = detect_lang(sn.get("title", "") + " " + desc)
+            else:
+                lang_found = lang
             leads.append({
-                "source": source, "niche": niche, "lang": lang, "channel": sn.get("title", ""), "channel_id": cid,
+                "source": source, "niche": niche, "lang": lang_found, "channel": sn.get("title", ""), "channel_id": cid,
                 "url": f"https://www.youtube.com/channel/{cid}", "email": emails[0], "other_emails": emails[1:],
                 "subscribers": subs, "videos": int(st.get("videoCount", 0) or 0),
                 "country": sn.get("country", ""), "last_upload": (last_upload.get(cid, "") or "")[:10],
@@ -815,9 +848,8 @@ def youtube_api_leads(seen, niche="roblox", lang="en"):
     for q in topics[:per]:
         params = {"part": "snippet", "q": q, "type": "video", "order": "date",
                   "publishedAfter": after, "maxResults": 50, "relevanceLanguage": lang}
-        if lang != "en":
-            regions = LANG_REGIONS[lang]
-            params["regionCode"] = regions[_slot(len(regions), 1) % len(regions)]
+        regions = LANG_REGIONS[lang] if lang != "en" else PAY_REGIONS
+        params["regionCode"] = regions[_slot(len(regions), 1) % len(regions)]
         try:
             data = yt_get("search", params)
         except urllib.error.HTTPError as e:

@@ -363,6 +363,39 @@ def is_small(lead):
 # ---- Other languages (Portuguese, Spanish, French): the same plain, honest approach, written in their language.
 # No free offer and no price in the first message. Have a native speaker read these before you rely on them.
 LANG_PACK = {
+    "ja": {
+        "name": "Japanese",
+        "greet": ["{name}様", "{name}様、はじめまして。"], "greet0": ["はじめまして。", "突然のご連絡失礼いたします。"],
+        "subjects": ["{name}様へ", "チャンネルについてのご相談", "次の動画のサムネイルについて", "{name}様 サムネイルのご提案"],
+        "subjects0": ["チャンネルについてのご相談", "次の動画のサムネイルについて"],
+        "open_t": ["「{title}」を拝見しました。", "「{title}」からチャンネルを拝見しました。"],
+        "open": ["チャンネルを拝見しました。", "先日チャンネルを拝見しました。"],
+        "thumb_open": ["「{title}」を拝見しました。個人的には、サムネイルで動画の魅力がもっと伝わると思いました。",
+                       "「{title}」を拝見しました。サムネイルを工夫すると、さらにクリックされると思います。"],
+        "thumb_offer": ["{game}のサムネイルを制作しており、改善案がいくつかあります。", "{game}のサムネイル制作をしており、変更案をお見せできます。"],
+        "offer": ["{game}のサムネイルと動画編集を制作しています。", "{game}チャンネル向けにサムネイルや編集を制作しています。"],
+        "ask": ["よろしければ、少しお話しできますか？", "ご興味はございますか？"],
+        "sign": ["よろしくお願いいたします。", "何卒よろしくお願いいたします。"], "work": "制作実績: {p}",
+        "optout": "ご不要でしたら「不要」とご返信ください。以後ご連絡はいたしません。",
+        "follow": ["先日お送りしたメールが埋もれていないか気になり、再度ご連絡いたしました。ご興味はございますか？",
+                   "先日のご連絡の件、もしご興味があればお気軽にご返信ください。"],
+    },
+    "it": {
+        "name": "Italian",
+        "greet": ["Ciao {name},", "Ciao {name}!"], "greet0": ["Ciao,", "Buongiorno,"],
+        "subjects": ["{name}", "una domanda sul tuo canale", "un'idea per il prossimo video", "miniature per {name}?"],
+        "subjects0": ["una domanda sul tuo canale", "un'idea per il prossimo video"],
+        "open_t": ["Ho visto il tuo video \"{title}\" oggi.", "Ho trovato il tuo canale grazie a \"{title}\"."],
+        "open": ["Ho trovato il tuo canale oggi.", "Mi sono imbattuto nel tuo canale oggi."],
+        "thumb_open": ["Ho visto il tuo video \"{title}\" oggi. Secondo me la miniatura non mostra il meglio del video.",
+                       "Ho trovato il tuo canale grazie a \"{title}\". Credo che la miniatura potrebbe fare di più."],
+        "thumb_offer": ["Realizzo miniature per {game} e ho qualche idea per questa.", "Realizzo miniature per {game} e posso mostrarti cosa cambierei."],
+        "offer": ["Realizzo miniature ed editing per canali {game} della tua dimensione.", "Realizzo miniature per {game}, soprattutto per canali in crescita."],
+        "ask": ["Ti va di parlarne un attimo?", "Ti interessa?"],
+        "sign": ["Un saluto,", "Grazie,"], "work": "I miei lavori: {p}",
+        "optout": "Se non ti interessa, rispondi \"no\" e non ti scriverò più.",
+        "follow": ["Ti riscrivo nel caso la mia email si fosse persa. Ti interessa?", "Volevo solo sapere se hai visto il mio messaggio. Ne parliamo?"],
+    },
     "pt": {
         "name": "Portuguese",
         "greet": ["Oi {name},", "Olá {name},", "E aí {name},"], "greet0": ["Oi,", "Olá,"],
@@ -434,7 +467,8 @@ def compose_lang(lead):
         opener, offer = r.choice(P["open_t"]).replace("{title}", title), r.choice(P["offer"])
     else:
         opener, offer = r.choice(P["open"]), r.choice(P["offer"])
-    lines = [greet, "", opener + " " + offer.replace("{game}", game) + " " + r.choice(P["ask"]), "",
+    sep = "" if lead["lang"] == "ja" else " "   # Japanese sentences run on without spaces
+    lines = [greet, "", opener + sep + offer.replace("{game}", game) + sep + r.choice(P["ask"]), "",
              r.choice(P["sign"]) + "\n" + FIRST_NAME, P["work"].replace("{p}", link_for(lead)), "", P["optout"]]
     if POSTAL_ADDRESS:
         lines.append(POSTAL_ADDRESS)
@@ -707,6 +741,9 @@ def lint(subject, body):
     """Problems that would make an email look like bulk mail. Empty list = fine."""
     probs = []
     words = len(re.findall(r"\w+", body))
+    cjk = len(re.findall(r"[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]", body))
+    if cjk > 40:
+        words = 25 + cjk // 4   # Japanese has no spaces: about 3 to 4 characters make one word
     if SPAM_WORDS.search(subject + " " + body):
         probs.append("spam word or link")
     if not 25 <= words <= 140:
@@ -1165,6 +1202,10 @@ def run():
         skip_market = lambda c, t="", e="": False
     kept = []
     for l in fresh:
+        e = (l.get("email") or "").lower()
+        if l.get("lang") in ("de", "ko") or (l.get("country") or "").upper() in ("DE", "AT", "KR") or e.endswith((".de", ".at", ".kr")):
+            l["status"], l["skip_reason"] = "skipped", "email law (Germany, Austria, Korea need prior consent)"
+            continue
         if skip_market(l.get("country", ""), f"{l.get('channel', '')} {l.get('latest_title', '')} {l.get('angle', '')}", l.get("email", "")):
             l["status"], l["skip_reason"] = "skipped", "market"
         else:
