@@ -576,6 +576,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <button role="tab" data-tab="inbox" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="tl">Inbox</span><span class="badge" id="inbox-count" hidden style="background:var(--good)"></span></button>
       <button role="tab" data-tab="leads" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="tl">Leads</span></button>
       <button role="tab" data-tab="portfolio" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tl">Portfolio</span></button>
+      <button role="tab" data-tab="upload" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span class="tl">Upload</span></button>
       <button role="tab" data-tab="health" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="tl">Health</span></button>
       <button role="tab" data-tab="controls" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="tl">Controls</span></button>
     </nav>
@@ -676,6 +677,37 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
     <!-- PORTFOLIO -->
     <section data-panel="portfolio" hidden>
+      <div id="port-off" class="card" hidden>
+        <h3>Portfolio tracking isn't switched on yet</h3>
+        <p class="muted">Every email already carries a private code in its sample link, so once this is on you'll see which leads opened your samples.</p>
+        <ol class="steps">
+          <li>Make a free account at <a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com</a>. The site code you choose (for example <code>iffystudio</code>) becomes <code>iffystudio.goatcounter.com</code>.</li>
+          <li>In GoatCounter, open Settings, API, create a token with "Read statistics".</li>
+          <li>In GitHub, Settings, Secrets and variables, Actions, add the secrets <code>GOATCOUNTER_CODE</code> (the site code) and <code>GOATCOUNTER_TOKEN</code> (the token).</li>
+          <li>Tell Claude the site code so it goes into the portfolio pages.</li>
+        </ol>
+      </div>
+      <div id="port-on" hidden>
+        <div class="grid kpis" id="port-kpis"></div>
+        <div class="card"><h2>Portfolio views, last 21 days</h2><div id="port-chart"></div></div>
+        <div class="card scroll" style="margin-top:14px">
+          <h2>Leads who opened your samples</h2>
+          <p class="muted" style="margin-top:-6px">Matched by the private code in each email's link. Reach out while they're warm.</p>
+          <table id="opened"></table>
+        </div>
+        <div class="grid two">
+          <div class="card scroll"><h2>Pages viewed</h2><table id="pages"></table></div>
+          <div class="card scroll"><h2>Visitors by country</h2><table id="port-countries"></table></div>
+        </div>
+        <div class="grid two">
+          <div class="card scroll"><h2>Where visitors came from</h2><table id="referrers"></table></div>
+        </div>
+        <p class="muted" id="port-err"></p>
+      </div>
+    </section>
+
+    <!-- UPLOAD -->
+    <section data-panel="upload" hidden>
       <div class="card" id="ul-card">
         <div class="ul-head">
           <div><h2>Upload samples</h2>
@@ -707,33 +739,6 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <p class="muted" style="margin:-4px 0 10px;font-size:13px">Everything you have uploaded, newest first, so you never send the same file twice. <b>Waiting</b> = in the inbox for Claude. <b>Processed</b> = Claude has sorted it, or the inbox was cleared.</p>
         <div class="ul-tools"><input id="ul-search" type="search" placeholder="Search your uploads" autocomplete="off"><div class="ul-chips" id="ul-chips"><button type="button" data-f="all" class="on">All</button><button type="button" data-f="waiting">Waiting</button><button type="button" data-f="done">Processed</button></div></div>
         <div id="ul-list" class="ul-hist"></div>
-      </div>
-      <div id="port-off" class="card" hidden>
-        <h3>Portfolio tracking isn't switched on yet</h3>
-        <p class="muted">Every email already carries a private code in its sample link, so once this is on you'll see which leads opened your samples.</p>
-        <ol class="steps">
-          <li>Make a free account at <a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com</a>. The site code you choose (for example <code>iffystudio</code>) becomes <code>iffystudio.goatcounter.com</code>.</li>
-          <li>In GoatCounter, open Settings, API, create a token with "Read statistics".</li>
-          <li>In GitHub, Settings, Secrets and variables, Actions, add the secrets <code>GOATCOUNTER_CODE</code> (the site code) and <code>GOATCOUNTER_TOKEN</code> (the token).</li>
-          <li>Tell Claude the site code so it goes into the portfolio pages.</li>
-        </ol>
-      </div>
-      <div id="port-on" hidden>
-        <div class="grid kpis" id="port-kpis"></div>
-        <div class="card"><h2>Portfolio views, last 21 days</h2><div id="port-chart"></div></div>
-        <div class="card scroll" style="margin-top:14px">
-          <h2>Leads who opened your samples</h2>
-          <p class="muted" style="margin-top:-6px">Matched by the private code in each email's link. Reach out while they're warm.</p>
-          <table id="opened"></table>
-        </div>
-        <div class="grid two">
-          <div class="card scroll"><h2>Pages viewed</h2><table id="pages"></table></div>
-          <div class="card scroll"><h2>Visitors by country</h2><table id="port-countries"></table></div>
-        </div>
-        <div class="grid two">
-          <div class="card scroll"><h2>Where visitors came from</h2><table id="referrers"></table></div>
-        </div>
-        <p class="muted" id="port-err"></p>
       </div>
     </section>
 
@@ -2364,7 +2369,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       if (!r.ok && r.status !== 422) alert("Could not clear it (the key needs Contents: Read and write)."); refresh();
     });
     $("ul-refresh").addEventListener("click", refresh);
-    const t = document.querySelector('[data-tab="portfolio"]'); if (t) t.addEventListener("click", refresh);
+    const t = document.querySelector('[data-tab="upload"]'); if (t) t.addEventListener("click", refresh);
     gate();
   })();
 

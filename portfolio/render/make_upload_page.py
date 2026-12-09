@@ -19,7 +19,8 @@ def main():
     head = re.sub(r"<title>.*?</title>", "<title>Upload samples</title>", head, count=1)
     head = re.sub(r'<link rel="manifest"[^>]*>\n?', "", head)
     head = head.replace("</head>", "<script>try{var t=localStorage.getItem('scout-dash-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n</head>", 1)
-    card = d[d.index('<div class="card" id="ul-card">'):d.index('<div id="port-off"')].rstrip()
+    card0 = d.index('<div class="card" id="ul-card">')
+    card = d[card0:d.index("\n    </section>", card0)].rstrip()
     card = card.replace("Add your GitHub key first (Controls tab). It needs <b>Contents: Read and write</b> permission.",
                         "Paste your GitHub key once. It needs <b>Contents: Read and write</b> permission for the scouting repo."
                         '<form id="ul-keyform" style="display:flex;gap:8px;margin-top:10px"><input id="ul-key" type="password" placeholder="github_pat_…" autocomplete="off" style="flex:1;min-width:0">'

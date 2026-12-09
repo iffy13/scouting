@@ -807,7 +807,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       if (!r.ok && r.status !== 422) alert("Could not clear it (the key needs Contents: Read and write)."); refresh();
     });
     $("ul-refresh").addEventListener("click", refresh);
-    const t = document.querySelector('[data-tab="portfolio"]'); if (t) t.addEventListener("click", refresh);
+    const t = document.querySelector('[data-tab="upload"]'); if (t) t.addEventListener("click", refresh);
     gate();
   })();
 
