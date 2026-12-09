@@ -36,10 +36,36 @@ def load_accounts() -> Dict[str, Dict[str, Any]]:
     raw = os.getenv("SMTP_ACCOUNTS_JSON", "").strip()
     if not raw and LOCAL_FILE.exists():
         raw = LOCAL_FILE.read_text("utf-8")
-    if not raw:
-        return {}
-    data = json.loads(raw)
-    return {k.strip().lower(): v for k, v in data.items()}
+    data = json.loads(raw) if raw else {}
+    out = {k.strip().lower(): v for k, v in data.items()}
+    out.update(extra_accounts())
+    return out
+
+
+PRESETS = {   # host settings by provider, so a new mailbox secret only needs the address and password
+    "zoho": {"host": "smtp.zoho.com", "port": 465, "imap_host": "imap.zoho.com", "imap_port": 993},
+    "zoho_eu": {"host": "smtp.zoho.eu", "port": 465, "imap_host": "imap.zoho.eu", "imap_port": 993},
+    "google": {"host": "smtp.gmail.com", "port": 465, "imap_host": "imap.gmail.com", "imap_port": 993},
+}
+
+
+def extra_accounts() -> Dict[str, Dict[str, Any]]:
+    """Extra sending mailboxes, one GitHub secret each: MAILBOX_2_JSON ... MAILBOX_6_JSON, like
+    {"email": "hello@iffystudio.site", "provider": "zoho", "password": "app password"}  (or host/port/imap_host instead of provider)."""
+    out = {}
+    for i in range(2, 7):
+        raw = os.getenv(f"MAILBOX_{i}_JSON", "").strip()
+        if not raw:
+            continue
+        try:
+            cfg = json.loads(raw)
+            addr = cfg.pop("email").strip().lower()
+            cfg = {**PRESETS.get(str(cfg.pop("provider", "")).lower(), {}), **cfg}
+            if cfg.get("host") and cfg.get("password"):
+                out[addr] = cfg
+        except Exception as e:
+            print(f"MAILBOX_{i}_JSON could not be read ({type(e).__name__})")
+    return out
 
 
 def _smtp(cfg: Dict[str, Any], user: str):
