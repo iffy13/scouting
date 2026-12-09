@@ -1149,6 +1149,8 @@ def run():
         try:   # deliverability health for the dashboard
             json.dump({"at": now().isoformat(), "mailbox": mask(mailbox), "domain": domain,
                        "mailbox_type": (svc.accounts.get(mailbox) or {}).get("type", "gmail"),
+                       "smtp_host": ((svc.accounts.get(mailbox) or {}).get("cfg") or {}).get("host", ""),
+                       "login_is_mailbox": ((svc.accounts.get(mailbox) or {}).get("cfg") or {}).get("user", mailbox).lower() == mailbox.lower(),
                        "spf": "SPF: OK" in dom_text, "dkim": "DKIM: OK" in dom_text, "dmarc": "DMARC: OK" in dom_text,
                        "gmail_login_errors": _LoginErrors.count, "recent_sent": len(recent), "recent_bounced": len(bounced_leads),
                        "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bool(len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT),
