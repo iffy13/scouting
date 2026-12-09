@@ -165,7 +165,7 @@ def inbox(leads):
 
 
 TODO = [  # your own to-do list, shown on the Overview tab; delete a line once done
-    ["Create more mailboxes on iffystudio.site", "For example hello@, studio@, team@iffystudio.site in Google Workspace. Then tell Claude so they warm up and share the sending."],
+    ["Create more mailboxes on iffystudio.site", "For example hello@ and team@iffystudio.site, as real mailboxes with Zoho Mail or Google Workspace. Add each as a MAILBOX_2_JSON secret; they warm up and share the sending by themselves."],
     ["Choose a mail provider for the new mailboxes", "Free Gmail forwarding can't add sending capacity or DKIM. Zoho Mail Lite or Google Workspace can. See Mail health, More sending mailboxes."],
 ]
 
