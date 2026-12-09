@@ -1,0 +1,51 @@
+name: Test email
+
+# Started from the dashboard (Controls, Send a test email). Sends a test from one of your mailboxes to the addresses saved,
+# encrypted, in HQ_STATE. Only masked addresses appear in this log. It does not change the saved leads.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SENDER_NAME: ${{ secrets.SENDER_NAME }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      MAILBOX_MAP_JSON: ${{ secrets.MAILBOX_MAP_JSON }}
+      SMTP_ACCOUNTS_JSON: ${{ secrets.SMTP_ACCOUNTS_JSON }}
+      MAILBOX_2_JSON: ${{ secrets.MAILBOX_2_JSON }}
+      MAILBOX_3_JSON: ${{ secrets.MAILBOX_3_JSON }}
+      MAILBOX_4_JSON: ${{ secrets.MAILBOX_4_JSON }}
+      MAILBOX_5_JSON: ${{ secrets.MAILBOX_5_JSON }}
+      MAILBOX_6_JSON: ${{ secrets.MAILBOX_6_JSON }}
+      ACCOUNT_WHATSAPP_JSON: ${{ secrets.ACCOUNT_WHATSAPP_JSON }}
+      ACCOUNT_RECEPTIONIST_JSON: ${{ secrets.ACCOUNT_RECEPTIONIST_JSON }}
+      ACCOUNT_BOOKS_JSON: ${{ secrets.ACCOUNT_BOOKS_JSON }}
+      DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
+      HQ_STATE: ${{ vars.HQ_STATE }}
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install packages
+        run: pip install -r requirements.txt
+      - name: Write mailbox files from secrets
+        run: |
+          printf '%s' "$MAILBOX_MAP_JSON" > mailbox_map.json
+          python autopilot.py --prepare
+      - name: Read the saved leads (only for "copy of a real outreach email"; nothing is saved back)
+        uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Send the test
+        run: python mailbox_test.py

@@ -717,6 +717,22 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         </div>
 
         <div class="card" style="margin-top:14px">
+          <h2>Send a test email</h2>
+          <p style="margin-top:0">Sends through the real sending system, so it proves a mailbox works end to end. The addresses are saved encrypted and never appear in the public run log.</p>
+          <div class="form-grid">
+            <div class="field"><label for="t-from">From</label><select id="t-from"></select></div>
+            <div class="field"><label for="t-kind">What to send</label>
+              <select id="t-kind"><option value="plain">A short test note</option><option value="sample">A copy of a real outreach email</option></select></div>
+          </div>
+          <div class="field" style="margin-top:12px"><label for="t-to">To (up to 10, one per line or comma separated)</label>
+            <textarea id="t-to" style="min-height:90px" placeholder="friend@gmail.com" autocomplete="off"></textarea>
+            <small>Only send to people who expect it. Results arrive on Telegram within about 2 minutes.</small></div>
+          <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="t-send">Send test</button>
+            <a class="linkbtn" href="https://github.com/iffy13/scouting/actions/workflows/test_email.yml" target="_blank" rel="noopener">See the run</a></div>
+          <div class="log" id="t-log"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
           <h2>Quick replies</h2>
           <p style="margin-top:0">Ready answers you can drop into a reply from any Inbox card. Use <code>{first}</code> for their first name, <code>{name}</code> for their channel or studio, <code>{niche}</code> and <code>{portfolio}</code>. Fill in anything in [brackets] once, here.</p>
           <div id="tpl-list"></div>
@@ -1059,7 +1075,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     loadLeadIndex(s.lead_index);
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor();
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom();
     renderSpamTest(s.spamtest);
 
     // portfolio
@@ -1337,7 +1353,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     renderMoney();
     document.querySelectorAll("#inbox .mail").forEach(updateDealUI);
     drawLeadSearch(); drawUpcoming(); drawBlocked();
-    if (full) { renderTplEditor(); drawInbox(); }
+    if (full) { renderTplEditor(); drawInbox(); fillTestFrom(); }
   }
 
   /* ---------- deals on each inbox card ---------- */
@@ -1562,6 +1578,32 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <div class="days" aria-label="Last 14 days">${days}</div>
       <div class="legend2"><span style="--sc:var(--good)">Inbox ${n(["inbox"])}</span><span style="--sc:var(--warn)">Tabs ${n(["promotions", "updates", "social"])}</span><span style="--sc:var(--bad)">Spam or missing ${n(["spam", "missing"])}</span>${sp.pending ? `<span style="--sc:var(--accent)">Checking ${sp.pending}</span>` : ""}</div>`;
   }
+
+  /* ---------- test email (Controls) ---------- */
+  function fillTestFrom() {
+    const known = ((DATA.health || {}).mailboxes || []).map(m => m.address);
+    const list = [...new Set([...known, "samuel@iffystudio.site", "hello@iffystudio.site"].map(a => String(a).toLowerCase()))];
+    const cur = $("t-from").value || (HQ.test && HQ.test.from) || "hello@iffystudio.site";
+    $("t-from").innerHTML = list.map(a => `<option${a === cur ? " selected" : ""}>${esc(a)}</option>`).join("");
+    if (HQ.test && !$("t-to").value) { $("t-to").value = (HQ.test.to || []).join("\n"); $("t-kind").value = HQ.test.kind || "plain"; }
+  }
+  $("t-send").addEventListener("click", async () => {
+    const log = $("t-log"), to = [...new Set($("t-to").value.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+    const bad = to.filter(e => !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e));
+    if (!to.length || bad.length) { log.className = "log bad"; log.textContent = bad.length ? `Check these addresses: ${bad.join(", ")}` : "Add at least one address."; return; }
+    if (to.length > 10) { log.className = "log bad"; log.textContent = "Up to 10 addresses per test."; return; }
+    const test = { from: $("t-from").value, to, kind: $("t-kind").value, at: new Date().toISOString() };
+    const btn = $("t-send"); btn.disabled = true; log.className = "log"; log.textContent = "Saving the addresses (encrypted)…";
+    const ok = await saveHQ(h => { h.test = test; });
+    if (!ok) { btn.disabled = false; log.className = "log bad"; log.textContent = "Not sent: the addresses couldn't be saved."; return; }
+    try {
+      const r = await gh(`/actions/workflows/test_email.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH }) });
+      if (r.status === 404) throw new Error("the Test email workflow isn't on GitHub yet");
+      log.className = "log ok"; log.textContent = `Sending from ${test.from} to ${to.length} ${to.length === 1 ? "address" : "addresses"}. Check Telegram in about 2 minutes.`;
+      toast("Test email started");
+    } catch (e) { log.className = "log bad"; log.textContent = `Didn't start: ${e.message}.`; }
+    setTimeout(() => { btn.disabled = false; }, 5000);
+  });
 
   /* ---------- quick reply editor (Controls) ---------- */
   let EDIT_TPLS = null, tplDirty = false;
