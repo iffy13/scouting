@@ -1158,7 +1158,22 @@ def run():
         if not isinstance(subs, int):
             return 0   # studios, servers and agencies: businesses run by adults, with budgets
         return 2 if subs < 1000 else 1   # the tiniest channels are the most likely to be run by young people
-    fresh.sort(key=lambda l: (tier(l), -(l.get("need") or 0), l.get("found", "")))
+    # Markets: leads already saved from skipped countries are not emailed; leads from strong-paying markets go first.
+    try:
+        from roblox_scout import skip_market
+    except Exception:
+        skip_market = lambda c, t="", e="": False
+    kept = []
+    for l in fresh:
+        if skip_market(l.get("country", ""), f"{l.get('channel', '')} {l.get('latest_title', '')} {l.get('angle', '')}", l.get("email", "")):
+            l["status"], l["skip_reason"] = "skipped", "market"
+        else:
+            kept.append(l)
+    if len(kept) < len(fresh):
+        print(f"{len(fresh) - len(kept)} leads skipped by market")
+    fresh = kept
+    PAY_FIRST = {c.strip().upper() for c in os.getenv("PAY_FIRST_COUNTRIES", "US,CA,GB,AU,NZ,IE,DE,NL,SE,NO,DK,FI,CH,AT,BE,FR,SG,AE,JP,KR").split(",") if c.strip()}
+    fresh.sort(key=lambda l: (tier(l), 0 if (l.get("country") or "").upper() in PAY_FIRST else 1, -(l.get("need") or 0), l.get("found", "")))
     # Split the day between the games (NICHE_SHARES). When one game has no leads waiting,
     # the other one uses the free places so the daily total is still reached.
     today = now().date().isoformat()

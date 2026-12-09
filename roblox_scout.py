@@ -710,6 +710,21 @@ CHAT_FOUND = []          # leads with a Discord or WhatsApp but no email, collec
 CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "0"))   # Discord-only channels did not post a need, so they are not collected
 
 
+# Markets: leave out the countries where your replies have not turned into paid work (SKIP_COUNTRIES, ISO codes,
+# default India). Channels that do not set a country are judged by language, script and wording instead.
+SKIP_COUNTRIES = {c.strip().upper() for c in os.getenv("SKIP_COUNTRIES", "IN").split(",") if c.strip()}
+INDIA_HINTS = re.compile(r"[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F]|"
+                         r"\b(hindi|india|indian|bharat|desi|tamil|telugu|bengali|marathi|kannada|malayalam|punjabi)\b", re.I)
+
+
+def skip_market(country, text="", email=""):
+    if (country or "").upper() in SKIP_COUNTRIES:
+        return True
+    if "IN" in SKIP_COUNTRIES and (INDIA_HINTS.search(text or "") or (email or "").lower().endswith((".in", ".co.in"))):
+        return True
+    return False
+
+
 def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang="en"):
     """Fetches channel details 50 at a time and keeps small creators with a business email."""
     leads, checked = [], []
@@ -732,6 +747,8 @@ def check_channels(cids, last_upload, niche, source, seen, need_word=False, lang
                 continue
             if need_word and niche not in words:
                 continue  # commenters must actually make content about this game
+            if skip_market(sn.get("country", ""), sn.get("title", "") + " " + desc):
+                continue  # a market where replies have not turned into paid work
             if looks_like_child(sn.get("title", "") + " " + desc) or sn.get("madeForKids") or is_seller_channel(sn.get("title", "") + " " + desc):
                 continue
             emails = [e for e in find_emails(desc) if usable_email(e)]

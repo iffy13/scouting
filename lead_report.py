@@ -90,6 +90,12 @@ def main():
     # counts only (no names or emails), safe for the public log: how each source performs
     summary, _ = build(leads)
     print(summary.split("\nReplies (")[0])
+    from collections import Counter as C
+    sent = C((l.get("country") or "unknown") for l in leads if l.get("status") in ("sent", "followed_up", "replied", "bounced"))
+    rep = C((l.get("country") or "unknown") for l in leads if l.get("status") == "replied")
+    print("\nBy channel country (emailed / replied):")
+    for c, n in sent.most_common(15):
+        print(f"- {c}: {n} emailed, {rep[c]} replied")
     if "--dry" in sys.argv or not (digest.TG_TOKEN and digest.TG_CHAT):
         print(f"{len(replies)} replies; report not printed here because this log is public")
         return
