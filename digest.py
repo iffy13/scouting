@@ -65,13 +65,17 @@ def _load_stats():
         return {}
 
 
-def urgent(text):
-    """Sends straight to Telegram. Use only for things that need action now."""
+def urgent(text, buttons=None):
+    """Sends straight to Telegram. Use only for things that need action now.
+    buttons: optional [(label, url), ...] shown as tap-to-open buttons under the message."""
     if not (TG_TOKEN and TG_CHAT):
         print("(urgent, no Telegram) " + text)
         return
     time.sleep(0.6)
-    data = urllib.parse.urlencode({"chat_id": TG_CHAT, "text": text[:3900], "disable_web_page_preview": "true"}).encode()
+    fields = {"chat_id": TG_CHAT, "text": text[:3900], "disable_web_page_preview": "true"}
+    if buttons:
+        fields["reply_markup"] = json.dumps({"inline_keyboard": [[{"text": t, "url": u}] for t, u in buttons]})
+    data = urllib.parse.urlencode(fields).encode()
     try:
         urllib.request.urlopen(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage", data=data, timeout=30)
     except Exception as e:

@@ -82,6 +82,10 @@ jobs:
       MAILBOX_4_JSON: ${{ secrets.MAILBOX_4_JSON }}
       MAILBOX_5_JSON: ${{ secrets.MAILBOX_5_JSON }}
       MAILBOX_6_JSON: ${{ secrets.MAILBOX_6_JSON }}
+      SPAM_TEST_INBOX_JSON: ${{ secrets.SPAM_TEST_INBOX_JSON }}   # daily inbox placement test (spam_test.py)
+      HQ_STATE: ${{ vars.HQ_STATE }}                              # encrypted dashboard state: blocked people and domains
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}       # decrypts HQ_STATE
+      GH_TOKEN: ${{ github.token }}                               # starts a dashboard refresh when replies come in
       ROBLOX_MAILBOXES_OFF: ${{ vars.ROBLOX_MAILBOXES_OFF }}
       MAILBOX_MAX: ${{ vars.MAILBOX_MAX || '40' }}
       ACCOUNT_WHATSAPP_JSON: ${{ secrets.ACCOUNT_WHATSAPP_JSON }}

@@ -243,9 +243,9 @@ svg text { fill: var(--faint); font-size: 10px; font-family: "Inter", system-ui,
 .gate { max-width: 400px; margin: 12vh auto 0; text-align: center; padding: 30px 24px; }
 .gate .logo { width: 58px; height: 58px; border-radius: 18px; font-size: 22px; margin: 0 auto 16px; }
 .gate form { text-align: left; margin-top: 18px; }
-input[type=password], input[type=text], input[type=number], select {
+input[type=password], input[type=text], input[type=number], input[type=search], select, textarea {
   width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); font-size: 16px; font-family: inherit; }
-input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 select option { background: var(--panel-solid); color: var(--ink); }
 button { font: inherit; cursor: pointer; }
 .btn { padding: 10px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); color: var(--ink); font-weight: 600; font-size: 14px; transition: transform .1s, filter .15s; }
@@ -401,6 +401,57 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
   .rise, .pulse, .orbs i, .hero, .enter > *, svg rect.grow, .spark .ln, .spark .ar, .gate .logo, .gate .logo::after, .tabs button svg { animation: none !important; }
   .spark .ln { stroke-dashoffset: 0; } .ring .bar, .tab-ink { transition: none; } .kpi:hover { transform: none; } }
 @media (max-width: 520px) { .rate { display: none; } th, td { padding: 8px 4px; } .kpi .value { font-size: 26px; } h1 { font-size: 22px; } .card { padding: 15px; } }
+/* ---------- deals, quick replies, lead search, coming up next, spam test ---------- */
+textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15px; }
+.stages { display: flex; gap: 6px; flex-wrap: wrap; }
+.stage { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--mute); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
+.stage[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--sc, var(--accent)); box-shadow: 0 6px 16px -8px var(--sc, var(--accent)); }
+.pill.st { background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); }
+.deal { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 0 0 14px; }
+.deal .row { margin-top: 10px; }
+.deal input { font-size: 15px; }
+.deal .price { max-width: 140px; }
+.deal .note { flex: 1; min-width: 160px; }
+.qr { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 0 0 12px; }
+.qr .tpls { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; margin-bottom: 10px; }
+.qr .tpls::-webkit-scrollbar { display: none; }
+.qr .tpls button { flex: none; }
+.money { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.money > div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-width: 0; }
+.money b { display: block; font: 700 24px/1.15 "Space Grotesk", sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 4px; overflow-wrap: anywhere; }
+.money span { font-size: 12px; color: var(--mute); }
+.pipe { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--panel-2); margin: 14px 0 8px; }
+.pipe i { display: block; height: 100%; background: var(--sc); transition: width .6s cubic-bezier(.2, .9, .3, 1); }
+.legend2 { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--mute); }
+.legend2 span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--sc); margin-right: 6px; }
+.lrow { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 12px; align-items: center; padding: 11px 4px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 10px; }
+.lrow:last-child { border-bottom: 0; }
+.lrow:hover { background: var(--panel-2); }
+.lrow .avatar { width: 34px; height: 34px; font-size: 14px; }
+.lrow .nm { font-weight: 600; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lrow .sub { grid-column: 2; color: var(--mute); font-size: 12.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lrow .act { grid-row: 1 / span 2; grid-column: 3; }
+.tline { list-style: none; margin: 6px 0 14px; padding: 0 0 0 18px; border-left: 2px solid var(--line-2); }
+.tline li { position: relative; padding: 0 0 12px 4px; font-size: 14px; }
+.tline li::before { content: ""; position: absolute; left: -25px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--sc, var(--accent)); box-shadow: 0 0 0 3px var(--panel-solid); }
+.tline li small { display: block; color: var(--mute); font-size: 12.5px; }
+.sheet .card.wide { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; }
+.days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 5px; margin: 12px 0 6px; }
+.days i { aspect-ratio: 1; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); }
+.days i.inbox { background: var(--good); border-color: transparent; } .days i.tab { background: var(--warn); border-color: transparent; }
+.days i.spam, .days i.missing { background: var(--bad); border-color: transparent; }
+.bigres { display: flex; gap: 14px; align-items: center; }
+.bigres .badge2 { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; flex: none; background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); }
+.bigres b { font: 700 20px/1.2 "Space Grotesk", sans-serif; }
+.tpl-edit { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+.tpl-edit input { margin-bottom: 8px; }
+.tpl-edit textarea { min-height: 110px; }
+.hint { font-size: 12.5px; color: var(--mute); margin: 6px 0 0; }
+@media (max-width: 720px) {
+  .money { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inbox-tools { grid-template-columns: 1fr 1fr; } .inbox-tools #q { grid-column: 1 / -1; }
+  .deal .price { max-width: none; flex: 1; }
+}
 </style>
 </head>
 <body>
@@ -450,6 +501,16 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
         </div>
         <div class="card insight b4" id="insight"></div>
         <details class="card attn b12" id="attn" hidden><summary id="attn-sum"></summary><div id="alerts"></div></details>
+        <div class="card b12" id="money-card">
+          <div class="chart-head"><h2>Money</h2><button class="linkbtn" type="button" data-goto="inbox">Deals in Inbox</button></div>
+          <div class="money" id="money"></div>
+          <div class="pipe" id="pipe"></div>
+          <div class="legend2" id="pipe-legend"></div>
+          <div class="grid two" style="margin-top:14px" id="money-tables" hidden>
+            <div class="scroll"><table id="paid-src"></table></div>
+            <div class="scroll"><table id="paid-niche"></table></div>
+          </div>
+        </div>
         <div class="grid kpis b12" id="kpis"></div>
         <div class="card b8">
           <div class="chart-head"><h2>Emails and replies</h2>
@@ -475,13 +536,37 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
         <select id="f-show" aria-label="Show">
           <option value="all">All replies</option><option value="open">Not answered yet</option><option value="done">Answered</option>
         </select>
+        <select id="f-stage" aria-label="Deal stage">
+          <option value="">Every stage</option><option value="replied">Replied</option><option value="interested">Interested</option>
+          <option value="quoted">Quoted</option><option value="paid">Paid</option><option value="lost">Lost</option>
+        </select>
       </div>
       <p class="muted" id="inbox-sum" style="margin:0 0 10px"></p>
       <div id="inbox"></div>
     </section>
 
     <section data-panel="leads" hidden>
-      <div class="grid two" style="margin-top:0">
+      <div class="card">
+        <h2>Find a lead</h2>
+        <input id="lq" type="search" placeholder="Name, email, website or niche" aria-label="Search all leads" autocomplete="off">
+        <p class="muted" id="lq-sum" style="margin:8px 0 0"></p>
+        <div id="lq-list"></div>
+      </div>
+      <div class="grid two">
+        <div class="card"><div class="chart-head"><h2>Coming up next</h2><span class="muted" id="up-at"></span></div>
+          <div id="up-first"></div></div>
+        <div class="card"><h2>Follow-ups due in the next 2 days</h2><div id="up-fu"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Blocked</h2>
+        <p class="muted" style="margin-top:-6px">Never emailed, and no follow-up if they were already emailed. Unblock to give them back.</p>
+        <form class="row" id="block-form" style="margin:10px 0">
+          <input id="block-in" type="text" placeholder="name@site.com or site.com" style="flex:1; min-width:180px" autocomplete="off">
+          <button class="btn" type="submit">Block</button>
+        </form>
+        <div id="blocked"></div>
+      </div>
+      <div class="grid two">
         <div class="card scroll"><h2>Where leads come from</h2><table id="sources"></table></div>
         <div class="card scroll"><h2>By niche</h2><table id="niches"></table></div>
       </div>
@@ -530,15 +615,16 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
       </div>
       <div class="card" style="margin-top:14px">
         <h2>Are emails landing in spam?</h2>
-        <p style="margin-top:0">No tool can read the inboxes of the people you email, so we watch the signs and you run a quick test now and then.</p>
-        <div id="spam-signs"></div>
-        <h3 style="margin-top:14px">5-minute inbox test</h3>
+        <div id="spamtest"></div>
+        <div id="spam-signs" style="margin-top:8px"></div>
+        <details style="margin-top:12px"><summary class="linkbtn" style="cursor:pointer">Manual test with mail-tester.com</summary>
         <ol class="steps">
           <li>Open <a href="https://www.mail-tester.com" target="_blank" rel="noopener">mail-tester.com</a> and copy the address it shows.</li>
           <li>From samuel@iffystudio.site, send that address one of your real outreach emails (same subject and links).</li>
           <li>Click "Then check your score". 9/10 or more is good. Below 8 means a fix is needed; send Claude a screenshot.</li>
           <li>Also send the same email to a personal Gmail and an Outlook/Hotmail address and see if it lands in Inbox, Promotions or Spam.</li>
         </ol>
+        </details>
         <p class="muted">Long term: add your domain in <a href="https://postmaster.google.com" target="_blank" rel="noopener">Google Postmaster Tools</a>. Once you send enough to Gmail users, it shows your spam rate and domain reputation.</p>
       </div>
       <div class="card scroll" style="margin-top:14px">
@@ -631,6 +717,19 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
         </div>
 
         <div class="card" style="margin-top:14px">
+          <h2>Quick replies</h2>
+          <p style="margin-top:0">Ready answers you can drop into a reply from any Inbox card. Use <code>{first}</code> for their first name, <code>{name}</code> for their channel or studio, <code>{niche}</code> and <code>{portfolio}</code>. Fill in anything in [brackets] once, here.</p>
+          <div id="tpl-list"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" type="button" id="tpl-add">Add a reply</button>
+            <label class="muted" for="cur" style="margin-left:auto">Currency</label>
+            <select id="cur" style="width:auto"><option>$</option><option>₦</option><option>€</option><option>£</option></select>
+            <button class="btn primary" type="button" id="tpl-save">Save replies</button>
+          </div>
+          <div class="log" id="tpl-log"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
           <h2>Run now</h2>
           <div class="actions">
             <div class="action">
@@ -687,7 +786,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
   const fmt = n => Number(n || 0).toLocaleString();
   const ago = iso => {
     if (!iso) return "unknown";
-    const m = Math.round((Date.now() - new Date(iso)) / 60000);
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
     return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
   };
   const local = {
@@ -725,12 +824,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
   async function decrypt(pw) {
     const res = await fetch("dashboard/stats.enc.json", { cache: "no-store" });
     if (!res.ok) throw new Error("nodata");
-    const box = await res.json();
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
-    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(box.salt), iterations: box.iter, hash: "SHA-256" },
-      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(box.iv) }, key, b64(box.data));
-    return JSON.parse(new TextDecoder().decode(plain));
+    return openBox(await res.json(), pw);
   }
 
   function table(el, rows, label) {
@@ -961,8 +1055,12 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
     table($("niches"), s.niches || [], "Niche");
     table($("countries"), s.countries || [], "Country");
     table($("languages"), s.languages || [], "Language");
+    if (!HQ_LIVE) HQ = normHQ(s.hq);
+    loadLeadIndex(s.lead_index);
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor();
+    renderSpamTest(s.spamtest);
 
     // portfolio
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
@@ -1032,13 +1130,14 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
     drawInbox();
   }
   function drawInbox() {
-    const q = $("q").value.trim().toLowerCase(), fc = $("f-country").value, show = $("f-show").value, done = doneSet();
+    const q = $("q").value.trim().toLowerCase(), fc = $("f-country").value, show = $("f-show").value, done = doneSet(), fs = $("f-stage").value;
     const open = INBOX.filter(m => !done.has(m.email)).length;
     $("inbox-count").hidden = !open; $("inbox-count").textContent = open;
     try { if (navigator.setAppBadge) open ? navigator.setAppBadge(open) : navigator.clearAppBadge(); } catch (e) {}
     const list = INBOX.filter(m => (!q || [m.name, m.email, m.their_reply, m.niche, m.source].join(" ").toLowerCase().includes(q))
       && (!fc || (fc === "?" ? !m.country : m.country === fc))
-      && (show === "all" || (show === "done") === done.has(m.email)));
+      && (show === "all" || (show === "done") === done.has(m.email))
+      && (!fs || (dealOf(m.lid).stage || "replied") === fs));
     $("inbox-sum").textContent = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${open} not answered yet` : "";
     $("inbox").innerHTML = list.map((m, i) => {
       const isDone = done.has(m.email);
@@ -1048,8 +1147,8 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
         m.subscribers ? ["Subscribers", fmt(m.subscribers)] : null, m.discord ? ["Discord", esc(m.discord)] : null, m.whatsapp ? ["WhatsApp", esc(m.whatsapp)] : null,
         ["Found", esc(m.found)], ["We emailed", esc(when(m.sent))], m.followup ? ["Follow-up", esc(when(m.followup))] : null, ["They replied", esc(when(m.replied))]]
         .filter(Boolean).map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join("");
-      return `<details class="mail${isDone ? " done" : ""}">
-        <summary><span class="avatar" style="--av:${avatarBg(m.name || m.email)}">${esc((m.name || m.email || "?").trim().charAt(0).toUpperCase())}</span><div class="who">${esc(m.name || m.email)} ${isDone ? `<span class="pill done">answered</span>` : `<span class="pill">new</span>`}</div>
+      return `<details class="mail${isDone ? " done" : ""}" data-lid="${esc(m.lid || "")}"${OPEN_CARDS.has(m.lid) ? " open" : ""}>
+        <summary><span class="avatar" style="--av:${avatarBg(m.name || m.email)}">${esc((m.name || m.email || "?").trim().charAt(0).toUpperCase())}</span><div class="who">${esc(m.name || m.email)} ${isDone ? `<span class="pill done">answered</span>` : `<span class="pill">new</span>`}<span class="stage-pill">${m.lid ? stagePill(m.lid) : ""}</span></div>
           <div class="when">${esc(when(m.replied))}</div>
           <div class="meta">${where} · ${esc(m.niche)} · ${esc(m.source)}</div>
           <div class="preview">${esc(m.their_reply) || "<i>Reply text wasn't saved for this one. Open it in Gmail.</i>"}</div></summary>
@@ -1058,6 +1157,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
           <p class="bubble-label">They wrote</p>
           <div class="bubble them">${esc(m.their_reply) || "Reply text wasn't saved for this one (older reply). Open it in Gmail."}</div>
           ${m.our_email ? `<p class="bubble-label">You wrote${m.subject ? `: ${esc(m.subject)}` : ""}</p><div class="bubble us">${esc(m.our_email)}</div>` : ""}
+          ${m.lid ? dealHTML(m) + qrHTML(m) : ""}
           <div class="row">
             <a class="btn primary" href="${gmail}" target="_blank" rel="noopener" style="text-decoration:none">Reply in Gmail</a>
             ${m.url ? `<a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
@@ -1067,7 +1167,42 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
         </div></details>`;
     }).join("") || `<p class="muted">${INBOX.length ? "No replies match." : "No replies yet. They show here with the full message as soon as they come in."}</p>`;
   }
-  ["q", "f-country", "f-show"].forEach(id => $(id).addEventListener("input", drawInbox));
+  ["q", "f-country", "f-show", "f-stage"].forEach(id => $(id).addEventListener("input", drawInbox));
+  const OPEN_CARDS = new Set();
+  $("inbox").addEventListener("toggle", e => { const c = e.target; if (!c.dataset || !c.dataset.lid) return; c.open ? OPEN_CARDS.add(c.dataset.lid) : OPEN_CARDS.delete(c.dataset.lid); }, true);
+  $("inbox").addEventListener("click", e => {
+    const st = e.target.closest("[data-stage]"), tp = e.target.closest("[data-tpl]"), qa = e.target.closest("[data-qr]");
+    const card = e.target.closest(".mail"); if (!card) return;
+    const lid = card.dataset.lid, m = INBOX.find(x => x.lid === lid); if (!m) return;
+    if (st) {
+      const stage = st.dataset.stage;
+      saveHQ(h => setDeal(h, lid, { stage }), `${STAGE[stage][1]}: saved`);
+      if (stage === "paid" && !dealOf(lid).price) setTimeout(() => { const pr = card.querySelector(".price"); pr && pr.focus(); toast("Add the price so it counts in your revenue", "warn"); }, 200);
+    }
+    if (tp) {
+      const ta = card.querySelector(".qr-text"), text = fillTpl((tpls()[+tp.dataset.tpl] || {}).text || "", m);
+      ta.value = text; card.querySelector(".qr-warn").hidden = !/\[[^\]]+\]/.test(text);
+      ta.style.height = "auto"; ta.style.height = Math.min(420, ta.scrollHeight + 4) + "px";
+    }
+    if (qa) {
+      const text = card.querySelector(".qr-text").value.trim();
+      if (qa.dataset.qr === "copy") {
+        const go = () => window.open(`${gmailBase(m)}#search/${encodeURIComponent(m.email)}`, "_blank", "noopener");
+        if (!text) { go(); return; }
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { toast("Copied. Open their email, press Reply, paste."); go(); },
+          () => { card.querySelector(".qr-text").select(); toast("Select all and copy the text, then reply in Gmail", "warn"); });
+      } else {
+        const su = m.subject ? (/^re:/i.test(m.subject) ? m.subject : "Re: " + m.subject) : "";
+        window.open(`${gmailBase(m)}?view=cm&fs=1&to=${encodeURIComponent(m.email)}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(text)}`, "_blank", "noopener");
+      }
+    }
+  });
+  $("inbox").addEventListener("change", e => {
+    const card = e.target.closest(".mail"); if (!card || !e.target.matches(".price, .note")) return;
+    const lid = card.dataset.lid, field = e.target.matches(".price") ? "price" : "note";
+    const v = field === "price" ? (e.target.value === "" ? "" : Math.max(0, Number(e.target.value))) : e.target.value.trim().slice(0, 300);
+    saveHQ(h => setDeal(h, lid, { [field]: v }), field === "price" ? "Price saved" : "Note saved");
+  });
   $("inbox").addEventListener("click", e => {
     const b = e.target.closest("[data-done]"); if (!b) return;
     const set = doneSet(), k = b.dataset.done; set.has(k) ? set.delete(k) : set.add(k);
@@ -1100,6 +1235,9 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
       const want = new URLSearchParams(location.search).get("tab") || local.get("scout-dash-tab");
       show(want && tabs.some(t => t.dataset.tab === want) ? want : "overview", true);
       requestAnimationFrame(moveInk);
+      const lead = new URLSearchParams(location.search).get("lead");
+      if (lead && !jumpToReply(lead)) { if (LEAD_BY.has(lead)) openLead(lead); else toast("That reply reaches the dashboard within a few minutes. Pull to refresh soon.", "warn"); }
+      if (token) loadHQ();
     } catch (e) {
       local.set("scout-dash-pw", "");
       $("err").textContent = e.message === "nodata" ? "No dashboard data yet. It appears after the next refresh." : "That password didn't open the data.";
@@ -1107,6 +1245,351 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
     }
     btn.disabled = false; btn.textContent = "Open";
   }
+
+  /* ---------- shared state: deals, blocks, quick replies (encrypted GitHub variable HQ_STATE) ---------- */
+  const STAGES = [["replied", "Replied", "var(--mute)"], ["interested", "Interested", "var(--accent)"], ["quoted", "Quoted", "var(--warn)"],
+    ["paid", "Paid", "var(--good)"], ["lost", "Lost", "var(--bad)"]];
+  const STAGE = Object.fromEntries(STAGES.map(s => [s[0], s]));
+  const PORTFOLIO_URL = "https://portfolio.iffystudio.site";
+  const FREE_MAIL = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|icloud|me|mac|aol|proton|protonmail|pm|gmx|mail|yandex|qq|163|zoho)\./i;
+  const DEFAULT_TPLS = [
+    { name: "More samples", text: "Hi {first},\n\nThanks for getting back to me! Here's more of my work: {portfolio}\n\nWhat are you working on right now? Send me the details and I'll make a free sample for it.\n\nSamuel" },
+    { name: "My prices", text: "Hi {first},\n\nHappy to help. My price for {niche} work is [PRICE] for [WHAT THEY GET], with [NUMBER] rounds of changes included. I usually deliver in [DAYS] days.\n\nShall I start with a free sample so you can see the quality first?\n\nSamuel" },
+    { name: "Talk on WhatsApp", text: "Hi {first},\n\nIt's quicker to sort out the details on WhatsApp. Mine is [YOUR NUMBER]. Or send me yours and I'll message you.\n\nSamuel" },
+    { name: "Payment details", text: "Hi {first},\n\nGreat, let's do it! You can pay [PRICE] through [PAYMENT METHOD]: [PAYMENT LINK OR DETAILS].\n\nI'll start as soon as it comes through and send you progress along the way.\n\nSamuel" },
+    { name: "Checking in", text: "Hi {first},\n\nJust checking in on this. I'm still happy to make that free sample for you. Want me to go ahead?\n\nSamuel" },
+  ];
+  const emptyHQ = () => ({ deals: {}, blocked: { emails: [], domains: [] }, templates: [], currency: "$" });
+  const normHQ = h => {
+    h = h && typeof h === "object" ? h : {};
+    const b = h.blocked || {};
+    return { ...emptyHQ(), ...h, deals: h.deals || {}, blocked: { emails: b.emails || [], domains: b.domains || [] },
+      templates: Array.isArray(h.templates) ? h.templates : [], currency: h.currency || "$" };
+  };
+  let HQ = emptyHQ(), HQ_LIVE = false, HQ_SALT = "";
+  const tpls = () => HQ.templates.length ? HQ.templates : DEFAULT_TPLS;
+  const dealOf = lid => HQ.deals[lid] || { stage: "replied" };
+  const money = n => (HQ.currency || "$") + Math.round(Number(n) || 0).toLocaleString();
+  const blockedEmail = e => HQ.blocked.emails.includes(String(e || "").toLowerCase());
+  const blockedDomain = d => HQ.blocked.domains.includes(String(d || "").toLowerCase());
+  const isBlocked = e => blockedEmail(e) || blockedDomain(String(e || "").split("@").pop());
+
+  const u8b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const keyCache = new Map();
+  function aesKey(pw, salt, iter) {
+    const k = `${iter}|${salt}|${pw}`;
+    if (!keyCache.has(k)) keyCache.set(k, crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"])
+      .then(base => crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(salt), iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"])));
+    return keyCache.get(k);
+  }
+  async function openBox(box, pw) {
+    const key = await aesKey(pw, box.salt, box.iter);
+    let plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(box.iv) }, key, b64(box.data));
+    if (box.z) plain = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  async function sealBox(obj, pw) {
+    if (!HQ_SALT) HQ_SALT = u8b64(crypto.getRandomValues(new Uint8Array(16)));
+    const iv = crypto.getRandomValues(new Uint8Array(12)), key = await aesKey(pw, HQ_SALT, 210000);
+    const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+    return { v: 1, iter: 210000, salt: HQ_SALT, iv: u8b64(iv), data: u8b64(data) };
+  }
+  async function readLiveHQ() {
+    const v = await getVar("HQ_STATE");
+    if (!v) return emptyHQ();
+    const box = JSON.parse(v); HQ_SALT = box.salt;
+    return normHQ(await openBox(box, PW));
+  }
+  async function loadHQ() {
+    if (!token || !PW) return;
+    try { HQ = await readLiveHQ(); HQ_LIVE = true; redrawHQ(true); }
+    catch (e) { toast("Couldn't load your deals from GitHub. Showing the last saved copy.", "warn"); }
+  }
+  let hqQueue = Promise.resolve(true);
+  function saveHQ(mutate, okMsg) {
+    if (!token) { toast("Connect GitHub in Controls first, then this saves", "warn"); return Promise.resolve(false); }
+    mutate(HQ); redrawHQ();
+    hqQueue = hqQueue.then(async () => {
+      try {
+        const fresh = await readLiveHQ();   // the latest copy, so changes from your other devices are kept
+        mutate(fresh);
+        await setVar("HQ_STATE", JSON.stringify(await sealBox(fresh, PW)));
+        HQ = fresh; HQ_LIVE = true; redrawHQ();
+        if (okMsg) toast(okMsg);
+        return true;
+      } catch (e) { toast(`Not saved: ${e.message}`, "bad"); return false; }
+    });
+    return hqQueue;
+  }
+  function setDeal(h, lid, patch) {
+    const d = { stage: "replied", ...(h.deals[lid] || {}), ...patch, at: new Date().toISOString() };
+    if (d.stage === "paid" && !d.paid_at) d.paid_at = d.at;
+    if (d.stage !== "paid") delete d.paid_at;
+    if (d.price === "" || d.price == null || isNaN(d.price)) delete d.price;
+    h.deals[lid] = d;
+  }
+  function setBlock(h, kind, value, on) {
+    const list = h.blocked[kind], v = String(value).trim().toLowerCase(), i = list.indexOf(v);
+    if (on && i < 0) list.push(v);
+    if (!on && i >= 0) list.splice(i, 1);
+  }
+  function redrawHQ(full) {
+    renderMoney();
+    document.querySelectorAll("#inbox .mail").forEach(updateDealUI);
+    drawLeadSearch(); drawUpcoming(); drawBlocked();
+    if (full) { renderTplEditor(); drawInbox(); }
+  }
+
+  /* ---------- deals on each inbox card ---------- */
+  const stagePill = lid => {
+    const d = dealOf(lid); if (!d.stage || d.stage === "replied") return "";
+    const [, label, c] = STAGE[d.stage] || STAGE.replied;
+    return `<span class="pill st" style="--sc:${c}">${label}${d.price ? " · " + esc(money(d.price)) : ""}</span>`;
+  };
+  function dealHTML(m) {
+    const d = dealOf(m.lid);
+    return `<div class="deal" data-lid="${esc(m.lid)}"><p class="bubble-label">Deal</p>
+      <div class="stages">${STAGES.map(([k, label, c]) => `<button type="button" class="stage" data-stage="${k}" style="--sc:${c}" aria-pressed="${(d.stage || "replied") === k}">${label}</button>`).join("")}</div>
+      <div class="row"><input class="price" type="number" inputmode="decimal" min="0" step="any" placeholder="Price (${esc(HQ.currency)})" value="${d.price ?? ""}" aria-label="Price">
+        <input class="note" type="text" placeholder="Note, e.g. wants 3 thumbnails by Friday" value="${esc(d.note || "")}" aria-label="Note"></div>
+      ${token ? "" : `<p class="hint">Connect GitHub in Controls to save deals.</p>`}</div>`;
+  }
+  function updateDealUI(card) {
+    const lid = card.dataset.lid; if (!lid) return;
+    const d = dealOf(lid);
+    card.querySelectorAll("[data-stage]").forEach(b => b.setAttribute("aria-pressed", String((d.stage || "replied") === b.dataset.stage)));
+    const pr = card.querySelector(".price"), nt = card.querySelector(".note");
+    if (pr && document.activeElement !== pr) pr.value = d.price ?? "";
+    if (nt && document.activeElement !== nt) nt.value = d.note || "";
+    const sp = card.querySelector(".stage-pill"); if (sp) sp.innerHTML = stagePill(lid);
+  }
+
+  /* ---------- quick replies ---------- */
+  function fillTpl(text, m) {
+    const first = (String(m.name || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim().split(/\s+/)[0]) || "there";
+    return String(text).replace(/\{first\}/g, first).replace(/\{name\}/g, m.name || "there")
+      .replace(/\{niche\}/g, NICHE_LABEL[m.niche] || m.niche || "your").replace(/\{portfolio\}/g, PORTFOLIO_URL);
+  }
+  const gmailBase = m => m.from_box ? `https://mail.google.com/mail/u/${encodeURIComponent(m.from_box)}/` : "https://mail.google.com/mail/";
+  function qrHTML(m) {
+    return `<div class="qr" data-lid="${esc(m.lid)}"><p class="bubble-label">Quick reply</p>
+      <div class="tpls">${tpls().map((t, i) => `<button class="btn sm" type="button" data-tpl="${i}">${esc(t.name || "Reply " + (i + 1))}</button>`).join("")}</div>
+      <textarea class="qr-text" placeholder="Pick a quick reply above, or write your own" aria-label="Reply text"></textarea>
+      <p class="hint qr-warn" hidden>Some [brackets] still need filling in. Edit them once in Controls, Quick replies.</p>
+      ${m.lang && m.lang !== "English" ? `<p class="hint">They wrote in ${esc(m.lang)}. Translate your reply before sending (paste it to Claude).</p>` : ""}
+      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-qr="copy">Copy and open in Gmail</button>
+        <button class="btn" type="button" data-qr="compose">New email instead</button></div>
+      <p class="hint">"Copy and open" keeps it in the same email thread: open their email, press Reply and paste.</p></div>`;
+  }
+
+  /* ---------- money on the home screen ---------- */
+  function renderMoney() {
+    if (!$("money")) return;
+    const month = new Date().toISOString().slice(0, 7), byLid = new Map(INBOX.map(m => [m.lid, m]));
+    const count = Object.fromEntries(STAGES.map(s => [s[0], 0]));
+    let paidMonth = 0, paidAll = 0, pipeline = 0, inPipe = 0;
+    const src = {}, nic = {};
+    for (const m of INBOX) count[dealOf(m.lid).stage || "replied"]++;
+    for (const [lid, d] of Object.entries(HQ.deals)) {
+      if (!byLid.has(lid)) count[d.stage || "replied"]++;
+      const p = Number(d.price) || 0, m = byLid.get(lid) || {};
+      if (d.stage === "paid") {
+        paidAll += p; if ((d.paid_at || d.at || "").slice(0, 7) === month) paidMonth += p;
+        const s = m.source || "Unknown", n = NICHE_LABEL[m.niche] || m.niche || "Unknown";
+        (src[s] = src[s] || [0, 0]); src[s][0]++; src[s][1] += p;
+        (nic[n] = nic[n] || [0, 0]); nic[n][0]++; nic[n][1] += p;
+      }
+      if (d.stage === "interested" || d.stage === "quoted") { pipeline += p; inPipe++; }
+    }
+    const won = count.paid, lost = count.lost;
+    $("money").innerHTML = [
+      ["Paid this month", money(paidMonth), new Date().toLocaleString([], { month: "long" })],
+      ["Paid all time", money(paidAll), `${won} paying ${won === 1 ? "client" : "clients"}`],
+      ["In the pipeline", money(pipeline), `${inPipe} interested or quoted`],
+      ["Win rate", won + lost ? Math.round(100 * won / (won + lost)) + "%" : "–", won + lost ? `${won} won, ${lost} lost` : "after your first deal closes"],
+    ].map(([l, v, sub]) => `<div><span>${l}</span><b>${v}</b><span>${esc(sub)}</span></div>`).join("");
+    const total = Object.values(count).reduce((a, b) => a + b, 0) || 1;
+    $("pipe").innerHTML = STAGES.map(([k, , c]) => `<i style="--sc:${c};width:${100 * count[k] / total}%"></i>`).join("");
+    $("pipe-legend").innerHTML = STAGES.map(([k, label, c]) => `<span style="--sc:${c}">${label} ${count[k]}</span>`).join("")
+      + (Object.keys(HQ.deals).length ? "" : `<span class="muted" style="flex-basis:100%">Set a stage on each reply in Inbox (Interested, Quoted, Paid) and your money shows up here.</span>`);
+    const has = Object.keys(src).length;
+    $("money-tables").hidden = !has;
+    if (has) {
+      const t = (rows, label) => `<tr><th>${label}</th><th class="n">Clients</th><th class="n">Paid</th></tr>` + Object.entries(rows).sort((a, b) => b[1][1] - a[1][1])
+        .map(([k, [n, p]]) => `<tr><td>${esc(k)}</td><td class="n">${n}</td><td class="n">${esc(money(p))}</td></tr>`).join("");
+      $("paid-src").innerHTML = t(src, "Paying clients came from"); $("paid-niche").innerHTML = t(nic, "Niche");
+    }
+  }
+
+  /* ---------- leads: search, history, coming up next, blocked ---------- */
+  const STATUS = { new: "Waiting", sent: "Emailed", followed_up: "Followed up", replied: "Replied", bounced: "Bounced", skipped: "Skipped",
+    invalid: "Bad address", duplicate: "Duplicate", blocked: "Blocked", failed: "Failed" };
+  const STATUS_C = { replied: "var(--good)", bounced: "var(--bad)", invalid: "var(--bad)", failed: "var(--bad)", blocked: "var(--bad)",
+    sent: "var(--accent)", followed_up: "var(--accent)", new: "var(--warn)" };
+  let LEADS = [], LEAD_BY = new Map();
+  function loadLeadIndex(ix) {
+    const f = (ix && ix.fields) || [];
+    LEADS = ((ix && ix.rows) || []).map(r => Object.fromEntries(f.map((k, i) => [k, r[i]])));
+    LEADS.forEach(l => { l.hay = [l.name, l.email, l.url, l.niche, l.source].join(" ").toLowerCase(); });
+    LEAD_BY = new Map(LEADS.map(l => [l.lid, l]));
+  }
+  const day = iso => iso ? new Date(iso.length > 10 && !/(Z|[+-]\d\d:?\d\d)$/i.test(iso) ? iso + "Z" : iso).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
+  const leadRow = (l, act) => `<div class="lrow" data-lead="${esc(l.lid)}"><span class="avatar" style="--av:${avatarBg(l.name || l.email)}">${esc((l.name || l.email || "?").trim().charAt(0).toUpperCase())}</span>
+    <div class="nm">${esc(l.name || l.email)}</div><div class="act">${act || ""}</div>
+    <div class="sub">${[flag(l.country), esc(NICHE_LABEL[l.niche] || l.niche), esc(l.email)].filter(Boolean).join(" · ")}</div></div>`;
+  const statusPill = l => {
+    const st = isBlocked(l.email) && l.status !== "blocked" ? "blocked" : l.status;
+    return `<span class="pill st" style="--sc:${STATUS_C[st] || "var(--mute)"}">${esc(STATUS[st] || st)}</span>`;
+  };
+  function drawLeadSearch() {
+    if (!$("lq")) return;
+    const q = $("lq").value.trim().toLowerCase();
+    if (!LEADS.length) { $("lq-sum").textContent = "Appears after the next dashboard refresh."; $("lq-list").innerHTML = ""; return; }
+    if (!q) { $("lq-sum").textContent = `Search all ${fmt(LEADS.length)} leads, then tap one to see everything that happened with them.`; $("lq-list").innerHTML = ""; return; }
+    const hits = LEADS.filter(l => l.hay.includes(q));
+    $("lq-sum").textContent = `${fmt(hits.length)} found${hits.length > 40 ? ", showing the newest 40" : ""}`;
+    $("lq-list").innerHTML = hits.slice(0, 40).map(l => leadRow(l, statusPill(l))).join("");
+  }
+  function openLead(lid) {
+    const l = LEAD_BY.get(lid) || (() => { const m = INBOX.find(x => x.lid === lid); return m && { lid, name: m.name, email: m.email, source: m.source, niche: m.niche,
+      country: m.country, status: "replied", found: m.found, sent: m.sent, followup: m.followup, replied: m.replied, subject: m.subject, url: m.url, box: m.from_box }; })();
+    if (!l) { toast("That lead isn't in the dashboard yet. It shows after the next refresh.", "warn"); return; }
+    const dom = String(l.email).split("@").pop().toLowerCase(), freeDom = FREE_MAIL.test(dom);
+    const d = HQ.deals[lid], inInbox = INBOX.some(m => m.lid === lid);
+    const steps = [
+      [l.found, `Found through ${esc(l.source || "?")}`, `${esc(NICHE_LABEL[l.niche] || l.niche || "")}${l.country ? " · " + flag(l.country) + " " + esc(l.country) : ""}`, "var(--mute)"],
+      l.sent && [l.sent, "First email sent", `${l.subject ? "“" + esc(l.subject) + "”" : ""}${l.box ? " from " + esc(l.box) : ""}`, "var(--accent)"],
+      l.followup && [l.followup, "Follow-up sent", "", "var(--accent)"],
+      l.replied && [l.replied, "They replied", "", "var(--good)"],
+      d && d.stage !== "replied" && [d.at, `Deal: ${STAGE[d.stage] ? STAGE[d.stage][1] : d.stage}${d.price ? " · " + esc(money(d.price)) : ""}`, esc(d.note || ""), STAGE[d.stage] ? STAGE[d.stage][2] : "var(--mute)"],
+      ["bounced", "invalid", "skipped", "duplicate", "blocked", "failed"].includes(l.status) && ["", STATUS[l.status] || l.status, esc(l.reason || ""), STATUS_C[l.status] || "var(--mute)"],
+      l.status === "new" && !isBlocked(l.email) && ["", "Waiting to be emailed", "In the queue for a coming sending run.", "var(--warn)"],
+    ].filter(Boolean);
+    const pend = isBlocked(l.email) && l.status !== "blocked" ? `<p class="hint">Blocked. Takes effect on the next sending run.</p>` : "";
+    const sh = document.createElement("div"); sh.className = "sheet";
+    sh.innerHTML = `<div class="card wide" role="dialog" aria-label="Lead history">
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.name || l.email)}</h3>${statusPill(l)}</div>
+      <p class="muted" style="margin:4px 0 14px">${esc(l.email)}</p>
+      <ul class="tline">${steps.map(([t, title, sub, c]) => `<li style="--sc:${c}"><b>${title}</b>${t ? ` <span class="muted">${esc(day(t))}</span>` : ""}${sub ? `<small>${sub}</small>` : ""}</li>`).join("")}</ul>${pend}
+      <div class="row">
+        ${inInbox ? `<button class="btn primary" type="button" data-x="inbox">Open reply</button>` : ""}
+        ${l.url ? `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
+        <button class="btn ${blockedEmail(l.email) ? "" : "danger"}" type="button" data-x="block">${blockedEmail(l.email) ? "Unblock" : "Block this person"}</button>
+        ${freeDom ? "" : `<button class="btn ${blockedDomain(dom) ? "" : "danger"}" type="button" data-x="dom">${blockedDomain(dom) ? "Unblock " : "Block all of "}${esc(dom)}</button>`}
+        <button class="btn" type="button" data-x="close" style="margin-left:auto">Close</button></div></div>`;
+    sh.addEventListener("click", e => {
+      const x = e.target.closest("[data-x]"); if (e.target !== sh && !x) return;
+      const act = x && x.dataset.x; sh.remove();
+      if (act === "inbox") jumpToReply(lid);
+      if (act === "block") { const on = !blockedEmail(l.email); saveHQ(h => setBlock(h, "emails", l.email, on), on ? "Blocked. Takes effect on the next sending run." : "Unblocked"); }
+      if (act === "dom") { const on = !blockedDomain(dom); saveHQ(h => setBlock(h, "domains", dom, on), on ? `Blocked ${dom}. Takes effect on the next sending run.` : `Unblocked ${dom}`); }
+    });
+    document.body.appendChild(sh);
+  }
+  function jumpToReply(lid) {
+    show("inbox");
+    $("q").value = ""; $("f-show").value = "all"; $("f-stage").value = ""; $("f-country").value = ""; drawInbox();
+    const card = document.querySelector(`#inbox .mail[data-lid="${CSS.escape(lid)}"]`);
+    if (!card) return false;
+    card.open = true; OPEN_CARDS.add(lid);
+    setTimeout(() => card.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }), 80);
+    return true;
+  }
+  function drawUpcoming() {
+    if (!$("up-first")) return;
+    const up = (DATA && DATA.upcoming) || {};
+    $("up-at").textContent = up.at ? `as of ${ago(up.at)}` : "";
+    const skipBtn = (l, label) => isBlocked(l.email) ? `<button class="btn sm" type="button" data-unskip="${esc(l.email)}">Undo</button>`
+      : `<button class="btn sm" type="button" data-skip="${esc(l.email)}">${label}</button>`;
+    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 15).map(l => leadRow(l, skipBtn(l, "Skip"))).join("")
+      + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
+      : `<p class="muted">Appears after the next sending run.</p>`;
+    $("up-fu").innerHTML = (up.followups || []).length ? up.followups.map(l => leadRow({ ...l, email: l.email }, skipBtn(l, "No follow-up"))
+      .replace(`<div class="sub">`, `<div class="sub">due ${esc(day(l.due))} · `)).join("")
+      : `<p class="muted">${up.at ? "No follow-ups due in the next 2 days." : "Appears after the next sending run."}</p>`;
+  }
+  function drawBlocked() {
+    if (!$("blocked")) return;
+    const chips = [...HQ.blocked.domains.map(d => ["domains", d]), ...HQ.blocked.emails.map(e => ["emails", e])];
+    $("blocked").innerHTML = chips.length ? `<div class="chips">${chips.map(([k, v]) => `<span class="chip">${k === "domains" ? "All of " : ""}${esc(v)}
+      <button class="linkbtn" type="button" data-unblock="${k}|${esc(v)}" aria-label="Unblock ${esc(v)}" style="color:var(--bad)">✕</button></span>`).join("")}</div>`
+      : `<p class="muted">Nobody blocked.</p>`;
+  }
+  document.addEventListener("click", e => {
+    const row = e.target.closest(".lrow[data-lead]"), sk = e.target.closest("[data-skip],[data-unskip]"), ub = e.target.closest("[data-unblock]");
+    if (sk) { e.stopPropagation(); const em = sk.dataset.skip || sk.dataset.unskip, on = !!sk.dataset.skip;
+      saveHQ(h => setBlock(h, "emails", em, on), on ? "Skipped. They won't be emailed." : "Back in the queue"); return; }
+    if (ub) { const [k, v] = ub.dataset.unblock.split("|"); saveHQ(h => setBlock(h, k, v, false), `Unblocked ${v}`); return; }
+    if (row) openLead(row.dataset.lead);
+  });
+  $("lq").addEventListener("input", drawLeadSearch);
+  $("block-form").addEventListener("submit", e => {
+    e.preventDefault();
+    let v = $("block-in").value.trim().toLowerCase().replace(/^mailto:/, "").replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#\s]/)[0].replace(/^@/, "");
+    if (!v || !/\.[a-z]{2,}$/.test(v)) { toast("Type an email address or a domain like site.com", "warn"); return; }
+    const kind = v.includes("@") ? "emails" : "domains";
+    if (kind === "domains" && FREE_MAIL.test(v)) { toast(`Blocking all of ${v} would block everyone using it. Block one address instead.`, "warn"); return; }
+    $("block-in").value = "";
+    saveHQ(h => setBlock(h, kind, v, true), `Blocked ${v}`);
+  });
+
+  /* ---------- spam test (Health) ---------- */
+  const PLACE = { inbox: ["Landed in the Inbox", "var(--good)", "✓", "Your latest outreach email reached the main inbox."],
+    promotions: ["Landed in Promotions", "var(--warn)", "◐", "Not spam, but less likely to be read. Plainer text with fewer links helps."],
+    updates: ["Landed in Updates", "var(--warn)", "◐", "Not spam, but less likely to be read."], social: ["Landed in Social", "var(--warn)", "◐", "Not spam, but less likely to be read."],
+    spam: ["Landed in SPAM", "var(--bad)", "✕", "Lower the daily cap in Controls and tell Claude, so the email text and links get checked."],
+    missing: ["Never arrived", "var(--bad)", "✕", "The provider blocked or deleted it. Lower the daily cap and tell Claude."] };
+  function renderSpamTest(sp) {
+    if (!$("spamtest")) return;
+    sp = sp || {};
+    if (!sp.configured) {
+      $("spamtest").innerHTML = `<p style="margin-top:0">Turn on the <b>daily spam test</b>: once a day your latest outreach email also goes to a test inbox you own, and the dashboard shows whether it landed in the Inbox, Promotions or Spam.</p>
+        <ol class="steps">
+          <li>Make a new Gmail account just for this. Don't use it for anything else, and never open, move or reply to the test emails, so it judges your mail like a stranger would.</li>
+          <li>In that Google account, turn on 2-Step Verification, then create an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">app password</a>.</li>
+          <li>In GitHub, Settings, Secrets and variables, Actions, add a secret named <code>SPAM_TEST_INBOX_JSON</code> with:<br><code>{"email": "your.test.inbox@gmail.com", "password": "the 16-letter app password"}</code></li>
+          <li>The first result shows here within a few hours.</li>
+        </ol>`;
+      return;
+    }
+    const hist = sp.history || [], last = hist[hist.length - 1], byDay = new Map(hist.map(h => [h.day, h.result]));
+    const days = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5).toISOString().slice(0, 10), r = byDay.get(d) || "";
+      return `<i class="${r === "inbox" ? "inbox" : r === "spam" || r === "missing" ? r : r ? "tab" : ""}" title="${d}: ${r ? PLACE[r][0] : "no test"}"></i>`; }).join("");
+    const n = k => hist.filter(h => k.includes(h.result)).length;
+    const [title, c, icon, text] = last ? PLACE[last.result] || PLACE.missing : ["First test running", "var(--accent)", "…", "The result shows here within a few hours."];
+    $("spamtest").innerHTML = `<div class="bigres" style="--sc:${c}"><span class="badge2">${icon}</span><div><b>${title}</b><p class="muted" style="margin:2px 0 0">${esc(text)}${last ? ` Tested ${esc(ago(last.checked_at))}${last.provider ? " on " + esc(last.provider === "google" ? "Gmail" : last.provider) : ""}.` : ""}</p></div></div>
+      ${sp.error ? `<p class="log bad">${esc(sp.error)}</p>` : ""}
+      <div class="days" aria-label="Last 14 days">${days}</div>
+      <div class="legend2"><span style="--sc:var(--good)">Inbox ${n(["inbox"])}</span><span style="--sc:var(--warn)">Tabs ${n(["promotions", "updates", "social"])}</span><span style="--sc:var(--bad)">Spam or missing ${n(["spam", "missing"])}</span>${sp.pending ? `<span style="--sc:var(--accent)">Checking ${sp.pending}</span>` : ""}</div>`;
+  }
+
+  /* ---------- quick reply editor (Controls) ---------- */
+  let EDIT_TPLS = null, tplDirty = false;
+  function renderTplEditor() {
+    if (!$("tpl-list") || tplDirty) return;
+    EDIT_TPLS = tpls().map(t => ({ ...t }));
+    $("cur").value = HQ.currency || "$";
+    drawTplEditor();
+  }
+  function drawTplEditor() {
+    $("tpl-list").innerHTML = EDIT_TPLS.map((t, i) => `<div class="tpl-edit"><div class="row" style="flex-wrap:nowrap"><input type="text" data-tn="${i}" value="${esc(t.name)}" placeholder="Button name" aria-label="Reply name" style="margin:0">
+      <button class="btn sm danger" type="button" data-tdel="${i}" aria-label="Delete">Delete</button></div>
+      <textarea data-tt="${i}" aria-label="Reply text" style="margin-top:8px">${esc(t.text)}</textarea></div>`).join("") || `<p class="muted">No quick replies. Add one.</p>`;
+  }
+  $("tpl-list").addEventListener("input", e => {
+    const i = e.target.dataset.tn ?? e.target.dataset.tt; if (i == null) return;
+    EDIT_TPLS[i][e.target.dataset.tn != null ? "name" : "text"] = e.target.value; tplDirty = true;
+  });
+  $("tpl-list").addEventListener("click", e => { const b = e.target.closest("[data-tdel]"); if (!b) return; EDIT_TPLS.splice(+b.dataset.tdel, 1); tplDirty = true; drawTplEditor(); });
+  $("tpl-add").addEventListener("click", () => { EDIT_TPLS.push({ name: "New reply", text: "Hi {first},\n\n\n\nSamuel" }); tplDirty = true; drawTplEditor(); });
+  $("cur").addEventListener("change", () => { tplDirty = true; });
+  $("tpl-save").addEventListener("click", async () => {
+    const list = EDIT_TPLS.filter(t => t.text.trim()).map(t => ({ name: t.name.trim() || "Reply", text: t.text })), cur = $("cur").value;
+    $("tpl-log").className = "log"; $("tpl-log").textContent = "Saving…";
+    const ok = await saveHQ(h => { h.templates = list; h.currency = cur; }, "Quick replies saved");
+    $("tpl-log").className = ok ? "log ok" : "log bad"; $("tpl-log").textContent = ok ? "Saved. They show on every Inbox card." : "Not saved.";
+    if (ok) { tplDirty = false; drawInbox(); }
+  });
 
   /* ---------- toast, refresh, cursor glow, install as an app ---------- */
   let toastTimer;
@@ -1210,6 +1693,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
     try {
       await loadVars();
       $("ctl").hidden = false; $("ctl-auth").hidden = true; $("tok-log").textContent = "";
+      if (PW) loadHQ(); else renderTplEditor();
     } catch (e) {
       $("tok-log").className = "log bad"; $("tok-log").textContent = `Couldn't connect: ${e.message}.`;
       token = ""; local.set("scout-dash-gh", "");

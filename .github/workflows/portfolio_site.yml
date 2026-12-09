@@ -43,6 +43,7 @@ jobs:
       - name: Dashboard data (encrypted with DASHBOARD_PASSWORD; nothing readable is published)
         env:
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+          HQ_STATE: ${{ vars.HQ_STATE }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GOATCOUNTER_CODE: ${{ secrets.GOATCOUNTER_CODE }}     # portfolio views (optional)
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}

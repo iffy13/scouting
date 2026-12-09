@@ -928,9 +928,36 @@ def promised(lead):
     return ""
 
 
+DASHBOARD_URL = os.getenv("DASHBOARD_URL", "https://portfolio.iffystudio.site/dashboard.html")
+
+
+def reply_where(l):
+    """'Brazil (guessed from the email address) · Portuguese · found through YouTube' for the reply alert."""
+    bits = []
+    try:
+        import dashboard_stats
+        code, cname, guessed = dashboard_stats.place(l)
+        if cname:
+            bits.append(cname + (" (guessed from the email address)" if guessed else ""))
+        bits.append(dashboard_stats.LANG_NAMES.get(l.get("lang") or "en", l.get("lang") or "English"))
+        import lead_report
+        bits.append("found through " + lead_report.where(l)[0])
+    except Exception:
+        pass
+    return " · ".join(b for b in bits if b)
+
+
+def reply_buttons(l):
+    import hq_state
+    return [("Open in Scouting HQ", f"{DASHBOARD_URL}?tab=inbox&lead={hq_state.lid(l['email'])}")]
+
+
 def reply_alert(l, text, mailbox):
-    lines = [f"REPLY from [{niche_of(l).title()}] {l.get('channel') or l['email']} ({l['email']}):", "",
-             (text or "").strip()[:1500], ""]
+    lines = [f"REPLY from [{niche_of(l).title()}] {l.get('channel') or l['email']} ({l['email']}):"]
+    where = reply_where(l)
+    if where:
+        lines.append(where)
+    lines += ["", (text or "").strip()[:1500], ""]
     if lang_of(l):
         lines += [f"Language: {LANG_PACK[l['lang']]['name']}. Paste their reply to Claude to get it translated and a reply drafted in their language.", ""]
     p = promised(l)
@@ -1085,6 +1112,48 @@ def unreal_ready():
 
 
 # =========================================================================== run
+def apply_blocks(leads):
+    """People and domains blocked in the dashboard: never emailed, and no follow-up if already emailed.
+    Unblocking there gives them back on the next run."""
+    import hq_state
+    emails, domains = hq_state.blocked_sets(hq_state.load())
+    n = 0
+    for l in leads:
+        hit = hq_state.is_blocked(l.get("email"), emails, domains)
+        st = l.get("status", "new")
+        if hit and st == "new":
+            l["status"], l["skip_reason"] = "blocked", "blocked in the dashboard"
+            n += 1
+        elif hit and st == "sent" and not l.get("no_followup"):
+            l["no_followup"] = "dashboard"
+            n += 1
+        elif not hit and st == "blocked" and l.get("skip_reason") == "blocked in the dashboard":
+            l["status"] = "new"
+            l.pop("skip_reason", None)
+        elif not hit and l.get("no_followup") == "dashboard":
+            l.pop("no_followup", None)
+    if n:
+        print(f"{n} leads blocked from the dashboard")
+    if not DRY:
+        save_leads(leads)
+
+
+def refresh_dashboard():
+    """New replies: rebuild the dashboard now instead of waiting up to 3 hours."""
+    repo, tok = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
+    if not (repo and tok):
+        return
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/portfolio_site.yml/dispatches",
+                                     data=json.dumps({"ref": "main"}).encode(), method="POST",
+                                     headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+        urllib.request.urlopen(req, timeout=20)
+        print("dashboard refresh started (new replies)")
+    except Exception as e:
+        print(f"dashboard refresh not started ({type(e).__name__})")
+
+
 def run():
     leads = load_leads()
     if PAUSED:
@@ -1108,6 +1177,7 @@ def run():
                  "(MAILBOX_MAP_JSON and the ACCOUNT_*_JSON or SMTP_ACCOUNTS_JSON tokens), or set the ROBLOX_MAILBOX "
                  "variable to a connected address. Nothing was sent.")
         return
+    apply_blocks(leads)
     boxes = sending_boxes(svc, mailbox)
     caps, box_since = box_caps(boxes, mailbox)
     total_cap = sum(caps.values())
@@ -1142,7 +1212,7 @@ def run():
     if not DRY:
         save_leads(leads)
     for l, text in report["replied"]:
-        digest.urgent(reply_alert(l, text, l.get("sender") or mailbox))
+        digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l))
         if l.get("latest_video_id") and os.getenv("GEMINI_API_KEY") and not DRY:
             try:  # finished samples, made by the image model, straight to Telegram
                 from thumb_maker import make_samples
@@ -1218,6 +1288,12 @@ def run():
                       open(os.path.join(STATE_DIR, "health.json"), "w"))
         except Exception as e:
             print(f"health file not written ({type(e).__name__})")
+    try:   # daily inbox placement test (needs the SPAM_TEST_INBOX_JSON secret)
+        if (svc.accounts.get(mailbox) or {}).get("type") == "smtp":
+            import spam_test
+            spam_test.step(svc, mailbox, leads, now(), SEND_FROM_HOUR <= now().hour < SEND_TO_HOUR, digest.urgent, DRY)
+    except Exception as e:
+        print(f"spam test skipped ({type(e).__name__}: {e})")
     if budget == 0:
         print("daily cap reached")
 
@@ -1245,7 +1321,7 @@ def run():
         return True
 
     # 2. follow ups first (they get the best reply rate)
-    due = [l for l in leads if l.get("status") == "sent" and l.get("sender") in boxes and
+    due = [l for l in leads if l.get("status") == "sent" and l.get("sender") in boxes and not l.get("no_followup") and
            l.get("sent_at") and now() - datetime.fromisoformat(l["sent_at"]) >= timedelta(days=FOLLOWUP_DAYS)]
     first_sent = False
     for l in due[:max(0, budget // 3)]:
@@ -1276,7 +1352,7 @@ def run():
     # (a business domain like @studio.com), and not the same channel, game, server or shop under a different address.
     contacted_mail, contacted_dom, contacted_id = set(), set(), set()
     for l in leads:
-        if l.get("status") not in (None, "new"):
+        if l.get("status") not in (None, "new", "blocked"):
             e = (l.get("email") or "").strip().lower()
             contacted_mail.add(e)
             if e.split("@")[-1] not in FREE_DOMAINS:
@@ -1391,6 +1467,33 @@ def run():
             report["failed"] += 1
             if not DRY:
                 save_leads(leads)
+
+    def peek(k=25):
+        """Who the next runs email first, in order (same rules as next_lead, without changing anything)."""
+        d, q, out = dict(done), {n: list(v) for n, v in queue.items()}, []
+        while len(out) < k:
+            open_ = [n for n in share if q[n]]
+            if not open_:
+                break
+            under = [n for n in open_ if d[n] < round(total_cap * share[n])]
+            pick = min(under or open_, key=lambda n: d[n] / max(share[n], 0.01))
+            d[pick] += 1
+            out.append(q[pick].pop(0))
+        return out
+    if not DRY:
+        try:
+            soon = now() + timedelta(days=2)
+            fus = sorted(((l, datetime.fromisoformat(l["sent_at"]) + timedelta(days=FOLLOWUP_DAYS)) for l in leads
+                          if l.get("status") == "sent" and l.get("sent_at") and l.get("sender") in boxes and not l.get("no_followup")),
+                         key=lambda x: x[1])
+            json.dump({"at": now().isoformat(), "first": [l["email"] for l in peek()],
+                       "followups": [[l["email"], due.isoformat()] for l, due in fus if due <= soon][:25],
+                       "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR]},
+                      open(os.path.join(STATE_DIR, "upcoming.json"), "w"))
+        except Exception as e:
+            print(f"upcoming list not written ({type(e).__name__})")
+    if report["replied"] and not DRY:
+        refresh_dashboard()
 
     waiting = sum(1 for l in leads if l.get("status", "new") == "new")
     lines = [f"Outreach{' (dry run)' if DRY else ''} from {', '.join(boxes)}:",

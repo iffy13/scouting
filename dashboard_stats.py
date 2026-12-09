@@ -113,6 +113,15 @@ def alerts(stats, health, now):
             a.append(["high", f"No sending run for {int(hours)} hours", "Press Send now in Controls, or tell Claude."])
     if stats["today"]["replies"]:
         a.append(["good", f"{stats['today']['replies']} new replies today", "Answer them within the hour, they are your best chance of a sale."])
+    sp = stats.get("spamtest") or {}
+    last = (sp.get("history") or [])[-1:] 
+    if sp.get("error"):
+        a.append(["high", "The spam test inbox won't log in", sp["error"]])
+    elif last and last[0]["result"] in ("spam", "missing"):
+        a.append(["high", "Today's test email " + ("landed in spam" if last[0]["result"] == "spam" else "never arrived"),
+                  "Lower the daily cap in Controls until tests land in the inbox again, and tell Claude so the email text and links get checked."])
+    elif not sp.get("configured"):
+        a.append(["low", "Set up the daily spam test", "Make a fresh Gmail with an app password and add it as the SPAM_TEST_INBOX_JSON secret. See Health."])
     port = stats.get("portfolio") or {}
     if port.get("configured") is False:
         a.append(["low", "Portfolio views are not set up yet", "Create a free GoatCounter site, put its code in site/config.js, and add GOATCOUNTER_CODE and GOATCOUNTER_TOKEN secrets."])
@@ -144,12 +153,14 @@ def place(l):
 
 def inbox(leads):
     """Every reply, newest first, with who they are, where they're from, what we sent and what they said."""
+    import hq_state
     import lead_report
     out = []
     for l in sorted((l for l in leads if l.get("status") == "replied" or l.get("replied_at")),
                     key=lambda l: l.get("replied_at") or "", reverse=True)[:200]:
         code, cname, guessed = place(l)
         out.append({
+            "lid": hq_state.lid(l.get("email", "")),
             "name": l.get("channel") or l.get("game") or l.get("name") or "",
             "email": l.get("email", ""), "url": l.get("url", ""),
             "country": code, "country_name": cname, "country_guessed": guessed,
@@ -168,6 +179,41 @@ TODO = [  # your own to-do list, shown on the Overview tab; delete a line once d
     ["Create more mailboxes on iffystudio.site", "For example hello@ and team@iffystudio.site, as real mailboxes with Zoho Mail or Google Workspace. Add each as a MAILBOX_2_JSON secret; they warm up and share the sending by themselves."],
     ["Choose a mail provider for the new mailboxes", "Free Gmail forwarding can't add sending capacity or DKIM. Zoho Mail Lite or Google Workspace can. See Mail health, More sending mailboxes."],
 ]
+
+
+LEAD_FIELDS = ["lid", "name", "email", "source", "niche", "country", "status", "found", "sent", "followup", "replied",
+               "subject", "url", "reason", "box"]
+
+
+def lead_index(leads, limit=6000):
+    """Every lead (newest first) in a compact form for the dashboard's search and history view."""
+    import hq_state
+    import lead_report
+    rows = []
+    for l in sorted(leads, key=lambda l: l.get("found") or "", reverse=True)[:limit]:
+        rows.append([hq_state.lid(l.get("email", "")), l.get("channel") or l.get("game") or l.get("name") or "", l.get("email", ""),
+                     lead_report.where(l)[0], l.get("niche", ""), place(l)[0], l.get("status", "new"), (l.get("found") or "")[:16],
+                     (l.get("sent_at") or "")[:16], (l.get("followup_at") or "")[:16], (l.get("replied_at") or "")[:16],
+                     l.get("sent_subject", ""), l.get("url", ""), l.get("skip_reason") or l.get("invalid_reason") or "",
+                     l.get("sender", "")])
+    return {"fields": LEAD_FIELDS, "rows": rows}
+
+
+def upcoming(leads):
+    """The sending run's own list of who gets emailed next and which follow-ups are due."""
+    import hq_state
+    up = load("upcoming.json", {})
+    by = {(l.get("email") or "").lower(): l for l in leads}
+    def row(e, due=""):
+        l = by.get((e or "").lower())
+        if not l:
+            return None
+        return {"lid": hq_state.lid(e), "name": l.get("channel") or l.get("game") or l.get("name") or "", "email": e,
+                "niche": l.get("niche", ""), "country": place(l)[0], "url": l.get("url", ""), "due": due,
+                "status": l.get("status", "new"), "subject": l.get("sent_subject", "")}
+    return {"at": up.get("at", ""), "send_hours": up.get("send_hours"),
+            "first": [r for r in (row(e) for e in up.get("first", [])) if r],
+            "followups": [r for r in (row(e, d) for e, d in up.get("followups", [])) if r]}
 
 
 def with_box_counts(health, leads, today):
@@ -231,7 +277,28 @@ def build():
         "runs": runs(),
         "health": with_box_counts(load("health.json", {}), leads, today),
         "portfolio": portfolio(leads),
+        "lead_index": lead_index(leads),
+        "upcoming": upcoming(leads),
+        "spamtest": spamtest(),
+        "hq": hq(),
     }
+
+
+def spamtest():
+    st = load("spamtest.json", {})
+    try:
+        import spam_test
+        configured = bool(spam_test.seeds()) or bool(st.get("configured"))
+    except Exception:
+        configured = bool(st.get("configured"))
+    return {"configured": configured, "history": (st.get("history") or [])[-30:], "pending": len(st.get("pending") or []),
+            "error": st.get("error", "")}
+
+
+def hq():
+    """Deals, blocks and quick replies as saved from the dashboard (the page reads the live copy when it can)."""
+    import hq_state
+    return hq_state.load()
 
 
 def encrypt(obj, password):
@@ -253,7 +320,8 @@ def main():
     stats = build()
     stats["alerts"] = alerts(stats, stats.get("health") or {}, datetime.now(timezone.utc))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    json.dump(encrypt(stats, pw), open(OUT, "w"))
+    import hq_state
+    json.dump(hq_state.encrypt(stats, pw, compress=True), open(OUT, "w"))
     print(f"dashboard data written for {stats['leads']} leads (encrypted)")
 
 
