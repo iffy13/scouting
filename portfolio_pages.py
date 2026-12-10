@@ -79,7 +79,7 @@ def _selftest():
     for kw, want in cases:
         got = page_for(**kw)
         assert got == want, f"{kw}: wanted {want}, got {got}"
-    assert url("x.site", "dev.html", "games", "abc") == "x.site/dev.html?r=abc#games"
+    assert url("x.site", "dev.html", "games", "abc") == "https://x.site/dev.html?r=abc#games"
     # every anchor must exist on its page, or the link would land at the top of the page for nothing
     site = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site")
     seen = {}
