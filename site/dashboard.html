@@ -984,8 +984,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     return viaProxy;
   }
   const DEFAULTS = { ROBLOX_OUTREACH_PAUSED: "false", ROBLOX_DAILY_CAP: "100", ROBLOX_SEND_FROM_HOUR: "6", ROBLOX_SEND_TO_HOUR: "22",
-    SKIP_COUNTRIES: "IN", MAILBOX_MAX: "100", YT_SHARE: "0.25", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
-  const NICHE_NAMES = { fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant",
+    SKIP_COUNTRIES: "IN", MAILBOX_MAX: "100", YT_SHARE: "0.25", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:16,vtuber:16,characters:14,minis:12,product:8,roblox:10,minecraft:8,fivem:6,uefn:5,discord:3,aivideo:6,fortnite:2,valorant:2" };
+  const NICHE_NAMES = { characters: "3D characters", fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant",
     minis: "3D miniatures", product: "Product renders", vtuber: "VTuber models", aivideo: "AI video" };
 
   const $ = id => document.getElementById(id);
@@ -1173,7 +1173,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     requestAnimationFrame(() => requestAnimationFrame(() => $("funnel").querySelectorAll(".fb i").forEach(i => { i.style.width = i.dataset.w + "%"; })));
   }
   const PALETTE = ["#8b7bff", "#22d3ee", "#34d399", "#fbbf24", "#f472b6", "#94a3b8"];
-  const NICHE_LABEL = { fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant", minis: "3D minis", product: "Product renders", vtuber: "VTuber", aivideo: "AI video" };
+  const NICHE_LABEL = { characters: "3D characters", fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant", minis: "3D minis", product: "Product renders", vtuber: "VTuber", aivideo: "AI video" };
   function renderDonut(rows) {
     let items = rows.filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
     if (items.length > 6) { const rest = items.slice(5); items = items.slice(0, 5).concat([["Other", rest.reduce((a, r) => a + r[1], 0), rest.reduce((a, r) => a + r[2], 0)]]); }
@@ -1316,7 +1316,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     if (h.at) {
       const sentRecent = h.recent_sent || 0, bounced = h.recent_bounced || 0, bpct = sentRecent ? Math.round(100 * bounced / sentRecent) : 0;
       const sendas = h.smtp_host === "smtp.gmail.com" && h.login_is_mailbox === false;
-      $("mailbox").innerHTML = `<div class="check-row"><i class="dot ${sendas ? "run" : "ok"}"></i><div><b>${esc(h.mailbox)}</b><p>${sendas ? "Sent through a free Gmail (Send mail as)" : h.mailbox_type === "gmail" ? "Google login" : "Own-domain mailbox"} · ${fmt(h.sent_today)} of ${fmt(h.cap_today)} sent today · sends ${h.send_hours[0]}:00 to ${h.send_hours[1]}:00 UTC</p></div></div>`
+      const mvRow = h.mv_credits == null ? "" : checkRow(h.mv_credits >= 200 ? true : h.mv_credits >= 20 ? null : false, `Address checks: ${fmt(h.mv_credits)} MillionVerifier credits`,
+        (h.held_unverified ? `${fmt(h.held_unverified)} Gmail, Yahoo or Hotmail leads waited in the last run because they couldn't be confirmed. ` : "") + "Free-mail addresses are only emailed once MillionVerifier confirms them, so they can't bounce.");
+      $("mailbox").innerHTML = mvRow + `<div class="check-row"><i class="dot ${sendas ? "run" : "ok"}"></i><div><b>${esc(h.mailbox)}</b><p>${sendas ? "Sent through a free Gmail (Send mail as)" : h.mailbox_type === "gmail" ? "Google login" : "Own-domain mailbox"} · ${fmt(h.sent_today)} of ${fmt(h.cap_today)} sent today · sends ${h.send_hours[0]}:00 to ${h.send_hours[1]}:00 UTC</p></div></div>`
         + (h.gmail_login_errors ? checkRow(false, "Google login needs reconnecting", "Run add_account.py on your computer and update the secret. Sending still works through another route.") : "")
         + `<p class="muted" style="margin:8px 0 0">Checked ${ago(h.at)}.</p>`;
       $("checks").innerHTML =
