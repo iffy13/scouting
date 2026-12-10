@@ -1183,6 +1183,56 @@ def apply_blocks(leads):
         save_leads(leads)
 
 
+# Lines of work. Each mailbox handles the lines ticked for it in the dashboard (Controls, Mailboxes).
+LINES = ["gamedev", "3d_chars", "art", "3d_other", "aivideo", "youtube", "other"]
+
+
+def lead_line(l):
+    """Which line of work a lead belongs to (decides which mailbox writes to it)."""
+    n, k, src = niche_of(l), kind_of(l), l.get("source", "")
+    if n == "aivideo":
+        return "aivideo"
+    if k == "YT":
+        return "youtube"
+    if src == "forum":
+        pt = l.get("post_type") or "DEV"
+        if pt in ("DEV", "BUILD"):
+            return "3d_chars" if n in ("vtuber", "characters") else "gamedev"
+        if pt == "MODEL":
+            return "3d_chars"
+        return "art"
+    if n in ("fivem", "uefn", "discord") or k in ("STUDIO", "AGENCY"):
+        return "gamedev"
+    if k == "THREED":
+        return "3d_chars" if n in ("vtuber", "characters") else "3d_other"
+    if k == "GAMEDEV":
+        return "art"
+    return "other"
+
+
+def box_settings(boxes, primary):
+    """Per-mailbox settings saved in the dashboard (encrypted HQ_STATE, key "mailboxes"), with sensible defaults:
+    the first extra mailbox takes game development and 3D characters, the main one takes the rest and helps out."""
+    import hq_state
+    saved = hq_state.load().get("mailboxes") or {}
+    extras = [b for b in boxes if b != primary]
+    out = {}
+    for b in boxes:
+        d = {"on": True, "cap": None, "hours": None, "overflow": b == primary,
+             "lines": (["gamedev", "3d_chars"] if extras and b == extras[0] else
+                       [x for x in LINES if not (extras and x in ("gamedev", "3d_chars"))] if b == primary else list(LINES))}
+        got = saved.get(b) or saved.get(b.lower()) or {}
+        d.update({k: v for k, v in got.items() if k in d and v is not None})
+        d["lines"] = [x for x in d["lines"] if x in LINES]
+        out[b] = d
+    return out
+
+
+def box_open(cfg, hour):
+    h = cfg.get("hours") or [SEND_FROM_HOUR, SEND_TO_HOUR]
+    return int(h[0]) <= hour < int(h[1])
+
+
 BOX_BOUNCE_WINDOW = int(os.getenv("BOX_BOUNCE_WINDOW", "15"))   # last first-emails looked at, per mailbox
 BOX_BOUNCE_MAX = int(os.getenv("BOX_BOUNCE_MAX", "2"))         # bounces in that window that pause a warming mailbox
 
@@ -1273,7 +1323,7 @@ def dashboard_followups(svc, leads, boxes, left):
             if key in (l.get("extra_followups") or []) or l.get("status") in ("blocked", "bounced") or l.get("no_followup"):
                 continue
             box = l.get("sender")
-            if box not in boxes or left.get(box, 0) <= 0 or not (SEND_FROM_HOUR <= now().hour < SEND_TO_HOUR):
+            if box not in boxes or left.get(box, 0) <= 0:
                 continue   # tried again on the next run
             subject, body = compose_followup_extra(l)
             res = None if DRY else svc.send_email(l["email"], subject, body, from_account_email=box,
@@ -1341,9 +1391,20 @@ def run():
     purge_india(leads)
     boxes = sending_boxes(svc, mailbox)
     caps, box_since = box_caps(boxes, mailbox)
+    cfg = box_settings(boxes, mailbox)
+    for b in boxes:   # a daily limit set in the dashboard; a warming mailbox still never goes above its warm-up level
+        if cfg[b]["cap"] is not None:
+            caps[b] = int(cfg[b]["cap"]) if b == mailbox else min(caps[b], int(cfg[b]["cap"]))
     total_cap = sum(caps.values())
     left = {b: max(0, caps[b] - sent_by(leads, b, mailbox)) for b in boxes}
     print(f"sending from {', '.join(f'{mask(b)} ({caps[b]} a day)' for b in boxes)}")
+    for b in boxes:
+        if not cfg[b]["on"]:
+            left[b] = 0
+            print(f"{mask(b)} is switched off in the dashboard")
+        elif not box_open(cfg[b], now().hour):
+            left[b] = 0
+    open_boxes = [b for b in boxes if cfg[b]["on"] and box_open(cfg[b], now().hour)]
     guard_boxes(leads, boxes, mailbox, left)
     credits = mv_credits()
     if credits is not None:
@@ -1420,9 +1481,13 @@ def run():
         save_leads(leads)
 
     budget = max(0, min(PER_RUN * len(boxes), total_cap - sent_today(leads), sum(left.values())))
-    if budget and not (SEND_FROM_HOUR <= now().hour < SEND_TO_HOUR):
+    if not open_boxes:
         budget = 0
         print("outside sending hours")
+        starts = sorted({int((cfg[b].get("hours") or [SEND_FROM_HOUR])[0]) for b in boxes if cfg[b]["on"]}) or [SEND_FROM_HOUR]
+        h = now().hour
+        nxt = next((x for x in starts if x > h), starts[0])
+        print(f"next sending window opens at {nxt} UTC")
     # Safety stop: a high bounce rate is what gets a domain blacklisted. Count only emails sent since the current
     # lead checks went live, so a fix gives a fresh start instead of staying paused forever.
     meta = {}
@@ -1456,7 +1521,9 @@ def run():
                        "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bool(len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT),
                        "mv_credits": credits, "held_unverified": UNVERIFIED,
                        "cap_today": total_cap, "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR],
+                       "lines": LINES,
                        "mailboxes": [{"address": b, "main": b == mailbox, "cap": caps[b], "sent_today": sent_by(leads, b, mailbox),
+                                      "settings": cfg[b], "warm_cap": box_caps([b], mailbox)[0][b] if b != mailbox else None,
                                       "since": box_since.get(b, ""), "host": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("host", ""),
                                       "sent_total": sum(1 for l in leads if l.get("sender") == b and l.get("sent_at")),
                                       "replies": sum(1 for l in leads if l.get("sender") == b and l.get("status") == "replied"),
@@ -1655,7 +1722,15 @@ def run():
             print(f"skipped {mask(l['email'])}: {probs}")
             l["status"] = "skipped"
             continue
-        box = max(boxes, key=lambda b: left[b])   # the mailbox with the most room left today
+        line = lead_line(l)
+        mine = [b for b in boxes if left[b] > 0 and line in cfg[b]["lines"]]
+        if not mine and not any(line in cfg[b]["lines"] and cfg[b]["on"] for b in boxes):
+            mine = [b for b in boxes if left[b] > 0 and b == mailbox]          # a line nobody handles: the main mailbox takes it
+        if not mine:
+            mine = [b for b in boxes if left[b] > 0 and cfg[b]["overflow"]]   # its mailbox is full or closed: a helper with room
+        if not mine:
+            continue   # stays in the queue for its own mailbox
+        box = max(mine, key=lambda b: left[b])
         if first_sent:
             gap()
         out = send(l, subject, body, False, box)
@@ -1693,7 +1768,12 @@ def run():
             fus = sorted(((l, datetime.fromisoformat(l["sent_at"]) + timedelta(days=FOLLOWUP_DAYS)) for l in leads
                           if l.get("status") == "sent" and l.get("sent_at") and l.get("sender") in boxes and not l.get("no_followup")),
                          key=lambda x: x[1])
-            json.dump({"at": now().isoformat(), "first": [l["email"] for l in peek()],
+            nxt = [l for l in peek(40) if not (kind_of(l) == "YT" and yt_cap == 0)][:25]
+            def who(l):
+                line = lead_line(l)
+                own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]
+                return (own or [mailbox])[0]
+            json.dump({"at": now().isoformat(), "first": [l["email"] for l in nxt], "boxes": {l["email"]: who(l) for l in nxt},
                        "followups": [[l["email"], due.isoformat()] for l, due in fus if due <= soon][:25],
                        "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR]},
                       open(os.path.join(STATE_DIR, "upcoming.json"), "w"))

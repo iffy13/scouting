@@ -551,6 +551,23 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .ul-edit .opts button.on { color: #fff; background: var(--grad); border-color: transparent; }
 .ul-edit .fld { display: flex; gap: 8px; flex-wrap: wrap; } .ul-edit select, .ul-edit input { flex: 1 1 160px; min-width: 0; }
 .ul-edit .go { display: flex; gap: 8px; }
+.boxcard { padding: 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); margin-bottom: 10px; }
+.boxcard.off { opacity: .6; }
+.boxhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.boxhead b { font-size: 15px; overflow-wrap: anywhere; }
+.boxstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.boxstats div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
+.boxstats b { display: block; font: 700 17px/1.2 "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.boxstats b small { font-size: 11px; color: var(--mute); font-weight: 600; }
+.boxstats span { font-size: 11.5px; color: var(--mute); }
+.mbedit { padding: 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); margin-bottom: 12px; }
+.mbedit .lines { display: grid; gap: 6px; margin-top: 8px; }
+.mbedit .lines label { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; padding: 8px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); cursor: pointer; }
+.mbedit .lines label small { display: block; color: var(--mute); font-size: 12px; }
+.mbedit .lines input { margin-top: 3px; }
+.mbedit .hrs { display: flex; gap: 8px; align-items: center; }
+.mbedit .hrs span, .row span.muted { white-space: nowrap; }
+.tpl-edit .btn, .btn.sm { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -787,13 +804,13 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <p class="muted">Long term: add your domain in <a href="https://postmaster.google.com" target="_blank" rel="noopener">Google Postmaster Tools</a>. Once you send enough to Gmail users, it shows your spam rate and domain reputation.</p>
       </div>
       <div class="card scroll" style="margin-top:14px">
-        <h2>Sending mailboxes</h2>
-        <table id="boxes"></table>
-        <p class="muted" style="margin-bottom:0">New mailboxes warm up by themselves: 10 emails on day one, 3 more each day, up to the limit set in Controls. Follow-ups always come from the mailbox that wrote first.</p>
+        <div class="chart-head"><h2>Sending mailboxes</h2><button class="linkbtn" type="button" data-goto="controls">Edit</button></div>
+        <div id="boxes"></div>
+        <p class="muted" style="margin-bottom:0">New mailboxes warm up by themselves: 10 emails on day one, 3 more each day, up to their limit. Follow-ups always come from the mailbox that wrote first. Change what each mailbox does in Controls, Mailboxes.</p>
       </div>
       <div class="card" style="margin-top:14px">
-        <h2>Add a sending mailbox</h2>
-        <p style="margin-top:0">Each mailbox must be a real account with its own login on your domain. Extra addresses that forward to your Gmail share its limit, so they add nothing, and the system leaves them out.</p>
+        <details><summary class="linkbtn" style="cursor:pointer;font-size:15px">Add another sending mailbox</summary>
+        <p style="margin-top:10px">Each mailbox must be a real account with its own login on your domain. Extra addresses that forward to your Gmail share its limit, so they add nothing, and the system leaves them out.</p>
         <ol class="steps">
           <li>Create the mailbox with a provider that gives SMTP access and DKIM on your domain. Cheapest: <b>Zoho Mail Lite</b> (about $1 per mailbox a month). Or Google Workspace (about $7 per mailbox a month). Check current prices on their sites.</li>
           <li>Moving your domain's mail to that provider replaces the Cloudflare forwarding. Move samuel@ there too, so all replies land in one place. Send Claude the setup screen before changing DNS.</li>
@@ -802,8 +819,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <li>In GitHub, Settings, Secrets and variables, Actions, add a secret named <code>MAILBOX_2_JSON</code> (then <code>MAILBOX_3_JSON</code> and so on, up to 6) with:<br>
             <code>{"email": "hello@iffystudio.site", "provider": "zoho", "password": "the app password"}</code><br>
             <span class="muted">provider is <code>zoho</code>, <code>zoho_eu</code> or <code>google</code>.</span></li>
-          <li>It shows up in the table above after the next sending run, and starts at 10 emails a day.</li>
-        </ol>
+          <li>It shows up above after the next sending run, and starts at 10 emails a day.</li>
+        </ol></details>
       </div>
     </section>
 
@@ -844,12 +861,12 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
             <label class="toggle"><input type="checkbox" id="v-on" aria-label="Sending on"><i></i></label>
           </div>
           <div class="form-grid" style="margin-top:14px">
-            <div class="field">
+            <div class="field" hidden>
               <label for="v-cap">Emails per day from your main mailbox</label>
               <input id="v-cap" type="number" min="0" max="200" step="5">
               <small>Spread through the sending hours. Above 100 a day from one mailbox raises spam risk.</small>
             </div>
-            <div class="field">
+            <div class="field" hidden>
               <label for="v-max">Most a new mailbox sends a day</label>
               <input id="v-max" type="number" min="5" max="100" step="5">
               <small>Each extra mailbox warms up to this: 10 on day one, then 3 more a day (100 takes about a month).</small>
@@ -860,7 +877,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
               <small>YouTubers get the thumbnail and editing pitch. Game development leads always go first; this caps the rest.</small>
             </div>
             <div class="field">
-              <label>Sending hours (UTC)</label>
+              <label>Sending hours (UTC), for every mailbox without its own</label>
               <div class="row" style="flex-wrap:nowrap">
                 <input id="v-from" type="number" min="0" max="23"><span class="muted">to</span><input id="v-to" type="number" min="1" max="24">
               </div>
@@ -886,6 +903,14 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
             <button class="btn" id="reload" type="button">Undo</button>
           </div>
           <div class="log" id="save-log"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px" id="mb-card">
+          <h2>Mailboxes</h2>
+          <p style="margin-top:0">What each mailbox sends, how much and when. Each lead goes to the mailbox that handles its line of work; follow-ups stay with the mailbox that wrote first.</p>
+          <div id="mb-list"></div>
+          <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="mb-save">Save mailboxes</button><button class="btn" type="button" id="mb-undo">Undo</button></div>
+          <div class="log" id="mb-log"></div>
         </div>
 
         <div class="card" style="margin-top:14px">
@@ -1260,7 +1285,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const bs = best(s.sources || [], 20) || best(s.sources || [], 5), bc = best(s.countries || [], 15), bn = best(s.niches || [], 15);
     $("insight").innerHTML = bs ? `<span class="tag">✦ Insight</span>
       <div><div class="big">${num(100 * bs[3], 0, "%")}</div>
-      <p>of people found through <b>${esc(bs[0])}</b> replied (${fmt(bs[2])} of ${fmt(bs[1])}). That's your best source${bn ? `, and <b>${esc(NICHE_LABEL[bn[0]] || bn[0])}</b> is your best niche` : ""}${bc ? `. Top country: <b>${esc(bc[0])}</b>` : ""}.</p></div>`
+      <p>of people found through <b>${esc(stripTool(bs[0]))}</b> replied (${fmt(bs[2])} of ${fmt(bs[1])}). That's your best source${bn ? `, and <b>${esc(NICHE_LABEL[bn[0]] || bn[0])}</b> is your best niche` : ""}${bc ? `. Top country: <b>${esc(bc[0])}</b>` : ""}.</p></div>`
       : `<span class="tag">✦ Insight</span><div><div class="big">${num(rate, 1, "%")}</div><p>of everyone you've emailed replied. Insights get sharper as more replies come in.</p></div>`;
 
     renderChart();
@@ -1269,7 +1294,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     renderDonut(s.niches || []);
     const top = (s.sources || []).filter(r => r[1] > 0).slice(0, 6), maxRate = Math.max(0.01, ...top.map(r => r[2] / r[1]));
     $("top-sources").innerHTML = `<tr><th>Source</th><th class="n">Emailed</th><th class="n">Replies</th><th>Reply rate</th></tr>` + (top.map(r =>
-      `<tr><td>${esc(String(r[0]).replace(/\s*\([^()]*\)\s*$/, ""))}</td><td class="n">${fmt(r[1])}</td><td class="n">${fmt(r[2])}</td><td><span class="perf"><i style="width:${Math.round(100 * (r[2] / r[1]) / maxRate)}%"></i></span>${(100 * r[2] / r[1]).toFixed(1)}%</td></tr>`).join("")
+      `<tr><td>${esc(stripTool(r[0]))}</td><td class="n">${fmt(r[1])}</td><td class="n">${fmt(r[2])}</td><td><span class="perf"><i style="width:${Math.round(100 * (r[2] / r[1]) / maxRate)}%"></i></span>${(100 * r[2] / r[1]).toFixed(1)}%</td></tr>`).join("")
       || `<tr><td colspan="4" class="muted">Nothing emailed yet.</td></tr>`);
     countUp(document.querySelector('[data-panel="overview"]'));
     $("runs").innerHTML = Object.entries(s.runs || {}).map(([k, r]) => {
@@ -1280,15 +1305,15 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     $("status").innerHTML = Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${esc(k.replace("_", " "))}: ${fmt(v)}</span>`).join("");
 
     // leads
-    table($("sources"), s.sources || [], "Source");
-    table($("niches"), s.niches || [], "Niche");
+    table($("sources"), (s.sources || []).map(r => [stripTool(r[0]), ...r.slice(1)]), "Source");
+    table($("niches"), (s.niches || []).map(r => [NICHE_LABEL[r[0]] || r[0], ...r.slice(1)]), "Niche");
     table($("countries"), s.countries || [], "Country");
     table($("languages"), s.languages || [], "Language");
     if (!HQ_LIVE) HQ = normHQ(s.hq);
     loadLeadIndex(s.lead_index);
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources(); renderFollowHome();
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources(); renderFollowHome(); renderBoxEditor();
     renderSpamTest(s.spamtest);
 
     // portfolio
@@ -1319,7 +1344,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const mvRow = h.mv_credits == null ? "" : checkRow(h.mv_credits >= 200 ? true : h.mv_credits >= 20 ? null : false, `Address checks: ${fmt(h.mv_credits)} MillionVerifier credits`,
         (h.held_unverified ? `${fmt(h.held_unverified)} Gmail, Yahoo or Hotmail leads waited in the last run because they couldn't be confirmed. ` : "") + "Free-mail addresses are only emailed once MillionVerifier confirms them, so they can't bounce.");
       $("mailbox").innerHTML = mvRow + `<div class="check-row"><i class="dot ${sendas ? "run" : "ok"}"></i><div><b>${esc(h.mailbox)}</b><p>${sendas ? "Sent through a free Gmail (Send mail as)" : h.mailbox_type === "gmail" ? "Google login" : "Own-domain mailbox"} · ${fmt(h.sent_today)} of ${fmt(h.cap_today)} sent today · sends ${h.send_hours[0]}:00 to ${h.send_hours[1]}:00 UTC</p></div></div>`
-        + (h.gmail_login_errors ? checkRow(false, "Google login needs reconnecting", "Run add_account.py on your computer and update the secret. Sending still works through another route.") : "")
+        + (h.gmail_login_errors ? checkRow(null, "An old Gmail connection doesn't log in", "Not used for sending: both mailboxes send through their own login. Reconnect it with add_account.py, or ask Claude to remove it.") : "")
         + `<p class="muted" style="margin:8px 0 0">Checked ${ago(h.at)}.</p>`;
       $("checks").innerHTML =
         checkRow(h.spf, "SPF", h.spf ? "Your domain allows Google to send for it." : "Missing. Add the SPF record in Cloudflare.")
@@ -1332,15 +1357,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         checkRow(bpct <= 3 ? true : bpct <= 5 ? null : false, `Bounces: ${bpct}% of recent emails`, `${bounced} of ${sentRecent} recent emails bounced. Under 3% is healthy; sending pauses by itself above ${Math.round(100 * (h.bounce_limit || 0.1))}%.`)
         + checkRow(replyRate >= 1 ? true : emailed < 100 ? null : false, `Reply rate: ${replyRate.toFixed(1)}%`, "If this falls close to zero over a few hundred emails, mail is probably landing in spam or Promotions.")
         + checkRow(h.dkim && h.spf && h.dmarc ? true : false, "Domain sign-in records", h.dkim && h.spf && h.dmarc ? "All three are in place." : "Not all in place yet (see above).");
-      $("boxes").innerHTML = `<tr><th>Mailbox</th><th class="n">Today</th><th class="n">Sent</th><th class="n">Replies</th><th class="n">Bounced</th></tr>` + (h.mailboxes || []).map(m => {
-        const day = m.since ? Math.round((Date.now() - new Date(m.since)) / 864e5) + 1 : 0;
-        const max = Number(current.MAILBOX_MAX) || 100, full = !m.main && m.cap >= max;
-        const warm = m.main ? "" : `<span class="warm" title="${m.cap} of ${max} a day"><i style="width:${Math.min(100, 100 * m.cap / max)}%"></i></span>`;
-        return `<tr><td>${esc(m.address)}<div class="muted">${m.main ? "Main mailbox" : full ? "Fully warmed up" : `Warming up, day ${day}: ${m.cap} of ${max} a day, full speed in about ${Math.max(1, Math.ceil((max - m.cap) / 3))} days`}${m.host ? " · " + esc(m.host) : ""}</div>${warm}</td>
-          <td class="n">${fmt(m.sent_today)} / ${fmt(m.cap)}</td><td class="n">${fmt(m.sent_total)}</td><td class="n">${fmt(m.replies)}</td><td class="n">${fmt(m.bounced)}</td></tr>`;
-      }).join("") || `<tr><td colspan="5" class="muted">Appears after the next sending run.</td></tr>`;
+      drawBoxes(h);
     } else {
-      $("boxes").innerHTML = `<tr><td class="muted">Appears after the next sending run.</td></tr>`;
+      $("boxes").innerHTML = `<p class="muted">Appears after the next sending run.</p>`;
       $("mailbox").innerHTML = `<p class="muted">Appears after the next sending run.</p>`;
       $("checks").innerHTML = $("spam-signs").innerHTML = `<p class="muted">Appears after the next sending run.</p>`;
     }
@@ -1383,7 +1402,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       return `<details class="mail${isDone ? " done" : ""}" data-lid="${esc(m.lid || "")}"${OPEN_CARDS.has(m.lid) ? " open" : ""}>
         <summary><span class="avatar" style="--av:${avatarBg(m.name || m.email)}">${esc((m.name || m.email || "?").trim().charAt(0).toUpperCase())}</span><div class="who">${esc(m.name || m.email)} ${isDone ? `<span class="pill done">answered</span>` : `<span class="pill">new</span>`}<span class="stage-pill">${m.lid ? stagePill(m.lid) : ""}</span></div>
           <div class="when">${esc(when(m.replied))}</div>
-          <div class="meta">${where} · ${esc(m.niche)} · ${esc(m.source)}</div>
+          <div class="meta">${where} · ${esc(NICHE_LABEL[m.niche] || m.niche)} · ${esc(m.source)}${m.from_box ? ` · to ${esc(m.from_box.split("@")[0])}@` : ""}</div>
           <div class="preview">${esc(m.their_reply) || "<i>Reply text wasn't saved for this one. Open it in Gmail.</i>"}</div></summary>
         <div class="body">
           <div class="facts">${facts}</div>
@@ -1628,8 +1647,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     renderMoney();
     document.querySelectorAll("#inbox .mail").forEach(updateDealUI);
     drawLeadSearch(); drawUpcoming(); drawBlocked(); drawSources(); renderFollowHome();
+    if (DATA.health && DATA.health.at && $("boxes")) drawBoxes(DATA.health);
     document.querySelectorAll("#inbox .nextstep").forEach(n => { const m = INBOX.find(x => x.lid === n.dataset.lid); if (m) n.innerHTML = nextStepHTML(m.lid, m.email); });
-    if (full) { renderTplEditor(); drawInbox(); fillTestFrom(); }
+    if (full) { renderTplEditor(); drawInbox(); fillTestFrom(); renderBoxEditor(); }
   }
 
   /* ---------- deals on each inbox card ---------- */
@@ -1795,7 +1815,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     $("up-at").textContent = up.at ? `as of ${ago(up.at)}` : "";
     const skipBtn = (l, label) => isBlocked(l.email) ? `<button class="btn sm" type="button" data-unskip="${esc(l.email)}">Undo</button>`
       : `<button class="btn sm" type="button" data-skip="${esc(l.email)}">${label}</button>`;
-    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 15).map(l => leadRow(l, skipBtn(l, "Skip"))).join("")
+    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 15).map(l => leadRow(l, skipBtn(l, "Skip")).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
       + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
       : `<p class="muted">Appears after the next sending run.</p>`;
     $("up-fu").innerHTML = (up.followups || []).length ? up.followups.map(l => leadRow({ ...l, email: l.email }, skipBtn(l, "No follow-up"))
@@ -1937,6 +1957,91 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     if (a.dataset.fu === "edit") followupSheet(lid, m.name || m.email, true);
     if (a.dataset.fu === "done") clearFollowup(lid);
     if (a.dataset.nomsg) noMessage(lid, m.email, a.dataset.nomsg === "on");
+  });
+
+  function drawBoxes(h) {
+      $("boxes").innerHTML = (h.mailboxes || []).map(m => {
+      const set = boxSet(m), day = m.since ? Math.round((Date.now() - new Date(m.since)) / 864e5) + 1 : 0;
+      const max = set.cap != null ? Number(set.cap) : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100), full = !m.main && m.cap >= max;
+      const hrs = set.hours || h.send_hours || [6, 22], brate = m.sent_total ? (100 * m.bounced / m.sent_total).toFixed(1) : "0";
+      const status = !set.on ? ["bad", "Switched off"] : ["ok", `Sends ${hrs[0] + 1}:00 to ${hrs[1] + 1}:00 Lagos`];
+      return `<div class="boxcard${set.on ? "" : " off"}">
+        <div class="boxhead"><b>${esc(m.address)}</b><span class="pill st" style="--sc:${m.main ? "var(--accent)" : "var(--warn)"}">${m.main ? "Main" : full ? "Warmed up" : `Day ${day}`}</span></div>
+        <p class="muted" style="margin:4px 0 8px"><i class="dot ${status[0]}" style="display:inline-block;margin-right:6px"></i>${status[1]}${m.main || full ? "" : ` · warming up: ${m.cap} of ${max} a day, full speed in about ${Math.max(1, Math.ceil((max - m.cap) / 3))} days`}</p>
+        ${m.main || full ? "" : `<span class="warm" style="max-width:none;margin:0 0 10px"><i style="width:${Math.min(100, 100 * m.cap / Math.max(1, max))}%"></i></span>`}
+        <div class="boxstats"><div><b>${fmt(m.sent_today)}<small> / ${fmt(m.cap)}</small></b><span>today</span></div><div><b>${fmt(m.sent_total)}</b><span>sent</span></div>
+          <div><b>${fmt(m.replies)}</b><span>replies</span></div><div><b style="color:${brate > 5 ? "var(--bad)" : brate > 3 ? "var(--warn)" : "inherit"}">${brate}%</b><span>bounced</span></div></div>
+        <div class="chips" style="margin-top:10px">${(set.lines || []).map(x => `<span class="chip">${esc(LINE_NAME[x] ? LINE_NAME[x][0] : x)}</span>`).join("") || `<span class="muted">No lines of work</span>`}${set.overflow ? `<span class="chip">+ helps when others are full</span>` : ""}</div>
+      </div>`;
+    }).join("") || `<p class="muted">Appears after the next sending run.</p>`;
+  }
+  /* ---------- mailboxes: what each one sends, how much and when (Controls) ---------- */
+  const LINE_NAME = {
+    gamedev: ["Game development", "dev job posts, studios, agencies, FiveM, UEFN, Discord bots"],
+    "3d_chars": ["3D characters & VTubers", "game characters, VTuber and VRChat avatars, 3D model requests"],
+    art: ["Game art & trailers", "Steam and Kickstarter developers, art, trailer and animation requests"],
+    "3d_other": ["Miniatures & product renders", "STL and miniature brands, e-commerce product renders"],
+    aivideo: ["AI video", "brands, restaurants, artists and authors"],
+    youtube: ["YouTubers", "the thumbnail and editing pitch (paused by default)"],
+    other: ["Everything else", "creators, UGC shops, classes and anything not above"],
+  };
+  const boxSet = m => {
+    const live = (HQ.mailboxes || {})[m.address] || {};
+    return { on: true, cap: null, hours: null, overflow: !!m.main, lines: [], ...(m.settings || {}), ...live };
+  };
+  let MB_DIRTY = false;
+  function renderBoxEditor(force) {
+    if (!$("mb-list") || (MB_DIRTY && !force)) return;
+    const boxes = (DATA.health || {}).mailboxes || [], hrs = (DATA.health || {}).send_hours || [6, 22];
+    $("mb-card").hidden = !boxes.length;
+    $("mb-list").innerHTML = boxes.map((m, i) => {
+      const set = boxSet(m), own = !!set.hours, hh = set.hours || hrs;
+      const capVal = set.cap != null ? set.cap : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100);
+      return `<div class="mbedit" data-addr="${esc(m.address)}" data-main="${m.main ? 1 : 0}">
+        <div class="switch" style="margin:0"><div><b style="overflow-wrap:anywhere">${esc(m.address)}</b><div class="muted">${m.main ? "Main mailbox" : `Warming up: ${m.cap} a day today`}</div></div>
+          <label class="toggle"><input type="checkbox" data-k="on"${set.on ? " checked" : ""} aria-label="${esc(m.address)} sending"><i></i></label></div>
+        <div class="form-grid" style="margin-top:12px">
+          <div class="field"><label>Most emails a day</label><input type="number" data-k="cap" min="${m.main ? 0 : 5}" max="${m.main ? 200 : 100}" step="1" value="${capVal}">
+            <small>${m.main ? "Above 100 a day from one mailbox raises spam risk." : "It still warms up first: 10 on day one, then 3 more a day, up to this."}</small></div>
+          <div class="field"><label class="check" style="margin:0 0 6px"><input type="checkbox" data-k="ownhours"${own ? " checked" : ""}> Its own sending hours (UTC)</label>
+            <div class="hrs"${own ? "" : " hidden"}><input type="number" data-k="from" min="0" max="23" value="${hh[0]}"><span class="muted">to</span><input type="number" data-k="to" min="1" max="24" value="${hh[1]}"></div>
+            <small data-k="hrsnote">${own ? `${(hh[0] + 1) % 24}:00 to ${(hh[1] + 1) % 24 || 24}:00 in Lagos.` : `Uses the sending hours above (${hrs[0] + 1}:00 to ${hrs[1] + 1}:00 Lagos).`}</small></div>
+        </div>
+        <label style="display:block;font-size:13px;font-weight:600;margin-top:12px">Lines of work it sends</label>
+        <div class="lines">${Object.entries(LINE_NAME).map(([k, [name, sub]]) => `<label><input type="checkbox" data-line="${k}"${(set.lines || []).includes(k) ? " checked" : ""}><span>${esc(name)}<small>${esc(sub)}</small></span></label>`).join("")}</div>
+        <label class="check"><input type="checkbox" data-k="overflow"${set.overflow ? " checked" : ""}> Help with other lines when their mailbox is full or closed</label>
+      </div>`;
+    }).join("");
+  }
+  $("mb-list").addEventListener("input", e => {
+    MB_DIRTY = true;
+    const card = e.target.closest(".mbedit"); if (!card) return;
+    if (e.target.dataset.k === "ownhours") card.querySelector(".hrs").hidden = !e.target.checked;
+    const own = card.querySelector('[data-k="ownhours"]').checked, f = +card.querySelector('[data-k="from"]').value, t = +card.querySelector('[data-k="to"]').value;
+    const hrs = (DATA.health || {}).send_hours || [6, 22];
+    card.querySelector('[data-k="hrsnote"]').textContent = own ? `${(f + 1) % 24}:00 to ${(t + 1) % 24 || 24}:00 in Lagos.` : `Uses the sending hours above (${hrs[0] + 1}:00 to ${hrs[1] + 1}:00 Lagos).`;
+  });
+  $("mb-undo").addEventListener("click", () => { MB_DIRTY = false; renderBoxEditor(true); $("mb-log").textContent = ""; });
+  $("mb-save").addEventListener("click", async () => {
+    const log = $("mb-log"), out = {}, problems = [];
+    let handled = new Set();
+    document.querySelectorAll("#mb-list .mbedit").forEach(card => {
+      const addr = card.dataset.addr, main = card.dataset.main === "1", q = k => card.querySelector(`[data-k="${k}"]`);
+      const cap = parseInt(q("cap").value, 10), own = q("ownhours").checked, f = parseInt(q("from").value, 10), t = parseInt(q("to").value, 10);
+      const lines = [...card.querySelectorAll("[data-line]")].filter(i => i.checked).map(i => i.dataset.line);
+      if (!(cap >= (main ? 0 : 5) && cap <= (main ? 200 : 100))) problems.push(`${addr}: the daily limit must be ${main ? "0 to 200" : "5 to 100"}.`);
+      if (own && !(f >= 0 && f <= 23 && t >= 1 && t <= 24 && f < t)) problems.push(`${addr}: sending hours must be like 6 to 22, start before end.`);
+      if (q("on").checked) lines.forEach(x => handled.add(x));
+      out[addr] = { on: q("on").checked, cap, hours: own ? [f, t] : null, overflow: q("overflow").checked, lines };
+    });
+    if (problems.length) { log.className = "log bad"; log.textContent = problems.join(" "); return; }
+    if (Object.values(out).some(b => b.on && b.cap > 100) && !confirm("Over 100 emails a day from one mailbox raises the chance of landing in spam. Save anyway?")) return;
+    const missing = Object.keys(LINE_NAME).filter(k => !handled.has(k) && k !== "youtube");
+    log.className = "log"; log.textContent = "Saving…";
+    const ok = await saveHQ(h => { h.mailboxes = out; }, "Mailboxes saved");
+    if (ok) MB_DIRTY = false;
+    log.className = ok ? "log ok" : "log bad";
+    log.textContent = ok ? `Saved. The next sending run uses it.${missing.length ? ` No mailbox handles ${missing.map(k => LINE_NAME[k][0]).join(", ")}, so the main mailbox takes those.` : ""}` : "Not saved.";
   });
 
   /* ---------- lead sources on/off (Leads) ---------- */
@@ -2138,13 +2243,13 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     $("v-yt").value = Math.round(100 * (parseFloat(v.YT_SHARE) || 0));
     const off = new Set(String(v.ROBLOX_MAILBOXES_OFF).toLowerCase().split(",").map(x => x.trim()));
     const extra = ((DATA.health || {}).mailboxes || []).filter(m => !m.main);
-    $("box-field").hidden = !extra.length;
+    $("box-field").hidden = true;   // replaced by the Mailboxes card
     $("box-toggles").innerHTML = extra.map(m => `<label class="check"><input type="checkbox" data-box="${esc(m.address)}"${off.has(m.address.toLowerCase()) ? "" : " checked"}> ${esc(m.address)}</label>`).join("");
     const shares = parseShares(v.NICHE_SHARES);
     $("shares").innerHTML = Object.entries(shares).map(([k, n]) => `<div><label class="muted" for="sh-${esc(k)}" style="font-size:12px">${esc(NICHE_NAMES[k] || k)}</label>
       <input type="number" min="0" max="100" id="sh-${esc(k)}" data-share="${esc(k)}" value="${n}"></div>`).join("");
     document.querySelectorAll("[data-share]").forEach(i => i.addEventListener("input", sharesTotal));
-    sharesTotal(); lagos();
+    sharesTotal(); lagos(); renderBoxEditor();
   }
   async function loadVars() {
     $("save-log").className = "log"; $("save-log").textContent = "Loading your settings…";
