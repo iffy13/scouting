@@ -1849,7 +1849,7 @@ def run():
             fus = sorted(((l, datetime.fromisoformat(l["sent_at"]) + timedelta(days=FOLLOWUP_DAYS)) for l in leads
                           if l.get("status") == "sent" and l.get("sent_at") and l.get("sender") in boxes and not l.get("no_followup")),
                          key=lambda x: x[1])
-            nxt = [l for l in peek(40) if not (kind_of(l) == "YT" and yt_cap == 0)][:25]
+            nxt = [l for l in peek(50) if not (kind_of(l) == "YT" and yt_cap == 0)][:30]
             def who(l):
                 line = lead_line(l)
                 own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]

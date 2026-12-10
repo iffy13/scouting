@@ -707,6 +707,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       </div>
       <div class="grid two">
         <div class="card"><div class="chart-head"><h2>Coming up next</h2><span class="muted" id="up-at"></span></div>
+          <p class="hint" style="margin:-6px 0 8px">Tap niches to see only their waiting leads, then tick the ones to send.</p>
+          <div class="chips" id="up-niches" style="margin-bottom:10px"></div>
           <div class="bulkbar"><label class="check" style="margin:0"><input type="checkbox" id="pick-all"> Select all</label>
             <button class="btn sm primary" type="button" id="send-picked" disabled>Send selected</button></div>
           <div id="up-first"></div></div>
@@ -1878,13 +1880,34 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     setTimeout(() => card.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }), 80);
     return true;
   }
+  const UP_NICHES = new Set();
+  document.addEventListener("click", e => {
+    const c = e.target.closest("[data-upn]"); if (!c) return;
+    const n = c.dataset.upn;
+    if (!n) UP_NICHES.clear(); else UP_NICHES.has(n) ? UP_NICHES.delete(n) : UP_NICHES.add(n);
+    PICKED.clear(); if ($("pick-all")) $("pick-all").checked = false;
+    drawUpcoming(); paintPicked();
+  });
   function drawUpcoming() {
     if (!$("up-first")) return;
     const up = (DATA && DATA.upcoming) || {};
     $("up-at").textContent = up.at ? `as of ${ago(up.at)}` : "";
     const skipBtn = (l, label) => isBlocked(l.email) ? `<button class="btn sm" type="button" data-unskip="${esc(l.email)}">Undo</button>`
       : `<button class="btn sm" type="button" data-skip="${esc(l.email)}">${label}</button>`;
-    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 15).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
+    // niche chips: counts of waiting leads per niche; picking some shows their top 30 instead of the queue order
+    const waiting = LEADS.filter(l => l.status === "new" && !isBlocked(l.email));
+    const counts = {}; waiting.forEach(l => { const n = l.niche || "other"; counts[n] = (counts[n] || 0) + 1; });
+    [...UP_NICHES].forEach(n => { if (!counts[n]) UP_NICHES.delete(n); });
+    $("up-niches").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${UP_NICHES.has(n) ? " on" : ""}" type="button" data-upn="${esc(n)}">${esc(NICHE_LABEL[n] || n)} <b>${c}</b></button>`).join("")
+      + (UP_NICHES.size ? `<button class="chip" type="button" data-upn="">Show the queue</button>` : "");
+    if (UP_NICHES.size) {
+      const rank = l => (l.source === "Hiring or request post" ? 0 : 1);
+      const list = waiting.filter(l => UP_NICHES.has(l.niche || "other")).sort((a, b) => rank(a) - rank(b) || String(b.found).localeCompare(String(a.found))).slice(0, 30);
+      $("up-at").textContent = `${list.length} of ${waiting.filter(l => UP_NICHES.has(l.niche || "other")).length} waiting`;
+      $("up-first").innerHTML = list.map(l => leadRow(l, sendBtn(l) + " " + skipBtn(l, "Skip"), canSend(l))).join("")
+        + `<p class="hint">Job posts first, then the newest leads. Tick 5 to 10 and press Send selected; they go out about 30 seconds apart.</p>`;
+    } else
+    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 30).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
       + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
       : `<p class="muted">Appears after the next sending run.</p>`;
     $("up-fu").innerHTML = (up.followups || []).length ? up.followups.map(l => leadRow({ ...l, email: l.email }, skipBtn(l, "No follow-up"))
