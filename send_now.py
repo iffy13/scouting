@@ -69,7 +69,7 @@ def main():
         if status == "new":
             ok, why = o.verify_address(l)
             if ok is None or not ok:
-                failed.append((name, why if ok is not None else "the address isn't confirmed yet (MillionVerifier credits?)"))
+                failed.append((name, why if ok is not None else "the address couldn't be checked"))
                 continue
             line = o.lead_line(l)
             own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]
@@ -94,6 +94,10 @@ def main():
         else:
             failed.append((name, f"already {status.replace('_', ' ')}"))
             continue
+        if sent:   # several at once: a short, human-looking pause between emails
+            import random
+            import time
+            time.sleep(random.uniform(20, 45))
         probs = o.lint(subject, body)
         if probs:
             failed.append((name, f"the email didn't pass the spam check ({', '.join(probs)})"))
@@ -125,7 +129,7 @@ def main():
         print(f"not sent: {why}")
     if lines:
         digest.urgent("\n".join(lines))
-    return 0 if sent else 1
+    return 0 if sent and not failed else (2 if sent else 1)   # 2: some sent, some not (Telegram lists which)
 
 
 if __name__ == "__main__":

@@ -1001,6 +1001,7 @@ def reply_alert(l, text, mailbox):
 _verifier = None
 _dns_ok = None
 UNVERIFIED = 0   # free-mail leads held back this run because MillionVerifier gave no verdict
+STRICT_FREE_MAIL = os.getenv("STRICT_FREE_MAIL", "0") == "1"   # off: Gmail/Yahoo/Hotmail go out on the free basic check (no paid verifier needed)
 
 
 def mv_credits():
@@ -1076,7 +1077,7 @@ def verify_address(lead):
     if res.get("reason") == "no_mx_records" and not dns_works():
         return True, "DNS unavailable here, address not checked"  # never block everyone because DNS is down
     by_mv = str(res.get("reason", "")).startswith("millionverifier")
-    if free and not by_mv:
+    if free and not by_mv and STRICT_FREE_MAIL:
         # Gmail, Yahoo, Hotmail...: the domain always accepts mail, so only MillionVerifier can tell a dead address.
         # No verdict (credits used up, or no key): keep the lead for later instead of risking a bounce.
         global UNVERIFIED
@@ -1479,7 +1480,7 @@ def run():
             last = open(flag).read().strip()
         except Exception:
             last = ""
-        if credits < 200 and last != now().date().isoformat() and not DRY:
+        if STRICT_FREE_MAIL and credits < 200 and last != now().date().isoformat() and not DRY:
             digest.urgent(f"MillionVerifier has {credits} credits left. Without credits, Gmail, Yahoo and Hotmail leads are held back "
                           "(they are the ones that bounce). Top up at millionverifier.com, the cheapest pack is enough for weeks.")
             os.makedirs(STATE_DIR, exist_ok=True)
