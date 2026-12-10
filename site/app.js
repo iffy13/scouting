@@ -23,6 +23,8 @@
   document.querySelectorAll(".nav a").forEach(a => {
     if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page");
   });
+  { const nav = document.querySelector(".nav"), cur = nav && nav.querySelector('a[aria-current="page"]');   /* on a phone the menu scrolls sideways: show the current page */
+    if (cur) nav.scrollLeft = Math.max(0, cur.offsetLeft - 16); }
 
   fetch("works.json", { cache: "no-store" }).then(r => r.json()).then(d => {
     if ((d.work || []).some(w => GAMING.has(w.game))) document.querySelectorAll('[data-needs="gaming"]').forEach(el => { el.hidden = false; });
