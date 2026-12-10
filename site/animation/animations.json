@@ -55,6 +55,17 @@
   "poster": "animation/combo-hit-counter.jpg"
  },
  {
+  "slug": "parkour-wall-run",
+  "title": "Parkour wall-run",
+  "caption": "A character run, wall-run and drop on a test stage.",
+  "group": "showcase",
+  "seconds": 27,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/parkour-wall-run.mp4",
+  "poster": "animation/parkour-wall-run.jpg"
+ },
+ {
   "slug": "rig-in-blender",
   "title": "Rig in Blender",
   "caption": "The character rig in Blender, posed and keyed. A look at the process.",

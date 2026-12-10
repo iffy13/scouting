@@ -23,6 +23,8 @@
   document.querySelectorAll(".nav a").forEach(a => {
     if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page");
   });
+  { const nav = document.querySelector(".nav"), cur = nav && nav.querySelector('a[aria-current="page"]');   /* on a phone the menu scrolls sideways: show the current page */
+    if (cur) nav.scrollLeft = Math.max(0, cur.offsetLeft - 16); }
 
   fetch("works.json", { cache: "no-store" }).then(r => r.json()).then(d => {
     if ((d.work || []).some(w => GAMING.has(w.game))) document.querySelectorAll('[data-needs="gaming"]').forEach(el => { el.hidden = false; });
@@ -84,18 +86,21 @@
     });
   }
 
-  /* animation clips load and play only when they scroll near the screen, and pause when they leave it */
+  /* animation clips load and play only when they scroll near the screen, and pause when they leave it.
+     They are muted demo loops, which are the content of the page, so they play even when the phone has "remove animations" on.
+     A tap pauses or plays one; if the browser blocks autoplay, the normal player controls appear instead. */
+  function tryPlay(v) { const p = v.play(); if (p && p.catch) p.catch(() => { v.controls = true; }); }
   function lazyClips(root) {
     const clips = root.querySelectorAll("video[data-src]");
     if (!clips.length) return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!("IntersectionObserver" in window)) { clips.forEach(v => { v.src = v.dataset.src; if (!reduce) v.autoplay = true; }); return; }
+    clips.forEach(v => v.addEventListener("click", () => { if (v.controls) return; if (v.paused) tryPlay(v); else v.pause(); }));
+    if (!("IntersectionObserver" in window)) { clips.forEach(v => { v.src = v.dataset.src; v.autoplay = true; }); return; }
     const io = new IntersectionObserver(es => es.forEach(e => {
       const v = e.target;
-      if (e.isIntersecting) { if (!v.getAttribute("src")) v.src = v.dataset.src; if (!reduce) v.play().catch(() => {}); }
+      if (e.isIntersecting) { if (!v.getAttribute("src")) v.src = v.dataset.src; tryPlay(v); }
       else v.pause();
     }), { rootMargin: "200px" });
-    clips.forEach(v => io.observe(v));
+    clips.forEach(v => { v.style.cursor = "pointer"; io.observe(v); });
   }
   lazyClips(document);
 
@@ -180,7 +185,7 @@
       slides.forEach((s, k) => {
         const on = k === i, v = s.querySelector("video");
         s.classList.toggle("is-on", on); s.setAttribute("aria-hidden", String(!on));
-        if (v) { if (on) { v.preload = "auto"; if (!reduce) v.play().catch(() => {}); } else v.pause(); }
+        if (v) { if (on) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }
       });
       dots.forEach((d, k) => d.setAttribute("aria-current", String(k === i)));
       label.textContent = slides[i].dataset.label;

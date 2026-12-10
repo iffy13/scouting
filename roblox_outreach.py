@@ -275,19 +275,17 @@ def gaming_ready():
 
 
 def link_for(lead):
-    """The portfolio page for this lead's own game, so a Roblox buyer lands on Roblox work and a Minecraft buyer on Minecraft work."""
+    """The portfolio page, and the spot on it, that matches what this email offers: animation work for an animation request, the game
+    development page for a development pitch, the 3D models for a model request (see portfolio_pages.py)."""
     if os.getenv("PORTFOLIO_URL") and not os.getenv("PORTFOLIO_PAGES"):
         return PORTFOLIO if PORTFOLIO.startswith("http") else "https://" + PORTFOLIO
-    niche = lead.get("niche") or "roblox"
-    page = "steam.html" if lead.get("source") == "steam" else PAGE_FOR.get(niche, "thumbnails.html")
-    if niche in ("fortnite", "valorant", "gaming") and gaming_ready():
-        page = "gaming.html"
-    if (lead.get("source") == "forum" and lead.get("post_type") in ("DEV", "BUILD", "", None)) or kind_of(lead) in ("STUDIO", "AGENCY"):
-        page = "dev.html"   # development pitches land on the game development page
+    from portfolio_pages import page_for, url
+    post_type = lead.get("post_type")
+    if lead.get("source") == "forum" and post_type in ("", None):
+        post_type = "DEV"          # a forum lead with no clear request is a development pitch
+    page, anchor = page_for(niche=lead.get("niche") or "roblox", post_type=post_type, kind=kind_of(lead), source=lead.get("source"), gaming_ready=gaming_ready())
     ref = lead_ref(lead.get("email", ""))
-    base = PORTFOLIO.rstrip("/")
-    base = base if base.startswith("http") else "https://" + base   # with https:// every email app makes it clickable
-    return base + "/" + page + (f"?r={ref}" if ref and TRACK_LINKS else "")
+    return url(PORTFOLIO, page, anchor, ref if ref and TRACK_LINKS else "")
 
 
 TRACK_LINKS = os.getenv("TRACK_LINKS", "1") != "0"
@@ -1390,7 +1388,7 @@ def run():
         save_leads(leads)
     for l, text in report["replied"]:
         digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l))
-        if l.get("latest_video_id") and os.getenv("GEMINI_API_KEY") and not DRY:
+        if l.get("latest_video_id") and os.getenv("GEMINI_API_KEY") and os.getenv("AI_SAMPLES") == "1" and not DRY:   # AI-made samples are OFF by default: buyers said they look AI
             try:  # finished samples, made by the image model, straight to Telegram
                 from thumb_maker import make_samples
                 make_samples(l["latest_video_id"], niche_of(l), l.get("latest_title", ""), l.get("channel", ""))

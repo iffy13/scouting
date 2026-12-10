@@ -264,7 +264,49 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .hdr-discord { display: inline-flex; align-items: center; gap: 8px; background: rgba(88,101,242,.22); color: var(--ink); border: 1px solid #5865f2; box-shadow: none; cursor: pointer; white-space: nowrap; }
 .hdr-discord .hd-v { font: 500 13px var(--font-mono); color: var(--mute); }
 .top > .hdr-discord { margin-left: 0; }
-@media (max-width: 1100px) { .hdr-discord .hd-v { display: none; } }
+.hdr-discord .hd-v { display: none; }   /* the handle is in the contact bar right below; the header stays on one row */
 @media (max-width: 620px) { .top > .hdr-discord { margin-left: auto; } .top > .hdr-discord + .btn { margin-left: 0; } }
 .videos.tall.four { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
 @media (max-width: 760px) { .videos.tall.four { grid-template-columns: none; } }
+
+/* phone header: one row of section buttons that scrolls sideways, and one row of contact buttons, so the work is on the first screen */
+@media (max-width: 620px) {
+  .nav { display: flex; grid-template-columns: none; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 6px; padding: 2px 24px 2px 0; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(to right, #000 90%, transparent); mask-image: linear-gradient(to right, #000 90%, transparent); }
+  .nav a { flex: none; min-height: 40px; padding: 8px 14px; scroll-snap-align: start; }
+  .contactbar { flex-wrap: nowrap; gap: 8px; padding-block: 2px 10px; align-items: stretch; }
+  .cb-label, .cb-item[data-kind="email"], .cb-item[data-kind="gmail"] { display: none; }
+  .cb-item[data-kind="discord"] { flex: 1 1 auto; width: auto; min-width: 0; }
+  .cb-brief { width: auto; margin-left: 0; flex: none; padding-inline: 16px; }
+}
+
+.vidcard img { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; display: block; object-fit: cover; background: var(--panel); }
+.videos.process { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .videos.process { grid-template-columns: minmax(0, 1fr); } }
+
+/* home: Steam showcase */
+.steamshow { padding-block: 10px 30px; }
+.stiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.stile { position: relative; display: block; border-radius: 14px; overflow: hidden; background: var(--panel); aspect-ratio: 15 / 8; box-shadow: 0 10px 30px -14px rgba(0,0,0,.7); text-decoration: none; }
+.stile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+.stile span { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 10px; font: 700 13px var(--font-body); color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.78)); }
+.stile:hover img, .stile:focus-visible img { transform: scale(1.05); }
+@media (max-width: 900px) { .stiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+
+/* more clips in a row: three across on desktop, two on tablets, one on phones */
+.videos.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; }
+.videos.cols3 .vidcard video { object-fit: cover; }
+.videos.cols3 .vidcard video.fit { object-fit: contain; background: #07080c; }
+.videos.cols3 .cap { font-size: 14px; }
+@media (max-width: 1000px) { .videos.cols3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .videos.cols3 { grid-template-columns: minmax(0, 1fr); } }
+/* vertical clips: four across on desktop, a swipe row on phones */
+.videos.shorts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.videos.shorts .vidcard video { aspect-ratio: 9 / 16; object-fit: cover; max-height: none; }
+.videos.shorts .cap { font-size: 14px; }
+@media (max-width: 1000px) { .videos.shorts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .videos.shorts { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; margin-inline: -16px; padding: 0 16px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .videos.shorts::-webkit-scrollbar { display: none; }
+  .videos.shorts .vidcard { flex: 0 0 66%; scroll-snap-align: start; }
+  .videos.shorts .vidcard video { max-height: 62vh; }
+}

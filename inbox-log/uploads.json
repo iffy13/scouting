@@ -79,10 +79,10 @@
    "c": "",
    "st": "inbox/2026-12-10-rdt_20261208_052234.mp4",
    "note": "",
-   "s2": "skipped",
-   "pg": "",
-   "ti": "Held: shows another creator's name (Alexander Kiesel) on every frame. Add it if it is yours",
-   "w": "2026-12-10T06:49:08.660978+00:00"
+   "s2": "added",
+   "pg": "ai-video",
+   "ti": "Cinematic city story",
+   "w": "2026-12-10T11:58:47.900783+00:00"
   },
   {
    "n": "RDT_20261208_052213.mp4",
@@ -167,6 +167,138 @@
    "pg": "3d",
    "ti": "Origens: stylised town flythrough",
    "w": "2026-12-10T06:49:04.872246+00:00"
+  },
+  {
+   "n": "bdf6cdde-3.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-bdf6cdde-3.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "dev",
+   "ti": "Stylised open-world prototype",
+   "w": "2026-12-10T16:35:25.850989+00:00"
+  },
+  {
+   "n": "9487536f-4.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-9487536f-4.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "dev",
+   "ti": "Robot battle game",
+   "w": "2026-12-10T16:35:33.392391+00:00"
+  },
+  {
+   "n": "c4ab12a3-12.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-c4ab12a3-12.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "dev",
+   "ti": "Studio management sim",
+   "w": "2026-12-10T16:35:39.185322+00:00"
+  },
+  {
+   "n": "354f08e0-9.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-354f08e0-9.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "dev",
+   "ti": "Space racing game",
+   "w": "2026-12-10T16:35:41.667507+00:00"
+  },
+  {
+   "n": "c87375ab-1.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-c87375ab-1.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "dev",
+   "ti": "Obby with stage skips",
+   "w": "2026-12-10T16:35:46.611467+00:00"
+  },
+  {
+   "n": "81fa563d-2.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-81fa563d-2.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "dev",
+   "ti": "Sparkfall Studio asset tool",
+   "w": "2026-12-10T16:35:51.017233+00:00"
+  },
+  {
+   "n": "b386364c-6.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-b386364c-6.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "animation",
+   "ti": "Parkour wall-run animation",
+   "w": "2026-12-10T16:35:57.911562+00:00"
+  },
+  {
+   "n": "efdaab69-8.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-efdaab69-8.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "minecraft",
+   "ti": "Cherry blossom bed build",
+   "w": "2026-12-10T16:36:08.108346+00:00"
+  },
+  {
+   "n": "7580f70c-11.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-7580f70c-11.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "minecraft",
+   "ti": "Starter house build",
+   "w": "2026-12-10T16:36:16.830419+00:00"
+  },
+  {
+   "n": "2a0ce2aa-5.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-2a0ce2aa-5.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "minecraft",
+   "ti": "Floor plan build",
+   "w": "2026-12-10T16:36:22.666719+00:00"
+  },
+  {
+   "n": "0e1fc78b-7.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-10-0e1fc78b-7.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "minecraft",
+   "ti": "5x5 house time-lapse",
+   "w": "2026-12-10T16:36:33.021878+00:00"
   }
  ]
 }

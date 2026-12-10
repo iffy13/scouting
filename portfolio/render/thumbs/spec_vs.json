@@ -1,0 +1,104 @@
+{
+ "bg": "linear-gradient(100deg,#1c4dff 0%,#0b1f8f 48%,#8d0c1c 52%,#ff2a3a 100%)",
+ "vignette": 0.5,
+ "layers": [
+  {
+   "type": "rays",
+   "x": 640,
+   "y": 380,
+   "opacity": 0.5,
+   "c1": "rgba(255,255,255,.55)",
+   "w": 4,
+   "step": 12,
+   "blend": "soft-light"
+  },
+  {
+   "type": "glow",
+   "x": 330,
+   "y": 360,
+   "r": 520,
+   "c": "rgba(90,160,255,.9)",
+   "opacity": 0.6
+  },
+  {
+   "type": "glow",
+   "x": 950,
+   "y": 360,
+   "r": 520,
+   "c": "rgba(255,90,100,.9)",
+   "opacity": 0.6
+  },
+  {
+   "type": "svg",
+   "svg": "<svg width='1280' height='720' viewBox='0 0 1280 720'><polygon points='700,0 560,300 650,300 540,720 760,330 660,330 790,0' fill='#fff' opacity='.95'/><polygon points='700,0 560,300 650,300 540,720 760,330 660,330 790,0' fill='none' stroke='#ffe14d' stroke-width='6' opacity='.9'/></svg>",
+   "opacity": 0.9
+  },
+  {
+   "type": "img",
+   "src": "out/vs_subject.png",
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "sticker": true
+  },
+  {
+   "type": "text",
+   "t": "VS",
+   "x": 640,
+   "y": 330,
+   "ax": -50,
+   "ay": -50,
+   "size": 250,
+   "font": "Luckiest Guy",
+   "fill": "linear-gradient(#fff6a8,#ffc928 55%,#ff8a00)",
+   "stroke": 16,
+   "strokeColor": "#14081f",
+   "shadow": 12
+  },
+  {
+   "type": "text",
+   "t": "WHO WINS?",
+   "x": 640,
+   "y": 640,
+   "ax": -50,
+   "ay": -50,
+   "size": 112,
+   "font": "Luckiest Guy",
+   "fill": "linear-gradient(#ffffff,#e8ecff)",
+   "stroke": 14,
+   "strokeColor": "#0b0b12",
+   "shadow": 10,
+   "rot": -2
+  },
+  {
+   "type": "text",
+   "t": "NOOB",
+   "x": 215,
+   "y": 75,
+   "ax": -50,
+   "ay": -50,
+   "size": 58,
+   "font": "Luckiest Guy",
+   "fill": "#ffffff",
+   "stroke": 9,
+   "strokeColor": "#0a1f7a",
+   "shadow": 6,
+   "rot": -4
+  },
+  {
+   "type": "text",
+   "t": "PRO",
+   "x": 1065,
+   "y": 75,
+   "ax": -50,
+   "ay": -50,
+   "size": 58,
+   "font": "Luckiest Guy",
+   "fill": "#ffffff",
+   "stroke": 9,
+   "strokeColor": "#7a0a18",
+   "shadow": 6,
+   "rot": 4
+  }
+ ]
+}

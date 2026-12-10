@@ -29,11 +29,32 @@
 .codecard .bar { display: flex; gap: 6px; margin-bottom: 14px; } .codecard .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a3f52; }
 .codecard pre { margin: 0; font: 500 13px/1.6 "JetBrains Mono", monospace; color: #cfd3e0; white-space: pre; }
 .codecard .k { color: #ff7ab6; } .codecard .f { color: #7cc7ff; } .codecard .s { color: #ffd21f; } .codecard .c { color: #6b7187; }
+.combat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; } .combat-pair .vidcard { margin: 0; min-width: 0; } .combat-pair .vidcard video { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #0a0b10; display: block; } .combat-pair .meta { flex-wrap: wrap; } .combat-pair .cap { font-size: 13px; }
+@media (max-width: 560px) { .combat-pair { grid-template-columns: minmax(0, 1fr); } }
+.hero-stack { display: grid; gap: 22px; min-width: 0; }
+.hero-stack .vidcard video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #0a0b10; display: block; }
+@media (max-width: 860px) {
+  .hero .hero-stack .hero-shot { order: 0; }                       /* the headline comes first on a phone, the code after it */
+  .codecard { padding: 14px 14px; }
+  .codecard pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; }   /* no sideways scrolling: long lines wrap */
+}
 .hero > * { min-width: 0; }
 .platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 24px; }
 .platform { background: var(--panel); border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; }
 .platform h3 { margin: 0 0 8px; font-size: 19px; } .platform p { margin: 0 0 10px; color: var(--mute); font-size: 15px; }
 .platform ul { margin: 0; padding-left: 18px; color: #cfd3e0; font-size: 15px; } .platform li { margin-bottom: 5px; }
+/* dev code */
+.cgame { margin-top: 26px; } .cgame h3 { margin: 0 0 4px; }
+.ctabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+.ctab { border: 1px solid #262a38; background: #11131b; color: #9aa0b4; border-radius: 99px; padding: 8px 14px; font-size: 13px; font-weight: 600; touch-action: manipulation; }
+.ctab.on { background: var(--gold); color: #14151c; border-color: transparent; }
+.cpanel { display: none; background: #0a0b10; border: 1px solid #262a38; border-radius: 14px; overflow: hidden; } .cpanel.on { display: block; }
+.cbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid #262a38; font: 500 12px "JetBrains Mono", monospace; color: #6b7187; }
+.ccopy { border: 1px solid #262a38; background: #151824; color: #cfd3e0; border-radius: 8px; padding: 6px 12px; font-size: 12px; min-height: 34px; }
+.cpanel pre { margin: 0; padding: 14px 16px; overflow: auto; font: 500 13px/1.6 "JetBrains Mono", monospace; color: #cfd3e0; max-height: 560px; tab-size: 2; }
+@media (max-width: 860px) { .cpanel pre { font-size: 12px; } }
+.cpanel .k { color: #ff7ab6; } .cpanel .f { color: #7cc7ff; } .cpanel .s { color: #ffd21f; } .cpanel .c { color: #6b7187; }
+.cgame .cap { color: #9aa0b4; margin: 0; }
 </style>
 </head>
 <body data-gallery="dev">
@@ -72,6 +93,7 @@
       <div class="ctas"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="#games">See our games</a></div>
       <div class="facts"><span>Fixed quotes</span><span>Playable builds as we go</span><span>Source code is yours</span><span>Quoted in USD</span></div>
     </div>
+    <div class="hero-stack">
     <figure class="hero-shot codecard" aria-label="Example: a Roblox damage handler in Luau">
       <div class="bar"><i></i><i></i><i></i></div>
 <pre><span class="c">-- Server: validate and apply a hit</span>
@@ -91,6 +113,19 @@ Remotes.Hit.OnServerEvent:<span class="f">Connect</span>(<span class="k">functio
   target.Humanoid:<span class="f">TakeDamage</span>(Stats.<span class="f">damageFor</span>(player))
 <span class="k">end</span>)</pre>
     </figure>
+    <div class="combat-pair">
+      <figure class="vidcard">
+        <video src="animation/combat-hit-test.mp4" poster="animation/combat-hit-test.jpg" controls loop playsinline preload="none" aria-label="Combat hit test"></video>
+        <div class="meta"><b>Combat hit test</b><span>0:23 &middot; sound</span></div>
+        <p class="cap">Attacks, hit reactions and damage numbers on a test stage.</p>
+      </figure>
+      <figure class="vidcard">
+        <video src="animation/combo-hit-counter.mp4" poster="animation/combo-hit-counter.jpg" controls loop muted playsinline preload="none" aria-label="Combo hit counter"></video>
+        <div class="meta"><b>Combo hit counter</b><span>0:06 &middot; no sound</span></div>
+        <p class="cap">A short combo with a hit counter and a screen flash.</p>
+      </figure>
+    </div>
+    </div>
   </section>
 
   <section id="games" aria-labelledby="games-h">
@@ -109,6 +144,27 @@ Remotes.Hit.OnServerEvent:<span class="f">Connect</span>(<span class="k">functio
     </div>
   </section>
 
+  <section id="more" aria-labelledby="more-h">
+    <p class="eyebrow">Prototypes, games and tools</p>
+    <h2 id="more-h">More of what we have built</h2>
+    <p class="lede" style="margin-top:12px">Game prototypes, systems and the tools behind them. Press play.</p>
+    <div class="videos cols3" style="margin-top:22px">
+      <figure class="vidcard"><video src="dev/open-world.mp4" poster="dev/open-world.jpg" controls muted loop playsinline preload="none" aria-label="Stylised open-world prototype"></video>
+        <div class="meta"><b>Stylised open-world prototype</b><span>Prototype</span></div><p class="cap">Third-person stylised world with a shrine gate, river and cherry trees, with colour and light set for mood.</p></figure>
+      <figure class="vidcard"><video src="dev/robot-battle.mp4" poster="dev/robot-battle.jpg" controls muted loop playsinline preload="none" aria-label="Robot battle game"></video>
+        <div class="meta"><b>Robot battle game</b><span>Game</span></div><p class="cap">Build and paint a robot in a garage, then fight in an arena with a match timer, camera switching and a results HUD.</p></figure>
+      <figure class="vidcard"><video src="dev/studio-sim.mp4" poster="dev/studio-sim.jpg" controls muted loop playsinline preload="none" aria-label="Studio management sim"></video>
+        <div class="meta"><b>Studio management sim</b><span>Game</span></div><p class="cap">A management sim: staff with roles and progress bars, a desk-placing build mode and event buttons like stand-up, party and fire drill.</p></figure>
+      <figure class="vidcard"><video src="dev/space-racing.mp4" poster="dev/space-racing.jpg" controls muted loop playsinline preload="none" aria-label="Space racing game"></video>
+        <div class="meta"><b>Space racing game</b><span>Game</span></div><p class="cap">Anti-gravity racing with lap timer, position, boost trails and a track that runs through an asteroid field.</p></figure>
+      <figure class="vidcard"><video class="fit" src="dev/obby-stage-skip.mp4" poster="dev/obby-stage-skip.jpg" controls muted loop playsinline preload="none" aria-label="Obby with stage skips"></video>
+        <div class="meta"><b>Obby with stage skips</b><span>Roblox</span></div><p class="cap">An obby with a stage counter, free skips and a gift-skip button: the monetisation UI that obby games run on.</p></figure>
+      <figure class="vidcard"><video class="fit" src="dev/sparkfall-studio.mp4" poster="dev/sparkfall-studio.jpg" controls muted loop playsinline preload="none" aria-label="Sparkfall Studio"></video>
+        <div class="meta"><b>Sparkfall Studio</b><span>Tool</span></div><p class="cap">An asset tool for Roblox: browse hundreds of models, check triangle count and size in studs, then bake and export in one click.</p></figure>
+    </div>
+  </section>
+
+  <!--code:begin--><!--code:end-->
   <section id="build" aria-labelledby="build-h">
     <p class="eyebrow">What we build</p>
     <h2 id="build-h">One team, six platforms</h2>

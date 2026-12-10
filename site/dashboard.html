@@ -744,8 +744,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <label id="ul-drop" class="ul-drop" tabindex="0">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 7.97"/><path d="M12 21v-9"/><path d="m8.5 15.5 3.5-3.5 3.5 3.5"/></svg>
             <b>Drop files here, or tap to choose</b>
-            <span>Video, images, 3D files. Up to 100 MB each, several at a time.</span>
-            <input id="ul-file" type="file" multiple accept="video/*,image/*,.glb,.gltf,.blend,.zip" style="display:none">
+            <span>Video, images, 3D files, code (.lua, .luau) and zips. Up to 100 MB each, several at a time.</span>
+            <input id="ul-file" type="file" multiple accept="video/*,image/*,.glb,.gltf,.blend,.zip,.lua,.luau,.rbxl,.rbxlx,.txt,.json" style="display:none">
           </label>
           <div id="ul-overall" class="ul-overall" hidden>
             <div class="ul-ohead"><b id="ul-otitle"></b><span id="ul-ostat" class="muted"></span></div>
@@ -1989,7 +1989,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const UI_BUILD = 13;
+  const UI_BUILD = 14;
   document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = UI_BUILD; });
 
   /* ---------- test email (Controls) ---------- */

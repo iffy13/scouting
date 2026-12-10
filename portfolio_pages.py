@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Which portfolio page, and which spot on it, matches what an outreach message offers.
+
+A buyer who was told "I make Roblox animations" should land on the animation work, a buyer told "my team does Roblox development" on the
+game development page, a 3D-model request on the 3D models. Every place that writes "My work: <link>" asks this module, so the message and
+the page it points to always agree.
+
+    from portfolio_pages import page_for, url
+    page, anchor = page_for(niche="roblox", post_type="ANIM")        # ("animation.html", "showcase")
+    link = url("portfolio.iffystudio.site", page, anchor, ref="abc")  # portfolio.iffystudio.site/animation.html?r=abc#showcase
+
+python3 portfolio_pages.py --selftest   checks the rules and that every anchor exists on its page.
+"""
+import os
+import re
+import sys
+
+GAMING = ("fortnite", "valorant", "gaming")
+
+
+def page_for(niche="roblox", post_type=None, kind=None, source=None, gaming_ready=False):
+    """Returns (page, anchor). niche = the game or topic, post_type = what a forum poster asked for, kind = the lead type, source = where it was found."""
+    niche = (niche or "roblox").lower()
+    # what was asked for beats the game it is about
+    if post_type in ("DEV", "BUILD") or kind in ("STUDIO", "AGENCY") or niche in ("fivem", "uefn", "discord") or source == "mc_server_list":
+        return "dev.html", "games"
+    if post_type == "MODEL" or kind == "THREED" or niche in ("minis", "product", "vtuber"):
+        return "3d.html", {"minis": "minis", "product": "product", "vtuber": "vtuber"}.get(niche, "models")
+    if niche == "aivideo":
+        return "ai-video.html", ""
+    if source == "steam" or niche == "unreal":
+        return "steam.html", "trailers"
+    if post_type in ("ANIM", "VIDEO"):
+        return "animation.html", "showcase"
+    if kind in ("UGC", "EDU"):
+        return "animation.html", "videos"
+    if niche in GAMING:
+        return ("gaming.html", "") if gaming_ready else ("thumbnails.html", "work")
+    if niche == "minecraft":
+        return "minecraft.html", "work"
+    if niche == "roblox":
+        return "games.html", "work"
+    return "thumbnails.html", "work"
+
+
+def url(base, page, anchor="", ref=""):
+    base = base.rstrip("/")
+    base = base if base.startswith("http") else "https://" + base   # with https:// every email app makes the link clickable
+    return base + "/" + page + (f"?r={ref}" if ref else "") + (f"#{anchor}" if anchor else "")
+
+
+def _selftest():
+    cases = [
+        (dict(niche="roblox", post_type="ANIM"), ("animation.html", "showcase")),
+        (dict(niche="roblox", post_type="VIDEO"), ("animation.html", "showcase")),
+        (dict(niche="roblox", post_type="THUMB"), ("games.html", "work")),
+        (dict(niche="minecraft", post_type="THUMB"), ("minecraft.html", "work")),
+        (dict(niche="roblox", post_type="LAUNCH"), ("games.html", "work")),
+        (dict(niche="roblox", post_type="BUILD"), ("dev.html", "games")),
+        (dict(niche="roblox", post_type="DEV"), ("dev.html", "games")),
+        (dict(niche="roblox", post_type="MODEL"), ("3d.html", "models")),
+        (dict(niche="roblox", kind="STUDIO"), ("dev.html", "games")),
+        (dict(niche="roblox", kind="AGENCY"), ("dev.html", "games")),
+        (dict(niche="fivem"), ("dev.html", "games")),
+        (dict(niche="minecraft", source="mc_server_list"), ("dev.html", "games")),
+        (dict(niche="vtuber", kind="THREED"), ("3d.html", "vtuber")),
+        (dict(niche="minis"), ("3d.html", "minis")),
+        (dict(niche="product"), ("3d.html", "product")),
+        (dict(niche="unreal"), ("steam.html", "trailers")),
+        (dict(niche="roblox", source="steam"), ("steam.html", "trailers")),
+        (dict(niche="aivideo"), ("ai-video.html", "")),
+        (dict(niche="roblox", kind="UGC"), ("animation.html", "videos")),
+        (dict(niche="roblox", kind="EDU"), ("animation.html", "videos")),
+        (dict(niche="fortnite", gaming_ready=True), ("gaming.html", "")),
+        (dict(niche="fortnite"), ("thumbnails.html", "work")),
+        (dict(niche="roblox"), ("games.html", "work")),
+        (dict(niche="somethingnew"), ("thumbnails.html", "work")),
+    ]
+    for kw, want in cases:
+        got = page_for(**kw)
+        assert got == want, f"{kw}: wanted {want}, got {got}"
+    assert url("x.site", "dev.html", "games", "abc") == "x.site/dev.html?r=abc#games"
+    # every anchor must exist on its page, or the link would land at the top of the page for nothing
+    site = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site")
+    seen = {}
+    for _, (page, anchor) in cases:
+        if not anchor or not os.path.exists(os.path.join(site, page)):
+            continue
+        html = seen.setdefault(page, open(os.path.join(site, page), encoding="utf-8").read())
+        assert re.search(r'id="%s"' % re.escape(anchor), html), f"{page} has no #{anchor}"
+    print(f"portfolio_pages selftest ok ({len(cases)} rules, anchors checked on {len(seen)} pages)")
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        _selftest()
+    else:
+        print(__doc__)
