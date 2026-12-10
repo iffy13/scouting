@@ -113,7 +113,8 @@ def server_leads(seen, rotate, fetch, max_servers=16, min_players=10):
 
 # ----------------------------------------------------------------------------- messages
 def message(l):
-    link = f"{PORTFOLIO}/{PAGE.get(l.get('niche'), 'index.html')}"
+    from portfolio_pages import page_for, url
+    link = url(PORTFOLIO, *page_for(niche=l.get("niche") or "roblox", source=l.get("source")))
     src = l.get("source", "")
     if src == "mc_server_list":
         busy = f" with {l['players']} players on" if l.get("players") else ""

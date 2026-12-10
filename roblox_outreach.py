@@ -275,17 +275,17 @@ def gaming_ready():
 
 
 def link_for(lead):
-    """The portfolio page for this lead's own game, so a Roblox buyer lands on Roblox work and a Minecraft buyer on Minecraft work."""
+    """The portfolio page, and the spot on it, that matches what this email offers: animation work for an animation request, the game
+    development page for a development pitch, the 3D models for a model request (see portfolio_pages.py)."""
     if os.getenv("PORTFOLIO_URL") and not os.getenv("PORTFOLIO_PAGES"):
         return PORTFOLIO
-    niche = lead.get("niche") or "roblox"
-    page = "steam.html" if lead.get("source") == "steam" else PAGE_FOR.get(niche, "thumbnails.html")
-    if niche in ("fortnite", "valorant", "gaming") and gaming_ready():
-        page = "gaming.html"
-    if (lead.get("source") == "forum" and lead.get("post_type") in ("DEV", "BUILD", "", None)) or kind_of(lead) in ("STUDIO", "AGENCY"):
-        page = "dev.html"   # development pitches land on the game development page
+    from portfolio_pages import page_for, url
+    post_type = lead.get("post_type")
+    if lead.get("source") == "forum" and post_type in ("", None):
+        post_type = "DEV"          # a forum lead with no clear request is a development pitch
+    page, anchor = page_for(niche=lead.get("niche") or "roblox", post_type=post_type, kind=kind_of(lead), source=lead.get("source"), gaming_ready=gaming_ready())
     ref = lead_ref(lead.get("email", ""))
-    return PORTFOLIO.rstrip("/") + "/" + page + (f"?r={ref}" if ref and TRACK_LINKS else "")
+    return url(PORTFOLIO, page, anchor, ref if ref and TRACK_LINKS else "")
 
 
 TRACK_LINKS = os.getenv("TRACK_LINKS", "1") != "0"

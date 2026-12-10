@@ -1685,6 +1685,13 @@ def run_hot(seen):
     return build_leads(ranked, limit=8), keys
 
 
+def _work_link(lead):
+    """The portfolio page that matches what this post asked for (animation, thumbnails, development, 3D), not just the home page."""
+    from portfolio_pages import page_for, url
+    page, anchor = page_for(niche=niche_of(lead) or "roblox", post_type=lead.get("type"))
+    return url(os.getenv("PORTFOLIO_URL", "portfolio.iffystudio.site"), page, anchor)
+
+
 def forum_dm(lead):
     """A short first message to send by hand to someone who posted that they need help: no price, no free offer."""
     host = host_of(lead.get("link", ""))
@@ -1703,7 +1710,7 @@ def forum_dm(lead):
                 f"{os.getenv('PORTFOLIO_URL', 'portfolio.iffystudio.site')}/steam.html. What exactly do you need and by when? I'll send a quote once I know.")
     what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
             "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} development (scripting, maps, full games) plus trailers and art", "MODEL": f"{game} characters, accessories and 3D models", "DEV": f"{game} development: scripting, maps and full games"}.get(lead.get("type"), f"{game} animations and trailers")
-    return (f"Hey, saw your post \"{post}\"{where}. {"My team and I do" if lead.get("type") in ("BUILD", "DEV") else "I make"} {what}. My work: {os.getenv('PORTFOLIO_URL', 'portfolio.iffystudio.site')}. "
+    return (f"Hey, saw your post \"{post}\"{where}. {"My team and I do" if lead.get("type") in ("BUILD", "DEV") else "I make"} {what}. My work: {_work_link(lead)}. "
             + ("Which roles are you still looking to fill? I'll send a quote once I know." if lead.get("type") == "BUILD" else
                "What exactly do you need and by when? I'll send a quote once I know."))
 

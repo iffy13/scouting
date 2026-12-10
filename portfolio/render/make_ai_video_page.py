@@ -44,6 +44,7 @@ GROUPS = [
       ("sci-fi-short", "Sci-fi horror short", "Short film, mature", "107 s", "A crew member wakes in a damaged ship, then a chase, a breach and a flooded corridor of creatures. Dark and graphic, so this one is for horror and game-trailer buyers."),
       ("sera-short", "Sera short film", "Character short", "129 s", "A character-led short that opens on a set and a clapperboard, then moves through quiet portrait shots to a big emotional beat. Subtitled."),
       ("roblox-noir", "Roblox noir cinematic", "Cinematic", "109 s", "Blocky Roblox-style characters in a film-noir world: a candle-lit bar, a card table, a night drift and a rain-soaked street, graded like a trailer."),
+      ("city-story", "City story", "Cinematic short", "185 s", "A near-future city story: a worn-out desk, a crowd with raised hands, an old man's face, a skyline under a glowing ring and a closing close-up. The speaker's name is credited on screen."),
       ("dark-fantasy", "Dark fantasy short", "Story short, mature", "226 s", "A snowbound village story: a hooded torch-bearer, a frightened woman by the fire, a crowd in the snow and a closing close-up. Dark and intense, for drama and trailer buyers.")]),
     ("vertical", "Vertical shorts and music video", "For Reels, TikTok and music artists", "tall",
      "Full-height clips for the phone feed: surreal short-form visuals and a music-video-style piece with a strong colour palette.",
