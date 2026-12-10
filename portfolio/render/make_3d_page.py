@@ -53,8 +53,11 @@ GROUPS = [
      "A 3D object a visitor can start, slow down, cut open and take apart in the browser, built in Three.js. These are screenshots of it running.",
      [("engine-v8", "90\u00b0 cross-plane V8", "Interactive 3D", "Start and stop, a live RPM readout, cutaway, exploded view and a part inspector, with the firing order shown per cylinder."),
       ("engine-bench", "V8 on a test bench", "Interactive 3D", "The same engine assembled on a test stand, with slow motion, cutaway, exploded view and a camera reset.")]),
-    ("rigged2d", "Rigged 2D model", "For VTubers and streamers", "A character rigged for Live2D, shown moving in the model viewer.",
-     [("live2d-rig", "Live2D character rig", "Rigged 2D model", "A layered character rigged in Live2D and moving in the viewer, with the parameter panel open. No sound.")]),
+    ("rigged2d", "Rigged 2D models", "For VTubers and streamers", "Characters rigged for Live2D, shown moving: expressions, head turns and parts that follow.",
+     [("live2d-showcase", "Live2D showcase", "Rigged 2D model", "A horned character with expressions and an outfit sheet, in a Live2D showcase layout. No sound."),
+      ("live2d-demon", "Red demon character", "Rigged 2D model", "A full-body character shown part by part, then moving the head and face. No sound."),
+      ("live2d-wings", "Winged character", "Rigged 2D model", "A character with wings and long twin tails, with the eyes and mouth moving. No sound."),
+      ("live2d-rig", "Live2D rig in the viewer", "Rigged 2D model", "A layered character moving in the Live2D model viewer with the parameter panel open. No sound.")]),
     ("process", "Behind the model", "For VTuber and character buyers",
      "A screen recording of a character being worked on in Blender: the mesh, the material setup and the shaded result.",
      [("blender-process", "Anime character in Blender", "Screen recording", "About a minute in Blender, with the outliner, mesh and material panels open. No sound.")]),
@@ -95,8 +98,8 @@ PAGE_TEXT = {
 }
 
 
-VIDEO_ONLY = {"blender-process", "origens-town", "live2d-rig"}   # shown as a video card only
-VIDEO_LABEL = {"origens-town": "animation", "live2d-rig": "rig recording"}
+VIDEO_ONLY = {"blender-process", "origens-town", "live2d-rig", "live2d-showcase", "live2d-demon", "live2d-wings"}   # shown as a video card only
+VIDEO_LABEL = {"origens-town": "animation", "live2d-rig": "rig recording", "live2d-showcase": "rig recording", "live2d-demon": "rig recording", "live2d-wings": "rig recording"}
 STILL_ONLY_NOTE = "pieces with no turntable.mp4 in out_3d are shown as a still only"
 
 
