@@ -28,6 +28,7 @@ def main():
     js = d[d.index("  /* upload big samples"):d.index("  if (token) connect();")]
     page = head + f'''<body>
 <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="wrap" style="padding-top:max(18px,env(safe-area-inset-top))">
   <div class="top" style="margin-bottom:14px"><div class="brand"><div class="logo">IS</div><div><p class="hello">Scouting HQ</p><h1>Upload samples</h1></div></div>
     <div class="top-right"><div class="seg" id="theme-seg" role="group" aria-label="Theme"><button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div><a class="btn sm" href="dashboard.html">Dashboard</a></div></div>
@@ -38,6 +39,11 @@ def main():
   const REPO = "iffy13/scouting", BRANCH = "main";
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({{ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }}[c]));
+  let toastTimer;
+  function toast(msg, kind) {{
+    const t = $("toast"); t.innerHTML = `<i class="dot ${{kind === "bad" ? "bad" : kind === "warn" ? "run" : "ok"}}"></i>${{esc(msg)}}`;
+    t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  }}
   const local = {{
     get(k) {{ try {{ return localStorage.getItem(k) || ""; }} catch (e) {{ return ""; }} }},
     set(k, v) {{ try {{ v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }} catch (e) {{}} }},

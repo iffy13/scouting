@@ -522,7 +522,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
 .ul-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .ul-tools input { flex: 1 1 180px; min-width: 0; }
-.ul-chips { display: flex; gap: 6px; } .ul-chips button { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--mute); border-radius: 99px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+.ul-chips { display: flex; gap: 6px; flex-wrap: wrap; } .ul-chips button { white-space: nowrap; padding: 7px 12px; } .ul-chips button { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--mute); border-radius: 99px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
 .ul-chips button.on { color: #fff; background: var(--grad); border-color: transparent; }
 .ul-hist { display: grid; gap: 8px; }
 .ul-h { display: grid; grid-template-columns: 56px 1fr auto; gap: 11px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
@@ -543,6 +543,14 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .ul-b, .btn, .ul-chips button, .seg button, .tabs button { touch-action: manipulation; }
 .ul-b { min-height: 40px; padding: 8px 15px; }
 .run-status { font-size: 13px; margin-top: 8px; min-height: 0; } .run-status.ok { color: var(--good); } .run-status.bad { color: var(--bad); } .run-status a { color: inherit; text-decoration: underline; }
+.ul-h .ul-pill { border: 0; cursor: pointer; font-family: inherit; min-height: 34px; padding: 6px 12px; touch-action: manipulation; }
+.ul-h .ul-pill.b { background: rgba(34, 211, 238, .16); color: var(--brand-2); } .ul-h .ul-pill.n { background: rgba(255,255,255,.08); color: var(--mute); }
+.ul-h .sub a { color: var(--accent); text-decoration: underline; }
+.ul-edit { margin: -2px 0 2px; padding: 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); display: grid; gap: 10px; }
+.ul-edit .opts { display: flex; gap: 6px; flex-wrap: wrap; } .ul-edit .opts button { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--mute); border-radius: 99px; padding: 8px 13px; font-size: 13px; font-weight: 600; min-height: 38px; }
+.ul-edit .opts button.on { color: #fff; background: var(--grad); border-color: transparent; }
+.ul-edit .fld { display: flex; gap: 8px; flex-wrap: wrap; } .ul-edit select, .ul-edit input { flex: 1 1 160px; min-width: 0; }
+.ul-edit .go { display: flex; gap: 8px; }
 </style>
 </head>
 <body>
@@ -752,8 +760,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <div id="ul-queue" class="ul-queue"></div>
         </div>
         <div class="ul-sub"><h3 id="ul-count">Your uploads</h3><button class="linkbtn" id="ul-clear" type="button" hidden>Clear the inbox</button></div>
-        <p class="muted" style="margin:-4px 0 10px;font-size:13px">Everything you have uploaded, newest first, so you never send the same file twice. <b>Waiting</b> = in the inbox for Claude. <b>Processed</b> = Claude has sorted it, or the inbox was cleared.</p>
-        <div class="ul-tools"><input id="ul-search" type="search" placeholder="Search your uploads" autocomplete="off"><div class="ul-chips" id="ul-chips"><button type="button" data-f="all" class="on">All</button><button type="button" data-f="waiting">Waiting</button><button type="button" data-f="done">Processed</button></div></div>
+        <p class="muted" style="margin:-4px 0 10px;font-size:13px">Everything you have uploaded, newest first, so you never send the same file twice. Tap a status to update it: <b>Waiting</b> (not touched yet), <b>Working on it</b>, <b>Added to portfolio</b> (with the page and a link), or <b>Skipped</b>. Claude marks files as <b>Added</b> when it puts them on a page.</p>
+        <div class="ul-tools"><input id="ul-search" type="search" placeholder="Search your uploads" autocomplete="off"><div class="ul-chips" id="ul-chips"><button type="button" data-f="all" class="on">All</button><button type="button" data-f="waiting">Waiting</button><button type="button" data-f="working">Working</button><button type="button" data-f="added">Added</button><button type="button" data-f="skipped">Skipped</button></div></div>
         <div id="ul-list" class="ul-hist"></div>
       </div>
     </section>
@@ -1979,7 +1987,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const UI_BUILD = 11;
+  const UI_BUILD = 12;
   document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = UI_BUILD; });
 
   /* ---------- test email (Controls) ---------- */
@@ -2486,28 +2494,71 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         if (r.ok) return; if (r.status !== 409 && r.status !== 422) return;
       }
     }
+    const PAGES = { "ai-video": ["AI Video", "ai-video.html"], "3d": ["3D", "3d.html"], "interior": ["Interior design", ""], "roblox-animation": ["Roblox animation", "animation.html"],
+      "roblox-dev": ["Roblox game dev", ""], "thumbnails": ["Thumbnails", "thumbnails.html"], "roblox": ["Roblox page", "games.html"], "minecraft": ["Minecraft", "minecraft.html"],
+      "steam": ["Steam and Unreal", "steam.html"], "other": ["Other", ""] };
+    const SLABEL = { waiting: "Waiting", working: "Working on it", added: "Added to portfolio", skipped: "Skipped", unmarked: "Not marked yet" };
+    const SCLASS = { waiting: "w", working: "b", added: "d", skipped: "n", unmarked: "n" };
+    let openRow = "";
     function allEntries() {
       const seen = new Set(LOG.map(x => x.st)), extra = localLog().filter(x => !seen.has(x.st));
       const list = LOG.concat(extra);
       const known = new Set(list.map(x => x.st));
       WAIT.forEach((g, k) => { if (!known.has(k)) list.push({ n: g.name, s: g.size, d: null, c: (k.match(/^inbox\/([^/]+)\//) || [])[1] || "", st: k, note: "", extra: true }); });
-      return list.map(x => ({ ...x, status: WAIT.has(x.st) ? "waiting" : "done" })).sort((a, b) => (b.d || "").localeCompare(a.d || ""));
+      /* status: what you or Claude set (s2); otherwise "waiting" while the file is still in the inbox; otherwise not marked yet */
+      return list.map(x => ({ ...x, status: x.s2 || (WAIT.has(x.st) ? "waiting" : "unmarked") })).sort((a, b) => (b.d || "").localeCompare(a.d || ""));
     }
     function findDup(f) {
       const nm = f.name.toLowerCase();
       const e = allEntries().find(x => x.n && x.n.toLowerCase() === nm && x.s === f.size);
-      return e ? { d: e.d, status: e.status === "waiting" ? "still waiting in the inbox" : "already processed" } : null;
+      return e ? { d: e.d, status: e.status === "added" ? "already added to your portfolio" : e.status === "waiting" ? "still waiting in the inbox" : e.status === "working" ? "marked as being worked on" : "already uploaded" } : null;
+    }
+    async function markStatus(x, s2, pg, ti) {                          /* write the status into inbox-log/uploads.json (re-reading first, so nothing is overwritten) */
+      for (let k = 0; k < 4; k++) {
+        const { sha, items } = await readLog();
+        let it = items.find(y => y.st === x.st);
+        if (!it) { it = { n: x.n, s: x.s, d: x.d, c: x.c || "", st: x.st, note: x.note || "" }; items.push(it); }
+        it.s2 = s2; it.pg = pg || ""; it.ti = ti || ""; it.w = new Date().toISOString();
+        const body = { message: `Mark ${x.n}: ${s2}`, content: b64u(JSON.stringify({ items }, null, 1)), branch: BRANCH };
+        if (sha) body.sha = sha;
+        const r = await api(`/contents/${LOGPATH}`, { method: "PUT", body: JSON.stringify(body) });
+        if (r.ok) { LOG = items; return true; }
+        if (r.status !== 409 && r.status !== 422) return false;
+      }
+      return false;
     }
     function renderHist() {
       const q = ($("ul-search").value || "").trim().toLowerCase(), all = allEntries();
-      const w = all.filter(x => x.status === "waiting").length;
-      $("ul-count").textContent = `Your uploads (${all.length}): ${w} waiting, ${all.length - w} processed`;
-      const rows = all.filter(x => (filter === "all" || (filter === "waiting") === (x.status === "waiting")) && (!q || x.n.toLowerCase().includes(q) || (x.c || "").includes(q)));
+      const n = k => all.filter(x => x.status === k).length;
+      $("ul-count").textContent = `Your uploads (${all.length}): ${n("waiting")} waiting, ${n("working")} working, ${n("added")} added, ${n("skipped")} skipped${n("unmarked") ? `, ${n("unmarked")} not marked` : ""}`;
+      const rows = all.filter(x => (filter === "all" || filter === x.status || (filter === "waiting" && x.status === "unmarked")) && (!q || x.n.toLowerCase().includes(q) || (x.c || "").includes(q) || (x.ti || "").toLowerCase().includes(q)));
       $("ul-list").innerHTML = rows.length ? rows.map(x => {
         const g = WAIT.get(x.st), th = g && isImg(x.n) && !g.parts ? `<img src="${RAW}${x.st.split("/").map(encodeURIComponent).join("/")}" alt="" loading="lazy">` : esc(ext(x.n).toUpperCase());
-        return `<div class="ul-h"><div class="ul-th">${th}</div><div style="min-width:0"><div class="nm" title="${esc(x.n)}">${esc(x.n)}</div><div class="sub">${mb(x.s)}${x.d ? " · " + esc(fmtDate(x.d)) : ""}${x.c ? " · " + esc(x.c) : ""}${x.note ? " · " + esc(x.note) : ""}</div></div><span class="ul-pill ${x.status === "waiting" ? "w" : "d"}">${x.status === "waiting" ? "Waiting" : "Processed"}</span></div>`;
+        const pg = PAGES[x.pg], where = x.status === "added" && pg ? ` · on ${pg[1] ? `<a href="${pg[1]}" target="_blank" rel="noopener">${esc(pg[0])}</a>` : esc(pg[0])}${x.ti ? ` as “${esc(x.ti)}”` : ""}${x.w ? " · " + esc(fmtDate(x.w)) : ""}` : x.status === "working" && x.w ? " · since " + esc(fmtDate(x.w)) : "";
+        const row = `<div class="ul-h"><div class="ul-th">${th}</div><div style="min-width:0"><div class="nm" title="${esc(x.n)}">${esc(x.n)}</div><div class="sub">${mb(x.s)}${x.d ? " · " + esc(fmtDate(x.d)) : ""}${x.c ? " · " + esc(x.c) : ""}${x.note ? " · " + esc(x.note) : ""}${where}</div></div><button class="ul-pill ${SCLASS[x.status]}" data-edit="${esc(x.st)}" type="button" aria-label="Change status of ${esc(x.n)}">${SLABEL[x.status]} ▾</button></div>`;
+        if (openRow !== x.st) return row;
+        const cur = x.status === "unmarked" ? "added" : x.status, dpg = x.pg || (PAGES[x.c] ? x.c : "");
+        return row + `<div class="ul-edit" data-for="${esc(x.st)}"><div class="opts">${["waiting", "working", "added", "skipped"].map(k => `<button type="button" data-set="${k}" class="${k === cur ? "on" : ""}">${SLABEL[k]}</button>`).join("")}</div>
+          <div class="fld"><select data-pg aria-label="Which page">${Object.entries(PAGES).map(([k, v]) => `<option value="${k}"${k === dpg ? " selected" : ""}>${v[0]}</option>`).join("")}</select><input data-ti type="text" maxlength="120" placeholder="Title on the page (optional)" value="${esc(x.ti || "")}"></div>
+          <div class="go"><button class="ul-b" data-save type="button">Save</button><button class="ul-b" data-close type="button">Close</button></div></div>`;
       }).join("") : `<div class="ul-empty">${all.length ? "No uploads match." : "Nothing uploaded yet."}</div>`;
     }
+    $("ul-list").addEventListener("click", async e => {
+      const ed = e.target.closest("[data-edit]");
+      if (ed) { openRow = openRow === ed.dataset.edit ? "" : ed.dataset.edit; renderHist(); return; }
+      const box = e.target.closest(".ul-edit"); if (!box) return;
+      const set = e.target.closest("[data-set]");
+      if (set) { box.querySelectorAll("[data-set]").forEach(b => b.classList.toggle("on", b === set)); return; }
+      if (e.target.closest("[data-close]")) { openRow = ""; renderHist(); return; }
+      if (e.target.closest("[data-save]")) {
+        const st = box.dataset.for, x = allEntries().find(y => y.st === st); if (!x) return;
+        const s2 = (box.querySelector("[data-set].on") || {}).dataset?.set || "added", pg = box.querySelector("[data-pg]").value, ti = box.querySelector("[data-ti]").value.trim();
+        const btn = e.target.closest("[data-save]"); btn.disabled = true; btn.textContent = "Saving…";
+        const ok = await markStatus(x, s2, s2 === "added" ? pg : (pg || ""), ti);
+        if (ok) { openRow = ""; renderHist(); toast(s2 === "added" ? "Marked as added to your portfolio" : `Marked: ${SLABEL[s2]}`); }
+        else { btn.disabled = false; btn.textContent = "Save"; toast("Could not save. Check your connection and try again.", "warn"); }
+      }
+    });
     async function ls(dir) { const r = await api(`/contents/${dir}?ref=${UB}&t=${Date.now()}`); return r.ok ? r.json() : []; }
     async function refresh() {
       gate(); if (!hasGH()) return;
