@@ -29,6 +29,8 @@
 .codecard .bar { display: flex; gap: 6px; margin-bottom: 14px; } .codecard .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a3f52; }
 .codecard pre { margin: 0; font: 500 13px/1.6 "JetBrains Mono", monospace; color: #cfd3e0; white-space: pre; }
 .codecard .k { color: #ff7ab6; } .codecard .f { color: #7cc7ff; } .codecard .s { color: #ffd21f; } .codecard .c { color: #6b7187; }
+.combat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; } .combat-pair .vidcard { margin: 0; min-width: 0; } .combat-pair .vidcard video { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #0a0b10; display: block; } .combat-pair .meta { flex-wrap: wrap; } .combat-pair .cap { font-size: 13px; }
+@media (max-width: 560px) { .combat-pair { grid-template-columns: minmax(0, 1fr); } }
 .hero-stack { display: grid; gap: 22px; min-width: 0; }
 .hero-stack .vidcard video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #0a0b10; display: block; }
 @media (max-width: 860px) {
@@ -111,6 +113,18 @@ Remotes.Hit.OnServerEvent:<span class="f">Connect</span>(<span class="k">functio
   target.Humanoid:<span class="f">TakeDamage</span>(Stats.<span class="f">damageFor</span>(player))
 <span class="k">end</span>)</pre>
     </figure>
+    <div class="combat-pair">
+      <figure class="vidcard">
+        <video src="animation/combat-hit-test.mp4" poster="animation/combat-hit-test.jpg" controls loop playsinline preload="none" aria-label="Combat hit test"></video>
+        <div class="meta"><b>Combat hit test</b><span>0:23 &middot; sound</span></div>
+        <p class="cap">Attacks, hit reactions and damage numbers on a test stage.</p>
+      </figure>
+      <figure class="vidcard">
+        <video src="animation/combo-hit-counter.mp4" poster="animation/combo-hit-counter.jpg" controls loop muted playsinline preload="none" aria-label="Combo hit counter"></video>
+        <div class="meta"><b>Combo hit counter</b><span>0:06 &middot; no sound</span></div>
+        <p class="cap">A short combo with a hit counter and a screen flash.</p>
+      </figure>
+    </div>
     </div>
   </section>
 
