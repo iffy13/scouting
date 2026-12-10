@@ -16,7 +16,7 @@ import shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
 OUT = os.path.join(HERE, "out_3d")
-FILES = ["hero.jpg", "hero2.jpg", "square.jpg", "turntable.mp4"]
+FILES = ["hero.jpg", "hero2.jpg", "square.jpg", "portrait.jpg", "turntable.mp4"]
 
 GROUPS = [
     ("realistic", "Ray traced renders", "Made in Blender Cycles",
@@ -41,11 +41,12 @@ GROUPS = [
      [("chibi-pink", "Pink cat-ear streamer", "Character", "Twin tails, headphones, a microphone and a wave. Pastel set built for a stream intro."),
       ("chibi-mint", "Mint cat-ear streamer", "Character", "The same build in a second colourway, to show a character with a range of looks.")]),
     ("models", "Finished character models", "For game developers and studios",
-     "Real models, shown the way they are: sculpts, game-ready characters, a rigged runner and a six-character cast that shares one rig. Each has a hero view and a loop.",
+     "Real models, shown the way they are: sculpts, game-ready characters, a rigged runner and a six-character cast that shares one rig. Each has a full-length view and a close-up.",
      [("model-knight", "Armoured knight", "Sculpt", "A high-detail armour sculpt in plain clay so the forms read. Thinned from about 1.5 million triangles to about 100,000 for the web."),
       ("model-anime", "Anime character", "Game-ready", "A light, textured anime-style character of about 9,000 triangles."),
       ("model-harpy", "Harpy", "Game-ready", "A character with colour and normal maps, at about 44,000 triangles."),
       ("model-runner", "Rigged runner", "Rigged and animated", "A rigged character in a run cycle. The same rig also has idle, walk and sit clips. Shown in plain clay."),
+      ("model-dress", "Gown character", "Sculpt", "A fully sculpted fantasy gown in plain clay: layered cloth, trim and hair, so the forms read before any colour is added."),
       ("model-naija", "Naija Life cast", "Game characters", "Six city characters on one shared rig with ten shared animations, light enough for budget phones. From a mobile life-sim in development.")]),    ("environment", "Environment and asset kits", "For game developers and studios",
      "A modular kit of medieval buildings, shown textured, as plain clay and placed in a scene, so you can judge the modelling, the texturing and the way the pieces sit together.",
      [("village-scene", "Kit placed in a scene", "Environment", "Timber-frame houses with thatch and shingle roofs on a hillside, with trees, fences and a dirt road."),
@@ -94,16 +95,30 @@ def loop(slug, title, cap, kind):
     secs = "" if kind == "models" else "5 s "
     if slug in VIDEO_ONLY:
         label, secs = VIDEO_LABEL.get(slug, "recording"), ""
-    return (f'<figure class="vidcard"><video src="{d}/turntable.mp4" poster="{d}/hero.jpg" controls loop muted playsinline preload="none" aria-label="{title} {label}"></video>'
+    wide = " w" if slug == "model-naija" else ""
+    return (f'<figure class="vidcard{wide}"><video src="{d}/turntable.mp4" poster="{d}/hero.jpg" controls loop muted playsinline preload="none" aria-label="{title} {label}"></video>'
             f'<div class="meta"><b>{title}</b><span>{secs}{label}</span></div><p class="cap">{cap}</p></figure>')
+
+
+def charcards(items):
+    """A card per character: full-length render beside a close-up, then the name and a line about it."""
+    out = []
+    for slug, title, tag, cap in items:
+        d = f"3d/{slug}"
+        has_p = os.path.exists(os.path.join(OUT, slug, "portrait.jpg"))
+        imgs = (f'<img src="{d}/hero.jpg" alt="{title}, full length" loading="lazy" data-zoom>' + (f'<img src="{d}/portrait.jpg" alt="{title}, close-up" loading="lazy" data-zoom>' if has_p else ""))
+        out.append(f'<figure class="chcard{"" if has_p else " wide"}"><div class="pair">{imgs}</div><figcaption><div class="row"><span class="name">{title}</span><span class="tag">{tag}</span></div><p>{cap}</p></figcaption></figure>')
+    return '<div class="charcards">' + "".join(out) + "</div>"
 
 
 def section(gid, title, eyebrow, lede, items):
     kind = {"vtuber": "motion", "models": "models"}.get(gid, "turn")
     stills = "".join(figure(*i) for i in items if i[0] not in VIDEO_ONLY)
+    if gid == "models":
+        stills = ""
     loops = "".join(loop(i[0], i[1], i[3], kind) for i in items if os.path.exists(os.path.join(OUT, i[0], "turntable.mp4")))
-    wall = f'<div class="wall swipe">{stills}</div>' if stills else ""
-    vids = f'<div class="videos" style="margin-top:22px">{loops}</div>' if loops else ""
+    wall = f'<div class="wall swipe">{stills}</div>' if stills else (charcards(items) if gid == "models" else "")
+    vids = f'<div class="videos{" turns" if gid == "models" else ""}" style="margin-top:22px">{loops}</div>' if loops else ""
     label = '<p class="eyebrow" style="margin:6px 0 14px">The 3D renders behind them</p>' if gid in BANNERS else ""
     return f'''
   <section id="{gid}" aria-labelledby="{gid}-h">
