@@ -44,7 +44,9 @@ def page_for(niche="roblox", post_type=None, kind=None, source=None, gaming_read
 
 
 def url(base, page, anchor="", ref=""):
-    return base.rstrip("/") + "/" + page + (f"?r={ref}" if ref else "") + (f"#{anchor}" if anchor else "")
+    base = base.rstrip("/")
+    base = base if base.startswith("http") else "https://" + base   # with https:// every email app makes the link clickable
+    return base + "/" + page + (f"?r={ref}" if ref else "") + (f"#{anchor}" if anchor else "")
 
 
 def _selftest():
@@ -77,7 +79,7 @@ def _selftest():
     for kw, want in cases:
         got = page_for(**kw)
         assert got == want, f"{kw}: wanted {want}, got {got}"
-    assert url("x.site", "dev.html", "games", "abc") == "x.site/dev.html?r=abc#games"
+    assert url("x.site", "dev.html", "games", "abc") == "https://x.site/dev.html?r=abc#games"
     # every anchor must exist on its page, or the link would land at the top of the page for nothing
     site = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site")
     seen = {}

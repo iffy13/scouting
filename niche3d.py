@@ -46,6 +46,18 @@ QUERIES = {
         ('event OR festival OR conference "2027" "sponsors" "contact us" -eventbrite -ticketmaster', "Event site", "event"),
         ('site:kickstarter.com/projects product OR gadget OR design "launching soon" -game -"board game"', "Kickstarter", "product launch"),
     ],
+    "vtuber": [   # VTubers about to debut or growing, and VTuber agencies (they also come from YouTube)
+        ('vtuber "debut" OR "debuting" "business inquiries" OR "business email" -commissions -fiverr -vgen', "Debut page"),
+        ('site:linktr.ee vtuber streamer "business" -commission -commissions', "Linktree"),
+        ('"vtuber agency" OR "vtuber group" auditions OR talents "contact" -fiverr', "Agency site"),
+        ('site:carrd.co vtuber "business inquiries" -commissions', "Carrd"),
+    ],
+    "characters": [   # game studios and indie devs who need game-ready 3D characters
+        ('indie game studio "3D" characters "contact us" -fiverr -artstation.com/artist', "Studio site"),
+        ('site:kickstarter.com/projects "video game" "3D" characters OR "character models"', "Kickstarter"),
+        ('"indie game" studio unity OR unreal "press kit" "3D" contact -fiverr', "Studio site"),
+        ('mobile game studio "3D characters" OR "character art" "contact" -fiverr -upwork', "Studio site"),
+    ],
     "product": [
         ('site:myshopify.com furniture OR lighting OR "home decor" "add to cart"', "Shopify"),
         ('"powered by shopify" furniture OR lamp OR "kitchen" brand "contact us"', "Shopify"),
@@ -123,12 +135,14 @@ OFFER = {
     "minis": "My team and I sculpt tabletop miniatures and 3D-print-ready STLs (heroes, monsters, bases), supported and tested for resin.",
     "product": "My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
     "vtuber": "My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio, plus mascots and emotes.",
+    "characters": "My team and I make game-ready 3D characters: modelled, textured and rigged for Unity, Unreal and Roblox, plus their animations.",
     "aivideo": "We make AI video for {category}: UGC-style creator ads, product spots and short cinematic or animated stories, without a film shoot.",
 }
 ASK = {
     "minis": "Are you commissioning sculpts for your next release?",
     "product": "Would renders be useful for your next launch or for the products you haven't shot yet?",
     "vtuber": "Is a 3D model or a model refresh on your list?",
+    "characters": "Are you looking for help with characters for your current game?",
     "aivideo": "Would a few video ads be useful for your next campaign?",
 }
 
@@ -189,7 +203,7 @@ def lead_from_result(item, niche, where, category=""):
         return None
     title = re.sub(r"\s*[|\-–]\s*(Etsy|Patreon|Kickstarter|Cults|MyMiniFactory|Shopify).*$", "", item.get("title", ""), flags=re.I).strip()
     return {"niche": niche, "where": where, "name": title[:60], "url": link, "host": host, "snippet": item.get("snippet", "")[:240],
-            "niche_label": {"minis": "miniatures", "product": "products", "vtuber": "channel", "aivideo": {"music": "music", "book": "book", "restaurant": "restaurant", "real estate": "listings", "app": "app", "software": "product", "event": "event", "course": "course", "fitness": "coaching"}.get(category, "brand")}[niche],
+            "niche_label": {"minis": "miniatures", "product": "products", "vtuber": "channel", "characters": "game", "aivideo": {"music": "music", "book": "book", "restaurant": "restaurant", "real estate": "listings", "app": "app", "software": "product", "event": "event", "course": "course", "fitness": "coaching"}.get(category, "brand")}[niche],
             "category": category, "key": f"3d:{niche}:{link.split('?')[0]}"}
 
 

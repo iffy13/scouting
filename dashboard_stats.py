@@ -103,6 +103,10 @@ def alerts(stats, health, now):
         rs = health.get("recent_sent") or 0
         if rs >= 20 and (health.get("recent_bounced") or 0) / rs > 0.05:
             a.append(["medium", f"Bounces are {100 * health['recent_bounced'] // rs}% of recent emails", "Above 5% hurts your domain. MillionVerifier or ZeroBounce would catch bad addresses first."])
+    mv = (health or {}).get("mv_credits")
+    if mv is not None and mv < 200:
+        a.append(["high" if mv < 20 else "medium", f"MillionVerifier: {mv} credits left",
+                  "Without credits, Gmail, Yahoo and Hotmail leads are held back so they can't bounce. Top up at millionverifier.com."])
     bal = (stats.get("serper") or {}).get("balance")
     if bal is not None and bal < 300:
         a.append(["medium", f"Serper credits are low ({bal})", "Hiring posts, job boards and brand searches stop when they run out."])

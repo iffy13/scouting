@@ -61,7 +61,7 @@ YT_MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000"))
 MIN_VIDEOS = int(os.getenv("YT_MIN_VIDEOS", "3"))
 YT_COMMENT_VIDEOS = int(os.getenv("YT_COMMENT_VIDEOS", "12"))  # big videos per game whose comments are read (1 unit each)
 YT_COMMENTS = os.getenv("YT_COMMENTS", "1").lower() not in ("0", "false", "no")
-NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "roblox,minecraft,fortnite,valorant,unreal,vtuber").split(",") if n.strip()]
+NICHES = [n.strip() for n in os.getenv("SCOUT_NICHES", "vtuber,unreal").split(",") if n.strip()]   # YouTube channels; thumbnail niches (roblox, minecraft, fortnite, valorant) are paused
 YT_MAX_QUERIES = int(os.getenv("YT_MAX_QUERIES", "0") or 0) or max(2, 10 // max(1, len(NICHES)))  # per game; each YouTube search costs 100 of 10,000 daily units
 YT_SERPER_QUERIES = int(os.getenv("YT_SERPER_QUERIES", "0"))   # YouTube pages found by Google: 0 replies, off  # fallback searches when there is no YouTube key
 YT_RECENT_DAYS = int(os.getenv("YT_RECENT_DAYS", "21"))
@@ -84,6 +84,13 @@ POST_QUERIES = [
     ('site:x.com ("#robloxdev" OR roblox) hiring OR "looking for" scripter OR programmer paid', "DEV"),
     ('site:builtbybit.com/threads OR site:spigotmc.org/threads hiring OR "looking for" "plugin developer" OR "java developer" paid', "DEV"),
     ('site:fiverr.com/requests OR site:freelancer.com/projects "roblox game" OR "roblox script" OR "unreal engine game"', "DEV"),
+    # 3D characters, VTuber models and VRChat avatars (paid, made to order)
+    ('site:reddit.com/r/gameDevClassifieds "[paid]" OR "[hiring]" "3d character" OR "3d artist" OR "character artist" OR modeler', "MODEL"),
+    ('site:reddit.com/r/VirtualYoutubers OR site:reddit.com/r/vtubers "looking for" OR commission OR hiring "3d model" OR "3d vtuber" paid OR budget', "MODEL"),
+    ('site:reddit.com/r/VRchat OR site:reddit.com/r/VRChatAvatars "looking for" OR hiring "avatar" paid OR budget OR commission', "MODEL"),
+    ('site:x.com "looking for" OR hiring "3d vtuber" OR "vtuber model" OR "vrm model" artist paid', "MODEL"),
+    ('site:upwork.com/freelance-jobs "3d character" OR "character modeling" OR "vtuber model" OR "vrchat avatar"', "MODEL"),
+    ('site:artstation.com/jobs contract OR freelance "3D character" OR "character artist" OR "3D generalist"', "MODEL"),
     # FiveM (GTA V roleplay servers): custom Lua scripts
     ('site:forum.cfx.re "looking for" OR hiring OR "[paid]" developer OR scripter OR "custom script"', "DEV"),
     ('site:reddit.com/r/FiveM OR site:reddit.com/r/FiveMRP "[hiring]" OR "looking for" OR paying developer OR scripter', "DEV"),
@@ -368,6 +375,8 @@ def niche_of(item):
         return "uefn"
     if re.search(r"\bdiscord bots?\b", text):
         return "discord"
+    if re.search(r"\bv-?tubers?\b|\bvrm\b|vrchat|vroid|\bavatar (commission|model|creator)", text) or "/r/virtualyoutubers" in link or "/r/vtubers" in link or "/r/vrchat" in link:
+        return "vtuber"
     if "minecraft" in text or any(h in link for h in MC_HOSTS) or any(s in link for s in MC_SUBS):
         return "minecraft"
     if "roblox" in text or any(h in link for h in ROBLOX_HOSTS) or any(s in link for s in ROBLOX_SUBS):
@@ -529,11 +538,15 @@ TEMPLATES_UE = {
 TEMPLATES_UE["THUMB"] = TEMPLATES_UE["LAUNCH"] = TEMPLATES_UE["YTER"] = TEMPLATES_UE["BUILD"]
 
 
+TEMPLATE_VT = ("Hey, my team and I make 3D VTuber and VRChat avatars: modelled, textured and rigged, ready for VSeeFace, VTube Studio "
+               "and VRChat. What style are you after, and do you have reference art?")
 TEMPLATE_AIV = ("Hey, we make AI video: UGC-style ads, product spots, music videos and cinematic trailers, without a film shoot. "
                 "What's the product or story, how long should it be, and where will it run?")
 
 
 def template_for(kind, niche, text=""):
+    if niche == "vtuber":
+        return TEMPLATE_VT
     if kind in ("DEV", "BUILD") and niche != "aivideo":
         return dev_reply(text, niche)
     if niche == "aivideo":
@@ -552,7 +565,7 @@ LABEL = {"ART": "Needs game art (capsule, key art, concept, logo)", "DEV": "Need
 SYSTEM_PROMPT = """You help Samuel, who runs Iffy Studio, a small game development team. Their main work is paid game development:
 Roblox games (Luau scripting, game systems, UI, map building, complete games), Minecraft servers (plugins, setup, builds),
 Unreal Engine games, FiveM server scripts (Lua, QBCore and ESX), Fortnite UEFN islands (Verse), Discord bots for gaming
-communities, and 3D models, characters and animation. They also make trailers, key art and thumbnails, but those
+communities, and 3D work: game-ready 3D characters, VTuber models and VRChat avatars (a top priority), models and animation. They also make trailers, key art and thumbnails, but those
 are a side line. You judge a public post found by search.
 Reply with JSON only, no other text, with these keys:
 fit: 0 to 10, how likely the poster would pay Samuel's team for this. The poster must be a BUYER. Score 0 for anyone
@@ -636,7 +649,7 @@ YT_TOPICS_VAL = [
     "valorant lineups", "valorant radiant", "valorant gameplay", "valorant clips", "valorant episode",
     "valorant 1v5", "valorant custom", "valorant tournament", "valorant new agent", "valorant sova",
 ]
-LANGS = [l.strip() for l in os.getenv("SCOUT_LANGS", "pt,es,fr,ja").split(",") if l.strip()]
+LANGS = [l.strip() for l in os.getenv("SCOUT_LANGS", "").split(",") if l.strip()]   # foreign-language YouTuber runs (thumbnail pitch): paused
 PAY_REGIONS = [r.strip() for r in os.getenv("PAY_REGIONS", "US,GB,CA,AU,US,NZ,IE,US,SG,AE").split(",") if r.strip()]
 LANG_NICHES = ("roblox", "minecraft")
 LANG_REGIONS = {"pt": ["BR", "PT"], "es": ["MX", "ES", "AR", "CL", "CO"], "fr": ["FR", "CA", "BE", "CH"], "ja": ["JP"]}
@@ -1941,7 +1954,7 @@ def holiday_active():
     return datetime.now(timezone.utc).date() <= datetime.fromisoformat(os.getenv("HOLIDAY_UNTIL", "2027-01-05")).date()
 
 
-NICHE3D_PER_RUN = int(os.getenv("NICHE3D_QUERIES_PER_RUN", "2"))
+NICHE3D_PER_RUN = int(os.getenv("NICHE3D_QUERIES_PER_RUN", "4"))
 
 
 def run_3d(seen):
@@ -1980,7 +1993,7 @@ def run_3d(seen):
 
 
 def format_3d(l):
-    link = os.getenv("PORTFOLIO_URL", "portfolio.iffystudio.site").rstrip("/") + "/3d.html"
+    link = "https://" + os.getenv("PORTFOLIO_URL", "portfolio.iffystudio.site").split("//")[-1].rstrip("/") + "/3d.html"
     return (f"[3D {l['niche_label']}] {l['name']} on {l['where']}\n{l['url']}\n"
             + (f"Their words: \"{l['snippet']}\"\n" if l.get("snippet") else "")
             + f"Contact: {niche3d.contact_line(l.get('contacts') or {}, l['url'])}\n\nMessage to send (email, DM or Discord):\n{niche3d.dm_text(l, link)}")

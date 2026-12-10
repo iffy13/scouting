@@ -58,11 +58,11 @@ def todays_cap():
 MIN_GAP = float(os.getenv("ROBLOX_MIN_GAP", "3") or 3)
 MAX_GAP = float(os.getenv("ROBLOX_MAX_GAP", "7") or 7)
 FOLLOWUP_DAYS = int(os.getenv("ROBLOX_FOLLOWUP_DAYS", "4") or 4)
-YT_SHARE = float(os.getenv("YT_SHARE", "0.25") or 0.25)   # at most this share of each day's first emails goes to YouTubers (thumbnail pitch)
+YT_SHARE = float(os.getenv("YT_SHARE", "0") or 0)   # at most this share of each day's first emails goes to YouTubers (thumbnail pitch)
 MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
 # Share of the daily sends per game, adults first. Set NICHE_SHARES like "unreal:35,minecraft:30,roblox:9,fortnite:6,valorant:5,minis:6,product:6,vtuber:3".
 NICHE_SHARES = {k.strip(): float(v) / 100 for k, v in (p.split(":") for p in
-                (os.getenv("NICHE_SHARES") or "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11").split(",") if ":" in p)}
+                (os.getenv("NICHE_SHARES") or "unreal:16,vtuber:16,characters:14,minis:12,product:8,roblox:10,minecraft:8,fivem:6,uefn:5,discord:3,aivideo:6,fortnite:2,valorant:2").split(",") if ":" in p)}
 FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
@@ -262,7 +262,7 @@ FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "portfolio.iffystudio.site")
 STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
-PAGE_FOR = {"fivem": "dev.html", "uefn": "dev.html", "discord": "dev.html", "roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html", "aivideo": "ai-video.html"}
+PAGE_FOR = {"characters": "3d.html", "fivem": "dev.html", "uefn": "dev.html", "discord": "dev.html", "roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html", "aivideo": "ai-video.html"}
 
 
 def gaming_ready():
@@ -278,7 +278,7 @@ def link_for(lead):
     """The portfolio page, and the spot on it, that matches what this email offers: animation work for an animation request, the game
     development page for a development pitch, the 3D models for a model request (see portfolio_pages.py)."""
     if os.getenv("PORTFOLIO_URL") and not os.getenv("PORTFOLIO_PAGES"):
-        return PORTFOLIO
+        return PORTFOLIO if PORTFOLIO.startswith("http") else "https://" + PORTFOLIO
     from portfolio_pages import page_for, url
     post_type = lead.get("post_type")
     if lead.get("source") == "forum" and post_type in ("", None):
@@ -587,18 +587,22 @@ TD_OFFER = {
                 "We make 3D product renders and lifestyle scenes from your CAD files or photos, ready for your store and ads."],
     "vtuber": ["My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio.",
                "We make rigged 3D VTuber models, plus mascots and emotes."],
+    "characters": ["My team and I make game-ready 3D characters, modelled, textured and rigged for Unity, Unreal and Roblox.",
+                   "We make 3D characters for games: modelled, textured, rigged and animated, ready to drop into your engine."]
 }
 TD_ASK = {
     "aivideo": ["Would a few video ads be useful for your next campaign?", "Are you running video ads at the moment?"],
     "minis": ["Are you commissioning sculpts for your next release?", "Is a new set or campaign coming up?"],
     "product": ["Would renders be useful for your next launch?", "Are there products you haven't been able to shoot yet?"],
     "vtuber": ["Is a 3D model or a model refresh on your list?", "Have you thought about a 3D model for your channel?"],
+    "characters": ["Are you looking for help with characters for your current game?", "Is character work on your list for the next update?"],
 }
 TD_OPEN = {
     "aivideo": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
     "minis": ["Came across {name} on {where}.", "Found {name} while looking at miniature creators on {where}."],
     "product": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
     "vtuber": ["Came across your stream \"{title}\".", "Found your channel through \"{title}\"."],
+    "characters": ["Came across {name} on {where}.", "Found {name} while looking at indie games on {where}."],
 }
 
 
@@ -654,7 +658,7 @@ def threed_ready(niche):
     if os.getenv("THREED_READY") == "1":
         return True
     page = {"aivideo": ("site/ai-video.html", "site/ai-video"), "minis": ("site/3d.html", "site/3d"),
-            "product": ("site/3d.html", "site/3d"), "vtuber": ("site/3d.html", "site/3d")}.get(niche)
+            "product": ("site/3d.html", "site/3d"), "vtuber": ("site/3d.html", "site/3d"), "characters": ("site/3d.html", "site/3d")}.get(niche)
     if page and os.path.exists(page[0]) and os.path.isdir(page[1]) and len(os.listdir(page[1])) >= 3:
         return True   # the portfolio has a page with samples for this niche
     try:
@@ -674,6 +678,8 @@ def compose_forum(lead):
         opener = "Saw your post" + where + "."
     offer = FORUM_OFFER.get(lead.get("post_type"), "My team and I do Roblox game development and could take this on.")
     ask = r.choice(FORUM_ASK_BUILD if lead.get("post_type") == "BUILD" else FORUM_ASK)
+    if niche_of(lead) in ("vtuber", "characters"):   # avatar and character requests: the 3D pitch, not Roblox
+        offer = TD_OFFER[niche_of(lead)][0].rstrip(".") + ", and could take this on."
     if lead.get("post_type") in ("DEV", "BUILD", None, ""):
         try:
             from roblox_scout import wanted_roles, NICHE_DEV, OWN_OFFER
@@ -787,7 +793,8 @@ def lint(subject, body):
     cjk = len(re.findall(r"[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]", body))
     if cjk > 40:
         words = 25 + cjk // 4   # Japanese has no spaces: about 3 to 4 characters make one word
-    if SPAM_WORDS.search(subject + " " + body):
+    own = PORTFOLIO.split("//")[-1].split("/")[0]   # your own portfolio link is the one link allowed
+    if SPAM_WORDS.search(subject + " " + re.sub(r"(https?://)?" + re.escape(own) + r"\S*", "", body)):
         probs.append("spam word or link")
     if not 25 <= words <= 140:
         probs.append(f"{words} words")
@@ -993,6 +1000,21 @@ def reply_alert(l, text, mailbox):
 
 _verifier = None
 _dns_ok = None
+UNVERIFIED = 0   # free-mail leads held back this run because MillionVerifier gave no verdict
+
+
+def mv_credits():
+    """MillionVerifier credits left, or None when there is no key or it can't be read."""
+    key = os.getenv("MILLION_VERIFIER_API_KEY", "")
+    if not key:
+        return None
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"https://api.millionverifier.com/api/v3/credits?api={key}", timeout=15) as r:
+            return int(json.load(r).get("credits"))
+    except Exception as e:
+        print(f"MillionVerifier credits not read ({type(e).__name__})")   # never print the URL: it holds the key
+        return None
 
 
 def dns_works():
@@ -1039,7 +1061,8 @@ def verify_address(lead):
     global _verifier
     if typo_domain(lead.get("email", "")):
         return False, "mistyped provider domain"
-    if lead.get("verdict") == "valid":
+    free = (lead.get("email") or "").split("@")[-1].lower() in FREE_DOMAINS
+    if lead.get("verdict") == "valid" and (lead.get("verdict_by") == "millionverifier" or not free):
         return True, "valid"
     try:
         import asyncio
@@ -1052,7 +1075,15 @@ def verify_address(lead):
         return False, "could not verify"
     if res.get("reason") == "no_mx_records" and not dns_works():
         return True, "DNS unavailable here, address not checked"  # never block everyone because DNS is down
+    by_mv = str(res.get("reason", "")).startswith("millionverifier")
+    if free and not by_mv:
+        # Gmail, Yahoo, Hotmail...: the domain always accepts mail, so only MillionVerifier can tell a dead address.
+        # No verdict (credits used up, or no key): keep the lead for later instead of risking a bounce.
+        global UNVERIFIED
+        UNVERIFIED += 1
+        return None, "free-mail address not confirmed by MillionVerifier (credits?)"
     lead["verdict"] = res.get("verdict")
+    lead["verdict_by"] = "millionverifier" if by_mv else "basic"
     strict = bool(os.getenv("MILLION_VERIFIER_API_KEY"))
     if res.get("verdict") == "valid":
         return True, res.get("reason", "valid")
@@ -1150,6 +1181,36 @@ def apply_blocks(leads):
         print(f"{n} leads blocked from the dashboard")
     if not DRY:
         save_leads(leads)
+
+
+BOX_BOUNCE_WINDOW = int(os.getenv("BOX_BOUNCE_WINDOW", "15"))   # last first-emails looked at, per mailbox
+BOX_BOUNCE_MAX = int(os.getenv("BOX_BOUNCE_MAX", "2"))         # bounces in that window that pause a warming mailbox
+
+
+def guard_boxes(leads, boxes, primary, left):
+    """A mailbox that is still warming up is fragile: 2 bounces in its last 15 first emails and it rests for the rest
+    of the day (and you get told). The main mailbox keeps the overall 10% rule."""
+    path = os.path.join(STATE_DIR, "box_pause.json")
+    try:
+        paused = json.load(open(path))
+    except Exception:
+        paused = {}
+    today = now().date().isoformat()
+    for b in boxes:
+        if b == primary:
+            continue
+        mine = sorted((l for l in leads if l.get("sender") == b and l.get("sent_at")), key=lambda l: l["sent_at"])[-BOX_BOUNCE_WINDOW:]
+        bounced = sum(1 for l in mine if l.get("status") == "bounced")
+        if bounced >= BOX_BOUNCE_MAX:
+            left[b] = 0
+            print(f"{mask(b)} paused today: {bounced} of its last {len(mine)} emails bounced")
+            if paused.get(b) != today and not DRY:
+                digest.urgent(f"{b} paused for today: {bounced} of its last {len(mine)} emails bounced. A new mailbox loses its "
+                              "reputation fast, so it rests until tomorrow. Only addresses MillionVerifier confirms are sent from now on.")
+                paused[b] = today
+    if not DRY:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        json.dump(paused, open(path, "w"))
 
 
 def purge_india(leads):
@@ -1283,6 +1344,20 @@ def run():
     total_cap = sum(caps.values())
     left = {b: max(0, caps[b] - sent_by(leads, b, mailbox)) for b in boxes}
     print(f"sending from {', '.join(f'{mask(b)} ({caps[b]} a day)' for b in boxes)}")
+    guard_boxes(leads, boxes, mailbox, left)
+    credits = mv_credits()
+    if credits is not None:
+        print(f"MillionVerifier credits: {credits}")
+        flag = os.path.join(STATE_DIR, "mv_alert.txt")
+        try:
+            last = open(flag).read().strip()
+        except Exception:
+            last = ""
+        if credits < 200 and last != now().date().isoformat() and not DRY:
+            digest.urgent(f"MillionVerifier has {credits} credits left. Without credits, Gmail, Yahoo and Hotmail leads are held back "
+                          "(they are the ones that bounce). Top up at millionverifier.com, the cheapest pack is enough for weeks.")
+            os.makedirs(STATE_DIR, exist_ok=True)
+            open(flag, "w").write(now().date().isoformat())
     domain, dom_ok, dom_text = domain_report(mailbox)
     print(dom_text)
     flag = os.path.join(STATE_DIR, "domain_checked.txt")
@@ -1379,6 +1454,7 @@ def run():
                        "spf": "SPF: OK" in dom_text, "dkim": "DKIM: OK" in dom_text, "dmarc": "DMARC: OK" in dom_text,
                        "gmail_login_errors": _LoginErrors.count, "recent_sent": len(recent), "recent_bounced": len(bounced_leads),
                        "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bool(len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT),
+                       "mv_credits": credits, "held_unverified": UNVERIFIED,
                        "cap_today": total_cap, "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR],
                        "mailboxes": [{"address": b, "main": b == mailbox, "cap": caps[b], "sent_today": sent_by(leads, b, mailbox),
                                       "since": box_since.get(b, ""), "host": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("host", ""),
@@ -1565,6 +1641,8 @@ def run():
         if kind_of(l) == "YT":
             yt_done += 1
         ok, why = verify_address(l)
+        if ok is None:
+            continue   # not confirmed yet: stays in the queue, tried again when credits are back
         if not ok:
             l["status"] = "invalid"; l["invalid_reason"] = why
             print(f"skipped {mask(l['email'])}: {why}")
@@ -1624,6 +1702,14 @@ def run():
     if report["replied"] and not DRY:
         refresh_dashboard()
 
+    if UNVERIFIED:
+        print(f"{UNVERIFIED} free-mail leads held back: MillionVerifier gave no verdict")
+        if not DRY:
+            try:   # the dashboard shows how many waited
+                hp = os.path.join(STATE_DIR, "health.json")
+                h = json.load(open(hp)); h["held_unverified"] = UNVERIFIED; json.dump(h, open(hp, "w"))
+            except Exception:
+                pass
     waiting = sum(1 for l in leads if l.get("status", "new") == "new")
     lines = [f"Outreach{' (dry run)' if DRY else ''} from {', '.join(boxes)}:",
              f"First emails sent: {len(report['first'])}", f"Follow ups sent: {report['followups']}",
