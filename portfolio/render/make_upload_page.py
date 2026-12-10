@@ -22,9 +22,9 @@ def main():
     card0 = d.index('<div class="card" id="ul-card">')
     card = d[card0:d.index("\n    </section>", card0)].rstrip()
     card = card.replace("Add your GitHub key first (Controls tab). It needs <b>Contents: Read and write</b> permission.",
-                        "Paste your GitHub key once. It needs <b>Contents: Read and write</b> permission for the scouting repo."
-                        '<form id="ul-keyform" style="display:flex;gap:8px;margin-top:10px"><input id="ul-key" type="password" placeholder="github_pat_…" autocomplete="off" style="flex:1;min-width:0">'
-                        '<button class="btn primary sm" type="submit">Save key</button></form>')
+                        "Enter your dashboard password once. It is saved on this phone."
+                        '<form id="ul-keyform" style="display:flex;gap:8px;margin-top:10px"><input id="ul-key" type="password" placeholder="Dashboard password" autocomplete="current-password" style="flex:1;min-width:0">'
+                        '<button class="btn primary sm" type="submit">Save</button></form><p id="ul-keymsg" class="ul-err" style="margin:8px 0 0"></p>')
     js = d[d.index("  /* upload big samples"):d.index("  if (token) connect();")]
     page = head + f'''<body>
 <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -42,7 +42,16 @@ def main():
     get(k) {{ try {{ return localStorage.getItem(k) || ""; }} catch (e) {{ return ""; }} }},
     set(k, v) {{ try {{ v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }} catch (e) {{}} }},
   }};
-  let token = local.get("scout-dash-gh");
+  let token = local.get("scout-dash-gh"), PW = local.get("scout-dash-pw");
+  const PROXY = "/api/gh"; let viaProxy = false, proxyStatus = 0;
+  const hasGH = () => viaProxy || !!token;
+  const ghUrl = path => viaProxy ? PROXY + (path || "/") : `https://api.github.com/repos/${{REPO}}${{path}}`;
+  const ghAuth = () => viaProxy ? {{ "X-Dash-Pass": PW }} : {{ Authorization: `Bearer ${{token}}` }};
+  async function probeProxy() {{
+    viaProxy = false; proxyStatus = 0; if (!PW) return false;
+    try {{ const r = await fetch(PROXY + "/ping", {{ headers: {{ "X-Dash-Pass": PW }}, cache: "no-store" }}); proxyStatus = r.status; viaProxy = r.ok; }} catch (e) {{ viaProxy = false; }}
+    return viaProxy;
+  }}
   function applyTheme(t) {{
     if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
     document.querySelectorAll("#theme-seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
@@ -52,9 +61,11 @@ def main():
   applyTheme(local.get("scout-dash-theme") || "auto");
   $("theme-seg").addEventListener("click", e => {{ const b = e.target.closest("[data-t]"); if (!b) return; local.set("scout-dash-theme", b.dataset.t === "auto" ? "" : b.dataset.t); applyTheme(b.dataset.t); }});
   const kf = $("ul-keyform");
-  if (kf) kf.addEventListener("submit", e => {{ e.preventDefault(); token = $("ul-key").value.trim(); if (token) {{ local.set("scout-dash-gh", token); location.reload(); }} }});
-{js}  refreshWhenReady();
-  function refreshWhenReady() {{ const b = $("ul-refresh"); if (b && token) b.click(); }}
+  if (kf) kf.addEventListener("submit", e => {{ e.preventDefault(); const v = $("ul-key").value; if (v) {{ local.set("scout-dash-pw", v); location.reload(); }} }});
+{js}  probeProxy().then(() => {{
+    const m = $("ul-keymsg"); if (m && PW && !viaProxy) m.textContent = proxyStatus === 401 ? "That password was not accepted. Type it again." : proxyStatus === 503 ? "The secure link is not finished yet on the Cloudflare side." : proxyStatus ? "Could not reach the secure link (" + proxyStatus + ")." : "";
+    $("ul-refresh").click();
+  }});
 }})();
 </script>
 </body>

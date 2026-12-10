@@ -14,7 +14,7 @@ jobs:
       - name: Look at the live pages
         run: |
           for u in https://portfolio.iffystudio.site https://iffy-portfolio.pages.dev https://iffy13.github.io/scouting; do
-            for f in dashboard.html upload.html version.txt dashboard-sw.js; do
+            for f in dashboard.html upload.html version.txt dashboard-sw.js api/gh/ping; do
               echo "=== $u/$f"
               curl -sS -L --max-time 30 -D /tmp/h -o /tmp/b "$u/$f?nocache=$RANDOM" || { echo "request failed"; continue; }
               head -1 /tmp/h; grep -iE '^(cache-control|age|etag|last-modified|x-nf-request-id|server):' /tmp/h | head -6
@@ -23,6 +23,7 @@ jobs:
                 dashboard.html) echo "upload tab: $(grep -c 'data-tab="upload"' /tmp/b)  appearance: $(grep -c 'id="appearance"' /tmp/b)  upload drop zone: $(grep -c 'ul-drop' /tmp/b)";;
                 upload.html) echo "drop zone: $(grep -c 'ul-drop' /tmp/b)  history: $(grep -c 'ul-search' /tmp/b)";;
                 version.txt) echo "version: $(cat /tmp/b)";;
+                api/gh/ping) echo "secure link answers: $(cat /tmp/b | head -c 120)  (401 = alive and locked, 503 = alive but the GitHub key is not set yet, 404 = not deployed)";;
                 dashboard-sw.js) echo "cache name: $(grep -o 'hq-shell-v[0-9]*' /tmp/b | head -1)";;
               esac
             done

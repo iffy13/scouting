@@ -556,7 +556,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
             <p class="muted" style="margin:-6px 0 0">Drop big videos, renders and images here, up to 100 MB each. Then tell Claude <b>"check the inbox"</b>.</p></div>
           <button class="btn sm" id="ul-refresh" type="button">Refresh</button>
         </div>
-        <div id="ul-need" class="ul-need" hidden>Paste your GitHub key once. It needs <b>Contents: Read and write</b> permission for the scouting repo.<form id="ul-keyform" style="display:flex;gap:8px;margin-top:10px"><input id="ul-key" type="password" placeholder="github_pat_…" autocomplete="off" style="flex:1;min-width:0"><button class="btn primary sm" type="submit">Save key</button></form></div>
+        <div id="ul-need" class="ul-need" hidden>Enter your dashboard password once. It is saved on this phone.<form id="ul-keyform" style="display:flex;gap:8px;margin-top:10px"><input id="ul-key" type="password" placeholder="Dashboard password" autocomplete="current-password" style="flex:1;min-width:0"><button class="btn primary sm" type="submit">Save</button></form><p id="ul-keymsg" class="ul-err" style="margin:8px 0 0"></p></div>
         <div id="ul-form">
           <div class="ul-opts">
             <select id="ul-cat" aria-label="Which page is it for">
@@ -598,7 +598,16 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
     set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} },
   };
-  let token = local.get("scout-dash-gh");
+  let token = local.get("scout-dash-gh"), PW = local.get("scout-dash-pw");
+  const PROXY = "/api/gh"; let viaProxy = false, proxyStatus = 0;
+  const hasGH = () => viaProxy || !!token;
+  const ghUrl = path => viaProxy ? PROXY + (path || "/") : `https://api.github.com/repos/${REPO}${path}`;
+  const ghAuth = () => viaProxy ? { "X-Dash-Pass": PW } : { Authorization: `Bearer ${token}` };
+  async function probeProxy() {
+    viaProxy = false; proxyStatus = 0; if (!PW) return false;
+    try { const r = await fetch(PROXY + "/ping", { headers: { "X-Dash-Pass": PW }, cache: "no-store" }); proxyStatus = r.status; viaProxy = r.ok; } catch (e) { viaProxy = false; }
+    return viaProxy;
+  }
   function applyTheme(t) {
     if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
     document.querySelectorAll("#theme-seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
@@ -608,7 +617,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   applyTheme(local.get("scout-dash-theme") || "auto");
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; local.set("scout-dash-theme", b.dataset.t === "auto" ? "" : b.dataset.t); applyTheme(b.dataset.t); });
   const kf = $("ul-keyform");
-  if (kf) kf.addEventListener("submit", e => { e.preventDefault(); token = $("ul-key").value.trim(); if (token) { local.set("scout-dash-gh", token); location.reload(); } });
+  if (kf) kf.addEventListener("submit", e => { e.preventDefault(); const v = $("ul-key").value; if (v) { local.set("scout-dash-pw", v); location.reload(); } });
   /* upload big samples (up to 100 MB) to the "inbox" branch of the repo, then Claude sorts them.
      Files over 8 MB go up in 8 MB parts (Claude joins them again); every part retries by itself, so a weak connection loses seconds, not the whole file. Real upload progress comes from XMLHttpRequest. A separate branch keeps big
      files out of main's history; "Clear the inbox" deletes it once everything is sorted. */
@@ -620,15 +629,15 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const ext = n => (n.split(".").pop() || "").toLowerCase();
     const isVid = n => /^(mp4|mov|webm|m4v|mkv)$/.test(ext(n)), isImg = n => /^(png|jpe?g|webp|gif)$/.test(ext(n));
     const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("could not read the file")); r.readAsDataURL(f); });
-    const H = () => ({ Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
-    const api = (path, opts = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers: H() });
+    const H = () => ({ Accept: "application/vnd.github+json", "Content-Type": "application/json", ...ghAuth() });
+    const api = (path, opts = {}) => fetch(ghUrl(path), { ...opts, headers: H() });
     const needKey = () => new Error("the key needs Contents: Read and write permission on this repo");
-    function gate() { $("ul-need").hidden = !!token; $("ul-form").hidden = !token; }
+    function gate() { const on = hasGH(); $("ul-need").hidden = on; $("ul-form").hidden = !on; }
 
     function xhrPut(path, content, msg, onp, handle) {                       /* real byte progress while the file is sent */
       return new Promise((ok, no) => {
         const x = new XMLHttpRequest();
-        x.open("PUT", `https://api.github.com/repos/${REPO}/contents/${path}`);
+        x.open("PUT", ghUrl(`/contents/${path}`));
         const h = H(); Object.keys(h).forEach(k => x.setRequestHeader(k, h[k]));
         x.upload.onprogress = e => { if (e.lengthComputable) onp(e.loaded / e.total, false); };
         x.upload.onload = () => onp(1, true);
@@ -908,7 +917,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     }
     async function ls(dir) { const r = await api(`/contents/${dir}?ref=${UB}&t=${Date.now()}`); return r.ok ? r.json() : []; }
     async function refresh() {
-      gate(); if (!token) return;
+      gate(); if (!hasGH()) return;
       try {
         const [log, top] = await Promise.all([readLog(), ls("inbox")]); const files = [];
         for (const e of top) { if (e.type === "dir") (await ls(e.path)).forEach(x => x.type === "file" && files.push(x)); else if (e.type === "file") files.push(e); }
@@ -933,8 +942,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     gate();
   })();
 
-  refreshWhenReady();
-  function refreshWhenReady() { const b = $("ul-refresh"); if (b && token) b.click(); }
+  probeProxy().then(() => {
+    const m = $("ul-keymsg"); if (m && PW && !viaProxy) m.textContent = proxyStatus === 401 ? "That password was not accepted. Type it again." : proxyStatus === 503 ? "The secure link is not finished yet on the Cloudflare side." : proxyStatus ? "Could not reach the secure link (" + proxyStatus + ")." : "";
+    $("ul-refresh").click();
+  });
 })();
 </script>
 </body>

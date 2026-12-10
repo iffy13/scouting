@@ -7,7 +7,7 @@ name: Portfolio site
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/portfolio_site.yml"]
+    paths: ["site/**", "functions/**", ".github/workflows/portfolio_site.yml"]
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"   # refresh the encrypted dashboard data every 6 hours (each refresh is one deploy)
@@ -78,8 +78,14 @@ jobs:
         uses: actions/deploy-pages@v4
       - name: Deploy to Cloudflare Pages (skipped until the two Cloudflare secrets exist)
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        env:
+          DASH_GH_TOKEN: ${{ secrets.DASH_GH_TOKEN }}
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
         run: |
           npx --yes wrangler@3 pages project create iffy-portfolio --production-branch main || echo "(project create returned an error: fine if the project already exists)"
+          # The secure link (functions/api/gh) needs two secrets on the Cloudflare project. They are copied from GitHub secrets on every deploy.
+          if [ -n "$DASH_GH_TOKEN" ]; then printf %s "$DASH_GH_TOKEN" | npx --yes wrangler@3 pages secret put GH_TOKEN --project-name iffy-portfolio; else echo "DASH_GH_TOKEN is not set: the dashboard secure link stays off"; fi
+          if [ -n "$DASHBOARD_PASSWORD" ]; then printf %s "$DASHBOARD_PASSWORD" | npx --yes wrangler@3 pages secret put DASHBOARD_PASSWORD --project-name iffy-portfolio; fi
           npx --yes wrangler@3 pages deploy site --project-name iffy-portfolio --branch main --commit-dirty=true
       - name: Check portfolio.iffystudio.site is serving this version
         # Fails the run (red) when the domain is behind, so a stale site can never look like a success.

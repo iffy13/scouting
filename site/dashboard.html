@@ -810,6 +810,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       </div>
       <div class="card" id="ctl-auth">
         <h2>Connect to GitHub</h2>
+        <p class="muted" style="margin-top:0">Not needed once the secure link is on: this site then talks to GitHub for you, from any network, with no key on your phone.</p>
         <p style="margin-top:0">Controls change your automation directly. They need a GitHub access key that only works on this repository. It stays on this device.</p>
         <ol class="steps">
           <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub, new fine-grained token</a>.</li>
@@ -962,6 +963,18 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     return;
   }
   const REPO = "iffy13/scouting", BRANCH = "main";
+  /* GitHub is reached through this site's own secure link (/api/gh, a Cloudflare function that holds the GitHub key), so it works on networks
+     that cannot reach GitHub and needs no key on the phone. If that link is not set up, the old way is used: a key saved on the device. */
+  const PROXY = "/api/gh"; let viaProxy = false, proxyStatus = 0;
+  const hasGH = () => viaProxy || !!token;
+  const ghUrl = path => viaProxy ? PROXY + (path || "/") : `https://api.github.com/repos/${REPO}${path}`;
+  const ghAuth = () => viaProxy ? { "X-Dash-Pass": PW } : { Authorization: `Bearer ${token}` };
+  async function probeProxy() {
+    viaProxy = false; proxyStatus = 0;
+    if (!PW) return false;
+    try { const r = await fetch(PROXY + "/ping", { headers: { "X-Dash-Pass": PW }, cache: "no-store" }); proxyStatus = r.status; viaProxy = r.ok; } catch (e) { viaProxy = false; }
+    return viaProxy;
+  }
   const DEFAULTS = { ROBLOX_OUTREACH_PAUSED: "false", ROBLOX_DAILY_CAP: "100", ROBLOX_SEND_FROM_HOUR: "6", ROBLOX_SEND_TO_HOUR: "22",
     SKIP_COUNTRIES: "IN", MAILBOX_MAX: "100", YT_SHARE: "0.25", ROBLOX_MAILBOXES_OFF: "none", NICHE_SHARES: "unreal:30,minecraft:27,roblox:8,fortnite:5,valorant:4,minis:6,product:6,vtuber:3,aivideo:11" };
   const NICHE_NAMES = { fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant",
@@ -1465,6 +1478,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     }
     PW = pw; local.set("scout-dash-pw", remember ? pw : "");
     if (!auto) saveCredential(pw);
+    await probeProxy();                                                    /* the secure link to GitHub, if the site has it */
+    if (viaProxy && $("ctl").hidden) connect();
     try {
       if (!$("gate").hidden && !calm) { $("gate").classList.add("out"); await sleep(380); }
       $("gate").hidden = true; $("app").hidden = false; $("app").classList.add("fadein");
@@ -1476,7 +1491,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       requestAnimationFrame(moveInk);
       const lead = new URLSearchParams(location.search).get("lead");
       if (lead && !jumpToReply(lead)) { if (LEAD_BY.has(lead)) openLead(lead); else toast("That reply reaches the dashboard within a few minutes. Pull to refresh soon.", "warn"); }
-      if (token) loadHQ();
+      if (hasGH()) loadHQ();
     } catch (e) {   // a drawing problem must never look like a wrong password
       console.error(e);
       toast("Part of the dashboard couldn't load. Tell Claude what you were doing.", "warn");
@@ -1567,13 +1582,13 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     return normHQ(await openBox(box, PW));
   }
   async function loadHQ() {
-    if (!token || !PW) return;
+    if (!hasGH() || !PW) return;
     try { HQ = await readLiveHQ(); HQ_LIVE = true; redrawHQ(true); }
     catch (e) { toast("Couldn't load your deals from GitHub. Showing the last saved copy.", "warn"); }
   }
   let hqQueue = Promise.resolve(true);
   function saveHQ(mutate, okMsg) {
-    if (!token) { toast("Connect GitHub in Controls first, then this saves", "warn"); return Promise.resolve(false); }
+    if (!hasGH()) { toast("Connect GitHub in Controls first, then this saves", "warn"); return Promise.resolve(false); }
     mutate(HQ); redrawHQ();
     hqQueue = hqQueue.then(async () => {
       try {
@@ -1619,7 +1634,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <div class="stages">${STAGES.map(([k, label, c]) => `<button type="button" class="stage" data-stage="${k}" style="--sc:${c}" aria-pressed="${(d.stage || "replied") === k}">${label}</button>`).join("")}</div>
       <div class="row"><input class="price" type="number" inputmode="decimal" min="0" step="any" placeholder="Price (${esc(HQ.currency)})" value="${d.price ?? ""}" aria-label="Price">
         <input class="note" type="text" placeholder="Note, e.g. wants 3 thumbnails by Friday" value="${esc(d.note || "")}" aria-label="Note"></div>
-      ${token ? "" : `<p class="hint">Connect GitHub in Controls to save deals.</p>`}</div>`;
+      ${hasGH() ? "" : `<p class="hint">Connect GitHub in Controls to save deals.</p>`}</div>`;
   }
   function updateDealUI(card) {
     const lid = card.dataset.lid; if (!lid) return;
@@ -1964,7 +1979,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const UI_BUILD = 10;
+  const UI_BUILD = 11;
   document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = UI_BUILD; });
 
   /* ---------- test email (Controls) ---------- */
@@ -2072,11 +2087,17 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   /* ---------- controls (GitHub API, with the user's own token) ---------- */
   let token = local.get("scout-dash-gh"), current = {};
   async function gh(path, opts = {}) {
-    const res = await fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers: {
-      Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28",
-      ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+    let res;
+    try {
+      res = await fetch(ghUrl(path), { ...opts, headers: {
+        Accept: "application/vnd.github+json", ...ghAuth(), "X-GitHub-Api-Version": "2022-11-28",
+        ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+    } catch (e) { throw new Error(viaProxy ? "this site could not be reached (check your connection)" : "GitHub could not be reached from this network. The secure link in the dashboard fixes this: see Controls"); }
     if (!res.ok && res.status !== 404) {
-      const msg = res.status === 401 ? "the key was refused (expired or mistyped)" : res.status === 403 ? "the key is missing a permission (Actions and Variables need Read and write)" : `GitHub said ${res.status}`;
+      const msg = viaProxy
+        ? (res.status === 401 ? "the dashboard password was refused" : res.status === 503 ? "the secure link is not finished yet (Cloudflare is missing the GitHub key)"
+          : res.status === 403 ? "GitHub refused it: the secure link's GitHub key is missing a permission (Actions and Variables need Read and write)" : `GitHub said ${res.status}`)
+        : (res.status === 401 ? "the key was refused (expired or mistyped)" : res.status === 403 ? "the key is missing a permission (Actions and Variables need Read and write)" : `GitHub said ${res.status}`);
       throw new Error(msg);
     }
     return res;
@@ -2178,7 +2199,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     if (wf === "roblox_scout.yml") inputs.only = $("scout-only").value;
     btn.disabled = true; say("", "Starting…");
     try {
-      if (!token) throw new Error("no GitHub key saved on this device. Paste it in the box at the top of this tab");
+      if (!hasGH()) throw new Error("not connected to GitHub yet. Open the Controls tab and connect first (or finish the secure link)");
       const r = await gh(`/actions/workflows/${wf}/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs }) });
       if (r.status === 404) throw new Error("GitHub could not find that workflow, or the key cannot see this repository");
       say("ok", `Started. It shows on <a href="https://github.com/${REPO}/actions" target="_blank" rel="noopener">GitHub Actions</a> within a minute.`);
@@ -2201,15 +2222,15 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const ext = n => (n.split(".").pop() || "").toLowerCase();
     const isVid = n => /^(mp4|mov|webm|m4v|mkv)$/.test(ext(n)), isImg = n => /^(png|jpe?g|webp|gif)$/.test(ext(n));
     const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("could not read the file")); r.readAsDataURL(f); });
-    const H = () => ({ Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
-    const api = (path, opts = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers: H() });
+    const H = () => ({ Accept: "application/vnd.github+json", "Content-Type": "application/json", ...ghAuth() });
+    const api = (path, opts = {}) => fetch(ghUrl(path), { ...opts, headers: H() });
     const needKey = () => new Error("the key needs Contents: Read and write permission on this repo");
-    function gate() { $("ul-need").hidden = !!token; $("ul-form").hidden = !token; }
+    function gate() { const on = hasGH(); $("ul-need").hidden = on; $("ul-form").hidden = !on; }
 
     function xhrPut(path, content, msg, onp, handle) {                       /* real byte progress while the file is sent */
       return new Promise((ok, no) => {
         const x = new XMLHttpRequest();
-        x.open("PUT", `https://api.github.com/repos/${REPO}/contents/${path}`);
+        x.open("PUT", ghUrl(`/contents/${path}`));
         const h = H(); Object.keys(h).forEach(k => x.setRequestHeader(k, h[k]));
         x.upload.onprogress = e => { if (e.lengthComputable) onp(e.loaded / e.total, false); };
         x.upload.onload = () => onp(1, true);
@@ -2489,7 +2510,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     }
     async function ls(dir) { const r = await api(`/contents/${dir}?ref=${UB}&t=${Date.now()}`); return r.ok ? r.json() : []; }
     async function refresh() {
-      gate(); if (!token) return;
+      gate(); if (!hasGH()) return;
       try {
         const [log, top] = await Promise.all([readLog(), ls("inbox")]); const files = [];
         for (const e of top) { if (e.type === "dir") (await ls(e.path)).forEach(x => x.type === "file" && files.push(x)); else if (e.type === "file") files.push(e); }
