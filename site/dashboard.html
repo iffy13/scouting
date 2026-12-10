@@ -568,6 +568,19 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .mbedit .hrs { display: flex; gap: 8px; align-items: center; }
 .mbedit .hrs span, .row span.muted { white-space: nowrap; }
 .tpl-edit .btn, .btn.sm { white-space: nowrap; }
+.asks { font-size: 13px; color: var(--mute); margin: 0 0 8px; }
+.asks b { color: var(--ink); }
+.stopnote { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; padding: 8px 10px; margin: 0 0 10px; border-radius: 10px;
+  background: color-mix(in srgb, var(--sc, var(--bad)) 12%, transparent); border: 1px solid color-mix(in srgb, var(--sc, var(--bad)) 30%, transparent); }
+.btn.suggest { border-color: var(--accent); color: var(--ink); background: var(--tint-info); }
+.chip.on { background: var(--grad); color: #fff; border-color: transparent; }
+.chip button.linkbtn { color: inherit; }
+.sendbtn.busy { opacity: .8; pointer-events: none; }
+.sendbtn.done { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.choice { display: grid; gap: 8px; margin: 12px 0; }
+.choice .btn { text-decoration: none; color: var(--ink); text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; }
+.choice .btn small { font-weight: 400; color: var(--mute); font-size: 12.5px; }
+.choice .btn.primary, .choice .btn.primary small { color: #fff; }
 </style>
 </head>
 <body>
@@ -625,6 +638,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
             <p class="hero-title" id="hero-title"></p>
             <div class="hero-stats" id="hero-stats"></div>
             <div class="window" id="window"></div>
+            <button class="btn sm" type="button" id="more-today" style="margin-top:10px">＋ Send more today</button>
           </div>
         </div>
         <div class="card insight b4" id="insight"></div>
@@ -670,6 +684,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <option value="quoted">Quoted</option><option value="paid">Paid</option><option value="lost">Lost</option>
         </select>
       </div>
+      <div class="card" id="asks-card" hidden style="margin-bottom:12px"><h2>What people ask</h2><div class="chips" id="asks"></div>
+        <p class="hint" style="margin-top:8px">Tap one to see only those replies. Each card suggests the matching answer (✦).</p></div>
       <p class="muted" id="inbox-sum" style="margin:0 0 10px"></p>
       <div id="inbox"></div>
     </section>
@@ -1313,7 +1329,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     loadLeadIndex(s.lead_index);
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources(); renderFollowHome(); renderBoxEditor();
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
     renderSpamTest(s.spamtest);
 
     // portfolio
@@ -1389,7 +1405,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const list = INBOX.filter(m => (!q || [m.name, m.email, m.their_reply, m.niche, m.source].join(" ").toLowerCase().includes(q))
       && (!fc || (fc === "?" ? !m.country : m.country === fc))
       && (show === "all" || (show === "fu" ? !!fuOf(m.lid) : show === "due" ? !!(fuOf(m.lid) && fuOf(m.lid).due <= todayISO()) : show === "nomsg" ? blockedEmail(m.email) : (show === "done") === done.has(m.email)))
-      && (!fs || (dealOf(m.lid).stage || "replied") === fs));
+      && (!fs || (dealOf(m.lid).stage || "replied") === fs)
+      && (!ASK_FILTER || asksOf(m.their_reply).includes(ASK_FILTER)));
     $("inbox-sum").textContent = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${open} not answered yet` : "";
     $("inbox").innerHTML = list.map((m, i) => {
       const isDone = done.has(m.email);
@@ -1411,7 +1428,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           ${m.our_email ? `<p class="bubble-label">You wrote${m.subject ? `: ${esc(m.subject)}` : ""}</p><div class="bubble us">${esc(m.our_email)}</div>` : ""}
           ${m.lid ? dealHTML(m) + qrHTML(m) : ""}
           <div class="row">
-            <a class="btn primary" href="${gmail}" target="_blank" rel="noopener" style="text-decoration:none">Reply in Gmail</a>
+            <button class="btn primary" type="button" data-reply="1">Reply</button>
             ${m.url ? `<a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
             <button class="btn" type="button" data-done="${esc(m.email)}">${isDone ? "Mark not answered" : "Mark answered"}</button>
           </div>
@@ -1437,6 +1454,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       ta.value = text; card.querySelector(".qr-warn").hidden = !/\[[^\]]+\]/.test(text);
       ta.style.height = "auto"; ta.style.height = Math.min(420, ta.scrollHeight + 4) + "px";
     }
+    const rp = e.target.closest("[data-reply]");
+    if (rp) { replyChooser(m, (card.querySelector(".qr-text") || {}).value || ""); return; }
     if (qa) {
       const text = card.querySelector(".qr-text").value.trim();
       if (qa.dataset.qr === "copy") {
@@ -1562,13 +1581,34 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   const STAGE = Object.fromEntries(STAGES.map(s => [s[0], s]));
   const PORTFOLIO_URL = "https://portfolio.iffystudio.site";
   const FREE_MAIL = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|icloud|me|mac|aol|proton|protonmail|pm|gmx|mail|yandex|qq|163|zoho)\./i;
-  const DEFAULT_TPLS = [
-    { name: "More samples", text: "Hi {first},\n\nThanks for getting back to me! Here's more of my work: {portfolio}\n\nWhat are you working on right now? Send me the details and I'll make a free sample for it.\n\nSamuel" },
-    { name: "My prices", text: "Hi {first},\n\nHappy to help. My price for {niche} work is [PRICE] for [WHAT THEY GET], with [NUMBER] rounds of changes included. I usually deliver in [DAYS] days.\n\nShall I start with a free sample so you can see the quality first?\n\nSamuel" },
-    { name: "Talk on WhatsApp", text: "Hi {first},\n\nIt's quicker to sort out the details on WhatsApp. Mine is [YOUR NUMBER]. Or send me yours and I'll message you.\n\nSamuel" },
-    { name: "Payment details", text: "Hi {first},\n\nGreat, let's do it! You can pay [PRICE] through [PAYMENT METHOD]: [PAYMENT LINK OR DETAILS].\n\nI'll start as soon as it comes through and send you progress along the way.\n\nSamuel" },
-    { name: "Checking in", text: "Hi {first},\n\nJust checking in on this. I'm still happy to make that free sample for you. Want me to go ahead?\n\nSamuel" },
+  const DEFAULT_TPLS = [   // cat = what the reply answers; the Inbox suggests the matching one
+    { cat: "price", name: "Prices", text: "Hi {first},\n\nThanks for asking. It depends on the scope, but to give you an idea:\n- [SERVICE 1]: from [PRICE]\n- [SERVICE 2]: from [PRICE]\n- Bigger projects: a fixed quote, paid in milestones\n\nTell me what you need and your deadline, and I'll send an exact quote today.\n\nSamuel" },
+    { cat: "samples", name: "More work", text: "Hi {first},\n\nHere's the work closest to what you're doing: {page}\n\nHappy to share more, or do a short sample for your project so you can judge the quality first.\n\nSamuel" },
+    { cat: "yes", name: "Let's get started", text: "Hi {first},\n\nGreat! To give you an exact quote I just need:\n1. What you want made (references help)\n2. Your deadline\n3. Your budget range\n\nI'll come back with a price and a timeline, usually the same day.\n\nSamuel" },
+    { cat: "time", name: "Timeline", text: "Hi {first},\n\nMost jobs like this take [DAYS] days. Bigger projects are split into milestones, with something you can see or test at each one. I can usually start within [START] days.\n\nWhat's your deadline?\n\nSamuel" },
+    { cat: "payment", name: "How payment works", text: "Hi {first},\n\nI work in milestones: [PERCENT]% to start, the rest when you're happy with the result. I accept [PAYMENT METHODS]. You see progress at every step, so there are no surprises.\n\nSamuel" },
+    { cat: "free", name: "Free sample", text: "Hi {first},\n\nI understand. I can do a small free sample so you can judge the quality, then we take it from there at a price that fits your budget. What would be most useful to see?\n\nSamuel" },
+    { cat: "later", name: "Maybe later", text: "Hi {first},\n\nNo problem at all, thanks for letting me know. I'll check back in a few weeks. If anything comes up before then, just reply here.\n\nSamuel" },
+    { cat: "covered", name: "You're covered", text: "Hi {first},\n\nThanks for the reply, good to hear you're covered. If your team ever needs extra hands for a deadline, feel free to reach out.\n\nSamuel" },
+    { cat: "who", name: "Who I am", text: "Hi {first},\n\nFair question! I'm Samuel, I run Iffy Studio, a small team that builds games and 3D for creators and studios. Some of our work: {page}\n\nI came across your project and thought we could help. No pressure at all.\n\nSamuel" },
+    { cat: "chat", name: "Talk on Discord or WhatsApp", text: "Hi {first},\n\nSure, it's quicker to sort out the details in chat. My Discord is iffy_studio, and my WhatsApp is [YOUR NUMBER]. Or send me yours and I'll message you.\n\nSamuel" },
+    { cat: "", name: "Checking in", text: "Hi {first},\n\nJust checking in on this. Still happy to help, or to do a quick sample first. Want me to go ahead?\n\nSamuel" },
   ];
+  const ASKS = [   // what a reply is about, most decisive first
+    ["stop", "Doesn't want emails", /\b(unsubscribe|stop (emailing|messaging|contacting|sending)|don'?t (email|contact|message|send)|remove me|take me off|not interested|no thanks|no,? thank you|leave me alone)\b/i],
+    ["price", "Price", /\b(how much|price|pricing|prices|rates?|cost|charge|quote|budget|\$\s?\d|usd|eur|robux)\b/i],
+    ["samples", "More work", /\b(portfolio|examples?|samples?|previous work|past work|more work|show me|see (some|more|your)|references?)\b/i],
+    ["time", "Timeline", /\b(how long|turnaround|deadline|when (can|could|will) you|time ?frame|eta|how fast|how soon)\b/i],
+    ["payment", "Payment", /\b(payment|paypal|upfront|deposit|invoice|crypto|wise|bank transfer|milestones?|how (do|would) i pay)\b/i],
+    ["free", "Free or no budget", /\b(for free|free (sample|work|trial)|no budget|can'?t (pay|afford)|revenue share|rev share|% of)\b/i],
+    ["later", "Later", /\b(later|next (month|week|year)|not (right )?now|busy right now|maybe|in the future|get back to you|reach out (to you )?later|keep (you|it) in mind)\b/i],
+    ["covered", "Has someone", /\b(already (have|got|working)|we have (a|an|our)|in[- ]house|our (own )?team|someone (already|who does))\b/i],
+    ["chat", "Wants to chat", /\b(discord|whatsapp|telegram|dm me|add me|call|zoom)\b/i],
+    ["who", "Who are you", /\b(who are you|how did you (find|get)|scam|legit|where did you)\b/i],
+    ["yes", "Interested", /\b(yes|yeah|sure|interested|sounds (good|great)|let'?s (talk|do|go)|tell me more|what do you (need|offer)|can you|could you|i need|we need|looking for|go ahead)\b/i],
+  ];
+  const ASK_NAME = Object.fromEntries(ASKS.map(a => [a[0], a[1]]));
+  const asksOf = text => { const t = String(text || ""); return ASKS.filter(a => a[2].test(t)).map(a => a[0]); };
   const emptyHQ = () => ({ deals: {}, blocked: { emails: [], domains: [] }, templates: [], currency: "$" });
   const normHQ = h => {
     h = h && typeof h === "object" ? h : {};
@@ -1577,7 +1617,11 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       templates: Array.isArray(h.templates) ? h.templates : [], currency: h.currency || "$" };
   };
   let HQ = emptyHQ(), HQ_LIVE = false, HQ_SALT = "";
-  const tpls = () => HQ.templates.length ? HQ.templates : DEFAULT_TPLS;
+  const tpls = () => {   // your saved replies, plus any new built-in ones you don't have yet
+    if (!HQ.templates.length) return DEFAULT_TPLS;
+    const have = new Set(HQ.templates.map(t => t.name));
+    return [...HQ.templates.map(t => ({ ...t, cat: t.cat ?? (DEFAULT_TPLS.find(d => d.name === t.name) || {}).cat ?? "" })), ...DEFAULT_TPLS.filter(d => !have.has(d.name))];
+  };
   const dealOf = lid => HQ.deals[lid] || { stage: "replied" };
   const money = n => (HQ.currency || "$") + Math.round(Number(n) || 0).toLocaleString();
   const blockedEmail = e => HQ.blocked.emails.includes(String(e || "").toLowerCase());
@@ -1648,6 +1692,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     document.querySelectorAll("#inbox .mail").forEach(updateDealUI);
     drawLeadSearch(); drawUpcoming(); drawBlocked(); drawSources(); renderFollowHome();
     if (DATA.health && DATA.health.at && $("boxes")) drawBoxes(DATA.health);
+    renderExtra();
     document.querySelectorAll("#inbox .nextstep").forEach(n => { const m = INBOX.find(x => x.lid === n.dataset.lid); if (m) n.innerHTML = nextStepHTML(m.lid, m.email); });
     if (full) { renderTplEditor(); drawInbox(); fillTestFrom(); renderBoxEditor(); }
   }
@@ -1680,18 +1725,25 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   function fillTpl(text, m) {
     const first = (String(m.name || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim().split(/\s+/)[0]) || "there";
     return String(text).replace(/\{first\}/g, first).replace(/\{name\}/g, m.name || "there")
-      .replace(/\{niche\}/g, NICHE_LABEL[m.niche] || m.niche || "your").replace(/\{portfolio\}/g, PORTFOLIO_URL);
+      .replace(/\{niche\}/g, NICHE_LABEL[m.niche] || m.niche || "your").replace(/\{portfolio\}/g, PORTFOLIO_URL)
+      .replace(/\{page\}/g, PORTFOLIO_URL + "/" + pageFor(m));
   }
   const gmailBase = m => m.from_box ? `https://mail.google.com/mail/u/${encodeURIComponent(m.from_box)}/` : "https://mail.google.com/mail/";
+  const pageFor = m => ({ vtuber: "3d.html", characters: "3d.html", minis: "3d.html", product: "3d.html", unreal: "steam.html",
+    aivideo: "ai-video.html", minecraft: "minecraft.html" })[m.niche] || "dev.html";
   function qrHTML(m) {
+    const asks = asksOf(m.their_reply), all = tpls().map((t, i) => [t, i]);
+    const order = [...all.filter(([t]) => t.cat && asks.includes(t.cat)), ...all.filter(([t]) => !(t.cat && asks.includes(t.cat)))];
     return `<div class="qr" data-lid="${esc(m.lid)}"><p class="bubble-label">Quick reply</p>
-      <div class="tpls">${tpls().map((t, i) => `<button class="btn sm" type="button" data-tpl="${i}">${esc(t.name || "Reply " + (i + 1))}</button>`).join("")}</div>
+      ${asks.length ? `<p class="asks">They're asking about: ${asks.map(a => `<b>${esc(ASK_NAME[a])}</b>`).join(" · ")}</p>` : ""}
+      ${asks.includes("stop") ? `<div class="stopnote">They don't want more emails. <button class="btn sm danger" type="button" data-nomsg="on">⛔ Don't message again</button></div>` : ""}
+      ${asks.includes("later") ? `<div class="stopnote" style="--sc:var(--accent)">They said later. <button class="btn sm" type="button" data-fu="edit">🔔 Follow up later</button></div>` : ""}
+      <div class="tpls">${order.map(([t, i]) => `<button class="btn sm${t.cat && asks.includes(t.cat) ? " suggest" : ""}" type="button" data-tpl="${i}">${t.cat && asks.includes(t.cat) ? "✦ " : ""}${esc(t.name || "Reply " + (i + 1))}</button>`).join("")}</div>
       <textarea class="qr-text" placeholder="Pick a quick reply above, or write your own" aria-label="Reply text"></textarea>
       <p class="hint qr-warn" hidden>Some [brackets] still need filling in. Edit them once in Controls, Quick replies.</p>
       ${m.lang && m.lang !== "English" ? `<p class="hint">They wrote in ${esc(m.lang)}. Translate your reply before sending (paste it to Claude).</p>` : ""}
-      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-qr="copy">Copy and open in Gmail</button>
-        <button class="btn" type="button" data-qr="compose">New email instead</button></div>
-      <p class="hint">"Copy and open" keeps it in the same email thread: open their email, press Reply and paste.</p></div>`;
+      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-reply="1">Reply with this</button></div>
+      <p class="hint">Choose Gmail or your mail app; the text is copied so you can paste it into the reply.</p></div>`;
   }
 
   /* ---------- money on the home screen ---------- */
@@ -1760,7 +1812,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     if (!q) { $("lq-sum").textContent = `Search all ${fmt(LEADS.length)} leads, then tap one to see everything that happened with them.`; $("lq-list").innerHTML = ""; return; }
     const hits = LEADS.filter(l => l.hay.includes(q));
     $("lq-sum").textContent = `${fmt(hits.length)} found${hits.length > 40 ? ", showing the newest 40" : ""}`;
-    $("lq-list").innerHTML = hits.slice(0, 40).map(l => leadRow(l, statusPill(l))).join("");
+    $("lq-list").innerHTML = hits.slice(0, 40).map(l => leadRow(l, sendBtn(l) || statusPill(l))).join("");
   }
   function openLead(lid) {
     const l = LEAD_BY.get(lid) || (() => { const m = INBOX.find(x => x.lid === lid); return m && { lid, name: m.name, email: m.email, source: m.source, niche: m.niche,
@@ -1786,6 +1838,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <div class="row">
         ${inInbox ? `<button class="btn primary" type="button" data-x="inbox">Open reply</button>` : ""}
         ${l.url ? `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
+        ${sendBtn(l).replace("btn sm sendbtn", "btn primary sendbtn")}
         ${["sent", "followed_up", "replied"].includes(l.status) && !blockedEmail(l.email) ? `<button class="btn" type="button" data-x="fu">🔔 ${fuOf(lid) ? "Change follow-up" : "Follow up later"}</button>` : ""}
         <button class="btn ${blockedEmail(l.email) ? "" : "danger"}" type="button" data-x="block">${blockedEmail(l.email) ? "Unblock" : "⛔ Don't email again"}</button>
         ${freeDom ? "" : `<button class="btn ${blockedDomain(dom) ? "" : "danger"}" type="button" data-x="dom">${blockedDomain(dom) ? "Unblock " : "Block all of "}${esc(dom)}</button>`}
@@ -1815,7 +1868,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     $("up-at").textContent = up.at ? `as of ${ago(up.at)}` : "";
     const skipBtn = (l, label) => isBlocked(l.email) ? `<button class="btn sm" type="button" data-unskip="${esc(l.email)}">Undo</button>`
       : `<button class="btn sm" type="button" data-skip="${esc(l.email)}">${label}</button>`;
-    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 15).map(l => leadRow(l, skipBtn(l, "Skip")).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
+    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 15).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip")).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
       + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
       : `<p class="muted">Appears after the next sending run.</p>`;
     $("up-fu").innerHTML = (up.followups || []).length ? up.followups.map(l => leadRow({ ...l, email: l.email }, skipBtn(l, "No follow-up"))
@@ -2041,8 +2094,139 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const ok = await saveHQ(h => { h.mailboxes = out; }, "Mailboxes saved");
     if (ok) MB_DIRTY = false;
     log.className = ok ? "log ok" : "log bad";
-    log.textContent = ok ? `Saved. The next sending run uses it.${missing.length ? ` No mailbox handles ${missing.map(k => LINE_NAME[k][0]).join(", ")}, so the main mailbox takes those.` : ""}` : "Not saved.";
+    if (ok) applyNow("Mailboxes");
+    log.textContent = ok ? `Saved and applied now.${missing.length ? ` No mailbox handles ${missing.map(k => LINE_NAME[k][0]).join(", ")}, so the main mailbox takes those.` : ""}` : "Not saved.";
   });
+
+  /* ---------- reply: open the exact conversation, in Gmail or your mail app ---------- */
+  const IS_ANDROID = /android/i.test(navigator.userAgent);
+  function loginFor(box) { const m = ((DATA.health || {}).mailboxes || []).find(x => x.address === box); return (m && m.login) || box || ""; }
+  function threadUrl(m) {
+    const q = m.msgid ? "rfc822msgid:" + m.msgid.replace(/[<>]/g, "") : "from:" + m.email;
+    const acct = loginFor(m.from_box);
+    return `https://mail.google.com/mail/${acct ? "u/" + encodeURIComponent(acct) + "/" : ""}#search/${encodeURIComponent(q)}`;
+  }
+  function replyChooser(m, text) {
+    text = String(text || "").trim();
+    const url = threadUrl(m), su = m.subject ? (/^re:/i.test(m.subject) ? m.subject : "Re: " + m.subject) : "Re: your reply";
+    const mailto = `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(su)}${text ? "&body=" + encodeURIComponent(text) : ""}`;
+    const app = `intent://${url.replace(/^https:\/\//, "")}#Intent;scheme=https;package=com.google.android.gm;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+    const box = m.from_box ? m.from_box.split("@")[0] + "@" : "";
+    const sh = document.createElement("div"); sh.className = "sheet";
+    sh.innerHTML = `<div class="card wide" role="dialog" aria-label="Reply">
+      <h3 style="margin:0 0 4px">Reply to ${esc(m.name || m.email)}</h3>
+      <p class="muted" style="margin:0">${text ? "Your reply is copied, ready to paste. " : ""}${box ? `They wrote to <b>${esc(box)}</b>, so reply from that address.` : ""}</p>
+      <div class="choice">
+        ${IS_ANDROID ? `<a class="btn primary" href="${esc(app)}" data-go="1">Open in the Gmail app<small>Opens this exact conversation in the app (falls back to the browser)</small></a>` : ""}
+        <a class="btn${IS_ANDROID ? "" : " primary"}" href="${esc(url)}" target="_blank" rel="noopener" data-go="1">Open in Gmail in the browser<small>Opens this exact conversation${m.msgid ? "" : " (searches their address)"}; press Reply there</small></a>
+        <a class="btn" href="${esc(mailto)}" data-go="1">Reply with my mail app<small>Your phone lets you choose the app; "Re: ${esc(su.replace(/^re:\s*/i, ""))}" keeps it in the same thread</small></a>
+        <button class="btn" type="button" data-copyaddr="1">Copy their email address<small>${esc(m.email)}</small></button>
+      </div>
+      <button class="btn" type="button" data-x="close" style="width:100%">Close</button></div>`;
+    if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    sh.addEventListener("click", e => {
+      if (e.target.closest("[data-copyaddr]")) { (navigator.clipboard ? navigator.clipboard.writeText(m.email) : Promise.reject()).then(() => toast("Email address copied"), () => toast(m.email)); return; }
+      if (e.target.closest("[data-go]")) { setTimeout(() => sh.remove(), 300); return; }
+      if (e.target === sh || e.target.closest("[data-x]")) sh.remove();
+    });
+    document.body.appendChild(sh);
+  }
+
+  /* ---------- what people ask (Inbox) ---------- */
+  let ASK_FILTER = "";
+  function renderAsks() {
+    if (!$("asks")) return;
+    const count = {};
+    INBOX.forEach(m => asksOf(m.their_reply).forEach(a => { count[a] = (count[a] || 0) + 1; }));
+    const rows = Object.entries(count).sort((a, b) => b[1] - a[1]);
+    $("asks-card").hidden = !rows.length;
+    $("asks").innerHTML = rows.map(([a, n]) => `<button class="chip${ASK_FILTER === a ? " on" : ""}" type="button" data-ask="${a}">${esc(ASK_NAME[a])} <b>${n}</b></button>`).join("")
+      + (ASK_FILTER ? `<button class="chip" type="button" data-ask="">Show all</button>` : "");
+  }
+  $("asks").addEventListener("click", e => { const b = e.target.closest("[data-ask]"); if (!b) return; ASK_FILTER = ASK_FILTER === b.dataset.ask ? "" : b.dataset.ask; renderAsks(); drawInbox(); });
+
+  /* ---------- apply settings now: restart sending with the new settings ---------- */
+  async function applyNow(what) {
+    if (!token) return false;
+    try {
+      let cancelled = 0;
+      for (const st of ["in_progress", "queued"]) {
+        const r = await gh(`/actions/workflows/roblox_outreach.yml/runs?status=${st}&per_page=10`);
+        for (const run of ((await r.json()).workflow_runs || [])) {
+          try { await gh(`/actions/runs/${run.id}/cancel`, { method: "POST" }); cancelled++; } catch (e) {}
+        }
+      }
+      if (cancelled) await sleep(2500);
+      await gh(`/actions/workflows/roblox_outreach.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: {} }) });
+      toast(`${what || "Saved"}: applied now. Sending restarts with it within a minute.`);
+      return true;
+    } catch (e) { toast(`Saved, but couldn't restart sending (${e.message}). It applies on the next run.`, "warn"); return false; }
+  }
+
+  /* ---------- send now (Leads) ---------- */
+  const SENDING = {};   // lid -> "start" | "run" | "done" | "fail"
+  const canSend = l => l && !isBlocked(l.email) && (l.status === "new" || (l.status === "sent" && l.sent && Date.now() - new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) > 864e5));
+  const sendLabel = (lid, l) => ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
+  const sendBtn = l => canSend(l) || SENDING[l.lid] ? `<button class="btn sm sendbtn${SENDING[l.lid] === "done" ? " done" : SENDING[l.lid] && SENDING[l.lid] !== "fail" ? " busy" : ""}" type="button" data-send="${esc(l.lid)}">${sendLabel(l.lid, l)}</button>` : "";
+  function paintSend(lid) { document.querySelectorAll(`[data-send="${CSS.escape(lid)}"]`).forEach(b => { const l = LEAD_BY.get(lid); b.textContent = sendLabel(lid, l); b.classList.toggle("busy", SENDING[lid] === "start" || SENDING[lid] === "run"); b.classList.toggle("done", SENDING[lid] === "done"); }); }
+  async function sendNow(lid) {
+    if (!token) { toast("Connect GitHub in Controls first, then Send works", "warn"); show("controls"); return; }
+    const l = LEAD_BY.get(lid) || {}, name = l.name || l.email || "this lead", t0 = Date.now();
+    SENDING[lid] = "start"; paintSend(lid);
+    try {
+      await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { lids: lid } }) });
+    } catch (e) { SENDING[lid] = "fail"; paintSend(lid); toast(`Not sent: ${e.message}`, "bad"); return; }
+    toast(`Sending to ${name}…`);
+    for (let i = 0; i < 75; i++) {   // about 5 minutes
+      await sleep(4000);
+      try {
+        const r = await gh(`/actions/workflows/send_lead.yml/runs?per_page=10`);
+        const run = ((await r.json()).workflow_runs || []).find(x => String(x.display_title || "").includes(lid) && new Date(x.created_at) >= t0 - 90e3);
+        if (!run) continue;
+        if (run.status !== "completed") { if (SENDING[lid] !== "run") { SENDING[lid] = "run"; paintSend(lid); } continue; }
+        if (run.conclusion === "success") {
+          SENDING[lid] = "done"; paintSend(lid); toast(`Sent to ${name} ✓`);
+          if (l.status === "new") { l.status = "sent"; l.sent = new Date().toISOString().slice(0, 16); }
+        } else { SENDING[lid] = "fail"; paintSend(lid); toast(`Not sent to ${name}. Telegram says why.`, "bad"); }
+        return;
+      } catch (e) {}
+    }
+    SENDING[lid] = "fail"; paintSend(lid); toast("Still not finished after 5 minutes. Check GitHub Actions.", "warn");
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-send]"); if (!b) return; e.stopPropagation(); if (!SENDING[b.dataset.send] || SENDING[b.dataset.send] === "fail") sendNow(b.dataset.send); }, true);
+
+  /* ---------- send more today (Home) ---------- */
+  const todayUTC = () => new Date().toISOString().slice(0, 10);
+  const extraToday = () => { const x = HQ.extra || {}; return x.date === todayUTC() ? Object.values(x.boxes || {}).reduce((a, b) => a + (+b || 0), 0) : 0; };
+  $("more-today").addEventListener("click", () => {
+    if (!token) { toast("Connect GitHub in Controls first", "warn"); show("controls"); return; }
+    const boxes = ((DATA.health || {}).mailboxes || []);
+    if (!boxes.length) { toast("Appears after the first sending run", "warn"); return; }
+    const sh = document.createElement("div"); sh.className = "sheet"; let n = 10;
+    sh.innerHTML = `<div class="card wide" role="dialog" aria-label="Send more today">
+      <h3 style="margin:0 0 4px">Send more today</h3><p class="muted" style="margin:0">Extra emails on top of today's limit, for today only. Sending restarts right away.</p>
+      <div class="field" style="margin-top:12px"><label for="mt-box">From</label><select id="mt-box">${boxes.map(m => `<option value="${esc(m.address)}">${esc(m.address)}${m.main ? "" : " (warming up)"}</option>`).join("")}</select></div>
+      <div class="chips2">${[10, 25, 50].map(v => `<button class="btn sm" type="button" data-n="${v}" aria-pressed="${v === n}">+${v}</button>`).join("")}</div>
+      <div class="field"><label for="mt-n">Or how many</label><input id="mt-n" type="number" min="1" max="200" value="${n}"></div>
+      <p class="hint" id="mt-warn"></p>
+      <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-x="save">Add and send</button><button class="btn" type="button" data-x="close">Cancel</button></div></div>`;
+    const warn = () => { const b = boxes.find(m => m.address === sh.querySelector("#mt-box").value) || {}; const v = +sh.querySelector("#mt-n").value || 0;
+      sh.querySelector("#mt-warn").textContent = !b.main ? "This mailbox is still warming up: extra emails now can hurt its reputation. Better from the main mailbox." : (b.cap || 0) + v > 150 ? "Over 150 a day from one mailbox raises the chance of landing in spam." : ""; };
+    sh.addEventListener("click", async e => {
+      const c = e.target.closest("[data-n]"); if (c) { n = +c.dataset.n; sh.querySelector("#mt-n").value = n; sh.querySelectorAll("[data-n]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.n === n))); warn(); return; }
+      const x = e.target.closest("[data-x]"); if (e.target !== sh && !x) return;
+      if (x && x.dataset.x === "save") {
+        const v = Math.max(1, Math.min(200, parseInt(sh.querySelector("#mt-n").value, 10) || 0)), addr = sh.querySelector("#mt-box").value, d = todayUTC();
+        sh.remove();
+        const ok = await saveHQ(h => { const ex = h.extra && h.extra.date === d ? h.extra : { date: d, boxes: {} }; ex.boxes[addr] = (+ex.boxes[addr] || 0) + v; h.extra = ex; }, `+${v} emails today`);
+        if (ok) applyNow(`+${v} emails today`);
+        renderExtra(); return;
+      }
+      sh.remove();
+    });
+    sh.addEventListener("input", warn); document.body.appendChild(sh); warn();
+  });
+  function renderExtra() { const n = extraToday(); $("more-today").textContent = n ? `＋ Send more today (+${n} added)` : "＋ Send more today"; }
 
   /* ---------- lead sources on/off (Leads) ---------- */
   function stripTool(key) {   // drops the last bracketed part, even when it has brackets inside
@@ -2300,8 +2484,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     try {
       for (const k of changed) await setVar(k, next[k]);
       Object.assign(current, next);
-      log.className = "log ok"; log.textContent = `Saved. The next run uses the new settings (${changed.length} changed).`;
-      toast("Settings saved");
+      log.className = "log ok"; log.textContent = `Saved (${changed.length} changed). Restarting sending with the new settings…`;
+      applyNow("Settings").then(ok => { if (ok) log.textContent = `Saved and applied: sending restarted with the new settings.`; });
     } catch (e) { log.className = "log bad"; log.textContent = `Not saved: ${e.message}.`; }
     btn.disabled = false;
   });
