@@ -1459,6 +1459,7 @@ def run():
     for b in boxes:   # a daily limit set in the dashboard; a warming mailbox still never goes above its warm-up level
         if cfg[b]["cap"] is not None:
             caps[b] = int(cfg[b]["cap"]) if b == mailbox else min(caps[b], int(cfg[b]["cap"]))
+    base_caps = dict(caps)   # the normal daily limit, before today's extras (the dashboard shows how far over it you go)
     try:   # "Send more today" in the dashboard: extra emails on top of the limit, for today only
         import hq_state
         extra = hq_state.load().get("extra") or {}
@@ -1594,10 +1595,10 @@ def run():
                        "gmail_login_errors": _LoginErrors.count, "recent_sent": len(recent), "recent_bounced": len(bounced_leads),
                        "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bool(len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT),
                        "mv_credits": credits, "held_unverified": UNVERIFIED,
-                       "cap_today": total_cap, "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR],
+                       "cap_today": total_cap, "base_cap": sum(base_caps.values()), "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR],
                        "lines": LINES,
                        "mailboxes": [{"address": b, "main": b == mailbox, "cap": caps[b], "sent_today": sent_by(leads, b, mailbox),
-                                      "settings": cfg[b], "login": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b), "warm_cap": box_caps([b], mailbox)[0][b] if b != mailbox else None,
+                                      "base_cap": base_caps[b], "settings": cfg[b], "login": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b), "warm_cap": box_caps([b], mailbox)[0][b] if b != mailbox else None,
                                       "since": box_since.get(b, ""), "host": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("host", ""),
                                       "sent_total": sum(1 for l in leads if l.get("sender") == b and l.get("sent_at")),
                                       "replies": sum(1 for l in leads if l.get("sender") == b and l.get("status") == "replied"),
@@ -1848,7 +1849,7 @@ def run():
             fus = sorted(((l, datetime.fromisoformat(l["sent_at"]) + timedelta(days=FOLLOWUP_DAYS)) for l in leads
                           if l.get("status") == "sent" and l.get("sent_at") and l.get("sender") in boxes and not l.get("no_followup")),
                          key=lambda x: x[1])
-            nxt = [l for l in peek(40) if not (kind_of(l) == "YT" and yt_cap == 0)][:25]
+            nxt = [l for l in peek(50) if not (kind_of(l) == "YT" and yt_cap == 0)][:30]
             def who(l):
                 line = lead_line(l)
                 own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]

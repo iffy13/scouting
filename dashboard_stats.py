@@ -233,6 +233,8 @@ def with_box_counts(health, leads, today):
         m["sent_total"] = sum(1 for l in mine if l.get("sent_at"))
         m["replies"] = sum(1 for l in mine if l.get("status") == "replied")
         m["bounced"] = sum(1 for l in mine if l.get("status") == "bounced")
+    if health.get("mailboxes"):
+        health["sent_today"] = sum(m.get("sent_today") or 0 for m in health["mailboxes"])
     return health
 
 

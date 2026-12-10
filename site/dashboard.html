@@ -560,6 +560,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .boxstats b { display: block; font: 700 17px/1.2 "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .boxstats b small { font-size: 11px; color: var(--mute); font-weight: 600; }
 .boxstats span { font-size: 11.5px; color: var(--mute); }
+.overpill { display: inline-block; margin: 6px auto 0; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #1a1300; background: var(--warn); }
 .mbedit { padding: 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); margin-bottom: 12px; }
 .mbedit .lines { display: grid; gap: 6px; margin-top: 8px; }
 .mbedit .lines label { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; padding: 8px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); cursor: pointer; }
@@ -706,6 +707,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       </div>
       <div class="grid two">
         <div class="card"><div class="chart-head"><h2>Coming up next</h2><span class="muted" id="up-at"></span></div>
+          <p class="hint" style="margin:-6px 0 8px">Tap niches to see only their waiting leads, then tick the ones to send.</p>
+          <div class="chips" id="up-niches" style="margin-bottom:10px"></div>
           <div class="bulkbar"><label class="check" style="margin:0"><input type="checkbox" id="pick-all"> Select all</label>
             <button class="btn sm primary" type="button" id="send-picked" disabled>Send selected</button></div>
           <div id="up-first"></div></div>
@@ -1240,14 +1243,16 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   }
 
   function ring(sent, cap) {
-    const r = 70, c = 2 * Math.PI * r, pct = cap ? Math.min(1, sent / cap) : 0;
+    const r = 70, c = 2 * Math.PI * r, pct = cap ? Math.min(1, sent / cap) : 0, over = cap ? Math.max(0, sent - cap) : 0;
+    const overPct = cap ? Math.min(1, over / cap) : 0;
     $("ring").innerHTML = `<svg viewBox="0 0 168 168" aria-hidden="true"><defs><linearGradient id="rg" x1="0" x2="1" y1="0" y2="1">
       <stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
       <circle class="track" cx="84" cy="84" r="${r}" fill="none" stroke-width="14"/>
-      <circle class="bar" cx="84" cy="84" r="${r}" fill="none" stroke="url(#rg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}"/></svg>
-      <div class="mid"><div class="big">${num(sent)}</div><div class="of">of ${fmt(cap)} sent today</div></div>`;
-    const bar = $("ring").querySelector(".bar");
-    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.strokeDashoffset = c * (1 - pct); }));
+      <circle class="bar" cx="84" cy="84" r="${r}" fill="none" stroke="url(#rg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}"/>
+      ${over ? `<circle class="bar over" cx="84" cy="84" r="${r}" fill="none" stroke="var(--warn)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}"/>` : ""}</svg>
+      <div class="mid"><div class="big">${num(sent)}</div><div class="of">of ${fmt(cap)} daily limit</div>${over ? `<div class="overpill">+${fmt(over)} over</div>` : ""}</div>`;
+    const bar = $("ring").querySelector(".bar"), ob = $("ring").querySelector(".bar.over");
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.strokeDashoffset = c * (1 - pct); if (ob) ob.style.strokeDashoffset = c * (1 - overPct); }));
   }
   const checkRow = (ok, title, text) => `<div class="check-row"><i class="dot ${ok === true ? "ok" : ok === false ? "bad" : "run"}"></i><div><b>${title}</b><p>${text}</p></div></div>`;
 
@@ -1265,12 +1270,13 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     $("alert-count").hidden = !urgent; $("alert-count").textContent = urgent;
 
     const daily = s.daily || [], col = k => daily.map(d => d[k] || 0);
-    const sentToday = (s.today.sent || 0) + (s.today.followups || 0), cap = h.cap_today || s.today.cap || 0;   // all mailboxes together
+    const sentToday = (s.today.sent || 0) + (s.today.followups || 0), cap = h.base_cap || h.cap_today || s.today.cap || 0;   // all mailboxes, the normal limit
     ring(sentToday, cap);
     const hr = new Date().getHours();
     $("hello").textContent = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + ", Samuel";
     const openReplies = (s.inbox || []).filter(m => !doneSet().has(m.email)).length;
-    $("hero-title").textContent = s.today.replies ? `${s.today.replies} new ${s.today.replies === 1 ? "reply" : "replies"} today. Answer while they're warm.`
+    $("hero-title").textContent = cap && sentToday > cap ? `${fmt(sentToday - cap)} over your daily limit today (${fmt(sentToday)} of ${fmt(cap)}).${s.today.replies ? ` ${s.today.replies} new ${s.today.replies === 1 ? "reply" : "replies"} to answer.` : ""}`
+      : s.today.replies ? `${s.today.replies} new ${s.today.replies === 1 ? "reply" : "replies"} today. Answer while they're warm.`
       : cap && sentToday >= cap ? "Today's emails are all out. Nice work."
       : cap ? `${fmt(Math.max(0, cap - sentToday))} emails left to send today.` : "Here's your scouting today.";
     const foundToday = daily.length ? daily[daily.length - 1].found || 0 : 0;
@@ -1368,7 +1374,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const sendas = h.smtp_host === "smtp.gmail.com" && h.login_is_mailbox === false;
       const mvRow = h.mv_credits ? checkRow(true, `Address checks: ${fmt(h.mv_credits)} MillionVerifier credits`, "Addresses are double-checked while credits last.")
         : checkRow(null, "Address checks: the free basic check", "Each address is checked for a working mail server. Bounces are watched instead: a mailbox with 2 recent bounces rests for the day, and all sending pauses above 10%.");
-      $("mailbox").innerHTML = mvRow + `<div class="check-row"><i class="dot ${sendas ? "run" : "ok"}"></i><div><b>${esc(h.mailbox)}</b><p>${sendas ? "Sent through a free Gmail (Send mail as)" : h.mailbox_type === "gmail" ? "Google login" : "Own-domain mailbox"} · ${fmt(h.sent_today)} of ${fmt(h.cap_today)} sent today · sends ${h.send_hours[0]}:00 to ${h.send_hours[1]}:00 UTC</p></div></div>`
+      $("mailbox").innerHTML = mvRow + `<div class="check-row"><i class="dot ${sendas ? "run" : "ok"}"></i><div><b>${esc(h.mailbox)}</b><p>${sendas ? "Sent through a free Gmail (Send mail as)" : h.mailbox_type === "gmail" ? "Google login" : "Own-domain mailbox"} · ${fmt(h.sent_today)} of ${fmt(h.base_cap || h.cap_today)} daily limit${(h.base_cap || h.cap_today) && h.sent_today > (h.base_cap || h.cap_today) ? ` (+${fmt(h.sent_today - (h.base_cap || h.cap_today))} over)` : ""} · sends ${h.send_hours[0]}:00 to ${h.send_hours[1]}:00 UTC</p></div></div>`
         + (h.gmail_login_errors ? checkRow(null, "An old Gmail connection doesn't log in", "Not used for sending: both mailboxes send through their own login. Reconnect it with add_account.py, or ask Claude to remove it.") : "")
         + `<p class="muted" style="margin:8px 0 0">Checked ${ago(h.at)}.</p>`;
       $("checks").innerHTML =
@@ -1874,13 +1880,34 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     setTimeout(() => card.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }), 80);
     return true;
   }
+  const UP_NICHES = new Set();
+  document.addEventListener("click", e => {
+    const c = e.target.closest("[data-upn]"); if (!c) return;
+    const n = c.dataset.upn;
+    if (!n) UP_NICHES.clear(); else UP_NICHES.has(n) ? UP_NICHES.delete(n) : UP_NICHES.add(n);
+    PICKED.clear(); if ($("pick-all")) $("pick-all").checked = false;
+    drawUpcoming(); paintPicked();
+  });
   function drawUpcoming() {
     if (!$("up-first")) return;
     const up = (DATA && DATA.upcoming) || {};
     $("up-at").textContent = up.at ? `as of ${ago(up.at)}` : "";
     const skipBtn = (l, label) => isBlocked(l.email) ? `<button class="btn sm" type="button" data-unskip="${esc(l.email)}">Undo</button>`
       : `<button class="btn sm" type="button" data-skip="${esc(l.email)}">${label}</button>`;
-    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 15).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
+    // niche chips: counts of waiting leads per niche; picking some shows their top 30 instead of the queue order
+    const waiting = LEADS.filter(l => l.status === "new" && !isBlocked(l.email));
+    const counts = {}; waiting.forEach(l => { const n = l.niche || "other"; counts[n] = (counts[n] || 0) + 1; });
+    [...UP_NICHES].forEach(n => { if (!counts[n]) UP_NICHES.delete(n); });
+    $("up-niches").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${UP_NICHES.has(n) ? " on" : ""}" type="button" data-upn="${esc(n)}">${esc(NICHE_LABEL[n] || n)} <b>${c}</b></button>`).join("")
+      + (UP_NICHES.size ? `<button class="chip" type="button" data-upn="">Show the queue</button>` : "");
+    if (UP_NICHES.size) {
+      const rank = l => (l.source === "Hiring or request post" ? 0 : 1);
+      const list = waiting.filter(l => UP_NICHES.has(l.niche || "other")).sort((a, b) => rank(a) - rank(b) || String(b.found).localeCompare(String(a.found))).slice(0, 30);
+      $("up-at").textContent = `${list.length} of ${waiting.filter(l => UP_NICHES.has(l.niche || "other")).length} waiting`;
+      $("up-first").innerHTML = list.map(l => leadRow(l, sendBtn(l) + " " + skipBtn(l, "Skip"), canSend(l))).join("")
+        + `<p class="hint">Job posts first, then the newest leads. Tick 5 to 10 and press Send selected; they go out about 30 seconds apart.</p>`;
+    } else
+    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 30).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
       + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
       : `<p class="muted">Appears after the next sending run.</p>`;
     $("up-fu").innerHTML = (up.followups || []).length ? up.followups.map(l => leadRow({ ...l, email: l.email }, skipBtn(l, "No follow-up"))
@@ -2034,7 +2061,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <div class="boxhead"><b>${esc(m.address)}</b><span class="pill st" style="--sc:${m.main ? "var(--accent)" : "var(--warn)"}">${m.main ? "Main" : full ? "Warmed up" : `Day ${day}`}</span></div>
         <p class="muted" style="margin:4px 0 8px"><i class="dot ${status[0]}" style="display:inline-block;margin-right:6px"></i>${status[1]}${m.main || full ? "" : ` · warming up: ${m.cap} of ${max} a day, full speed in about ${Math.max(1, Math.ceil((max - m.cap) / 3))} days`}</p>
         ${m.main || full ? "" : `<span class="warm" style="max-width:none;margin:0 0 10px"><i style="width:${Math.min(100, 100 * m.cap / Math.max(1, max))}%"></i></span>`}
-        <div class="boxstats"><div><b>${fmt(m.sent_today)}<small> / ${fmt(m.cap)}</small></b><span>today</span></div><div><b>${fmt(m.sent_total)}</b><span>sent</span></div>
+        <div class="boxstats"><div><b>${fmt(m.sent_today)}<small> / ${fmt(m.base_cap ?? m.cap)}</small></b><span style="${m.sent_today > (m.base_cap ?? m.cap) ? "color:var(--warn);font-weight:700" : ""}">${m.sent_today > (m.base_cap ?? m.cap) ? `+${fmt(m.sent_today - (m.base_cap ?? m.cap))} over` : "today"}</span></div><div><b>${fmt(m.sent_total)}</b><span>sent</span></div>
           <div><b>${fmt(m.replies)}</b><span>replies</span></div><div><b style="color:${brate > 5 ? "var(--bad)" : brate > 3 ? "var(--warn)" : "inherit"}">${brate}%</b><span>bounced</span></div></div>
         <div class="chips" style="margin-top:10px">${(set.lines || []).map(x => `<span class="chip">${esc(LINE_NAME[x] ? LINE_NAME[x][0] : x)}</span>`).join("") || `<span class="muted">No lines of work</span>`}${set.overflow ? `<span class="chip">+ helps when others are full</span>` : ""}</div>
       </div>`;
