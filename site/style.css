@@ -176,9 +176,11 @@ dialog button { position: absolute; top: 10px; right: 10px; font: 700 14px var(-
 /* Keep the section links on one line, scrolling sideways on a phone instead of wrapping */
 .nav a { white-space: nowrap; }
 @media (max-width: 720px) {
-  .top { flex-wrap: wrap; }
-  .nav { order: 3; flex-wrap: nowrap; overflow-x: auto; width: 100%; margin-left: 0; scrollbar-width: none; }
-  .nav::-webkit-scrollbar { display: none; }
+  .top { flex-wrap: wrap; position: relative; }
+  .nav { order: 3; width: 100%; margin-left: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .nav > a, .nav summary { justify-content: center; text-align: center; background: var(--panel); border: 1px solid var(--line); min-height: 44px; padding: 8px 6px; font-size: 14px; line-height: 1.2; }
+  .dd { position: static; }
+  .dd-panel { left: 0 !important; right: 0 !important; top: 100%; margin-top: 8px; min-width: 0 !important; }
 }
 
 /* ---- phones and tablets: comfortable touch targets, a nav that shows every link, swipe rows instead of long stacks ---- */
@@ -186,14 +188,12 @@ dialog img, dialog video { max-height: 90vh; object-fit: contain; }
 dialog button { min-height: 44px; min-width: 44px; padding: 10px 16px; }
 footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 @media (pointer: coarse) {
-  .btn, .chip, .nav a { min-height: 44px; }
-  .nav a, .chip, .btn { display: inline-flex; align-items: center; }
+  .btn, .chip, .nav > a, .nav summary { min-height: 44px; }
+  .nav > a, .nav summary, .chip, .btn { display: inline-flex; align-items: center; }
   .logo { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media (max-width: 620px) {
-  .nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; }
-  .nav a { justify-content: center; text-align: center; background: var(--panel); border: 1px solid var(--line); min-height: 44px; padding: 8px 6px; font-size: 14px; line-height: 1.2; }
-  .nav a[aria-current="page"] { border-color: var(--gold); box-shadow: none; }
+  .nav > a[aria-current="page"], .dd.cur > summary { border-color: var(--gold); box-shadow: none; }
   .tag, .buyer .go, .eyebrow { font-size: 12px; }
   h1 { font-size: clamp(32px, 9.6vw, 44px); }
   section { padding-block: 40px; }
@@ -267,8 +267,8 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 
 /* phone header: one row of section buttons that scrolls sideways, and one row of contact buttons, so the work is on the first screen */
 @media (max-width: 620px) {
-  .nav { display: flex; grid-template-columns: none; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 6px; padding: 2px 24px 2px 0; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(to right, #000 90%, transparent); mask-image: linear-gradient(to right, #000 90%, transparent); }
-  .nav a { flex: none; min-height: 40px; padding: 8px 14px; scroll-snap-align: start; }
+  .nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; padding: 0; -webkit-mask-image: none; mask-image: none; }
+  .nav > a, .nav summary { min-height: 40px; padding: 8px 6px; }
   .contactbar { flex-wrap: nowrap; gap: 8px; padding-block: 2px 10px; align-items: stretch; }
   .cb-label, .cb-item[data-kind="email"], .cb-item[data-kind="gmail"] { display: none; }
   .cb-item[data-kind="discord"] { flex: 1 1 auto; width: auto; min-width: 0; }
@@ -326,4 +326,21 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 1000px) { .videos.turns .vidcard { flex-basis: calc((100% - 20px) / 2); } }
 @media (max-width: 560px) { .videos.turns { gap: 18px 12px; } .videos.turns .vidcard { flex-basis: calc((100% - 12px) / 2); } .videos.turns .vidcard .cap { display: none; } .videos.turns .vidcard .meta { flex-direction: column; gap: 2px; } .videos.turns .vidcard.w { flex-basis: 100%; } }
 /* ten section links plus the two header buttons: tighten the header on mid-size screens so the call to action stays on the first row */
-@media (min-width: 721px) and (max-width: 1320px) { .top { gap: 10px 12px; } .nav a { padding: 8px 8px; font-size: 13.5px; } .nav { gap: 2px; } }
+
+/* the menu: Game dev, then three groups that open a short list */
+.nav > a, .dd > summary { font: 600 14px var(--font-body); color: var(--mute); text-decoration: none; padding: 8px 12px; border-radius: 8px; white-space: nowrap; cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.dd > summary::-webkit-details-marker { display: none; }
+.dd > summary::after { content: ""; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.dd[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+.dd > summary:hover, .dd[open] > summary { color: var(--ink); background: var(--panel); }
+.dd.cur > summary { color: var(--ink); box-shadow: inset 0 -2px 0 var(--gold); }
+@media (min-width: 721px) { .dd { position: relative; } }
+.dd-panel { position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; min-width: 270px; display: grid; gap: 2px; padding: 6px; background: #12141b; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
+.dd:last-of-type .dd-panel { left: auto; right: 0; }
+.dd-panel a { display: grid; gap: 1px; padding: 10px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; font: 600 15px var(--font-body); white-space: normal; }
+.dd-panel a[hidden] { display: none; }
+.dd-panel a small { color: var(--mute); font: 500 12.5px var(--font-body); }
+.dd-panel a:hover, .dd-panel a:focus-visible { background: var(--panel); outline: none; }
+.dd-panel a[aria-current="page"] { background: var(--panel); box-shadow: inset 3px 0 0 var(--gold); }
+@media (min-width: 721px) and (max-width: 1100px) { .top { gap: 10px 14px; } }
+header.top { position: relative; z-index: 100; }

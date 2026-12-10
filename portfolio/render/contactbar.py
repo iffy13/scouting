@@ -40,6 +40,39 @@ STICKY = '''
 HDR = '  <button class="btn small hdr-discord" type="button" aria-label="Copy my Discord username"><span class="hd-k">Discord</span><span class="hd-v">iffy_studio</span></button>\n'
 
 
+NAV = """<nav class="nav" aria-label="Portfolio sections">
+    <a href="dev.html">Game dev</a>
+    <details class="dd"><summary>Games</summary><div class="dd-panel">
+      <a href="games.html">Roblox<small>Thumbnails, icons, key art</small></a>
+      <a href="minecraft.html">Minecraft<small>Server art, thumbnails, builds</small></a>
+      <a href="steam.html">Steam &amp; Unreal<small>Capsules, trailers, key art</small></a>
+      <a href="gaming.html" data-needs="gaming" hidden>Fortnite &amp; Valorant<small>Thumbnails</small></a>
+    </div></details>
+    <details class="dd"><summary>3D</summary><div class="dd-panel">
+      <a href="3d.html">Renders<small>Products, miniatures, environments</small></a>
+      <a href="characters.html">Characters<small>Models, sculpts, character art</small></a>
+    </div></details>
+    <details class="dd"><summary>Video</summary><div class="dd-panel">
+      <a href="thumbnails.html">YouTube<small>Thumbnails that get the click</small></a>
+      <a href="animation.html">Animation<small>Roblox cinematics, combat, VFX</small></a>
+      <a href="ai-video.html">AI Video<small>Ads, product spots, story shorts</small></a>
+    </div></details>
+  </nav>"""
+
+
+def set_nav(s):
+    """The site menu is defined once, here: four items (Game dev and three groups), so rebuilding any page keeps it short and the same everywhere."""
+    new, n = re.subn(r'<nav class="nav"[^>]*>.*?</nav>', lambda m: NAV, s, count=1, flags=re.S)
+    return new if n else s
+
+
+def ensure_nav(path):
+    s = open(path, encoding="utf-8").read(); n = set_nav(s)
+    if n != s:
+        open(path, "w", encoding="utf-8").write(n)
+    return n != s
+
+
 def ensure(path):
     """Add whatever is missing: contact bar, brief buttons, sticky phone bar. Safe to run again."""
     page = os.path.basename(path)[:-5]
@@ -60,19 +93,7 @@ def ensure(path):
         m = re.search(r'^[ \t]*<a class="btn small" href="#contact">', s, flags=re.M)
         assert m, f"no header call to action in {path}"
         s = s[:m.start()] + HDR + s[m.start():]
-    nav3 = '    <a href="3d.html">3D</a>\n'
-    navc = '    <a href="characters.html">Characters</a>\n'
-    navai = '    <a href="ai-video.html">AI Video</a>\n'
-    if nav3 in s and 'href="characters.html"' not in s:   # keeps the Characters link right after 3D when a page is rebuilt from its template
-        s = s.replace(nav3, nav3 + navc, 1)
-    if nav3 in s and 'href="ai-video.html"' not in s:   # keeps the AI Video link after 3D and Characters
-        anchor = nav3 + navc if navc in s else nav3
-        s = s.replace(anchor, anchor + navai, 1)
-    if navai in s and navc in s and s.index(navai) < s.index(navc):   # put Characters before AI Video on pages that already have both the other way round
-        s = s.replace(navc, "", 1).replace(nav3, nav3 + navc, 1)
-    navopen = '<nav class="nav" aria-label="Portfolio sections">\n'
-    if navopen in s and 'href="dev.html">Game dev' not in s:   # keeps the Game dev link (first in the nav) when a page is rebuilt from its template
-        s = s.replace(navopen, navopen + '    <a href="dev.html">Game dev</a>\n', 1)
+    s = set_nav(s)
     if s != o:
         open(path, "w").write(s)
     return s != o
@@ -82,6 +103,7 @@ def main():
     for p in PAGES:
         path = os.path.join(SITE, p + ".html")
         print(p, "updated" if ensure(path) else "already there")
+    print("dev", "menu updated" if ensure_nav(os.path.join(SITE, "dev.html")) else "menu already there")
 
 
 if __name__ == "__main__":
