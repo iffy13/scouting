@@ -79,7 +79,7 @@ jobs:
       - name: Deploy to Cloudflare Pages (skipped until the two Cloudflare secrets exist)
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: |
-          npx --yes wrangler@3 pages project create iffy-portfolio --production-branch main >/dev/null 2>&1 || true
+          npx --yes wrangler@3 pages project create iffy-portfolio --production-branch main || echo "(project create returned an error: fine if the project already exists)"
           npx --yes wrangler@3 pages deploy site --project-name iffy-portfolio --branch main --commit-dirty=true
       - name: Check portfolio.iffystudio.site is serving this version
         # Fails the run (red) when the domain is behind, so a stale site can never look like a success.
