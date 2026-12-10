@@ -49,6 +49,7 @@ def main():
     boxes = o.sending_boxes(svc, primary)
     cfg = o.box_settings(boxes, primary)
     blocks = hq_state.blocked_sets(hq_state.load())
+    others = o.claimed(exclude_run=os.getenv("GITHUB_RUN_ID") or "self")   # leads other Send now runs have sent or are sending
     sent, failed = [], []
     for lid in lids:
         l = by.get(lid)
@@ -65,6 +66,9 @@ def main():
             status = "followed_up"
         if hq_state.is_blocked(l.get("email"), *blocks) or l.get("no_followup"):
             failed.append((name, "blocked in the dashboard"))
+            continue
+        if status == "new" and lid in others:
+            failed.append((name, "already sent from the dashboard (another Send now)"))
             continue
         if status == "new":
             ok, why = o.verify_address(l)

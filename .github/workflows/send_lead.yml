@@ -16,9 +16,6 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: send-now          # one Send now at a time, so the record of what was sent is never overwritten
-  cancel-in-progress: false
 
 jobs:
   send:

@@ -1294,27 +1294,35 @@ def merge_manual(leads):
 _claims = {"at": 0.0, "lids": set()}
 
 
-def claimed():
-    """Lead ids that a Send now run (dashboard) is handling or handled in the last 6 hours: never emailed here too."""
-    if time.time() - _claims["at"] < 60:
-        return _claims["lids"]
+def claimed(exclude_run=None, hours=24 * 14):
+    """Lead ids that a Send now run (dashboard) is handling, or sent, in the last 14 days: never emailed here too.
+    GitHub's own list of runs is the record, so it holds even when two Send now runs saved their notes at once."""
+    key = f"{exclude_run}|{hours}"
+    if time.time() - _claims.get("at:" + key, 0) < 60:
+        return _claims.get(key, set())
     repo, tok = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
     lids = set()
     if repo and tok:
         import urllib.request
+        cutoff = (now() - timedelta(hours=hours)).isoformat()[:19]
         try:
-            req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/send_lead.yml/runs?per_page=40",
-                                         headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
-            cutoff = (now() - timedelta(hours=6)).isoformat()[:19]
-            for r in json.load(urllib.request.urlopen(req, timeout=15)).get("workflow_runs", []):
-                if (r.get("created_at") or "")[:19] < cutoff:
-                    continue
-                title = r.get("display_title") or r.get("name") or ""
-                if "Send now:" in title:
-                    lids |= {x.strip().lower() for x in title.split("Send now:", 1)[1].split(",") if x.strip()}
+            for page in range(1, 4):
+                req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/send_lead.yml/runs?per_page=100&page={page}",
+                                             headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+                runs = json.load(urllib.request.urlopen(req, timeout=15)).get("workflow_runs", [])
+                for r in runs:
+                    if (r.get("created_at") or "")[:19] < cutoff or str(r.get("id")) == str(exclude_run or ""):
+                        continue
+                    if r.get("status") == "completed" and r.get("conclusion") != "success":
+                        continue   # failed or cancelled: nothing (or not everything) was sent; Telegram said which
+                    title = r.get("display_title") or r.get("name") or ""
+                    if "Send now:" in title:
+                        lids |= {x.strip().lower() for x in title.split("Send now:", 1)[1].split(",") if x.strip()}
+                if len(runs) < 100 or (runs and (runs[-1].get("created_at") or "")[:19] < cutoff):
+                    break
         except Exception as e:
             print(f"Send now runs not checked ({type(e).__name__})")
-    _claims.update(at=time.time(), lids=lids)
+    _claims[key], _claims["at:" + key] = lids, time.time()
     return lids
 
 
@@ -1638,7 +1646,7 @@ def run():
         if left[box] <= 0:
             continue
         import hq_state
-        if hq_state.lid(l["email"]) in claimed():
+        if hq_state.lid(l["email"]) in claimed(hours=6):
             continue   # being sent from the dashboard right now
         subject, body = compose_followup(l)
         if first_sent:
@@ -1793,7 +1801,7 @@ def run():
             continue
         import hq_state
         if hq_state.lid(l["email"]) in claimed():
-            continue   # being sent from the dashboard right now
+            continue   # sent or being sent from the dashboard (first email): never a second first email
         line = lead_line(l)
         mine = [b for b in boxes if left[b] > 0 and line in cfg[b]["lines"]]
         if not mine and not any(line in cfg[b]["lines"] and cfg[b]["on"] for b in boxes):
