@@ -30,7 +30,7 @@ def img(n, label):
 
 REELS = {
     "index": [("vid", "dev/sword-duel.mp4", "dev/sword-duel.jpg", "Sword duel arena \u00b7 a Roblox game we built", None), NOIR, UNEX, img("83-roblox-noob-vs-pro-duel", "Noob vs Pro \u00b7 Roblox thumbnail"), img("87-minecraft-1-heart-left", "1 Heart Left \u00b7 Minecraft thumbnail"),
-              ("img", "steam/work/president-simulator.jpg", "President Simulator \u00b7 Steam capsule")],
+              ("img", "steam/work/giga-digger.jpg", "Giga Digger \u00b7 Steam capsule"), ("img", "steam/work/massi.jpg", "Massi \u00b7 Steam key art"), ("img", "steam/work/president-simulator.jpg", "President Simulator \u00b7 Steam capsule")],
     "games": [img("83-roblox-noob-vs-pro-duel", "Noob vs Pro \u00b7 Roblox thumbnail"), img("84-roblox-rarest-sword", "Rarest Sword \u00b7 Roblox thumbnail"), img("85-roblox-escape-the-lava", "Escape \u00b7 Roblox thumbnail"), NOIR,
               img("86-roblox-pro-vs-hacker", "Pro vs Hacker \u00b7 Roblox thumbnail"), img("56-roblox-pizza-delivery", "Pizza delivery \u00b7 Roblox animation still")],
     "minecraft": [img("87-minecraft-1-heart-left", "1 Heart Left \u00b7 Minecraft thumbnail"), img("48-minecraft-day-100", "Day 100 \u00b7 Minecraft thumbnail"), img("44-minecraft-who-s-stronger", "Who's Stronger \u00b7 Minecraft thumbnail"), NETHERITE,
