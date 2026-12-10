@@ -63,6 +63,9 @@ def ensure(path):
     nav3 = '    <a href="3d.html">3D</a>\n'
     if nav3 in s and 'href="ai-video.html"' not in s:   # keeps the AI Video link in the nav when a page is rebuilt from its template
         s = s.replace(nav3, nav3 + '    <a href="ai-video.html">AI Video</a>\n', 1)
+    navopen = '<nav class="nav" aria-label="Portfolio sections">\n'
+    if navopen in s and 'href="dev.html">Game dev' not in s:   # keeps the Game dev link (first in the nav) when a page is rebuilt from its template
+        s = s.replace(navopen, navopen + '    <a href="dev.html">Game dev</a>\n', 1)
     if s != o:
         open(path, "w").write(s)
     return s != o

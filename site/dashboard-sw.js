@@ -1,6 +1,6 @@
 // Scouting HQ app: opens instantly and works offline with the last data it saw.
 // The data file stays encrypted in the cache, exactly as it is on the server.
-const SHELL = "hq-shell-v12", DATA = "hq-data-v1", FONTS = "hq-fonts-v1";   // bump SHELL when the page changes a lot
+const SHELL = "hq-shell-v13", DATA = "hq-data-v1", FONTS = "hq-fonts-v1";   // bump SHELL when the page changes a lot
 const SHELL_FILES = ["dashboard.html", "dashboard.webmanifest", "dash/icon-192.png", "dash/icon-512.png", "dash/apple-180.png", "dash/favicon-64.png"];
 
 self.addEventListener("install", e => {

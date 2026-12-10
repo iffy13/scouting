@@ -42,7 +42,13 @@ GROUPS = [
      [("venice", "Venice love story", "Cinematic short", "20 s", "A couple on a gondola and along a canal in golden light, with a close-up, a walk-and-talk and a closing smile."),
       ("action-scene", "Corridor fight", "Action scene", "82 s", "A masked fighter takes on a corridor of armed men, cut between wide, close and hand-to-hand angles, with a motion-graphic opening."),
       ("sci-fi-short", "Sci-fi horror short", "Short film, mature", "107 s", "A crew member wakes in a damaged ship, then a chase, a breach and a flooded corridor of creatures. Dark and graphic, so this one is for horror and game-trailer buyers."),
-      ("sera-short", "Sera short film", "Character short", "129 s", "A character-led short that opens on a set and a clapperboard, then moves through quiet portrait shots to a big emotional beat. Subtitled.")]),
+      ("sera-short", "Sera short film", "Character short", "129 s", "A character-led short that opens on a set and a clapperboard, then moves through quiet portrait shots to a big emotional beat. Subtitled."),
+      ("roblox-noir", "Roblox noir cinematic", "Cinematic", "109 s", "Blocky Roblox-style characters in a film-noir world: a candle-lit bar, a card table, a night drift and a rain-soaked street, graded like a trailer."),
+      ("dark-fantasy", "Dark fantasy short", "Story short, mature", "226 s", "A snowbound village story: a hooded torch-bearer, a frightened woman by the fire, a crowd in the snow and a closing close-up. Dark and intense, for drama and trailer buyers.")]),
+    ("vertical", "Vertical shorts and music video", "For Reels, TikTok and music artists", "tall",
+     "Full-height clips for the phone feed: surreal short-form visuals and a music-video-style piece with a strong colour palette.",
+     [("surreal-shorts", "Surreal vertical shorts", "Vertical short", "128 s", "A beanstalk garden, an armoured owl king and a very relaxed cat, cut for the feed."),
+      ("music-video", "Red and black music video", "Music video, mature", "205 s", "A masked guitarist, a red-lit car and a stitched skull mask in a red and black palette. Suggestive styling, so this one is for music and nightlife buyers.")]),
     ("stories", "Animated story shorts", "For brands and storytellers", "wide",
      "Short scenes in an animated-film style, with expressive characters, warm lighting and a beat of story: setup, reaction, payoff.",
      [("anim-breakfast", "Kitchen scene", "Story short", "10 s", "One character in a warm kitchen. Written, generated and cut as a single small scene."),
@@ -125,7 +131,7 @@ PAGE = """<!doctype html>
     </ul>
     <div class="honest">
       <p class="eyebrow">Read this first</p>
-      <p>Every clip on this page was made with AI video tools. The people, characters and products in them are generated or invented, and most brands are invented too. A few concept pieces use well-known brand names as a test; none of them are commissioned or endorsed by those brands. The clips are concept and sample work, not paid client campaigns, so I have no client results to show here. I write, direct, generate, edit and add the sound. AI video can wobble on small details, so I check every clip and regenerate what does not hold. The first test clip is free, so you judge the file and not my claims.</p>
+      <p>Every clip on this page was made with AI video tools. The people, characters and products in them are generated or invented, and most brands are invented too. A few concept pieces use well-known brand names as a test; none of them are commissioned or endorsed by those brands. The clips are concept and sample work, not paid client campaigns, so I have no client results to show here. I write, direct, generate, edit and add the sound. AI video can wobble on small details, so I check every clip and regenerate what does not hold. A few clips are dark or mature in tone and are labelled that way. The first test clip is free, so you judge the file and not my claims.</p>
     </div>
   </section>
 @@SECTIONS@@

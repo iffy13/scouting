@@ -908,7 +908,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       }
     }
     const PAGES = { "ai-video": ["AI Video", "ai-video.html"], "3d": ["3D", "3d.html"], "interior": ["Interior design", ""], "roblox-animation": ["Roblox animation", "animation.html"],
-      "roblox-dev": ["Roblox game dev", ""], "thumbnails": ["Thumbnails", "thumbnails.html"], "roblox": ["Roblox page", "games.html"], "minecraft": ["Minecraft", "minecraft.html"],
+      "roblox-dev": ["Roblox game dev", "dev.html"], "thumbnails": ["Thumbnails", "thumbnails.html"], "roblox": ["Roblox page", "games.html"], "minecraft": ["Minecraft", "minecraft.html"],
       "steam": ["Steam and Unreal", "steam.html"], "other": ["Other", ""] };
     const SLABEL = { waiting: "Waiting", working: "Working on it", added: "Added to portfolio", skipped: "Skipped", unmarked: "Not marked yet" };
     const SCLASS = { waiting: "w", working: "b", added: "d", skipped: "n", unmarked: "n" };
@@ -947,7 +947,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const rows = all.filter(x => (filter === "all" || filter === x.status || (filter === "waiting" && x.status === "unmarked")) && (!q || x.n.toLowerCase().includes(q) || (x.c || "").includes(q) || (x.ti || "").toLowerCase().includes(q)));
       $("ul-list").innerHTML = rows.length ? rows.map(x => {
         const g = WAIT.get(x.st), th = g && isImg(x.n) && !g.parts ? `<img src="${RAW}${x.st.split("/").map(encodeURIComponent).join("/")}" alt="" loading="lazy">` : esc(ext(x.n).toUpperCase());
-        const pg = PAGES[x.pg], where = x.status === "added" && pg ? ` · on ${pg[1] ? `<a href="${pg[1]}" target="_blank" rel="noopener">${esc(pg[0])}</a>` : esc(pg[0])}${x.ti ? ` as “${esc(x.ti)}”` : ""}${x.w ? " · " + esc(fmtDate(x.w)) : ""}` : x.status === "working" && x.w ? " · since " + esc(fmtDate(x.w)) : "";
+        const pg = PAGES[x.pg], where = x.status === "added" && pg ? ` · on ${pg[1] ? `<a href="${pg[1]}" target="_blank" rel="noopener">${esc(pg[0])}</a>` : esc(pg[0])}${x.ti ? ` as “${esc(x.ti)}”` : ""}${x.w ? " · " + esc(fmtDate(x.w)) : ""}` : x.status === "working" && x.w ? " · since " + esc(fmtDate(x.w)) : x.status === "skipped" && x.ti ? " · " + esc(x.ti) : "";
         const row = `<div class="ul-h"><div class="ul-th">${th}</div><div style="min-width:0"><div class="nm" title="${esc(x.n)}">${esc(x.n)}</div><div class="sub">${mb(x.s)}${x.d ? " · " + esc(fmtDate(x.d)) : ""}${x.c ? " · " + esc(x.c) : ""}${x.note ? " · " + esc(x.note) : ""}${where}</div></div><button class="ul-pill ${SCLASS[x.status]}" data-edit="${esc(x.st)}" type="button" aria-label="Change status of ${esc(x.n)}">${SLABEL[x.status]} ▾</button></div>`;
         if (openRow !== x.st) return row;
         const cur = x.status === "unmarked" ? "added" : x.status, dpg = x.pg || (PAGES[x.c] ? x.c : "");

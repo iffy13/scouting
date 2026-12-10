@@ -24,6 +24,24 @@ def load():
     return json.load(open(LOG, encoding="utf-8"))
 
 
+def mark(match, status, page="", title="", create=False):
+    """Set the status of every upload whose original name contains `match`; with create=True, add a row if none exists."""
+    d = load()
+    hits = [x for x in d["items"] if match.lower() in x["n"].lower()]
+    if not hits and create:
+        n = match if "." in match else match + ".mp4"
+        row = {"n": n, "s": 0, "d": None, "c": "", "st": "inbox/" + datetime.date.today().isoformat() + "-" + n.lower(), "note": ""}
+        d["items"].append(row); hits = [row]
+    if not hits:
+        sys.exit(f"no upload matches {match!r}; try --list")
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    for x in hits:
+        x["s2"], x["pg"], x["ti"], x["w"] = status, page, title, now
+        print(f"marked {x['n']} as {status}" + (f" on {page}" if page else ""))
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    json.dump(d, open(LOG, "w", encoding="utf-8"), indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--match"); ap.add_argument("--status", choices=["waiting", "working", "added", "skipped"])
@@ -36,14 +54,7 @@ def main():
         return 0
     if not a.status:
         sys.exit("--status is required with --match")
-    hits = [x for x in d["items"] if a.match.lower() in x["n"].lower()]
-    if not hits:
-        sys.exit(f"no upload matches {a.match!r}; try --list")
-    for x in hits:
-        x["s2"], x["pg"], x["ti"], x["w"] = a.status, a.page, a.title, datetime.datetime.now(datetime.timezone.utc).isoformat()
-        print(f"marked {x['n']} as {a.status}" + (f" on {a.page}" if a.page else ""))
-    os.makedirs(os.path.dirname(LOG), exist_ok=True)
-    json.dump(d, open(LOG, "w", encoding="utf-8"), indent=1)
+    mark(a.match, a.status, a.page, a.title)
     return 0
 
 

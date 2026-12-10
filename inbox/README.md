@@ -22,3 +22,6 @@ The Portfolio tab of the dashboard has an **Upload samples** card. Pick a page (
 
 ## Upload history
 The upload page (`upload.html`) keeps a permanent list of every file you have uploaded (names, sizes, dates only, in `inbox-log/uploads.json`). It warns you before you upload the same file twice. **Waiting** means it is in the inbox for Claude; **Processed** means it has been sorted or the inbox was cleared.
+
+## Marking what has been added
+When Claude puts one of your clips on a page, it uses `portfolio/render/add_clip.py`, which encodes the clip for the web and **marks it "Added to portfolio"** (page, title, date, link) in your upload list in the same step. You can also mark any file yourself: tap its status in the list. Files Claude decides not to publish (a duplicate, or something that shows another creator's name or a real actor's likeness) are marked **Skipped** with the reason shown in the list.

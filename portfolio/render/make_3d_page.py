@@ -50,7 +50,8 @@ GROUPS = [
      "A modular kit of medieval buildings, shown textured, as plain clay and placed in a scene, so you can judge the modelling, the texturing and the way the pieces sit together.",
      [("village-scene", "Kit placed in a scene", "Environment", "Timber-frame houses with thatch and shingle roofs on a hillside, with trees, fences and a dirt road."),
       ("village-kit", "Medieval village kit, textured", "Asset kit", "Houses, a gatehouse with a wall and two churches, laid out as a set with materials on."),
-      ("village-clay", "The same kit in clay", "Asset kit", "The kit without textures, so the shapes and roof forms can be read on their own.")]),
+      ("village-clay", "The same kit in clay", "Asset kit", "The kit without textures, so the shapes and roof forms can be read on their own."),
+      ("origens-town", "Origens, a stylised town", "Animation", "A low-poly Mediterranean town with bunting, cobbles and a church tower, flown through in a short animation that ends on the title card.")]),
     ("interactive", "Interactive 3D", "For product, engineering and education brands",
      "A 3D object a visitor can start, slow down, cut open and take apart in the browser, built in Three.js. These are screenshots of it running.",
      [("engine-v8", "90\u00b0 cross-plane V8", "Interactive 3D", "Start and stop, a live RPM readout, cutaway, exploded view and a part inspector, with the firing order shown per cylinder."),
@@ -61,7 +62,8 @@ GROUPS = [
 ]
 
 
-VIDEO_ONLY = {"blender-process"}   # shown as a video card only
+VIDEO_ONLY = {"blender-process", "origens-town"}   # shown as a video card only
+VIDEO_LABEL = {"origens-town": "animation"}
 STILL_ONLY_NOTE = "pieces with no turntable.mp4 in out_3d are shown as a still only"
 
 
@@ -91,7 +93,7 @@ def loop(slug, title, cap, kind):
     label = {"motion": "motion loop", "models": "loop"}.get(kind, "turntable")
     secs = "" if kind == "models" else "5 s "
     if slug in VIDEO_ONLY:
-        label, secs = "recording", ""
+        label, secs = VIDEO_LABEL.get(slug, "recording"), ""
     return (f'<figure class="vidcard"><video src="{d}/turntable.mp4" poster="{d}/hero.jpg" controls loop muted playsinline preload="none" aria-label="{title} {label}"></video>'
             f'<div class="meta"><b>{title}</b><span>{secs}{label}</span></div><p class="cap">{cap}</p></figure>')
 
