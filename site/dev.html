@@ -25,10 +25,11 @@
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#0d0e14">
 <style>
-.codecard { background: #0a0b10; border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; margin: 0; overflow: auto; box-shadow: 0 20px 60px -20px rgba(0,0,0,.7); }
+.codecard { min-width: 0; max-width: 100%; background: #0a0b10; border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; margin: 0; overflow: auto; box-shadow: 0 20px 60px -20px rgba(0,0,0,.7); }
 .codecard .bar { display: flex; gap: 6px; margin-bottom: 14px; } .codecard .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a3f52; }
 .codecard pre { margin: 0; font: 500 13px/1.6 "JetBrains Mono", monospace; color: #cfd3e0; white-space: pre; }
 .codecard .k { color: #ff7ab6; } .codecard .f { color: #7cc7ff; } .codecard .s { color: #ffd21f; } .codecard .c { color: #6b7187; }
+.hero > * { min-width: 0; }
 .platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 24px; }
 .platform { background: var(--panel); border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; }
 .platform h3 { margin: 0 0 8px; font-size: 19px; } .platform p { margin: 0 0 10px; color: var(--mute); font-size: 15px; }
@@ -68,7 +69,7 @@
       <p class="eyebrow">Game development</p>
       <h1 id="h1">Your game, <span class="hl">built and shipped</span></h1>
       <p class="lede">Samuel and a small team build games and the systems inside them: Roblox experiences, FiveM scripts, Fortnite UEFN islands, Minecraft plugins, Unreal Engine gameplay and Discord bots. Paid jobs of any size, from one bug fix to a whole game.</p>
-      <div class="ctas"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="#build">What we build</a></div>
+      <div class="ctas"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="#games">See our games</a></div>
       <div class="facts"><span>Fixed quotes</span><span>Playable builds as we go</span><span>Source code is yours</span><span>Quoted in USD</span></div>
     </div>
     <figure class="hero-shot codecard" aria-label="Example: a Roblox damage handler in Luau">
@@ -90,6 +91,22 @@ Remotes.Hit.OnServerEvent:<span class="f">Connect</span>(<span class="k">functio
   target.Humanoid:<span class="f">TakeDamage</span>(Stats.<span class="f">damageFor</span>(player))
 <span class="k">end</span>)</pre>
     </figure>
+  </section>
+
+  <section id="games" aria-labelledby="games-h">
+    <p class="eyebrow">Our Roblox games</p>
+    <h2 id="games-h">Built from scratch, every system</h2>
+    <p class="lede" style="margin-top:12px">Four games we designed, scripted and built ourselves. Press play.</p>
+    <div class="videos" style="margin-top:22px">
+      <figure class="vidcard"><video src="dev/sword-duel.mp4" poster="dev/sword-duel.jpg" controls muted loop playsinline preload="none" aria-label="Sword duel arena gameplay"></video>
+        <div class="meta"><b>Sword duel arena</b><span>Roblox · PvP</span></div><p class="cap">1v1 sword duels with a mobile combat wheel (light, heavy, dodge, block, lock-on), hit validation, damage numbers, health bars and round scoring.</p></figure>
+      <figure class="vidcard"><video src="dev/path-of-magic.mp4" poster="dev/path-of-magic.jpg" controls muted loop playsinline preload="none" aria-label="Path of Magic gameplay"></video>
+        <div class="meta"><b>Path of Magic</b><span>Roblox · RPG</span></div><p class="cap">Fantasy RPG: spell combos, XP and levels, classes and skill points, boss fights, quests, inventory, loot drops and a shop.</p></figure>
+      <figure class="vidcard"><video src="dev/night-time-farmers.mp4" poster="dev/night-time-farmers.jpg" controls muted loop playsinline preload="none" aria-label="Night Time Farmer's gameplay"></video>
+        <div class="meta"><b>Night Time Farmer's</b><span>Roblox · Farming sim</span></div><p class="cap">Buy seeds, plant and grow crops, an NPC helper, then sell the harvest at a night market with a results receipt at the end.</p></figure>
+      <figure class="vidcard"><video src="dev/roblox-studio.mp4" poster="dev/roblox-studio.jpg" controls muted loop playsinline preload="none" aria-label="Building and testing an obby in Roblox Studio"></video>
+        <div class="meta"><b>In Roblox Studio</b><span>Behind the scenes</span></div><p class="cap">Building and play-testing an obby: lava, moving platforms and a coin leaderboard, tested as we build.</p></figure>
+    </div>
   </section>
 
   <section id="build" aria-labelledby="build-h">
@@ -122,7 +139,7 @@ Remotes.Hit.OnServerEvent:<span class="f">Connect</span>(<span class="k">functio
     </div>
     <div class="honest">
       <p class="eyebrow">Want proof first?</p>
-      <p>Ask for code samples, live game links or a short call over Discord about your project. I'll show the work that is closest to what you're building, and tell you straight if it isn't the right fit.</p>
+      <p>Want to see more than the clips above? Ask for code samples or a short call over Discord about your project. I'll show the work closest to what you're building, and tell you straight if it isn't the right fit.</p>
     </div>
   </section>
 

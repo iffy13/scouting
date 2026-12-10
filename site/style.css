@@ -103,7 +103,8 @@ a { color: inherit; }
 /* big video cards */
 .videos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 @media (max-width: 760px) { .videos { grid-template-columns: minmax(0, 1fr); } }
-.vidcard { margin: 0; display: grid; gap: 10px; }
+.vidcard { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+img, video { max-width: 100%; }   /* a 1280px clip must never make a phone page scroll sideways */
 .vidcard video { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; display: block; background: var(--panel); }
 .vidcard .meta { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .vidcard .meta span { font: 500 12px var(--font-mono); color: var(--mute); }
