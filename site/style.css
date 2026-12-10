@@ -325,3 +325,5 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .videos.turns .vidcard.w video { aspect-ratio: 16 / 9; max-height: 520px; object-fit: contain; background: #07090c; }
 @media (max-width: 1000px) { .videos.turns .vidcard { flex-basis: calc((100% - 20px) / 2); } }
 @media (max-width: 560px) { .videos.turns { gap: 18px 12px; } .videos.turns .vidcard { flex-basis: calc((100% - 12px) / 2); } .videos.turns .vidcard .cap { display: none; } .videos.turns .vidcard .meta { flex-direction: column; gap: 2px; } .videos.turns .vidcard.w { flex-basis: 100%; } }
+/* ten section links plus the two header buttons: tighten the header on mid-size screens so the call to action stays on the first row */
+@media (min-width: 721px) and (max-width: 1320px) { .top { gap: 10px 12px; } .nav a { padding: 8px 8px; font-size: 13.5px; } .nav { gap: 2px; } }

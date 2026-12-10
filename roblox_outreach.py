@@ -262,7 +262,7 @@ FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
 ASK = ["Open to a quick chat about it?", "Worth a quick chat?", "Interested?"]
 PORTFOLIO = os.getenv("PORTFOLIO_URL", "portfolio.iffystudio.site")
 STEAM_PORTFOLIO = os.getenv("STEAM_PORTFOLIO_URL", PORTFOLIO.rstrip("/") + "/steam.html")
-PAGE_FOR = {"characters": "3d.html", "fivem": "dev.html", "uefn": "dev.html", "discord": "dev.html", "roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "3d.html", "aivideo": "ai-video.html"}
+PAGE_FOR = {"characters": "characters.html", "fivem": "dev.html", "uefn": "dev.html", "discord": "dev.html", "roblox": "games.html", "minecraft": "minecraft.html", "unreal": "steam.html", "minis": "3d.html", "product": "3d.html", "vtuber": "characters.html", "aivideo": "ai-video.html"}
 
 
 def gaming_ready():
@@ -658,7 +658,7 @@ def threed_ready(niche):
     if os.getenv("THREED_READY") == "1":
         return True
     page = {"aivideo": ("site/ai-video.html", "site/ai-video"), "minis": ("site/3d.html", "site/3d"),
-            "product": ("site/3d.html", "site/3d"), "vtuber": ("site/3d.html", "site/3d"), "characters": ("site/3d.html", "site/3d")}.get(niche)
+            "product": ("site/3d.html", "site/3d"), "vtuber": ("site/characters.html", "site/3d"), "characters": ("site/characters.html", "site/3d")}.get(niche)
     if page and os.path.exists(page[0]) and os.path.isdir(page[1]) and len(os.listdir(page[1])) >= 3:
         return True   # the portfolio has a page with samples for this niche
     try:

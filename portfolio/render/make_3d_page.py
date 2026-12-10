@@ -62,6 +62,41 @@ GROUPS = [
      [("blender-process", "Anime character in Blender", "Screen recording", "About a minute in Blender, with the outliner, mesh and material panels open. No sound.")]),
 ]
 
+CHAR_IDS = ("vtuber", "models", "process")
+G3D = [g for g in GROUPS if g[0] not in CHAR_IDS]
+GCHAR = [g for g in GROUPS if g[0] in CHAR_IDS]
+
+MAKE_3D = """      <li><b>Product renders.</b> Hero shots, square listing crops and turntables, with the product lit and set like a studio photo.</li>
+      <li><b>Colourways and variants.</b> One model, many looks, so a new colour does not need a new shoot.</li>
+      <li><b>Miniature display renders.</b> Primer and painted side by side, plus a turntable for a campaign page.</li>
+      <li><b>Environment and asset kits.</b> Modular buildings and props, shown textured and in clay, ready to place in a scene.</li>
+      <li><b>Interactive 3D.</b> Objects a visitor can start, cut open and take apart in the browser.</li>
+      <li><b>Designed layouts.</b> The render set into an ad or a campaign banner, with the type and spacing done for you.</li>
+      <li><b>Files for your channels.</b> Stills for your store and ads, and a loop for social.</li>
+      <li><b>Characters.</b> Character models and character art have their own page: <a href="characters.html">see the characters</a>.</li>"""
+MAKE_CHAR = """      <li><b>Character model art.</b> A character in 3D with a backdrop and a short loop for a stream intro.</li>
+      <li><b>Game-ready character models.</b> Sculpts, textured characters and a rigged, animated runner, shown as full-length views, close-ups and turntables.</li>
+      <li><b>Sculpts for review.</b> Plain-clay renders so the forms read before any colour or texture is added.</li>
+      <li><b>Designed layouts.</b> The character set into a stream screen or a banner, with the type and spacing done for you.</li>
+      <li><b>Files for your channels.</b> Stills and a loop for your stream, your store page or social.</li>"""
+
+PAGE_TEXT = {
+    "3d": dict(
+        title="3D product renders, miniatures and environments | Iffy Studio",
+        desc="3D product renders, tabletop miniatures and environment kits for brands and miniature makers. First piece free.",
+        eyebrow="3D for brands, game studios and miniature makers", h1='Show it in <span class="hl">3D</span> before it exists',
+        lede="Product renders, miniatures and environment kits. Below is a set of sample pieces, so you can judge the quality before you send anything.",
+        facts="<span>Product renders</span><span>Miniature turntables</span><span>Environment kits</span><span>Quoted in USD</span>", anchor="#product", make=MAKE_3D,
+        contact_h="Send the product or the sculpt"),
+    "characters": dict(
+        title="3D characters and character models | Iffy Studio",
+        desc="3D character models and character art: sculpts, textured and game-ready characters, a rigged runner and VTuber-style art. First piece free.",
+        eyebrow="3D characters for games, streams and VTubers", h1='Characters built to be <span class="hl">seen close</span>',
+        lede="Sculpts, game-ready models, a rigged runner and character art for streams. Each one is shown full length and in a close-up, so you can judge the modelling before you send anything.",
+        facts="<span>Character sculpts</span><span>Game-ready models</span><span>Turntables</span><span>Stream character art</span><span>Quoted in USD</span>", anchor="#models", make=MAKE_CHAR,
+        contact_h="Send the character or the idea"),
+}
+
 
 VIDEO_ONLY = {"blender-process", "origens-town"}   # shown as a video card only
 VIDEO_LABEL = {"origens-town": "animation"}
@@ -152,6 +187,7 @@ PAGE = """<!doctype html>
     <a href="minecraft.html">Minecraft</a>
     <a href="steam.html">Steam &amp; Unreal</a>
     <a href="3d.html">3D</a>
+    <a href="characters.html">Characters</a>
     <a href="gaming.html" data-needs="gaming" hidden>Fortnite &amp; Valorant</a>
     <a href="thumbnails.html">YouTube</a>
     <a href="animation.html">Animation</a>
@@ -222,7 +258,7 @@ PAGE = """<!doctype html>
 """
 
 NAV_OLD = '    <a href="steam.html">Steam &amp; Unreal</a>\n'
-NAV_NEW = NAV_OLD + '    <a href="3d.html">3D</a>\n'
+NAV_NEW = NAV_OLD + '    <a href="3d.html">3D</a>\n    <a href="characters.html">Characters</a>\n'
 
 
 def add_nav(path):
@@ -231,6 +267,25 @@ def add_nav(path):
         return False
     open(path, "w").write(s.replace(NAV_OLD, NAV_NEW, 1))
     return True
+
+
+def render_page(key, groups):
+    t = PAGE_TEXT[key]
+    html = PAGE.replace("@@SECTIONS@@", "".join(section(*g) for g in groups))
+    html = html.replace("<title>3D product renders, miniatures and characters | Iffy Studio</title>", f"<title>{t['title']}</title>")
+    html = html.replace('content="3D product renders, tabletop miniatures and character model art for brands, miniature makers and VTubers. First piece free."', f'content="{t["desc"]}"')
+    html = html.replace("https://portfolio.iffystudio.site/3d.html", f"https://portfolio.iffystudio.site/{'3d' if key == '3d' else key}.html")
+    html = html.replace("3D for brands, game studios, miniature makers and VTubers", t["eyebrow"])
+    html = html.replace('Show it in <span class="hl">3D</span> before it exists', t["h1"])
+    html = html.replace("Character models, product renders, miniatures and environment kits. Below is a set of sample pieces, so you can judge the quality before you send anything.", t["lede"])
+    html = html.replace('<span>Product renders</span><span>Miniature turntables</span><span>Character art</span><span>Game-ready models</span><span>Quoted in USD</span>', t["facts"])
+    html = html.replace('href="#product">See the work', f'href="{t["anchor"]}">See the work')
+    a = html.index('<ul class="cols">'); b = html.index("</ul>", a)
+    html = html[:a] + '<ul class="cols">\n' + t["make"] + "\n    " + html[b:]
+    html = html.replace("Send the product, the sculpt or the character", t["contact_h"])
+    if key == "characters":
+        html = html.replace('<h2 id="make-h">What I make in 3D</h2>', '<h2 id="make-h">What I make in 3D characters</h2>')
+    return html
 
 
 def main():
@@ -246,16 +301,16 @@ def main():
                 src = os.path.join(OUT, slug, f)
                 if os.path.exists(src):
                     shutil.copy2(src, os.path.join(dst, f))
-    html = PAGE.replace("@@SECTIONS@@", "".join(section(*g) for g in GROUPS))
-    path = os.path.join(SITE, "3d.html")
-    open(path, "w").write(html)
     import contactbar, make_favicon, make_hero_reels, make_previews
-    contactbar.ensure(path)
-    make_favicon.ensure(path)
-    make_previews.apply("3d")
-    make_hero_reels.apply("3d")
-    changed = [p for p in contactbar.PAGES if p != "3d" and add_nav(os.path.join(SITE, p + ".html"))]
-    print("wrote site/3d.html; nav link added to:", ", ".join(changed) or "(already everywhere)")
+    for key, groups in (("3d", G3D), ("characters", GCHAR)):
+        path = os.path.join(SITE, key + ".html")
+        open(path, "w").write(render_page(key, groups))
+        contactbar.ensure(path)
+        make_favicon.ensure(path)
+        make_previews.apply(key)
+        make_hero_reels.apply(key)
+    changed = [p for p in contactbar.PAGES if p not in ("3d", "characters") and add_nav(os.path.join(SITE, p + ".html"))]
+    print("wrote site/3d.html and site/characters.html; nav link added to:", ", ".join(changed) or "(already everywhere)")
 
 
 if __name__ == "__main__":

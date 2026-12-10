@@ -12,7 +12,7 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
-PAGES = ["index", "games", "minecraft", "steam", "3d", "ai-video", "thumbnails", "animation", "gaming"]
+PAGES = ["index", "games", "minecraft", "steam", "3d", "characters", "ai-video", "thumbnails", "animation", "gaming"]
 
 BAR = '''
 <aside class="contactbar wrap" aria-label="Contact">
@@ -25,7 +25,7 @@ BAR = '''
 
 
 TOPICS = {"index": "Game art", "games": "Roblox art", "minecraft": "Minecraft art", "steam": "Steam art or trailer", "thumbnails": "YouTube thumbnails",
-          "animation": "Roblox animation", "3d": "3D renders or models", "ai-video": "AI video", "gaming": "Fortnite / Valorant thumbnails"}
+          "animation": "Roblox animation", "3d": "3D renders or models", "characters": "3D characters", "ai-video": "AI video", "gaming": "Fortnite / Valorant thumbnails"}
 
 BRIEF_TOP = '  <a class="cb-brief btn small" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief</a>\n'
 BRIEF_ROW = '      <p class="brief-row"><a class="btn" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief by email</a><span class="small-note">Opens your email app with the questions already filled in.</span></p>\n'
@@ -61,8 +61,15 @@ def ensure(path):
         assert m, f"no header call to action in {path}"
         s = s[:m.start()] + HDR + s[m.start():]
     nav3 = '    <a href="3d.html">3D</a>\n'
-    if nav3 in s and 'href="ai-video.html"' not in s:   # keeps the AI Video link in the nav when a page is rebuilt from its template
-        s = s.replace(nav3, nav3 + '    <a href="ai-video.html">AI Video</a>\n', 1)
+    navc = '    <a href="characters.html">Characters</a>\n'
+    navai = '    <a href="ai-video.html">AI Video</a>\n'
+    if nav3 in s and 'href="characters.html"' not in s:   # keeps the Characters link right after 3D when a page is rebuilt from its template
+        s = s.replace(nav3, nav3 + navc, 1)
+    if nav3 in s and 'href="ai-video.html"' not in s:   # keeps the AI Video link after 3D and Characters
+        anchor = nav3 + navc if navc in s else nav3
+        s = s.replace(anchor, anchor + navai, 1)
+    if navai in s and navc in s and s.index(navai) < s.index(navc):   # put Characters before AI Video on pages that already have both the other way round
+        s = s.replace(navc, "", 1).replace(nav3, nav3 + navc, 1)
     navopen = '<nav class="nav" aria-label="Portfolio sections">\n'
     if navopen in s and 'href="dev.html">Game dev' not in s:   # keeps the Game dev link (first in the nav) when a page is rebuilt from its template
         s = s.replace(navopen, navopen + '    <a href="dev.html">Game dev</a>\n', 1)

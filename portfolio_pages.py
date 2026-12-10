@@ -25,7 +25,9 @@ def page_for(niche="roblox", post_type=None, kind=None, source=None, gaming_read
     if post_type in ("DEV", "BUILD") or kind in ("STUDIO", "AGENCY") or niche in ("fivem", "uefn", "discord") or source == "mc_server_list":
         return "dev.html", "games"
     if post_type == "MODEL" or kind == "THREED" or niche in ("minis", "product", "vtuber"):
-        return "3d.html", {"minis": "minis", "product": "product", "vtuber": "vtuber"}.get(niche, "models")
+        if niche in ("minis", "product"):
+            return "3d.html", niche
+        return "characters.html", {"vtuber": "vtuber"}.get(niche, "models")
     if niche == "aivideo":
         return "ai-video.html", ""
     if source == "steam" or niche == "unreal":
@@ -58,12 +60,12 @@ def _selftest():
         (dict(niche="roblox", post_type="LAUNCH"), ("games.html", "work")),
         (dict(niche="roblox", post_type="BUILD"), ("dev.html", "games")),
         (dict(niche="roblox", post_type="DEV"), ("dev.html", "games")),
-        (dict(niche="roblox", post_type="MODEL"), ("3d.html", "models")),
+        (dict(niche="roblox", post_type="MODEL"), ("characters.html", "models")),
         (dict(niche="roblox", kind="STUDIO"), ("dev.html", "games")),
         (dict(niche="roblox", kind="AGENCY"), ("dev.html", "games")),
         (dict(niche="fivem"), ("dev.html", "games")),
         (dict(niche="minecraft", source="mc_server_list"), ("dev.html", "games")),
-        (dict(niche="vtuber", kind="THREED"), ("3d.html", "vtuber")),
+        (dict(niche="vtuber", kind="THREED"), ("characters.html", "vtuber")),
         (dict(niche="minis"), ("3d.html", "minis")),
         (dict(niche="product"), ("3d.html", "product")),
         (dict(niche="unreal"), ("steam.html", "trailers")),
