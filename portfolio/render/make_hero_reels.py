@@ -44,7 +44,7 @@ REELS = {
            ("img", "3d/premium/lamp-ad.jpg", "Brass desk lamp \u00b7 product ad")],
     "characters": [("img", "3d/model-anime/portrait.jpg", "Anime character \u00b7 close-up"), ("img", "3d/model-knight/hero.jpg", "Armoured knight \u00b7 sculpt"),
                    ("img", "3d/model-harpy/portrait.jpg", "Harpy \u00b7 game-ready"), ("img", "3d/model-dress/hero.jpg", "Gown character \u00b7 sculpt"),
-                   ("img", "3d/model-runner/portrait.jpg", "Rigged runner \u00b7 sculpt"), ("img", "3d/premium/streamer-ad.jpg", "Starting soon \u00b7 stream screen"),
+                   ("img", "3d/model-runner/portrait.jpg", "Rigged runner \u00b7 sculpt"),
                    ("vid", "hero/blender.mp4", "hero/blender.jpg", "Anime character \u00b7 modelled in Blender", "3d/blender-process/turntable.mp4")],
     "ai-video": [("vid", "hero/culturepop.mp4", "hero/culturepop.jpg", "Culture Pop soda \u00b7 AI drink ad", "ai-video/culturepop.mp4"),
                  ("vid", "hero/venice.mp4", "hero/venice.jpg", "Venice \u00b7 AI cinematic short", "ai-video/venice.mp4"),

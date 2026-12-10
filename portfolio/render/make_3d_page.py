@@ -36,18 +36,14 @@ GROUPS = [
      "Display renders for miniature lines: the unpainted primer next to the painted version, the way buyers and backers want to see a sculpt before they pay.",
      [("knight-pair", "Knight, primer and painted", "Primer vs painted", "The same sculpt twice: grey primer on the left, painted on the right."),
       ("knight-solo", "Painted knight", "Turntable", "The painted miniature on its base, turning, with metallic armour and a red tabard.")]),
-    ("vtuber", "Character model art", "For VTubers and streamers",
-     "Chibi character art in 3D, with a hero shot and a waving loop for a stream intro. Each comes in a set with a backdrop made for the overlay.",
-     [("chibi-pink", "Pink cat-ear streamer", "Character", "Twin tails, headphones, a microphone and a wave. Pastel set built for a stream intro."),
-      ("chibi-mint", "Mint cat-ear streamer", "Character", "The same build in a second colourway, to show a character with a range of looks.")]),
     ("models", "Finished character models", "For game developers and studios",
-     "Real models, shown the way they are: sculpts, game-ready characters, a rigged runner and a six-character cast that shares one rig. Each has a full-length view and a close-up.",
+     "Real models, shown the way they are: sculpts, game-ready characters and a rigged runner. Each has a full-length view and a close-up.",
      [("model-knight", "Armoured knight", "Sculpt", "A high-detail armour sculpt in plain clay so the forms read. Thinned from about 1.5 million triangles to about 100,000 for the web."),
       ("model-anime", "Anime character", "Game-ready", "A light, textured anime-style character of about 9,000 triangles."),
       ("model-harpy", "Harpy", "Game-ready", "A character with colour and normal maps, at about 44,000 triangles."),
       ("model-runner", "Rigged runner", "Rigged and animated", "A rigged character in a run cycle. The same rig also has idle, walk and sit clips. Shown in plain clay."),
-      ("model-dress", "Gown character", "Sculpt", "A fully sculpted fantasy gown in plain clay: layered cloth, trim and hair, so the forms read before any colour is added."),
-      ("model-naija", "Naija Life cast", "Game characters", "Six city characters on one shared rig with ten shared animations, light enough for budget phones. From a mobile life-sim in development.")]),    ("environment", "Environment and asset kits", "For game developers and studios",
+      ("model-dress", "Gown character", "Sculpt", "A fully sculpted fantasy gown in plain clay: layered cloth, trim and hair, so the forms read before any colour is added.")]),
+    ("environment", "Environment and asset kits", "For game developers and studios",
      "A modular kit of medieval buildings, shown textured, as plain clay and placed in a scene, so you can judge the modelling, the texturing and the way the pieces sit together.",
      [("village-scene", "Kit placed in a scene", "Environment", "Timber-frame houses with thatch and shingle roofs on a hillside, with trees, fences and a dirt road."),
       ("village-kit", "Medieval village kit, textured", "Asset kit", "Houses, a gatehouse with a wall and two churches, laid out as a set with materials on."),
@@ -57,12 +53,14 @@ GROUPS = [
      "A 3D object a visitor can start, slow down, cut open and take apart in the browser, built in Three.js. These are screenshots of it running.",
      [("engine-v8", "90\u00b0 cross-plane V8", "Interactive 3D", "Start and stop, a live RPM readout, cutaway, exploded view and a part inspector, with the firing order shown per cylinder."),
       ("engine-bench", "V8 on a test bench", "Interactive 3D", "The same engine assembled on a test stand, with slow motion, cutaway, exploded view and a camera reset.")]),
+    ("rigged2d", "Rigged 2D model", "For VTubers and streamers", "A character rigged for Live2D, shown moving in the model viewer.",
+     [("live2d-rig", "Live2D character rig", "Rigged 2D model", "A layered character rigged in Live2D and moving in the viewer, with the parameter panel open. No sound.")]),
     ("process", "Behind the model", "For VTuber and character buyers",
      "A screen recording of a character being worked on in Blender: the mesh, the material setup and the shaded result.",
      [("blender-process", "Anime character in Blender", "Screen recording", "About a minute in Blender, with the outliner, mesh and material panels open. No sound.")]),
 ]
 
-CHAR_IDS = ("vtuber", "models", "process")
+CHAR_IDS = ("models", "rigged2d", "process")
 G3D = [g for g in GROUPS if g[0] not in CHAR_IDS]
 GCHAR = [g for g in GROUPS if g[0] in CHAR_IDS]
 
@@ -74,11 +72,10 @@ MAKE_3D = """      <li><b>Product renders.</b> Hero shots, square listing crops 
       <li><b>Designed layouts.</b> The render set into an ad or a campaign banner, with the type and spacing done for you.</li>
       <li><b>Files for your channels.</b> Stills for your store and ads, and a loop for social.</li>
       <li><b>Characters.</b> Character models and character art have their own page: <a href="characters.html">see the characters</a>.</li>"""
-MAKE_CHAR = """      <li><b>Character model art.</b> A character in 3D with a backdrop and a short loop for a stream intro.</li>
-      <li><b>Game-ready character models.</b> Sculpts, textured characters and a rigged, animated runner, shown as full-length views, close-ups and turntables.</li>
+MAKE_CHAR = """      <li><b>Game-ready character models.</b> Sculpts, textured characters and a rigged, animated runner, shown as full-length views, close-ups and turntables.</li>
       <li><b>Sculpts for review.</b> Plain-clay renders so the forms read before any colour or texture is added.</li>
-      <li><b>Designed layouts.</b> The character set into a stream screen or a banner, with the type and spacing done for you.</li>
-      <li><b>Files for your channels.</b> Stills and a loop for your stream, your store page or social.</li>"""
+      <li><b>Live2D rigging.</b> A layered 2D character rigged to move, for VTubers and streamers.</li>
+      <li><b>Files for your channels.</b> Stills and a loop for your store page, your stream or social.</li>"""
 
 PAGE_TEXT = {
     "3d": dict(
@@ -92,21 +89,20 @@ PAGE_TEXT = {
         title="3D characters and character models | Iffy Studio",
         desc="3D character models and character art: sculpts, textured and game-ready characters, a rigged runner and VTuber-style art. First piece free.",
         eyebrow="3D characters for games, streams and VTubers", h1='Characters built to be <span class="hl">seen close</span>',
-        lede="Sculpts, game-ready models, a rigged runner and character art for streams. Each one is shown full length and in a close-up, so you can judge the modelling before you send anything.",
-        facts="<span>Character sculpts</span><span>Game-ready models</span><span>Turntables</span><span>Stream character art</span><span>Quoted in USD</span>", anchor="#models", make=MAKE_CHAR,
+        lede="Sculpts, game-ready models, a rigged runner and a Live2D rig. The 3D models are shown full length and in a close-up, so you can judge the modelling before you send anything.",
+        facts="<span>Character sculpts</span><span>Game-ready models</span><span>Turntables</span><span>Live2D rigging</span><span>Quoted in USD</span>", anchor="#models", make=MAKE_CHAR,
         contact_h="Send the character or the idea"),
 }
 
 
-VIDEO_ONLY = {"blender-process", "origens-town"}   # shown as a video card only
-VIDEO_LABEL = {"origens-town": "animation"}
+VIDEO_ONLY = {"blender-process", "origens-town", "live2d-rig"}   # shown as a video card only
+VIDEO_LABEL = {"origens-town": "animation", "live2d-rig": "rig recording"}
 STILL_ONLY_NOTE = "pieces with no turntable.mp4 in out_3d are shown as a still only"
 
 
 BANNERS = {
     "product": ("videos", [("serum-ad", "Lumen vitamin C serum: product ad banner"), ("jar-ad", "Cedar & Sage soy candle: product ad banner"), ("lamp-ad", "Brass desk lamp: product ad banner")]),
     "minis": ("ba", [("knights-ad", "Knights of the Ashen Road: miniatures campaign banner, primer next to painted")]),
-    "vtuber": ("videos", [("streamer-ad", "Starting soon stream screen with a pink streamer character"), ("streamer2-ad", "Be right back stream screen with a mint streamer character")]),
 }
 
 
@@ -130,7 +126,7 @@ def loop(slug, title, cap, kind):
     secs = "" if kind == "models" else "5 s "
     if slug in VIDEO_ONLY:
         label, secs = VIDEO_LABEL.get(slug, "recording"), ""
-    wide = " w" if slug == "model-naija" else ""
+    wide = ""
     return (f'<figure class="vidcard{wide}"><video src="{d}/turntable.mp4" poster="{d}/hero.jpg" controls loop muted playsinline preload="none" aria-label="{title} {label}"></video>'
             f'<div class="meta"><b>{title}</b><span>{secs}{label}</span></div><p class="cap">{cap}</p></figure>')
 
@@ -214,7 +210,6 @@ PAGE = """<!doctype html>
       <li><b>Product renders.</b> Hero shots, square listing crops and turntables, with the product lit and set like a studio photo.</li>
       <li><b>Colourways and variants.</b> One model, many looks, so a new colour does not need a new shoot.</li>
       <li><b>Miniature display renders.</b> Primer and painted side by side, plus a turntable for a campaign page.</li>
-      <li><b>Character model art.</b> A character in 3D with a backdrop and a short loop for a stream intro.</li>
       <li><b>Game-ready character models.</b> Sculpts, textured characters and a rigged, animated runner, shown as turntables and loops.</li>
       <li><b>Environment and asset kits.</b> Modular buildings and props, shown textured and in clay, ready to place in a scene.</li>
       <li><b>Interactive 3D.</b> Objects a visitor can start, cut open and take apart in the browser.</li>

@@ -344,3 +344,4 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .dd-panel a[aria-current="page"] { background: var(--panel); box-shadow: inset 3px 0 0 var(--gold); }
 @media (min-width: 721px) and (max-width: 1100px) { .top { gap: 10px 14px; } }
 header.top { position: relative; z-index: 100; }
+@media (min-width: 761px) { .charcards .chcard:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 11px); } }
