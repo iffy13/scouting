@@ -41,6 +41,18 @@
 .platform { background: var(--panel); border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; }
 .platform h3 { margin: 0 0 8px; font-size: 19px; } .platform p { margin: 0 0 10px; color: var(--mute); font-size: 15px; }
 .platform ul { margin: 0; padding-left: 18px; color: #cfd3e0; font-size: 15px; } .platform li { margin-bottom: 5px; }
+/* dev code */
+.cgame { margin-top: 26px; } .cgame h3 { margin: 0 0 4px; }
+.ctabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+.ctab { border: 1px solid #262a38; background: #11131b; color: #9aa0b4; border-radius: 99px; padding: 8px 14px; font-size: 13px; font-weight: 600; touch-action: manipulation; }
+.ctab.on { background: var(--gold); color: #14151c; border-color: transparent; }
+.cpanel { display: none; background: #0a0b10; border: 1px solid #262a38; border-radius: 14px; overflow: hidden; } .cpanel.on { display: block; }
+.cbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid #262a38; font: 500 12px "JetBrains Mono", monospace; color: #6b7187; }
+.ccopy { border: 1px solid #262a38; background: #151824; color: #cfd3e0; border-radius: 8px; padding: 6px 12px; font-size: 12px; min-height: 34px; }
+.cpanel pre { margin: 0; padding: 14px 16px; overflow: auto; font: 500 13px/1.6 "JetBrains Mono", monospace; color: #cfd3e0; max-height: 560px; tab-size: 2; }
+@media (max-width: 860px) { .cpanel pre { font-size: 12px; } }
+.cpanel .k { color: #ff7ab6; } .cpanel .f { color: #7cc7ff; } .cpanel .s { color: #ffd21f; } .cpanel .c { color: #6b7187; }
+.cgame .cap { color: #9aa0b4; margin: 0; }
 </style>
 </head>
 <body data-gallery="dev">
@@ -123,6 +135,7 @@ Remotes.Hit.OnServerEvent:<span class="f">Connect</span>(<span class="k">functio
     </div>
   </section>
 
+  <!--code:begin--><!--code:end-->
   <section id="build" aria-labelledby="build-h">
     <p class="eyebrow">What we build</p>
     <h2 id="build-h">One team, six platforms</h2>
