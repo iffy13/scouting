@@ -170,10 +170,6 @@ PAGE = """<!doctype html>
       <li><b>Designed layouts.</b> The render set into an ad, a campaign banner or a stream screen, with the type and spacing done for you.</li>
       <li><b>Files for your channels.</b> Stills for your store and ads, and a loop for social.</li>
     </ul>
-    <div class="honest">
-      <p class="eyebrow">Where I'm new</p>
-      <p>The product, miniature and streamer pieces are concept work for invented brands and characters, so there are no client results to show. The first section is ray traced in Blender Cycles; the banners, miniatures and streamer pieces after it are stylised renders, not photoreal ones. The sections from Finished character models down are my own models and builds, shown as they are, some in plain clay. I don't yet make rigged VTuber models for apps like VSeeFace or VTube Studio, and I don't sculpt printable files for miniatures. If you need one of those, ask first and I'll tell you straight whether I can do it. The first piece is free, so you judge the file and not my claims.</p>
-    </div>
   </section>
 @@SECTIONS@@
   <section aria-labelledby="steps-h">

@@ -124,10 +124,6 @@ img, video { max-width: 100%; }   /* a 1280px clip must never make a phone page 
 .ba { display: grid; gap: 22px; }
 .ba img { width: 100%; border-radius: 10px; display: block; cursor: zoom-in; }
 
-/* honest panel */
-.honest { display: grid; gap: 10px; background: linear-gradient(160deg, rgba(255,210,31,.07), var(--panel) 55%); border: 1px solid #3a3320; border-left: 3px solid var(--gold); border-radius: 12px; padding: 20px 22px; margin-top: 28px; max-width: 78ch; }
-.honest .eyebrow { margin: 0; color: var(--gold); }
-.honest p { color: #cfd3e0; }
 
 /* rules */
 .rules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 26px; }

@@ -130,10 +130,6 @@ PAGE = """<!doctype html>
       <li><b>Edit and sound.</b> Cuts, pacing, on-screen text and sound, so the clip is ready to post.</li>
       <li><b>Every format.</b> 9:16 for Reels and TikTok, plus landscape cuts for the web and pre-roll.</li>
     </ul>
-    <div class="honest">
-      <p class="eyebrow">Read this first</p>
-      <p>Every clip on this page was made with AI video tools. The people, characters and products in them are generated or invented, and most brands are invented too. A few concept pieces use well-known brand names as a test; none of them are commissioned or endorsed by those brands. The clips are concept and sample work, not paid client campaigns, so I have no client results to show here. I write, direct, generate, edit and add the sound. AI video can wobble on small details, so I check every clip and regenerate what does not hold. A few clips are dark or mature in tone and are labelled that way. The first test clip is free, so you judge the file and not my claims.</p>
-    </div>
   </section>
 @@SECTIONS@@
   <section aria-labelledby="steps-h">
