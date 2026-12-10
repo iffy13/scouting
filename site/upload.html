@@ -533,6 +533,12 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .ul-item.dup .ul-pill { background: rgba(251, 191, 36, .16); color: var(--warn); }
 .ul-item.dup .ul-steps, .ul-item.dup .ul-bar, .ul-item.dup .ul-meta span:nth-child(n+2) { display: none; }
 .ul-sub .linkbtn { white-space: nowrap; flex: none; }
+.ul-act { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.ul-gact { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.ul-b { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); border-radius: 10px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+.ul-b.danger { color: var(--bad); } .ul-b:disabled { opacity: .5; }
+.ul-item.paused .ul-pill { background: rgba(251, 191, 36, .16); color: var(--warn); }
+.ul-item.cancelled { opacity: .7; } .ul-item.cancelled .ul-bar i { background: var(--faint); }
 </style>
 <script>try{var t=localStorage.getItem('scout-dash-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -565,6 +571,12 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <div id="ul-overall" class="ul-overall" hidden>
             <div class="ul-ohead"><b id="ul-otitle"></b><span id="ul-ostat" class="muted"></span></div>
             <div class="ul-bar"><i id="ul-obar"></i></div>
+            <div class="ul-gact" id="ul-gact">
+              <button class="ul-b" data-g="pause" type="button">Pause all</button>
+              <button class="ul-b" data-g="retry" type="button" hidden>Retry failed</button>
+              <button class="ul-b" data-g="clear" type="button" hidden>Clear finished</button>
+              <button class="ul-b danger" data-g="cancel" type="button">Cancel all</button>
+            </div>
           </div>
           <div id="ul-queue" class="ul-queue"></div>
         </div>
@@ -610,7 +622,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const needKey = () => new Error("the key needs Contents: Read and write permission on this repo");
     function gate() { $("ul-need").hidden = !!token; $("ul-form").hidden = !token; }
 
-    function xhrPut(path, content, msg, onp) {                       /* real byte progress while the file is sent */
+    function xhrPut(path, content, msg, onp, handle) {                       /* real byte progress while the file is sent */
       return new Promise((ok, no) => {
         const x = new XMLHttpRequest();
         x.open("PUT", `https://api.github.com/repos/${REPO}/contents/${path}`);
@@ -618,6 +630,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         x.upload.onprogress = e => { if (e.lengthComputable) onp(e.loaded / e.total, false); };
         x.upload.onload = () => onp(1, true);
         const fail = (msg, flags) => no(Object.assign(new Error(msg), flags));
+        if (handle) handle.abort = () => x.abort();
+        x.onabort = () => fail("stopped", { aborted: true });
         x.onload = () => {
           if (x.status >= 200 && x.status < 300) return ok();
           if (x.status === 401) return fail("GitHub refused the key", { auth: true });
@@ -635,17 +649,21 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     }
     const send = (...a) => (window.__ulPut || xhrPut)(...a);
     const wait = ms => new Promise(r => setTimeout(r, ms));
+    const stopped = i => { if (i.ctl) throw Object.assign(new Error(i.ctl), { aborted: true }); };   /* pause or cancel was pressed */
+    const nap = async (i, ms) => { for (let t = 0; t < ms; t += 200) { stopped(i); await wait(200); } };
     const keyOk = async () => { try { return (await api("")).ok; } catch (e) { return false; } };
     /* one part, up to 5 tries: a dropped connection, a busy GitHub or a one-off "key refused" is retried and shown on the card */
     async function sendRetry(item, path, body, msg, onp) {
       for (let k = 1; ; k++) {
-        try { await send(path, body, msg, onp); item.retryMsg = ""; return; }
+        stopped(item);
+        try { item.handle = {}; item.cur = path; await send(path, body, msg, onp, item.handle); item.retryMsg = ""; return; }
         catch (e) {
+          if (e.aborted) throw e;
           if (e.exists) { item.retryMsg = ""; return; }                  /* the part is already there from an earlier try */
           const ok = e.retryable || (e.auth && await keyOk());
           if (!ok || k >= 5) throw (e.auth && !ok) ? new Error("GitHub refused the key (paste a fresh one in Controls)") : e;
           item.retryMsg = `${e.message}. Trying again (${k + 1} of 5)…`; item.state = "read"; draw(item); drawAll();
-          await wait(1500 * k);
+          await nap(item, 1500 * k);
         }
       }
     }
@@ -660,9 +678,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
     /* ---- queue ---- */
     const items = []; let running = false, t0 = 0, doneBytes = 0, samples = [];
-    const counted = () => items.filter(i => !i.rej && i.state !== "dup" && i.state !== "skip");
+    const counted = () => items.filter(i => !i.gone && !i.rej && i.state !== "dup" && i.state !== "skip" && i.state !== "cancelled");
     const total = () => counted().reduce((a, i) => a + i.file.size, 0);
-    const sent = () => items.reduce((a, i) => a + i.sent, 0);
+    const sent = () => counted().reduce((a, i) => a + i.sent, 0);
     function thumb(i) {
       const f = i.file, url = URL.createObjectURL(f);
       return isImg(f.name) ? `<img src="${url}" alt="">` : esc(ext(f.name).toUpperCase() || "FILE");
@@ -684,57 +702,94 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     }
     function draw(i) {
       const pct = Math.min(100, Math.round(i.sent / i.file.size * 100));
-      const st = { queued: "Waiting", read: "Reading", up: "Uploading", save: "Saving", ok: "Saved", bad: "Failed", dup: "Already uploaded", skip: "Skipped" }[i.state];
+      const st = { queued: "Waiting", read: "Reading", up: "Uploading", save: "Saving", ok: "Saved", bad: "Failed", dup: "Already uploaded", skip: "Skipped", paused: "Paused", cancelled: "Cancelled" }[i.state];
       const cls = i.state === "up" || i.state === "read" || i.state === "save" ? "up" : i.state === "queued" || i.state === "skip" ? "" : i.state;
       i.el.className = `ul-item ${cls}`;
+      const btn = (a, t, c) => `<button class="ul-b ${c || ""}" data-act="${a}" data-id="${i.id}" type="button">${t}</button>`;
+      let acts = "";
+      if (["queued", "read", "up", "save"].includes(i.state)) acts = btn("pause", "Pause") + btn("cancel", "Cancel", "danger");
+      else if (i.state === "paused") acts = btn("resume", "Resume") + btn("cancel", "Cancel", "danger");
+      else if (i.state === "bad") acts = (i.rej ? "" : btn("retry", "Try again")) + btn("remove", "Remove");
+      else if (["ok", "cancelled", "skip"].includes(i.state)) acts = btn("remove", "Remove");
       const parts = i.n > 1 ? ` · part ${Math.min(i.part + 1, i.n)} of ${i.n}` : "";
       const step = k => ["read", "up", "ok"].indexOf(k);
-      const cur = i.state === "ok" ? 3 : i.state === "bad" ? -1 : i.state === "queued" ? -1 : (i.state === "read" ? 0 : 1);
+      const cur = i.state === "ok" ? 3 : ["bad", "queued", "paused", "cancelled"].includes(i.state) ? -1 : (i.state === "read" ? 0 : 1);
       const sc = k => (cur > k ? "done" : cur === k ? "on" : "");
       i.el.innerHTML = `<div class="ul-th">${i.th}</div><div class="ul-main">
         <div class="ul-row"><span class="ul-name" title="${esc(i.file.name)}">${esc(i.file.name)}</span><span class="ul-pill">${st}${i.state === "up" ? " " + pct + "%" : ""}</span></div>
         <div class="ul-bar${i.state === "save" || i.state === "read" ? " busy" : ""}"><i style="width:${i.state === "ok" ? 100 : pct}%"></i></div>
         <div class="ul-meta"><span>${mb(i.sent)} of ${mb(i.file.size)}${i.n > 1 ? ` · ${i.n} parts` : ""}${i.state === "up" || i.state === "save" ? parts.replace(/^ · /, " · ") : ""}</span>${i.speed && i.state === "up" ? `<span>${mb(i.speed)}/s</span>` : ""}${i.cat ? `<span>for ${esc(i.catName)}</span>` : ""}</div>
         <div class="ul-steps"><span class="${sc(0)}">Read</span><span class="${sc(1)}">Upload</span><span class="${sc(2)}">Saved to inbox</span></div>
-        ${i.retryMsg ? `<div class="ul-dup">${esc(i.retryMsg)}</div>` : ""}${i.state === "dup" ? `<div class="ul-dup">You already uploaded this file on ${esc(fmtDate(i.dup.d))} (${esc(i.dup.status || "in your history")}). <button class="linkbtn" data-skip="${i.id}" type="button">Skip it</button> <button class="linkbtn" data-force="${i.id}" type="button">Upload anyway</button></div>` : ""}${i.err ? `<div class="ul-err">${esc(i.err)}${i.rej ? "" : ` <button class="linkbtn" data-retry="${i.id}" type="button">Try again</button>`}</div>` : ""}</div>`;
+        ${i.retryMsg ? `<div class="ul-dup">${esc(i.retryMsg)}</div>` : ""}${i.state === "dup" ? `<div class="ul-dup">You already uploaded this file on ${esc(fmtDate(i.dup.d))} (${esc(i.dup.status || "in your history")}). <button class="linkbtn" data-skip="${i.id}" type="button">Skip it</button> <button class="linkbtn" data-force="${i.id}" type="button">Upload anyway</button></div>` : ""}${i.err ? `<div class="ul-err">${esc(i.err)}</div>` : ""}${i.state === "cancelled" ? `<div class="ul-dup">Cancelled${i.cleaned ? `, ${i.cleaned} part${i.cleaned > 1 ? "s" : ""} removed from the inbox` : ""}.</div>` : ""}${acts ? `<div class="ul-act">${acts}</div>` : ""}</div>`;
     }
     function drawAll() {
       const o = $("ul-overall"); if (!items.length) { o.hidden = true; return; }
       o.hidden = false;
-      const T = total() || 1, S = sent(), live = items.some(i => ["read", "up", "save"].includes(i.state));
-      const okN = items.filter(i => i.state === "ok").length, badN = items.filter(i => i.state === "bad").length, nAll = counted().length, dupN = items.filter(i => i.state === "dup").length;
+      const T = total() || 1, S = sent(), live = items.some(i => !i.gone && ["read", "up", "save"].includes(i.state));
+      const okN = items.filter(i => !i.gone && i.state === "ok").length, badN = items.filter(i => !i.gone && i.state === "bad" && !i.rej).length, nAll = counted().length, dupN = items.filter(i => !i.gone && i.state === "dup").length, pauN = items.filter(i => !i.gone && i.state === "paused").length;
       const now = performance.now(); samples.push([now, S]); samples = samples.filter(x => now - x[0] < 6000);
       const sp = samples.length > 1 ? (S - samples[0][1]) / ((now - samples[0][0]) / 1000) : 0;
-      $("ul-otitle").textContent = live ? `Uploading ${okN + 1} of ${nAll}` : badN ? `${okN} of ${nAll} uploaded, ${badN} failed` : dupN ? `${okN} uploaded, ${dupN} already in your history` : `All ${nAll} uploaded`;
+      const waiting = items.some(i => !i.gone && i.state === "queued");
+      $("ul-otitle").textContent = pausedAll ? `Paused: ${okN} of ${nAll} uploaded` : !live && !waiting && pauN ? `${okN} uploaded, ${pauN} paused` : live || waiting ? `Uploading ${okN + 1} of ${nAll}` : badN ? `${okN} of ${nAll} uploaded, ${badN} failed` : dupN ? `${okN} uploaded, ${dupN} already in your history` : `All ${nAll} uploaded`;
       $("ul-ostat").textContent = `${mb(S)} of ${mb(T)}${live && sp > 20000 ? ` · ${mb(sp)}/s · about ${secs((T - S) / sp)} left` : ""}`;
       $("ul-obar").style.width = Math.min(100, S / T * 100) + "%";
       $("ul-obar").parentElement.classList.toggle("busy", live && sp < 20000);
+      const g = k => document.querySelector(`#ul-gact [data-g="${k}"]`);
+      g("pause").textContent = pausedAll ? "Resume all" : "Pause all"; g("pause").hidden = !(live || pausedAll || pauN || items.some(i => !i.gone && i.state === "queued"));
+      g("retry").hidden = !badN; g("clear").hidden = !items.some(i => !i.gone && ["ok", "skip", "cancelled"].includes(i.state));
+      g("cancel").hidden = !items.some(i => !i.gone && ["queued", "read", "up", "save", "paused"].includes(i.state));
     }
     async function work(i, dir, note) {
       i.err = ""; i.state = "read"; draw(i); drawAll();
       for (; i.part < i.n; i.part++) {
         const lo = i.part * PART, chunk = i.n > 1 ? i.file.slice(lo, lo + PART) : i.file, base = lo;
-        i.state = "read"; draw(i); drawAll();
-        const body = await b64(chunk);
+        const ppath = `${dir}/${i.name}${i.n > 1 ? ".part" + String(i.part + 1).padStart(3, "0") : ""}`;
+        i.sent = base; stopped(i); i.state = "read"; draw(i); drawAll();
+        const body = await b64(chunk); stopped(i);
         i.state = "up"; const tt = performance.now();
-        await sendRetry(i, `${dir}/${i.name}${i.n > 1 ? ".part" + String(i.part + 1).padStart(3, "0") : ""}`, body, `Inbox: ${i.file.name}${i.n > 1 ? ` part ${i.part + 1}/${i.n}` : ""}`, (f, finished) => {
+        await sendRetry(i, ppath, body, `Inbox: ${i.file.name}${i.n > 1 ? ` part ${i.part + 1}/${i.n}` : ""}`, (f, finished) => {
           i.sent = base + chunk.size * f; i.speed = chunk.size * f / Math.max(.4, (performance.now() - tt) / 1000);
           if (finished) i.state = "save"; draw(i); drawAll();
         });
-        i.sent = base + chunk.size; i.state = "up";
+        i.sent = base + chunk.size; i.state = "up"; (i.saved = i.saved || []).push(ppath);
       }
       if (note) await sendRetry(i, `${dir}/${i.name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${i.file.name}`, () => {});
       i.state = "ok"; i.sent = i.file.size; draw(i); drawAll();
       await record({ n: i.file.name, s: i.file.size, d: new Date().toISOString(), c: i.cat, st: `${i.dir}/${i.name}`, note: i.note || "" });
     }
+    let pausedAll = false;
+    async function cleanup(i) {                                       /* a cancelled file: remove any parts already in the inbox */
+      const paths = [...new Set((i.saved || []).concat(i.cur && i.state !== "ok" ? [i.cur] : []))]; i.saved = [];
+      for (const p of paths) {
+        try {
+          const r = await api(`/contents/${p}?ref=${UB}`); if (!r.ok) continue;
+          await api(`/contents/${p}`, { method: "DELETE", body: JSON.stringify({ message: "Inbox: cancelled upload", sha: (await r.json()).sha, branch: UB }) });
+        } catch (e) { /* best effort */ }
+      }
+      i.cleaned = paths.length; draw(i); refresh();
+    }
     async function run() {
       if (running) return; running = true;
       try { await ensureBranch(); } catch (e) { items.filter(i => i.state === "queued").forEach(i => { i.state = "bad"; i.err = "Could not start: " + e.message + "."; draw(i); }); running = false; drawAll(); return; }
-      for (const i of items) {
-        if (i.state !== "queued") continue;
-        try { await work(i, i.dir, i.note); } catch (e) { i.state = "bad"; i.err = e.message + "."; draw(i); drawAll(); }
+      while (!pausedAll) {
+        const i = items.find(x => x.state === "queued" && !x.gone); if (!i) break;
+        try { await work(i, i.dir, i.note); }
+        catch (e) {
+          if (e.aborted) {
+            const c = i.ctl; i.ctl = "";
+            if (c === "cancel") { i.state = "cancelled"; draw(i); cleanup(i); } else { i.state = "paused"; i.sent = i.part * PART; draw(i); }
+            drawAll(); continue;
+          }
+          i.state = "bad"; i.err = e.message + "."; draw(i); drawAll();
+        }
       }
       running = false; drawAll(); refresh();
+    }
+    const activeNow = i => ["read", "up", "save"].includes(i.state);
+    function stopItem(i, how) {                                       /* how: "pause" or "cancel" */
+      if (activeNow(i)) { i.ctl = how; try { i.handle && i.handle.abort && i.handle.abort(); } catch (e) { /* ignore */ } return; }
+      if (how === "pause" && i.state === "queued") { i.state = "paused"; draw(i); return; }
+      if (how === "cancel" && (i.state === "queued" || i.state === "paused")) { i.state = "cancelled"; draw(i); if ((i.saved || []).length) cleanup(i); }
     }
     async function add(files) {
       if (!logLoaded) await refresh();
@@ -752,8 +807,27 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const sk = e.target.closest("[data-skip]"), fc = e.target.closest("[data-force]");
       if (sk) { const i = items[+sk.dataset.skip]; i.state = "skip"; i.rej = true; i.el.remove(); drawAll(); return; }
       if (fc) { const i = items[+fc.dataset.force]; i.state = "queued"; i.dup = null; draw(i); run(); return; }
-      const b = e.target.closest("[data-retry]"); if (!b) return;
-      const i = items[+b.dataset.retry]; if (!i || running) return; i.state = "queued"; i.err = ""; draw(i); run();
+      const a = e.target.closest("[data-act]"); if (!a) return;
+      const i = items[+a.dataset.id]; if (!i) return; const act = a.dataset.act;
+      if (act === "pause") stopItem(i, "pause");
+      else if (act === "resume") { pausedAll = false; i.state = "queued"; i.ctl = ""; draw(i); run(); }
+      else if (act === "cancel") { if (!i.sent || confirm("Cancel this upload? Anything already sent is removed from the inbox.")) stopItem(i, "cancel"); }
+      else if (act === "retry") { i.state = "queued"; i.err = ""; i.ctl = ""; draw(i); run(); }
+      else if (act === "remove") { i.gone = true; i.el.remove(); }
+      drawAll();
+    });
+    $("ul-gact").addEventListener("click", e => {
+      const b = e.target.closest("[data-g]"); if (!b) return; const k = b.dataset.g;
+      if (k === "pause") {
+        if (pausedAll) { pausedAll = false; items.forEach(i => { if (i.state === "paused" && !i.gone) { i.state = "queued"; draw(i); } }); run(); }
+        else { pausedAll = true; items.forEach(i => { if (!i.gone && activeNow(i)) stopItem(i, "pause"); }); }
+      } else if (k === "retry") { items.forEach(i => { if (!i.gone && i.state === "bad" && !i.rej) { i.state = "queued"; i.err = ""; i.ctl = ""; draw(i); } }); pausedAll = false; run(); }
+      else if (k === "clear") { items.forEach(i => { if (!i.gone && ["ok", "skip", "cancelled"].includes(i.state)) { i.gone = true; i.el.remove(); } }); }
+      else if (k === "cancel") {
+        if (!confirm("Cancel every upload still in progress? Anything already sent is removed from the inbox.")) return;
+        items.forEach(i => { if (!i.gone && ["queued", "read", "up", "save", "paused"].includes(i.state)) stopItem(i, "cancel"); });
+      }
+      drawAll();
     });
     $("ul-file").addEventListener("change", ev => { const f = [...ev.target.files]; ev.target.value = ""; if (f.length) add(f); });
     const drop = $("ul-drop");
