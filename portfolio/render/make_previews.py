@@ -23,19 +23,19 @@ DISCORD = "iffy_studio"
 W, H = 1200, 630
 INTER_BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 
-TRIPTYCH = ["work/11-roblox-noob-vs-pro.jpg", "work/48-minecraft-day-100.jpg", "steam/work/president-simulator.jpg"]
+TRIPTYCH = ["work/83-roblox-noob-vs-pro-duel.jpg", "work/87-minecraft-1-heart-left.jpg", "steam/work/president-simulator.jpg"]
 PAGES = {
     "index": dict(src=TRIPTYCH, head="Games, animation and art that ship", title="Iffy Studio | Game development, animation, 3D and game art",
                   desc="Game development for Roblox, FiveM, UEFN, Minecraft and Unreal, plus animation, 3D, AI video, thumbnails and Steam art. Fixed quotes. First piece free.",
                   alt="Roblox, Minecraft and Steam artwork by Iffy Studio"),
-    "games": dict(src=["work/11-roblox-noob-vs-pro.jpg"], head="Roblox thumbnails, icons and key art", title="Roblox thumbnails, icons and key art | Iffy Studio",
-                  desc="Game thumbnails, icons and key art for Roblox experiences, built to be read small in the charts. First piece free.", alt="Noob vs Pro Roblox thumbnail"),
-    "minecraft": dict(src=["work/48-minecraft-day-100.jpg"], head="Minecraft key art and thumbnails", title="Minecraft key art and thumbnails | Iffy Studio",
-                      desc="Server art for listings and Discord, thumbnails for Minecraft channels and short showcase animation. First piece free.", alt="Day 100 Minecraft thumbnail"),
+    "games": dict(src=["work/84-roblox-rarest-sword.jpg"], head="Roblox thumbnails, icons and key art", title="Roblox thumbnails, icons and key art | Iffy Studio",
+                  desc="Game thumbnails, icons and key art for Roblox experiences, built to be read small in the charts. First piece free.", alt="Rarest Sword Roblox thumbnail"),
+    "minecraft": dict(src=["work/87-minecraft-1-heart-left.jpg"], head="Minecraft key art and thumbnails", title="Minecraft key art and thumbnails | Iffy Studio",
+                      desc="Server art for listings and Discord, thumbnails for Minecraft channels and short showcase animation. First piece free.", alt="1 Heart Left Minecraft thumbnail"),
     "steam": dict(src=["steam/work/president-simulator.jpg"], head="Steam capsules, key art and trailers", title="Steam capsules, key art and trailers | Iffy Studio",
                   desc="Capsules, library art, logos and trailers made to Valve's sizes. First piece free. DM iffy_studio on Discord.", alt="President Simulator Steam capsule"),
-    "thumbnails": dict(src=["work/33-roblox-max-level.jpg"], head="YouTube thumbnails that get the click", title="YouTube thumbnails that get the click | Iffy Studio",
-                       desc="Thumbnails for Roblox and Minecraft channels, built to be read in the phone feed. First one free.", alt="Max Level YouTube thumbnail"),
+    "thumbnails": dict(src=["work/83-roblox-noob-vs-pro-duel.jpg"], head="YouTube thumbnails that get the click", title="YouTube thumbnails that get the click | Iffy Studio",
+                       desc="Thumbnails for Roblox and Minecraft channels, built to be read in the phone feed. First one free.", alt="Noob vs Pro YouTube thumbnail"),
     "animation": dict(src=["hero/noir.jpg"], head="Roblox animation and cinematics", title="Roblox animation and cinematics | Iffy Studio",
                       desc="Roblox cinematics, combat and VFX animation for Shorts, trailers and channels. First test clip free.", alt="Frame from a Roblox cinematic in the rain"),
     "3d": dict(src=["hero/blender.jpg", "3d/premium/serum-ad.jpg", "3d/premium/knights-ad.jpg"], head="3D renders, miniatures and characters", title="3D product renders, miniatures and characters | Iffy Studio",

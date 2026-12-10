@@ -29,17 +29,14 @@ def img(n, label):
 
 
 REELS = {
-    "index": [("vid", "dev/sword-duel.mp4", "dev/sword-duel.jpg", "Sword duel arena \u00b7 a Roblox game we built", None), NOIR, UNEX, img("11-roblox-noob-vs-pro", "Noob vs Pro \u00b7 Roblox thumbnail"), img("48-minecraft-day-100", "Day 100 \u00b7 Minecraft thumbnail"),
+    "index": [("vid", "dev/sword-duel.mp4", "dev/sword-duel.jpg", "Sword duel arena \u00b7 a Roblox game we built", None), NOIR, UNEX, img("83-roblox-noob-vs-pro-duel", "Noob vs Pro \u00b7 Roblox thumbnail"), img("87-minecraft-1-heart-left", "1 Heart Left \u00b7 Minecraft thumbnail"),
               ("img", "steam/work/president-simulator.jpg", "President Simulator \u00b7 Steam capsule")],
-    "games": [img("11-roblox-noob-vs-pro", "Noob vs Pro \u00b7 Roblox thumbnail"), img("33-roblox-max-level", "Max Level \u00b7 Roblox thumbnail"), NOIR,
-              img("21-roblox-last-jump", "Last Jump \u00b7 Roblox thumbnail"), img("56-roblox-pizza-delivery", "Pizza delivery \u00b7 Roblox animation still"),
-              img("03-roblox-broke", "Broke \u00b7 Roblox thumbnail")],
-    "minecraft": [img("48-minecraft-day-100", "Day 100 \u00b7 Minecraft thumbnail"), img("44-minecraft-who-s-stronger", "Who's Stronger \u00b7 Minecraft thumbnail"),
-                  img("38-minecraft-floor-is-lava", "Floor is Lava \u00b7 Minecraft thumbnail"), NETHERITE,
+    "games": [img("83-roblox-noob-vs-pro-duel", "Noob vs Pro \u00b7 Roblox thumbnail"), img("84-roblox-rarest-sword", "Rarest Sword \u00b7 Roblox thumbnail"), img("85-roblox-escape-the-lava", "Escape \u00b7 Roblox thumbnail"), NOIR,
+              img("86-roblox-pro-vs-hacker", "Pro vs Hacker \u00b7 Roblox thumbnail"), img("56-roblox-pizza-delivery", "Pizza delivery \u00b7 Roblox animation still")],
+    "minecraft": [img("87-minecraft-1-heart-left", "1 Heart Left \u00b7 Minecraft thumbnail"), img("48-minecraft-day-100", "Day 100 \u00b7 Minecraft thumbnail"), img("44-minecraft-who-s-stronger", "Who's Stronger \u00b7 Minecraft thumbnail"), NETHERITE,
                   img("36-minecraft-server-new-season", "New Season \u00b7 Minecraft server key art")],
-    "thumbnails": [img("01-roblox-whos-faster", "Who's Faster? \u00b7 YouTube thumbnail"), img("11-roblox-noob-vs-pro", "Noob vs Pro \u00b7 YouTube thumbnail"), img("33-roblox-max-level", "Max Level \u00b7 YouTube thumbnail"),
-                   img("50-minecraft-who-survives", "Who Survives? \u00b7 YouTube thumbnail"), img("24-minecraft-the-end", "The End? \u00b7 YouTube thumbnail"),
-                   img("07-roblox-don-t-sleep", "Don't Sleep \u00b7 YouTube thumbnail")],
+    "thumbnails": [img("83-roblox-noob-vs-pro-duel", "Noob vs Pro \u00b7 YouTube thumbnail"), img("84-roblox-rarest-sword", "Rarest Sword \u00b7 YouTube thumbnail"), img("85-roblox-escape-the-lava", "Escape \u00b7 YouTube thumbnail"),
+                   img("86-roblox-pro-vs-hacker", "Pro vs Hacker \u00b7 YouTube thumbnail"), img("87-minecraft-1-heart-left", "1 Heart Left \u00b7 YouTube thumbnail"), img("24-minecraft-the-end", "The End? \u00b7 YouTube thumbnail")],
     "animation": [NOIR, CLOSE, LAVA],
     "3d": [("vid", "hero/blender.mp4", "hero/blender.jpg", "Anime character \u00b7 modelled in Blender", "3d/blender-process/turntable.mp4"),
            ("img", "3d/real-serum/hero.jpg", "Lumen serum \u00b7 ray traced in Blender"), ("img", "3d/real-knight/hero.jpg", "Armoured knight \u00b7 ray traced in Blender"),

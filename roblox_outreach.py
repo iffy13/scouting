@@ -1313,7 +1313,7 @@ def run():
         save_leads(leads)
     for l, text in report["replied"]:
         digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l))
-        if l.get("latest_video_id") and os.getenv("GEMINI_API_KEY") and not DRY:
+        if l.get("latest_video_id") and os.getenv("GEMINI_API_KEY") and os.getenv("AI_SAMPLES") == "1" and not DRY:   # AI-made samples are OFF by default: buyers said they look AI
             try:  # finished samples, made by the image model, straight to Telegram
                 from thumb_maker import make_samples
                 make_samples(l["latest_video_id"], niche_of(l), l.get("latest_title", ""), l.get("channel", ""))
