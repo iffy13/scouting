@@ -173,6 +173,7 @@ def inbox(leads):
             "subscribers": l.get("subscribers"), "discord": l.get("discord", ""), "whatsapp": l.get("whatsapp", ""),
             "found": (l.get("found") or "")[:10], "sent": (l.get("sent_at") or "")[:16], "followup": (l.get("followup_at") or "")[:16],
             "replied": (l.get("replied_at") or "")[:16], "from_box": l.get("sender", ""),
+            "msgid": l.get("message_id") if str(l.get("message_id") or "").startswith("<") else "",
             "subject": l.get("sent_subject", ""), "our_email": (l.get("sent_body") or "")[:3000],
             "their_reply": (l.get("reply_text") or "")[:1500],
         })

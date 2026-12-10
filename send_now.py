@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Send now: emails the leads you pressed Send on in the dashboard, straight away, without waiting for the queue.
+
+  python send_now.py --lids 1a2b3c4d5e,6f7a8b9c0d
+
+A lead id is the first 10 characters of the SHA-1 of the lead's email (never the email itself, so it can sit in the run's
+title and logs). A waiting lead gets its first email; a lead already emailed once gets its follow-up, in the same thread,
+from the same mailbox.
+
+The sending run keeps its own copy of the leads, so what is sent here is recorded in manual_sends/sent.json (its own
+cache). The sending run merges that record at its start, and before every email it checks which leads have a Send now run
+in progress, so nobody is emailed twice.
+"""
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+import digest
+import hq_state
+import roblox_outreach as o
+
+MANUAL_DIR = os.getenv("MANUAL_SENDS_DIR", "manual_sends")
+MANUAL = os.path.join(MANUAL_DIR, "sent.json")
+
+
+def load_manual():
+    try:
+        return json.load(open(MANUAL))
+    except Exception:
+        return {}
+
+
+def main():
+    args = sys.argv[1:]
+    lids = [x.strip().lower() for x in (args[args.index("--lids") + 1] if "--lids" in args else "").split(",") if x.strip()][:20]
+    if not lids:
+        print("No lead ids given.")
+        return 1
+    leads, manual = o.load_leads(), load_manual()
+    by = {hq_state.lid(l.get("email", "")): l for l in leads}
+    from sender.gmail_client import MultiGmailService
+    svc = MultiGmailService(mode="all")
+    primary = o.pick_mailbox(svc)
+    if not primary:
+        print("The main mailbox is not connected.")
+        digest.urgent("Send now failed: the main mailbox is not connected. Check the mailbox secrets.")
+        return 1
+    boxes = o.sending_boxes(svc, primary)
+    cfg = o.box_settings(boxes, primary)
+    blocks = hq_state.blocked_sets(hq_state.load())
+    sent, failed = [], []
+    for lid in lids:
+        l = by.get(lid)
+        if not l:
+            failed.append((lid, "lead not found (it may have been removed)"))
+            continue
+        name = l.get("channel") or l.get("game") or l.get("name") or l["email"]
+        rec = manual.get(lid) or {}
+        first = rec.get("first") or {}
+        status = l.get("status", "new")
+        if first and status == "new":
+            status = "sent"          # sent here earlier, not merged into the sending run's copy yet
+        if rec.get("followup"):
+            status = "followed_up"
+        if hq_state.is_blocked(l.get("email"), *blocks) or l.get("no_followup"):
+            failed.append((name, "blocked in the dashboard"))
+            continue
+        if status == "new":
+            ok, why = o.verify_address(l)
+            if ok is None or not ok:
+                failed.append((name, why if ok is not None else "the address isn't confirmed yet (MillionVerifier credits?)"))
+                continue
+            line = o.lead_line(l)
+            own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]
+            box = (own or [primary])[0]
+            subject, body = o.compose(l)
+            follow = False
+        elif status == "sent":
+            when = first.get("at") or l.get("sent_at") or ""
+            try:
+                age_h = (datetime.now(timezone.utc) - datetime.fromisoformat(when)).total_seconds() / 3600
+            except Exception:
+                age_h = 999
+            if age_h < 24:
+                failed.append((name, "first email went out less than a day ago; a follow-up that soon looks pushy"))
+                continue
+            box = l.get("sender") or first.get("sender") or primary
+            if box not in boxes:
+                failed.append((name, "the mailbox that wrote first isn't connected"))
+                continue
+            subject, body = o.compose_followup(dict(l, **({"sent_subject": first["subject"]} if first.get("subject") else {})))
+            follow = True
+        else:
+            failed.append((name, f"already {status.replace('_', ' ')}"))
+            continue
+        probs = o.lint(subject, body)
+        if probs:
+            failed.append((name, f"the email didn't pass the spam check ({', '.join(probs)})"))
+            continue
+        tid = l.get("thread_id") or first.get("thread_id")
+        mid = l.get("message_id") or first.get("message_id")
+        res = svc.send_email(l["email"], subject, body, from_account_email=box,
+                             thread_id=tid if follow else None, in_reply_to=mid if follow else None)
+        if not res:
+            failed.append((name, f"the mail server refused it ({svc.last_failure or 'unknown'})"))
+            continue
+        stamp = datetime.now(timezone.utc).isoformat()
+        rec = manual.setdefault(lid, {})
+        if follow:
+            rec["followup"] = {"at": stamp, "sender": box}
+        else:
+            rec["first"] = {"at": stamp, "sender": box, "subject": subject, "body": body,
+                            "thread_id": res.get("thread_id"), "message_id": res.get("message_id")}
+        os.makedirs(MANUAL_DIR, exist_ok=True)
+        json.dump(manual, open(MANUAL, "w"))
+        sent.append((name, l["email"], box, follow))
+        print(f"sent {'follow-up' if follow else 'first email'} to {o.mask(l['email'])} from {o.mask(box)}")
+    lines = []
+    if sent:
+        lines.append("SENT NOW: " + "; ".join(f"{n} <{e}> ({'follow-up' if f else 'first email'} from {b})" for n, e, b, f in sent))
+    if failed:
+        lines.append("NOT SENT: " + "; ".join(f"{n}: {why}" for n, why in failed))
+    for n, why in failed:
+        print(f"not sent: {why}")
+    if lines:
+        digest.urgent("\n".join(lines))
+    return 0 if sent else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

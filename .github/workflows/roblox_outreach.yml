@@ -127,6 +127,12 @@ jobs:
           path: roblox_scout_state
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
+      - name: Read what Send now (dashboard) sent
+        uses: actions/cache/restore@v4
+        with:
+          path: manual_sends
+          key: manual-sends-${{ github.run_id }}
+          restore-keys: manual-sends-
       - name: Find more email leads when fewer than 15 are waiting
         run: |
           n=$(python -c "import json;print(sum(1 for l in json.load(open('roblox_scout_state/email_leads.json')) if l.get('status','new')=='new'))" 2>/dev/null || echo 0)

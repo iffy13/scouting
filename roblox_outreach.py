@@ -1263,6 +1263,60 @@ def guard_boxes(leads, boxes, primary, left):
         json.dump(paused, open(path, "w"))
 
 
+def merge_manual(leads):
+    """Emails sent with Send now (dashboard) are recorded in manual_sends/sent.json: copy them into the leads."""
+    import hq_state
+    try:
+        manual = json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "sent.json")))
+    except Exception:
+        return 0
+    by = {hq_state.lid(l.get("email", "")): l for l in leads}
+    n = 0
+    for lid, rec in manual.items():
+        l, f, fu = by.get(lid), rec.get("first"), rec.get("followup")
+        if not l:
+            continue
+        if f and l.get("status", "new") == "new":
+            l.update(status="sent", sent_at=f["at"], sender=f["sender"], sent_subject=f.get("subject", ""), sent_body=f.get("body", ""),
+                     thread_id=f.get("thread_id"), message_id=f.get("message_id"), sent_via="dashboard")
+            n += 1
+        if fu and l.get("status") == "sent" and not l.get("followup_at"):
+            l.update(status="followed_up", followup_at=fu["at"])
+            n += 1
+    if n:
+        print(f"{n} emails sent from the dashboard (Send now) added to the leads")
+        if not DRY:
+            save_leads(leads)
+    return n
+
+
+_claims = {"at": 0.0, "lids": set()}
+
+
+def claimed():
+    """Lead ids that a Send now run (dashboard) is handling or handled in the last 6 hours: never emailed here too."""
+    if time.time() - _claims["at"] < 60:
+        return _claims["lids"]
+    repo, tok = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
+    lids = set()
+    if repo and tok:
+        import urllib.request
+        try:
+            req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/send_lead.yml/runs?per_page=40",
+                                         headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+            cutoff = (now() - timedelta(hours=6)).isoformat()[:19]
+            for r in json.load(urllib.request.urlopen(req, timeout=15)).get("workflow_runs", []):
+                if (r.get("created_at") or "")[:19] < cutoff:
+                    continue
+                title = r.get("display_title") or r.get("name") or ""
+                if "Send now:" in title:
+                    lids |= {x.strip().lower() for x in title.split("Send now:", 1)[1].split(",") if x.strip()}
+        except Exception as e:
+            print(f"Send now runs not checked ({type(e).__name__})")
+    _claims.update(at=time.time(), lids=lids)
+    return lids
+
+
 def purge_india(leads):
     """Deletes Indian leads that were never emailed (they are not worth emailing); leads already emailed keep their history."""
     try:
@@ -1387,6 +1441,7 @@ def run():
                  "(MAILBOX_MAP_JSON and the ACCOUNT_*_JSON or SMTP_ACCOUNTS_JSON tokens), or set the ROBLOX_MAILBOX "
                  "variable to a connected address. Nothing was sent.")
         return
+    merge_manual(leads)
     apply_blocks(leads)
     purge_india(leads)
     boxes = sending_boxes(svc, mailbox)
@@ -1395,6 +1450,16 @@ def run():
     for b in boxes:   # a daily limit set in the dashboard; a warming mailbox still never goes above its warm-up level
         if cfg[b]["cap"] is not None:
             caps[b] = int(cfg[b]["cap"]) if b == mailbox else min(caps[b], int(cfg[b]["cap"]))
+    try:   # "Send more today" in the dashboard: extra emails on top of the limit, for today only
+        import hq_state
+        extra = hq_state.load().get("extra") or {}
+        if extra.get("date") == now().date().isoformat():
+            for b, n in (extra.get("boxes") or {}).items():
+                if b in caps and int(n) > 0:
+                    caps[b] += int(n)
+                    print(f"{mask(b)}: {int(n)} extra emails today (dashboard)")
+    except Exception as e:
+        print(f"extra emails not applied ({type(e).__name__})")
     total_cap = sum(caps.values())
     left = {b: max(0, caps[b] - sent_by(leads, b, mailbox)) for b in boxes}
     print(f"sending from {', '.join(f'{mask(b)} ({caps[b]} a day)' for b in boxes)}")
@@ -1523,7 +1588,7 @@ def run():
                        "cap_today": total_cap, "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR],
                        "lines": LINES,
                        "mailboxes": [{"address": b, "main": b == mailbox, "cap": caps[b], "sent_today": sent_by(leads, b, mailbox),
-                                      "settings": cfg[b], "warm_cap": box_caps([b], mailbox)[0][b] if b != mailbox else None,
+                                      "settings": cfg[b], "login": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b), "warm_cap": box_caps([b], mailbox)[0][b] if b != mailbox else None,
                                       "since": box_since.get(b, ""), "host": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("host", ""),
                                       "sent_total": sum(1 for l in leads if l.get("sender") == b and l.get("sent_at")),
                                       "replies": sum(1 for l in leads if l.get("sender") == b and l.get("status") == "replied"),
@@ -1571,6 +1636,9 @@ def run():
         box = l["sender"]   # a follow-up always comes from the mailbox that wrote first
         if left[box] <= 0:
             continue
+        import hq_state
+        if hq_state.lid(l["email"]) in claimed():
+            continue   # being sent from the dashboard right now
         subject, body = compose_followup(l)
         if first_sent:
             gap()
@@ -1722,6 +1790,9 @@ def run():
             print(f"skipped {mask(l['email'])}: {probs}")
             l["status"] = "skipped"
             continue
+        import hq_state
+        if hq_state.lid(l["email"]) in claimed():
+            continue   # being sent from the dashboard right now
         line = lead_line(l)
         mine = [b for b in boxes if left[b] > 0 and line in cfg[b]["lines"]]
         if not mine and not any(line in cfg[b]["lines"] and cfg[b]["on"] for b in boxes):
