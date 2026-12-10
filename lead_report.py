@@ -29,7 +29,9 @@ SOURCE = {   # source -> (where it came from, which tool found it)
     "web_edu": ("Class or school website", "Serper"), "web_creator": ("Creator website or link page", "Serper"),
     "3d_minis": ("Miniature or STL brand", "Serper"), "3d_product": ("E-commerce brand", "Serper"),
     "3d_aivideo": ("AI video buyer (brands, restaurants, artists, authors...)", "Serper"),
-    "3d_vtuber": ("VTuber", "YouTube Data API (free)"),
+    "3d_vtuber": ("VTuber (web)", "Serper"),
+    "3d_characters": ("Game studio needing 3D characters", "Serper"),
+    "youtube": ("YouTube search", "YouTube Data API (free)"),
 }
 
 

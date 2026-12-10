@@ -99,7 +99,7 @@ def alerts(stats, health, now):
         if health.get("paused_by_bounces"):
             a.append(["high", "Sending is paused: too many bounces", "Tell Claude; the lead checks need tightening before sending resumes."])
         if health.get("gmail_login_errors"):
-            a.append(["medium", "The Gmail login needs reconnecting", "Run add_account.py on your computer and update the mailbox secret. Sending still works through another route."])
+            a.append(["low", "An old Gmail connection doesn't log in", "It isn't used for sending (both mailboxes send through their own login). Run add_account.py on your computer to reconnect it, or ask Claude to remove it."])
         rs = health.get("recent_sent") or 0
         if rs >= 20 and (health.get("recent_bounced") or 0) / rs > 0.05:
             a.append(["medium", f"Bounces are {100 * health['recent_bounced'] // rs}% of recent emails", "Above 5% hurts your domain. MillionVerifier or ZeroBounce would catch bad addresses first."])
@@ -180,8 +180,11 @@ def inbox(leads):
 
 
 TODO = [  # your own to-do list, shown on the Overview tab; delete a line once done
-    ["Create more mailboxes on iffystudio.site", "For example hello@ and team@iffystudio.site, as real mailboxes with Zoho Mail or Google Workspace. Add each as a MAILBOX_2_JSON secret; they warm up and share the sending by themselves."],
-    ["Choose a mail provider for the new mailboxes", "Free Gmail forwarding can't add sending capacity or DKIM. Zoho Mail Lite or Google Workspace can. See Mail health, More sending mailboxes."],
+    ["Top up MillionVerifier", "Gmail, Yahoo and Hotmail leads are only emailed once MillionVerifier confirms them. With no credits they wait. millionverifier.com, the smallest pack lasts weeks."],
+    ["Fill in your quick replies", "Controls, Quick replies: your prices, WhatsApp number and payment details, so answering a buyer takes two taps."],
+    ["Turn on the daily spam test", "A fresh Gmail with an app password, added as the SPAM_TEST_INBOX_JSON secret. Steps on the Health tab."],
+    ["Move your mail to Zoho for DKIM", "Both mailboxes are free Gmails, so iffystudio.site has no DKIM. Zoho Mail Lite (about $1 a mailbox a month) fixes it. Ask Claude to walk you through it."],
+    ["Send Claude your Roblox game links", "A Play button next to each game on the Game dev page convinces buyers more than any clip."],
 ]
 
 
@@ -208,11 +211,12 @@ def upcoming(leads):
     import hq_state
     up = load("upcoming.json", {})
     by = {(l.get("email") or "").lower(): l for l in leads}
+    box_for = {str(e).lower(): b for e, b in (up.get("boxes") or {}).items()}
     def row(e, due=""):
         l = by.get((e or "").lower())
         if not l:
             return None
-        return {"lid": hq_state.lid(e), "name": l.get("channel") or l.get("game") or l.get("name") or "", "email": e,
+        return {"lid": hq_state.lid(e), "name": l.get("channel") or l.get("game") or l.get("name") or "", "email": e, "box": box_for.get(e.lower(), ""),
                 "niche": l.get("niche", ""), "country": place(l)[0], "url": l.get("url", ""), "due": due,
                 "status": l.get("status", "new"), "subject": l.get("sent_subject", "")}
     return {"at": up.get("at", ""), "send_hours": up.get("send_hours"),
