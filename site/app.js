@@ -23,8 +23,11 @@
   document.querySelectorAll(".nav a").forEach(a => {
     if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page");
   });
-  { const nav = document.querySelector(".nav"), cur = nav && nav.querySelector('a[aria-current="page"]');   /* on a phone the menu scrolls sideways: show the current page */
-    if (cur) nav.scrollLeft = Math.max(0, cur.offsetLeft - 16); }
+  { /* the menu groups: mark the group that holds this page, keep one open at a time, close on outside click or Escape */
+    const dds = [...document.querySelectorAll(".nav .dd")];
+    dds.forEach(d => { if (d.querySelector('a[aria-current="page"]')) d.classList.add("cur"); d.addEventListener("toggle", () => { if (d.open) dds.forEach(o => { if (o !== d) o.open = false; }); }); });
+    document.addEventListener("click", e => { if (!e.target.closest(".nav")) dds.forEach(o => { o.open = false; }); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") dds.forEach(o => { if (o.open) { o.open = false; const s = o.querySelector("summary"); if (s) s.focus(); } }); }); }
 
   fetch("works.json", { cache: "no-store" }).then(r => r.json()).then(d => {
     if ((d.work || []).some(w => GAMING.has(w.game))) document.querySelectorAll('[data-needs="gaming"]').forEach(el => { el.hidden = false; });
