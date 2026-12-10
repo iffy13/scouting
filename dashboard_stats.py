@@ -104,7 +104,7 @@ def alerts(stats, health, now):
         if rs >= 20 and (health.get("recent_bounced") or 0) / rs > 0.05:
             a.append(["medium", f"Bounces are {100 * health['recent_bounced'] // rs}% of recent emails", "Above 5% hurts your domain. MillionVerifier or ZeroBounce would catch bad addresses first."])
     mv = (health or {}).get("mv_credits")
-    if mv is not None and mv < 200:
+    if mv is not None and mv < 200 and os.getenv("STRICT_FREE_MAIL", "0") == "1":
         a.append(["high" if mv < 20 else "medium", f"MillionVerifier: {mv} credits left",
                   "Without credits, Gmail, Yahoo and Hotmail leads are held back so they can't bounce. Top up at millionverifier.com."])
     bal = (stats.get("serper") or {}).get("balance")
@@ -181,7 +181,6 @@ def inbox(leads):
 
 
 TODO = [  # your own to-do list, shown on the Overview tab; delete a line once done
-    ["Top up MillionVerifier", "Gmail, Yahoo and Hotmail leads are only emailed once MillionVerifier confirms them. With no credits they wait. millionverifier.com, the smallest pack lasts weeks."],
     ["Fill in your quick replies", "Controls, Quick replies: your prices, WhatsApp number and payment details, so answering a buyer takes two taps."],
     ["Turn on the daily spam test", "A fresh Gmail with an app password, added as the SPAM_TEST_INBOX_JSON secret. Steps on the Health tab."],
     ["Move your mail to Zoho for DKIM", "Both mailboxes are free Gmails, so iffystudio.site has no DKIM. Zoho Mail Lite (about $1 a mailbox a month) fixes it. Ask Claude to walk you through it."],

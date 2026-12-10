@@ -1,0 +1,92 @@
+name: Send reply
+
+# Started from the dashboard (Inbox: Send reply). Sends the reply you wrote, from the mailbox the person wrote to, in the
+# same thread. The text is read from the encrypted dashboard state (HQ_STATE outbox); only a random id is in the title.
+run-name: "Reply: ${{ inputs.id }}"
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Reply id (from the dashboard)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REPLY_ID: ${{ inputs.id }}
+      SENDER_NAME: ${{ secrets.SENDER_NAME }}
+      POSTAL_ADDRESS: ${{ secrets.POSTAL_ADDRESS }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      MAILBOX_MAP_JSON: ${{ secrets.MAILBOX_MAP_JSON }}
+      SMTP_ACCOUNTS_JSON: ${{ secrets.SMTP_ACCOUNTS_JSON }}
+      MAILBOX_2_JSON: ${{ secrets.MAILBOX_2_JSON }}
+      MAILBOX_3_JSON: ${{ secrets.MAILBOX_3_JSON }}
+      MAILBOX_4_JSON: ${{ secrets.MAILBOX_4_JSON }}
+      MAILBOX_5_JSON: ${{ secrets.MAILBOX_5_JSON }}
+      MAILBOX_6_JSON: ${{ secrets.MAILBOX_6_JSON }}
+      SPAM_TEST_INBOX_JSON: ${{ secrets.SPAM_TEST_INBOX_JSON }}   # daily inbox placement test (spam_test.py)
+      HQ_STATE: ${{ vars.HQ_STATE }}                              # encrypted dashboard state: blocked people and domains
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}       # decrypts HQ_STATE
+      GH_TOKEN: ${{ github.token }}                               # starts a dashboard refresh when replies come in
+      ROBLOX_MAILBOXES_OFF: ${{ vars.ROBLOX_MAILBOXES_OFF }}
+      MAILBOX_MAX: ${{ vars.MAILBOX_MAX || '100' }}   # each extra mailbox warms up to this, like samuel@'s 100
+      YT_SHARE: ${{ vars.YT_SHARE || '0' }}         # most of each day's first emails that go to YouTubers (thumbnail pitch)
+      ACCOUNT_WHATSAPP_JSON: ${{ secrets.ACCOUNT_WHATSAPP_JSON }}
+      ACCOUNT_RECEPTIONIST_JSON: ${{ secrets.ACCOUNT_RECEPTIONIST_JSON }}
+      ACCOUNT_BOOKS_JSON: ${{ secrets.ACCOUNT_BOOKS_JSON }}
+      SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MILLION_VERIFIER_API_KEY: ${{ secrets.MILLION_VERIFIER_API_KEY }}
+      GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
+      DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
+      ROBLOX_MAILBOX: ${{ vars.ROBLOX_MAILBOX }}
+      YT_MAX_SUBS: ${{ vars.YT_MAX_SUBS || '10000' }}
+      ROBLOX_DAILY_CAP: ${{ vars.ROBLOX_DAILY_CAP || '100' }}
+      ROBLOX_PER_RUN: ${{ vars.ROBLOX_PER_RUN || '10' }}
+      ROBLOX_OUTREACH_PAUSED: ${{ vars.ROBLOX_OUTREACH_PAUSED || 'false' }}
+      NICHE_SHARES: ${{ vars.NICHE_SHARES }}
+      SKIP_COUNTRIES: ${{ vars.SKIP_COUNTRIES || 'IN' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install packages
+        run: pip install -r requirements.txt
+      - name: Write mailbox files from secrets
+        run: |
+          printf '%s' "$MAILBOX_MAP_JSON" > mailbox_map.json
+          python autopilot.py --prepare
+      - name: Read the saved leads (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Read what was sent from the dashboard before
+        uses: actions/cache/restore@v4
+        with:
+          path: manual_sends
+          key: manual-sends-${{ github.run_id }}
+          restore-keys: manual-sends-
+      - name: Send
+        run: |
+          case "$REPLY_ID" in *[!0-9a-f]*|"") echo "reply id must be hex"; exit 1;; esac
+          python send_reply.py --id "$REPLY_ID"
+      - name: Save what was sent
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: manual_sends
+          key: manual-sends-${{ github.run_id }}

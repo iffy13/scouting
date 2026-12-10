@@ -581,6 +581,12 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .choice .btn { text-decoration: none; color: var(--ink); text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; }
 .choice .btn small { font-weight: 400; color: var(--mute); font-size: 12.5px; }
 .choice .btn.primary, .choice .btn.primary small { color: #fff; }
+.lrow.pickable { grid-template-columns: auto auto 1fr auto; }
+.lrow.pickable .pick { grid-row: 1 / span 2; width: 20px; height: 20px; accent-color: var(--brand-1); }
+.lrow.pickable .nm, .lrow.pickable .sub { grid-column: 3; }
+.lrow.pickable .act { grid-column: 4; }
+.lrow.pickable .avatar { grid-row: 1 / span 2; }
+.bulkbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 4px 0 8px; }
 </style>
 </head>
 <body>
@@ -694,11 +700,14 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <div class="card">
         <h2>Find a lead</h2>
         <input id="lq" type="search" placeholder="Name, email, website or niche" aria-label="Search all leads" autocomplete="off">
+        <div class="bulkbar" id="lq-bulk" hidden><span class="muted" id="lq-picked"></span><button class="btn sm primary" type="button" id="send-picked-2">Send selected</button></div>
         <p class="muted" id="lq-sum" style="margin:8px 0 0"></p>
         <div id="lq-list"></div>
       </div>
       <div class="grid two">
         <div class="card"><div class="chart-head"><h2>Coming up next</h2><span class="muted" id="up-at"></span></div>
+          <div class="bulkbar"><label class="check" style="margin:0"><input type="checkbox" id="pick-all"> Select all</label>
+            <button class="btn sm primary" type="button" id="send-picked" disabled>Send selected</button></div>
           <div id="up-first"></div></div>
         <div class="card"><h2>Follow-ups due in the next 2 days</h2><div id="up-fu"></div></div>
       </div>
@@ -1357,8 +1366,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     if (h.at) {
       const sentRecent = h.recent_sent || 0, bounced = h.recent_bounced || 0, bpct = sentRecent ? Math.round(100 * bounced / sentRecent) : 0;
       const sendas = h.smtp_host === "smtp.gmail.com" && h.login_is_mailbox === false;
-      const mvRow = h.mv_credits == null ? "" : checkRow(h.mv_credits >= 200 ? true : h.mv_credits >= 20 ? null : false, `Address checks: ${fmt(h.mv_credits)} MillionVerifier credits`,
-        (h.held_unverified ? `${fmt(h.held_unverified)} Gmail, Yahoo or Hotmail leads waited in the last run because they couldn't be confirmed. ` : "") + "Free-mail addresses are only emailed once MillionVerifier confirms them, so they can't bounce.");
+      const mvRow = h.mv_credits ? checkRow(true, `Address checks: ${fmt(h.mv_credits)} MillionVerifier credits`, "Addresses are double-checked while credits last.")
+        : checkRow(null, "Address checks: the free basic check", "Each address is checked for a working mail server. Bounces are watched instead: a mailbox with 2 recent bounces rests for the day, and all sending pauses above 10%.");
       $("mailbox").innerHTML = mvRow + `<div class="check-row"><i class="dot ${sendas ? "run" : "ok"}"></i><div><b>${esc(h.mailbox)}</b><p>${sendas ? "Sent through a free Gmail (Send mail as)" : h.mailbox_type === "gmail" ? "Google login" : "Own-domain mailbox"} · ${fmt(h.sent_today)} of ${fmt(h.cap_today)} sent today · sends ${h.send_hours[0]}:00 to ${h.send_hours[1]}:00 UTC</p></div></div>`
         + (h.gmail_login_errors ? checkRow(null, "An old Gmail connection doesn't log in", "Not used for sending: both mailboxes send through their own login. Reconnect it with add_account.py, or ask Claude to remove it.") : "")
         + `<p class="muted" style="margin:8px 0 0">Checked ${ago(h.at)}.</p>`;
@@ -1454,6 +1463,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       ta.value = text; card.querySelector(".qr-warn").hidden = !/\[[^\]]+\]/.test(text);
       ta.style.height = "auto"; ta.style.height = Math.min(420, ta.scrollHeight + 4) + "px";
     }
+    const sr = e.target.closest("[data-sendreply]");
+    if (sr) { sendReply(m, card, sr); return; }
     const rp = e.target.closest("[data-reply]");
     if (rp) { replyChooser(m, (card.querySelector(".qr-text") || {}).value || ""); return; }
     if (qa) {
@@ -1742,8 +1753,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       <textarea class="qr-text" placeholder="Pick a quick reply above, or write your own" aria-label="Reply text"></textarea>
       <p class="hint qr-warn" hidden>Some [brackets] still need filling in. Edit them once in Controls, Quick replies.</p>
       ${m.lang && m.lang !== "English" ? `<p class="hint">They wrote in ${esc(m.lang)}. Translate your reply before sending (paste it to Claude).</p>` : ""}
-      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-reply="1">Reply with this</button></div>
-      <p class="hint">Choose Gmail or your mail app; the text is copied so you can paste it into the reply.</p></div>`;
+      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-sendreply="1">Send reply</button>
+        <button class="btn" type="button" data-reply="1">Open in Gmail or mail app</button></div>
+      <p class="hint sr-note">Send reply emails it straight away from ${esc(m.from_box || "your mailbox")}, in the same thread. No Gmail needed.</p></div>`;
   }
 
   /* ---------- money on the home screen ---------- */
@@ -1798,7 +1810,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     LEAD_BY = new Map(LEADS.map(l => [l.lid, l]));
   }
   const day = iso => iso ? new Date(iso.length > 10 && !/(Z|[+-]\d\d:?\d\d)$/i.test(iso) ? iso + "Z" : iso).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
-  const leadRow = (l, act) => `<div class="lrow" data-lead="${esc(l.lid)}"><span class="avatar" style="--av:${avatarBg(l.name || l.email)}">${esc((l.name || l.email || "?").trim().charAt(0).toUpperCase())}</span>
+  const leadRow = (l, act, pick) => `<div class="lrow${pick ? " pickable" : ""}" data-lead="${esc(l.lid)}">${pick ? `<input type="checkbox" class="pick" data-pick="${esc(l.lid)}"${PICKED.has(l.lid) ? " checked" : ""} aria-label="Select ${esc(l.name || l.email)}">` : ""}<span class="avatar" style="--av:${avatarBg(l.name || l.email)}">${esc((l.name || l.email || "?").trim().charAt(0).toUpperCase())}</span>
     <div class="nm">${esc(l.name || l.email)}</div><div class="act">${act || ""}</div>
     <div class="sub">${[flag(l.country), esc(NICHE_LABEL[l.niche] || l.niche), esc(l.email)].filter(Boolean).join(" · ")}</div></div>`;
   const statusPill = l => {
@@ -1812,7 +1824,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     if (!q) { $("lq-sum").textContent = `Search all ${fmt(LEADS.length)} leads, then tap one to see everything that happened with them.`; $("lq-list").innerHTML = ""; return; }
     const hits = LEADS.filter(l => l.hay.includes(q));
     $("lq-sum").textContent = `${fmt(hits.length)} found${hits.length > 40 ? ", showing the newest 40" : ""}`;
-    $("lq-list").innerHTML = hits.slice(0, 40).map(l => leadRow(l, sendBtn(l) || statusPill(l))).join("");
+    $("lq-list").innerHTML = hits.slice(0, 40).map(l => leadRow(l, sendBtn(l) || statusPill(l), canSend(l))).join("");
   }
   function openLead(lid) {
     const l = LEAD_BY.get(lid) || (() => { const m = INBOX.find(x => x.lid === lid); return m && { lid, name: m.name, email: m.email, source: m.source, niche: m.niche,
@@ -1868,7 +1880,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     $("up-at").textContent = up.at ? `as of ${ago(up.at)}` : "";
     const skipBtn = (l, label) => isBlocked(l.email) ? `<button class="btn sm" type="button" data-unskip="${esc(l.email)}">Undo</button>`
       : `<button class="btn sm" type="button" data-skip="${esc(l.email)}">${label}</button>`;
-    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 15).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip")).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
+    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 15).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
       + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
       : `<p class="muted">Appears after the next sending run.</p>`;
     $("up-fu").innerHTML = (up.followups || []).length ? up.followups.map(l => leadRow({ ...l, email: l.email }, skipBtn(l, "No follow-up"))
@@ -2169,29 +2181,31 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   const sendLabel = (lid, l) => ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
   const sendBtn = l => canSend(l) || SENDING[l.lid] ? `<button class="btn sm sendbtn${SENDING[l.lid] === "done" ? " done" : SENDING[l.lid] && SENDING[l.lid] !== "fail" ? " busy" : ""}" type="button" data-send="${esc(l.lid)}">${sendLabel(l.lid, l)}</button>` : "";
   function paintSend(lid) { document.querySelectorAll(`[data-send="${CSS.escape(lid)}"]`).forEach(b => { const l = LEAD_BY.get(lid); b.textContent = sendLabel(lid, l); b.classList.toggle("busy", SENDING[lid] === "start" || SENDING[lid] === "run"); b.classList.toggle("done", SENDING[lid] === "done"); }); }
-  async function sendNow(lid) {
+  async function sendNow(which) {
     if (!token) { toast("Connect GitHub in Controls first, then Send works", "warn"); show("controls"); return; }
-    const l = LEAD_BY.get(lid) || {}, name = l.name || l.email || "this lead", t0 = Date.now();
-    SENDING[lid] = "start"; paintSend(lid);
+    const lids = (Array.isArray(which) ? which : [which]).slice(0, 20), lid = lids[0], many = lids.length > 1;
+    const l = LEAD_BY.get(lid) || {}, name = many ? `${lids.length} leads` : (l.name || l.email || "this lead"), t0 = Date.now();
+    const mark = st => lids.forEach(x => { SENDING[x] = st; paintSend(x); });
+    mark("start");
     try {
-      await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { lids: lid } }) });
-    } catch (e) { SENDING[lid] = "fail"; paintSend(lid); toast(`Not sent: ${e.message}`, "bad"); return; }
-    toast(`Sending to ${name}…`);
-    for (let i = 0; i < 75; i++) {   // about 5 minutes
+      await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { lids: lids.join(",") } }) });
+    } catch (e) { mark("fail"); toast(`Not sent: ${e.message}`, "bad"); return; }
+    toast(many ? `Sending to ${lids.length} leads, about 30 seconds apart…` : `Sending to ${name}…`);
+    for (let i = 0; i < (many ? 240 : 75); i++) {   // about 5 minutes (16 for a batch)
       await sleep(4000);
       try {
         const r = await gh(`/actions/workflows/send_lead.yml/runs?per_page=10`);
         const run = ((await r.json()).workflow_runs || []).find(x => String(x.display_title || "").includes(lid) && new Date(x.created_at) >= t0 - 90e3);
         if (!run) continue;
-        if (run.status !== "completed") { if (SENDING[lid] !== "run") { SENDING[lid] = "run"; paintSend(lid); } continue; }
+        if (run.status !== "completed") { if (SENDING[lid] !== "run") mark("run"); continue; }
         if (run.conclusion === "success") {
-          SENDING[lid] = "done"; paintSend(lid); toast(`Sent to ${name} ✓`);
-          if (l.status === "new") { l.status = "sent"; l.sent = new Date().toISOString().slice(0, 16); }
-        } else { SENDING[lid] = "fail"; paintSend(lid); toast(`Not sent to ${name}. Telegram says why.`, "bad"); }
+          mark("done"); toast(many ? `Sent to all ${lids.length} ✓` : `Sent to ${name} ✓`);
+          lids.forEach(x => { const y = LEAD_BY.get(x); if (y && y.status === "new") { y.status = "sent"; y.sent = new Date().toISOString().slice(0, 16); } });
+        } else { mark("fail"); toast(many ? `Some of the ${lids.length} weren't sent. Telegram lists which and why.` : `Not sent to ${name}. Telegram says why.`, "bad"); }
         return;
       } catch (e) {}
     }
-    SENDING[lid] = "fail"; paintSend(lid); toast("Still not finished after 5 minutes. Check GitHub Actions.", "warn");
+    mark("fail"); toast("Still not finished. Check GitHub Actions.", "warn");
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-send]"); if (!b) return; e.stopPropagation(); if (!SENDING[b.dataset.send] || SENDING[b.dataset.send] === "fail") sendNow(b.dataset.send); }, true);
 
@@ -2227,6 +2241,62 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     sh.addEventListener("input", warn); document.body.appendChild(sh); warn();
   });
   function renderExtra() { const n = extraToday(); $("more-today").textContent = n ? `＋ Send more today (+${n} added)` : "＋ Send more today"; }
+
+  /* ---------- send several at once, and reply from the dashboard ---------- */
+  const PICKED = new Set();
+  function paintPicked() {
+    const n = PICKED.size;
+    ["send-picked", "send-picked-2"].forEach(id => { const b = $(id); if (b) { b.disabled = !n; b.textContent = n ? `Send selected (${n})` : "Send selected"; } });
+    if ($("lq-bulk")) { $("lq-bulk").hidden = !n; $("lq-picked").textContent = n ? `${n} selected (up to 20)` : ""; }
+    document.querySelectorAll("[data-pick]").forEach(c => { c.checked = PICKED.has(c.dataset.pick); });
+  }
+  document.addEventListener("change", e => {
+    const c = e.target.closest("[data-pick]");
+    if (c) { if (c.checked) { if (PICKED.size >= 20) { c.checked = false; toast("Up to 20 at a time", "warn"); return; } PICKED.add(c.dataset.pick); } else PICKED.delete(c.dataset.pick); paintPicked(); }
+    if (e.target.id === "pick-all") {
+      document.querySelectorAll("#up-first [data-pick]").forEach(x => { if (e.target.checked && PICKED.size < 20) PICKED.add(x.dataset.pick); else if (!e.target.checked) PICKED.delete(x.dataset.pick); });
+      paintPicked();
+    }
+  });
+  document.addEventListener("click", e => { if (e.target.closest(".pick")) e.stopPropagation(); }, true);
+  ["send-picked", "send-picked-2"].forEach(id => $(id).addEventListener("click", () => {
+    const lids = [...PICKED]; if (!lids.length) return;
+    PICKED.clear(); paintPicked(); if ($("pick-all")) $("pick-all").checked = false;
+    sendNow(lids);
+  }));
+
+  const rid = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, "0")).join("");
+  async function sendReply(m, card, btn) {
+    const ta = card.querySelector(".qr-text"), text = (ta && ta.value || "").trim();
+    if (!token) { toast("Connect GitHub in Controls first, then Send reply works", "warn"); show("controls"); return; }
+    if (text.length < 5) { toast("Write the reply first (or pick a quick reply)", "warn"); ta && ta.focus(); return; }
+    if (/\[[A-Z][A-Z0-9 ,'\/-]{2,}\]/.test(text)) { toast("Fill in the [BRACKETS] first", "warn"); ta && ta.focus(); return; }
+    if (isBlocked(m.email)) { toast("They asked not to be contacted. Undo Don't message again first.", "warn"); return; }
+    const id = rid(), t0 = Date.now(), name = m.name || m.email;
+    const set = (label, busy) => { btn.textContent = label; btn.disabled = !!busy; };
+    set("Saving…", true);
+    const ok = await saveHQ(h => { h.outbox = h.outbox || {}; h.outbox[id] = { lid: m.lid, text, at: new Date().toISOString() }; });
+    if (!ok) { set("Send reply"); return; }
+    try { await gh(`/actions/workflows/send_reply.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { id } }) }); }
+    catch (e) { set("Send reply"); toast(`Not sent: ${e.message}`, "bad"); return; }
+    set("Sending…", true); toast(`Sending your reply to ${name}…`);
+    for (let i = 0; i < 75; i++) {
+      await sleep(4000);
+      try {
+        const r = await gh(`/actions/workflows/send_reply.yml/runs?per_page=10`);
+        const run = ((await r.json()).workflow_runs || []).find(x => String(x.display_title || "").includes(id) && new Date(x.created_at) >= t0 - 90e3);
+        if (!run || run.status !== "completed") continue;
+        if (run.conclusion === "success") {
+          set("Sent ✓", true); btn.classList.add("done"); toast(`Reply sent to ${name} ✓`);
+          const d = doneSet(); d.add(m.email); local.set("scout-dash-done", JSON.stringify([...d]));
+          saveHQ(h => { if (h.outbox) delete h.outbox[id]; });   // the text isn't kept once it's sent
+          setTimeout(drawInbox, 1500);
+        } else { set("Send reply"); toast(`Reply to ${name} not sent. Telegram says why.`, "bad"); }
+        return;
+      } catch (e) {}
+    }
+    set("Send reply"); toast("Still not finished after 5 minutes. Check GitHub Actions.", "warn");
+  }
 
   /* ---------- lead sources on/off (Leads) ---------- */
   function stripTool(key) {   // drops the last bracketed part, even when it has brackets inside
