@@ -167,11 +167,14 @@ jobs:
         run: |
           if [ "${{ needs.send.outputs.outside }}" = "true" ]; then
             h=$(date -u +%H); m=$(date -u +%M)
-            if [ "$h" -ge 22 ]; then delay=$(( (24 - 10#$h + 6) * 60 - 10#$m + 5 )); else delay=$(( (6 - 10#$h) * 60 - 10#$m + 5 )); fi
+            # minutes until the sending window opens (ROBLOX_SEND_FROM_HOUR, set in the dashboard), today or tomorrow
+            start=$(( ${{ vars.ROBLOX_SEND_FROM_HOUR || '6' }} * 60 )); now=$(( 10#$h * 60 + 10#$m ))
+            if [ "$now" -lt "$start" ]; then delay=$(( start - now + 5 )); else delay=$(( 24 * 60 - now + start + 5 )); fi
             [ "$delay" -gt 300 ] && delay=300
           elif [ "${{ needs.send.outputs.capped }}" = "true" ]; then delay=120
           else delay=25; fi
           if [ "${{ needs.send.result }}" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
+          [ "$delay" -lt 1 ] && delay=1   # never a negative wait
           echo "waiting $delay minutes"
           sleep $((delay * 60))
           gh workflow run roblox_outreach.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f chain=true -f parent="${{ github.run_id }}" -f dry_run=false
