@@ -1949,7 +1949,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const UI_BUILD = 7;
+  const UI_BUILD = 8;
   document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = UI_BUILD; });
 
   /* ---------- test email (Controls) ---------- */
@@ -2171,10 +2171,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
 
   /* upload big samples (up to 100 MB) to the "inbox" branch of the repo, then Claude sorts them.
-     Files over 40 MB go up in parts (Claude joins them again). Real upload progress comes from XMLHttpRequest. A separate branch keeps big
+     Files over 8 MB go up in 8 MB parts (Claude joins them again); every part retries by itself, so a weak connection loses seconds, not the whole file. Real upload progress comes from XMLHttpRequest. A separate branch keeps big
      files out of main's history; "Clear the inbox" deletes it once everything is sorted. */
   (function () {
-    const MAX = 100 * 1024 * 1024, PART = 40 * 1024 * 1024, UB = "inbox", LOGPATH = "inbox-log/uploads.json", RAW = `https://raw.githubusercontent.com/${REPO}/${UB}/`;
+    const MAX = 100 * 1024 * 1024, PART = 8 * 1024 * 1024, UB = "inbox", LOGPATH = "inbox-log/uploads.json", RAW = `https://raw.githubusercontent.com/${REPO}/${UB}/`;
     const safe = n => n.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "file";
     const mb = n => (n / 1048576 >= 10 ? (n / 1048576).toFixed(0) : (n / 1048576).toFixed(1)) + " MB";
     const secs = t => t < 60 ? `${Math.max(1, Math.round(t))} s` : `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
@@ -2193,16 +2193,38 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         const h = H(); Object.keys(h).forEach(k => x.setRequestHeader(k, h[k]));
         x.upload.onprogress = e => { if (e.lengthComputable) onp(e.loaded / e.total, false); };
         x.upload.onload = () => onp(1, true);
+        const fail = (msg, flags) => no(Object.assign(new Error(msg), flags));
         x.onload = () => {
           if (x.status >= 200 && x.status < 300) return ok();
-          no(x.status === 401 ? new Error("GitHub refused the key") : x.status === 403 || x.status === 404 ? needKey()
-            : x.status === 422 ? new Error("a file with that name is already in the inbox") : new Error("GitHub said " + x.status));
+          if (x.status === 401) return fail("GitHub refused the key", { auth: true });
+          if (x.status === 403 && /rate limit|abuse|secondary/i.test(x.responseText || "")) return fail("GitHub asked us to slow down", { retryable: true });
+          if (x.status === 403 || x.status === 404) return no(needKey());
+          if (x.status === 422) return fail("a file with that name is already in the inbox", { exists: true });
+          if (x.status === 408 || x.status === 409 || x.status === 429 || x.status >= 500) return fail("GitHub said " + x.status, { retryable: true });
+          fail("GitHub said " + x.status);
         };
-        x.onerror = () => no(new Error("the connection dropped"));
+        x.onerror = () => fail("the connection dropped", { retryable: true });
+        x.ontimeout = () => fail("the connection timed out", { retryable: true });
+        x.timeout = 4 * 60 * 1000;
         x.send(JSON.stringify({ message: msg, content, branch: UB }));
       });
     }
     const send = (...a) => (window.__ulPut || xhrPut)(...a);
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const keyOk = async () => { try { return (await api("")).ok; } catch (e) { return false; } };
+    /* one part, up to 5 tries: a dropped connection, a busy GitHub or a one-off "key refused" is retried and shown on the card */
+    async function sendRetry(item, path, body, msg, onp) {
+      for (let k = 1; ; k++) {
+        try { await send(path, body, msg, onp); item.retryMsg = ""; return; }
+        catch (e) {
+          if (e.exists) { item.retryMsg = ""; return; }                  /* the part is already there from an earlier try */
+          const ok = e.retryable || (e.auth && await keyOk());
+          if (!ok || k >= 5) throw (e.auth && !ok) ? new Error("GitHub refused the key (paste a fresh one in Controls)") : e;
+          item.retryMsg = `${e.message}. Trying again (${k + 1} of 5)…`; item.state = "read"; draw(item); drawAll();
+          await wait(1500 * k);
+        }
+      }
+    }
 
     async function ensureBranch() {
       if ((await api(`/git/ref/heads/${UB}`)).ok) return;
@@ -2250,7 +2272,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <div class="ul-bar${i.state === "save" || i.state === "read" ? " busy" : ""}"><i style="width:${i.state === "ok" ? 100 : pct}%"></i></div>
         <div class="ul-meta"><span>${mb(i.sent)} of ${mb(i.file.size)}${i.n > 1 ? ` · ${i.n} parts` : ""}${i.state === "up" || i.state === "save" ? parts.replace(/^ · /, " · ") : ""}</span>${i.speed && i.state === "up" ? `<span>${mb(i.speed)}/s</span>` : ""}${i.cat ? `<span>for ${esc(i.catName)}</span>` : ""}</div>
         <div class="ul-steps"><span class="${sc(0)}">Read</span><span class="${sc(1)}">Upload</span><span class="${sc(2)}">Saved to inbox</span></div>
-        ${i.state === "dup" ? `<div class="ul-dup">You already uploaded this file on ${esc(fmtDate(i.dup.d))} (${esc(i.dup.status || "in your history")}). <button class="linkbtn" data-skip="${i.id}" type="button">Skip it</button> <button class="linkbtn" data-force="${i.id}" type="button">Upload anyway</button></div>` : ""}${i.err ? `<div class="ul-err">${esc(i.err)}${i.rej ? "" : ` <button class="linkbtn" data-retry="${i.id}" type="button">Try again</button>`}</div>` : ""}</div>`;
+        ${i.retryMsg ? `<div class="ul-dup">${esc(i.retryMsg)}</div>` : ""}${i.state === "dup" ? `<div class="ul-dup">You already uploaded this file on ${esc(fmtDate(i.dup.d))} (${esc(i.dup.status || "in your history")}). <button class="linkbtn" data-skip="${i.id}" type="button">Skip it</button> <button class="linkbtn" data-force="${i.id}" type="button">Upload anyway</button></div>` : ""}${i.err ? `<div class="ul-err">${esc(i.err)}${i.rej ? "" : ` <button class="linkbtn" data-retry="${i.id}" type="button">Try again</button>`}</div>` : ""}</div>`;
     }
     function drawAll() {
       const o = $("ul-overall"); if (!items.length) { o.hidden = true; return; }
@@ -2271,13 +2293,13 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         i.state = "read"; draw(i); drawAll();
         const body = await b64(chunk);
         i.state = "up"; const tt = performance.now();
-        await send(`${dir}/${i.name}${i.n > 1 ? ".part" + String(i.part + 1).padStart(3, "0") : ""}`, body, `Inbox: ${i.file.name}${i.n > 1 ? ` part ${i.part + 1}/${i.n}` : ""}`, (f, finished) => {
+        await sendRetry(i, `${dir}/${i.name}${i.n > 1 ? ".part" + String(i.part + 1).padStart(3, "0") : ""}`, body, `Inbox: ${i.file.name}${i.n > 1 ? ` part ${i.part + 1}/${i.n}` : ""}`, (f, finished) => {
           i.sent = base + chunk.size * f; i.speed = chunk.size * f / Math.max(.4, (performance.now() - tt) / 1000);
           if (finished) i.state = "save"; draw(i); drawAll();
         });
         i.sent = base + chunk.size; i.state = "up";
       }
-      if (note) await send(`${dir}/${i.name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${i.file.name}`, () => {});
+      if (note) await sendRetry(i, `${dir}/${i.name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${i.file.name}`, () => {});
       i.state = "ok"; i.sent = i.file.size; draw(i); drawAll();
       await record({ n: i.file.name, s: i.file.size, d: new Date().toISOString(), c: i.cat, st: `${i.dir}/${i.name}`, note: i.note || "" });
     }
