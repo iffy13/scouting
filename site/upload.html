@@ -539,6 +539,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .ul-b.danger { color: var(--bad); } .ul-b:disabled { opacity: .5; }
 .ul-item.paused .ul-pill { background: rgba(251, 191, 36, .16); color: var(--warn); }
 .ul-item.cancelled { opacity: .7; } .ul-item.cancelled .ul-bar i { background: var(--faint); }
+.ul-b, .btn, .ul-chips button, .seg button, .tabs button { touch-action: manipulation; }
+.ul-b { min-height: 40px; padding: 8px 15px; }
+.run-status { font-size: 13px; margin-top: 8px; min-height: 0; } .run-status.ok { color: var(--good); } .run-status.bad { color: var(--bad); } .run-status a { color: inherit; text-decoration: underline; }
 </style>
 <script>try{var t=localStorage.getItem('scout-dash-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -700,27 +703,44 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       }, { once: true });
       v.addEventListener("error", fail, { once: true });
     }
+    /* A card is built ONCE and then only its text, bar and class are updated. Buttons are never removed or rebuilt while their
+       label stays the same: a browser drops a tap when the pressed button leaves the page, even for an instant. */
+    function setHTML(el, html) { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } }
+    function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
     function draw(i) {
-      const pct = Math.min(100, Math.round(i.sent / i.file.size * 100));
+      if (!i.built) {
+        i.el.innerHTML = `<div class="ul-th"></div><div class="ul-main">
+          <div class="ul-row"><span class="ul-name"></span><span class="ul-pill"></span></div>
+          <div class="ul-bar"><i></i></div><div class="ul-meta"></div>
+          <div class="ul-steps"><span>Read</span><span>Upload</span><span>Saved to inbox</span></div>
+          <div class="ul-notes"></div><div class="ul-act"></div></div>`;
+        i.built = true;
+        i.q = { th: i.el.querySelector(".ul-th"), name: i.el.querySelector(".ul-name"), pill: i.el.querySelector(".ul-pill"), bar: i.el.querySelector(".ul-bar"),
+          fill: i.el.querySelector(".ul-bar i"), meta: i.el.querySelector(".ul-meta"), steps: [...i.el.querySelectorAll(".ul-steps span")],
+          notes: i.el.querySelector(".ul-notes"), act: i.el.querySelector(".ul-act") };
+        i.q.name.title = i.file.name; setText(i.q.name, i.file.name);
+      }
+      const q = i.q, pct = Math.min(100, Math.round(i.sent / i.file.size * 100));
       const st = { queued: "Waiting", read: "Reading", up: "Uploading", save: "Saving", ok: "Saved", bad: "Failed", dup: "Already uploaded", skip: "Skipped", paused: "Paused", cancelled: "Cancelled" }[i.state];
       const cls = i.state === "up" || i.state === "read" || i.state === "save" ? "up" : i.state === "queued" || i.state === "skip" ? "" : i.state;
-      i.el.className = `ul-item ${cls}`;
+      const want = `ul-item ${cls}`; if (i.el.className !== want) i.el.className = want;
+      setHTML(q.th, i.th);
+      setText(q.pill, st + (i.state === "up" ? " " + pct + "%" : ""));
+      const busy = "ul-bar" + (i.state === "save" || i.state === "read" ? " busy" : ""); if (q.bar.className !== busy) q.bar.className = busy;
+      q.fill.style.width = (i.state === "ok" ? 100 : pct) + "%";
+      const parts = i.n > 1 ? ` · part ${Math.min(i.part + 1, i.n)} of ${i.n}` : "";
+      setHTML(q.meta, `<span>${mb(i.sent)} of ${mb(i.file.size)}${i.n > 1 ? ` · ${i.n} parts` : ""}${i.state === "up" || i.state === "save" ? parts.replace(/^ · /, " · ") : ""}</span>${i.speed && i.state === "up" ? `<span>${mb(i.speed)}/s</span>` : ""}${i.cat ? `<span>for ${esc(i.catName)}</span>` : ""}`);
+      const cur = i.state === "ok" ? 3 : ["bad", "queued", "paused", "cancelled"].includes(i.state) ? -1 : (i.state === "read" ? 0 : 1);
+      q.steps.forEach((sp, k) => { const c = cur > k ? "done" : cur === k ? "on" : ""; if (sp.className !== c) sp.className = c; });
+      setHTML(q.notes, `${i.retryMsg ? `<div class="ul-dup">${esc(i.retryMsg)}</div>` : ""}${i.state === "dup" ? `<div class="ul-dup">You already uploaded this file on ${esc(fmtDate(i.dup.d))} (${esc(i.dup.status || "in your history")}). <button class="linkbtn" data-skip="${i.id}" type="button">Skip it</button> <button class="linkbtn" data-force="${i.id}" type="button">Upload anyway</button></div>` : ""}${i.err ? `<div class="ul-err">${esc(i.err)}</div>` : ""}${i.state === "cancelled" ? `<div class="ul-dup">Cancelled${i.cleaned ? `, ${i.cleaned} part${i.cleaned > 1 ? "s" : ""} removed from the inbox` : ""}.</div>` : ""}`);
       const btn = (a, t, c) => `<button class="ul-b ${c || ""}" data-act="${a}" data-id="${i.id}" type="button">${t}</button>`;
       let acts = "";
-      if (["queued", "read", "up", "save"].includes(i.state)) acts = btn("pause", "Pause") + btn("cancel", "Cancel", "danger");
-      else if (i.state === "paused") acts = btn("resume", "Resume") + btn("cancel", "Cancel", "danger");
+      const cancelBtn = btn("cancel", i.arm ? "Tap again to cancel" : "Cancel", "danger");
+      if (["queued", "read", "up", "save"].includes(i.state)) acts = btn("pause", "Pause") + cancelBtn;
+      else if (i.state === "paused") acts = btn("resume", "Resume") + cancelBtn;
       else if (i.state === "bad") acts = (i.rej ? "" : btn("retry", "Try again")) + btn("remove", "Remove");
       else if (["ok", "cancelled", "skip"].includes(i.state)) acts = btn("remove", "Remove");
-      const parts = i.n > 1 ? ` · part ${Math.min(i.part + 1, i.n)} of ${i.n}` : "";
-      const step = k => ["read", "up", "ok"].indexOf(k);
-      const cur = i.state === "ok" ? 3 : ["bad", "queued", "paused", "cancelled"].includes(i.state) ? -1 : (i.state === "read" ? 0 : 1);
-      const sc = k => (cur > k ? "done" : cur === k ? "on" : "");
-      i.el.innerHTML = `<div class="ul-th">${i.th}</div><div class="ul-main">
-        <div class="ul-row"><span class="ul-name" title="${esc(i.file.name)}">${esc(i.file.name)}</span><span class="ul-pill">${st}${i.state === "up" ? " " + pct + "%" : ""}</span></div>
-        <div class="ul-bar${i.state === "save" || i.state === "read" ? " busy" : ""}"><i style="width:${i.state === "ok" ? 100 : pct}%"></i></div>
-        <div class="ul-meta"><span>${mb(i.sent)} of ${mb(i.file.size)}${i.n > 1 ? ` · ${i.n} parts` : ""}${i.state === "up" || i.state === "save" ? parts.replace(/^ · /, " · ") : ""}</span>${i.speed && i.state === "up" ? `<span>${mb(i.speed)}/s</span>` : ""}${i.cat ? `<span>for ${esc(i.catName)}</span>` : ""}</div>
-        <div class="ul-steps"><span class="${sc(0)}">Read</span><span class="${sc(1)}">Upload</span><span class="${sc(2)}">Saved to inbox</span></div>
-        ${i.retryMsg ? `<div class="ul-dup">${esc(i.retryMsg)}</div>` : ""}${i.state === "dup" ? `<div class="ul-dup">You already uploaded this file on ${esc(fmtDate(i.dup.d))} (${esc(i.dup.status || "in your history")}). <button class="linkbtn" data-skip="${i.id}" type="button">Skip it</button> <button class="linkbtn" data-force="${i.id}" type="button">Upload anyway</button></div>` : ""}${i.err ? `<div class="ul-err">${esc(i.err)}</div>` : ""}${i.state === "cancelled" ? `<div class="ul-dup">Cancelled${i.cleaned ? `, ${i.cleaned} part${i.cleaned > 1 ? "s" : ""} removed from the inbox` : ""}.</div>` : ""}${acts ? `<div class="ul-act">${acts}</div>` : ""}</div>`;
+      setHTML(q.act, acts);
     }
     function drawAll() {
       const o = $("ul-overall"); if (!items.length) { o.hidden = true; return; }
@@ -735,7 +755,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       $("ul-obar").style.width = Math.min(100, S / T * 100) + "%";
       $("ul-obar").parentElement.classList.toggle("busy", live && sp < 20000);
       const g = k => document.querySelector(`#ul-gact [data-g="${k}"]`);
-      g("pause").textContent = pausedAll ? "Resume all" : "Pause all"; g("pause").hidden = !(live || pausedAll || pauN || items.some(i => !i.gone && i.state === "queued"));
+      { const t = pausedAll ? "Resume all" : "Pause all"; if (g("pause").textContent !== t) g("pause").textContent = t; } g("pause").hidden = !(live || pausedAll || pauN || items.some(i => !i.gone && i.state === "queued"));
       g("retry").hidden = !badN; g("clear").hidden = !items.some(i => !i.gone && ["ok", "skip", "cancelled"].includes(i.state));
       g("cancel").hidden = !items.some(i => !i.gone && ["queued", "read", "up", "save", "paused"].includes(i.state));
     }
@@ -811,7 +831,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const i = items[+a.dataset.id]; if (!i) return; const act = a.dataset.act;
       if (act === "pause") stopItem(i, "pause");
       else if (act === "resume") { pausedAll = false; i.state = "queued"; i.ctl = ""; draw(i); run(); }
-      else if (act === "cancel") { if (!i.sent || confirm("Cancel this upload? Anything already sent is removed from the inbox.")) stopItem(i, "cancel"); }
+      else if (act === "cancel") {
+        if (!i.sent || i.arm) { i.arm = false; stopItem(i, "cancel"); }
+        else { i.arm = true; draw(i); setTimeout(() => { if (i.arm) { i.arm = false; draw(i); } }, 4000); }   /* first tap asks, second tap cancels */
+      }
       else if (act === "retry") { i.state = "queued"; i.err = ""; i.ctl = ""; draw(i); run(); }
       else if (act === "remove") { i.gone = true; i.el.remove(); }
       drawAll();
@@ -824,7 +847,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       } else if (k === "retry") { items.forEach(i => { if (!i.gone && i.state === "bad" && !i.rej) { i.state = "queued"; i.err = ""; i.ctl = ""; draw(i); } }); pausedAll = false; run(); }
       else if (k === "clear") { items.forEach(i => { if (!i.gone && ["ok", "skip", "cancelled"].includes(i.state)) { i.gone = true; i.el.remove(); } }); }
       else if (k === "cancel") {
-        if (!confirm("Cancel every upload still in progress? Anything already sent is removed from the inbox.")) return;
+        if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "Tap again to cancel all"; setTimeout(() => { delete b.dataset.arm; b.textContent = "Cancel all"; }, 4000); return; }
+        delete b.dataset.arm; b.textContent = "Cancel all";
         items.forEach(i => { if (!i.gone && ["queued", "read", "up", "save", "paused"].includes(i.state)) stopItem(i, "cancel"); });
       }
       drawAll();
@@ -898,7 +922,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     $("ul-search").addEventListener("input", renderHist);
     $("ul-chips").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.f; [...$("ul-chips").children].forEach(x => x.classList.toggle("on", x === b)); renderHist(); });
     $("ul-clear").addEventListener("click", async () => {
-      if (!confirm("Delete everything waiting in the inbox? Only do this after Claude has told you the files are sorted.")) return;
+      const cb = $("ul-clear");
+      if (!cb.dataset.arm) { cb.dataset.arm = "1"; cb.textContent = "Tap again to delete everything waiting"; setTimeout(() => { delete cb.dataset.arm; cb.textContent = "Clear the inbox"; }, 5000); return; }
+      delete cb.dataset.arm; cb.textContent = "Clear the inbox";
       const r = await api(`/git/refs/heads/${UB}`, { method: "DELETE" });
       if (!r.ok && r.status !== 422) alert("Could not clear it (the key needs Contents: Read and write)."); refresh();
     });
