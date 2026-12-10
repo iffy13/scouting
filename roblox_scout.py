@@ -1714,13 +1714,13 @@ def forum_dm(lead):
     game = NICHE_NAME.get(niche_of(lead) or "roblox", "Roblox")
     if niche_of(lead) == "aivideo":
         return (f"Hey, saw your post \"{post}\"{where}. We make AI video: UGC-style ads, product spots, music videos and trailers, "
-                f"without a film shoot. My work: {os.getenv('PORTFOLIO_URL', 'portfolio.iffystudio.site')}/ai-video.html. "
+                f"without a film shoot. My work: {_work_link(lead)}. "
                 f"What's the product or story and when do you need it? I'll send a quote once I know.")
     if niche_of(lead) == "unreal":
         what = {"ART": "Steam capsule and key art", "VIDEO": "game trailers", "MODEL": "3D characters", "ANIM": "character animation",
                 "DEV": "Unreal Engine development"}.get(lead.get("type"), "Steam capsule art, trailers and 3D characters")
         return (f"Hey, saw your post \"{post}\"{where}. My team and I make {what} for indie games. My work: "
-                f"{os.getenv('PORTFOLIO_URL', 'portfolio.iffystudio.site')}/steam.html. What exactly do you need and by when? I'll send a quote once I know.")
+                f"{_work_link(lead)}. What exactly do you need and by when? I'll send a quote once I know.")
     what = {"ANIM": f"{game} animations", "VIDEO": f"{game} trailers and cinematics", "THUMB": f"{game} thumbnails and icons",
             "LAUNCH": f"{game} trailers and thumbnails", "YTER": f"{game} video editing and thumbnails", "BUILD": f"{game} development (scripting, maps, full games) plus trailers and art", "MODEL": f"{game} characters, accessories and 3D models", "DEV": f"{game} development: scripting, maps and full games"}.get(lead.get("type"), f"{game} animations and trailers")
     return (f"Hey, saw your post \"{post}\"{where}. {"My team and I do" if lead.get("type") in ("BUILD", "DEV") else "I make"} {what}. My work: {_work_link(lead)}. "
@@ -1993,7 +1993,9 @@ def run_3d(seen):
 
 
 def format_3d(l):
-    link = "https://" + os.getenv("PORTFOLIO_URL", "portfolio.iffystudio.site").split("//")[-1].rstrip("/") + "/3d.html"
+    from portfolio_pages import page_for, url
+    page, anchor = page_for(niche=l.get("niche"), kind="THREED", source=f"3d_{l.get('niche')}")
+    link = url(os.getenv("PORTFOLIO_URL", "portfolio.iffystudio.site").split("//")[-1], page, anchor)
     return (f"[3D {l['niche_label']}] {l['name']} on {l['where']}\n{l['url']}\n"
             + (f"Their words: \"{l['snippet']}\"\n" if l.get("snippet") else "")
             + f"Contact: {niche3d.contact_line(l.get('contacts') or {}, l['url'])}\n\nMessage to send (email, DM or Discord):\n{niche3d.dm_text(l, link)}")
