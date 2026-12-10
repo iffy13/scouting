@@ -29,6 +29,13 @@
 .codecard .bar { display: flex; gap: 6px; margin-bottom: 14px; } .codecard .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a3f52; }
 .codecard pre { margin: 0; font: 500 13px/1.6 "JetBrains Mono", monospace; color: #cfd3e0; white-space: pre; }
 .codecard .k { color: #ff7ab6; } .codecard .f { color: #7cc7ff; } .codecard .s { color: #ffd21f; } .codecard .c { color: #6b7187; }
+.hero-stack { display: grid; gap: 22px; min-width: 0; }
+.hero-stack .vidcard video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #0a0b10; display: block; }
+@media (max-width: 860px) {
+  .hero .hero-stack .hero-shot { order: 0; }                       /* the headline comes first on a phone, the code after it */
+  .codecard { padding: 14px 14px; }
+  .codecard pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; }   /* no sideways scrolling: long lines wrap */
+}
 .hero > * { min-width: 0; }
 .platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 24px; }
 .platform { background: var(--panel); border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; }
@@ -72,6 +79,7 @@
       <div class="ctas"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="#games">See our games</a></div>
       <div class="facts"><span>Fixed quotes</span><span>Playable builds as we go</span><span>Source code is yours</span><span>Quoted in USD</span></div>
     </div>
+    <div class="hero-stack">
     <figure class="hero-shot codecard" aria-label="Example: a Roblox damage handler in Luau">
       <div class="bar"><i></i><i></i><i></i></div>
 <pre><span class="c">-- Server: validate and apply a hit</span>
@@ -91,6 +99,12 @@ Remotes.Hit.OnServerEvent:<span class="f">Connect</span>(<span class="k">functio
   target.Humanoid:<span class="f">TakeDamage</span>(Stats.<span class="f">damageFor</span>(player))
 <span class="k">end</span>)</pre>
     </figure>
+    <figure class="vidcard combat">
+      <video src="animation/close-combat.mp4" poster="animation/close-combat.jpg" controls loop playsinline preload="none" aria-label="Roblox combat animation: close combat"></video>
+      <div class="meta"><b>The combat animation</b><span>0:12 &middot; Roblox &middot; sound</span></div>
+      <p class="cap">Close combat, a Roblox animation made in-house. The hit code above is what runs underneath a fight like this.</p>
+    </figure>
+    </div>
   </section>
 
   <section id="games" aria-labelledby="games-h">
