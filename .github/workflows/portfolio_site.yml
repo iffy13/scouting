@@ -1,6 +1,7 @@
 name: Portfolio site
 
-# Publishes site/ to the gh-pages branch. Netlify serves it at https://portfolio.iffystudio.site (backup: https://iffy13.github.io/scouting/).
+# Publishes site/ to Cloudflare Pages (https://portfolio.iffystudio.site, needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets) and to the
+# gh-pages branch (backup: https://iffy13.github.io/scouting/). Netlify ran out of deploy credits, so it is no longer used.
 # Works with either Pages setting (Settings, Pages, Source): "GitHub Actions" uses the deploy job,
 # "Deploy from a branch" (gh-pages) uses the branch job. Add work by uploading to site/work or site/before-after.
 on:
@@ -9,7 +10,7 @@ on:
     paths: ["site/**", ".github/workflows/portfolio_site.yml"]
   workflow_dispatch:
   schedule:
-    - cron: "17 */3 * * *"   # refresh the encrypted dashboard data every 3 hours
+    - cron: "17 */6 * * *"   # refresh the encrypted dashboard data every 6 hours (each refresh is one deploy)
 
 permissions:
   contents: write
@@ -24,6 +25,9 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -72,6 +76,11 @@ jobs:
         if: steps.configure.outcome == 'success'
         continue-on-error: true
         uses: actions/deploy-pages@v4
+      - name: Deploy to Cloudflare Pages (skipped until the two Cloudflare secrets exist)
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: |
+          npx --yes wrangler@3 pages project create iffy-portfolio --production-branch main >/dev/null 2>&1 || true
+          npx --yes wrangler@3 pages deploy site --project-name iffy-portfolio --branch main --commit-dirty=true
       - name: Check portfolio.iffystudio.site is serving this version
         # Fails the run (red) when the domain is behind, so a stale site can never look like a success.
         run: |

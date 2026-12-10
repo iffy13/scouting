@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Look at the live pages
         run: |
-          for u in https://portfolio.iffystudio.site https://iffy13.github.io/scouting; do
+          for u in https://portfolio.iffystudio.site https://iffy-portfolio.pages.dev https://iffy13.github.io/scouting; do
             for f in dashboard.html upload.html version.txt dashboard-sw.js; do
               echo "=== $u/$f"
               curl -sS -L --max-time 30 -D /tmp/h -o /tmp/b "$u/$f?nocache=$RANDOM" || { echo "request failed"; continue; }
