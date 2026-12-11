@@ -44,6 +44,8 @@ def wait_turn():
     for i in range(600):
         ahead = [r for r in o.gh_runs("send_lead.yml", 30)
                  if int(r.get("id") or 0) < me and r.get("status") in o.WAITING + ("in_progress",)]
+        if o.test_batch_active():
+            ahead.append({"test": True})   # a test batch is going: Send now waits for it too
         if not ahead:
             return
         if i % 10 == 0:

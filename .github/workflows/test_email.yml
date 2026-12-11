@@ -20,7 +20,7 @@ permissions:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 240   # a test batch sends one email every 4 to 7 minutes
     env:
       SENDER_NAME: ${{ secrets.SENDER_NAME }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

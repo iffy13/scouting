@@ -1412,7 +1412,13 @@ def urgent_waiting():
 
 def send_now_active():
     """A Send now batch from the dashboard is sending: this run pauses so the mailbox never sends twice as fast."""
-    return any(r.get("status") in WAITING + ("in_progress",) for r in gh_runs("send_lead.yml", 10))
+    return any(r.get("status") in WAITING + ("in_progress",) for r in gh_runs("send_lead.yml", 10)) or test_batch_active()
+
+
+def test_batch_active():
+    """A test batch from the dashboard (Settings, Send a test email) is going: regular sending stops until it ends,
+    so the test inboxes see the mailbox exactly as it is, not mixed with a burst of other mail."""
+    return any(r.get("status") in WAITING + ("in_progress",) for r in gh_runs("test_email.yml", 5))
 
 
 def claimed(exclude_run=None, hours=24 * 14):
@@ -1791,6 +1797,10 @@ def run():
 
     if budget and not DRY and urgent_waiting():
         print("yielding to an urgent run (scout or job-post scan); sending resumes after it")
+        state["yield"] = True
+        budget = 0
+    if budget and not DRY and test_batch_active():
+        print("a test batch is going: sending waits until it ends")
         state["yield"] = True
         budget = 0
 

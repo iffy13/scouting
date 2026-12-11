@@ -948,9 +948,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <div class="form-grid">
             <div class="field"><label for="t-from">From</label><select id="t-from"></select></div>
             <div class="field"><label for="t-kind">What to send</label>
-              <select id="t-kind"><option value="plain">A short test note</option><option value="sample">A copy of a real outreach email</option></select></div>
+              <select id="t-kind"><option value="plain">A short test note</option><option value="sample">A copy of a real outreach email</option><option value="batch">Test batch: a different real email to each address, one every 4 to 7 minutes (regular sending pauses)</option></select></div>
           </div>
-          <div class="field" style="margin-top:12px"><label for="t-to">To (up to 10, one per line or comma separated)</label>
+          <div class="field" style="margin-top:12px"><label for="t-to">To (up to 10, or 30 for a test batch; one per line or comma separated)</label>
             <textarea id="t-to" style="min-height:90px" placeholder="friend@gmail.com" autocomplete="off"></textarea>
             <small>Only send to people who expect it. Results arrive on Telegram within about 2 minutes.</small></div>
           <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="t-send">Send test</button>
@@ -2467,7 +2467,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const log = $("t-log"), to = [...new Set($("t-to").value.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
     const bad = to.filter(e => !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e));
     if (!to.length || bad.length) { log.className = "log bad"; log.textContent = bad.length ? `Check these addresses: ${bad.join(", ")}` : "Add at least one address."; return; }
-    if (to.length > 10) { log.className = "log bad"; log.textContent = "Up to 10 addresses per test."; return; }
+    const maxTo = $("t-kind").value === "batch" ? 30 : 10;
+    if (to.length > maxTo) { log.className = "log bad"; log.textContent = `Up to ${maxTo} addresses per test.`; return; }
     const test = { from: $("t-from").value, to, kind: $("t-kind").value, at: new Date().toISOString(), n: ((HQ.test && +HQ.test.n) || 0) + 1 };
     const btn = $("t-send"); btn.disabled = true; log.className = "log"; log.textContent = "Saving the addresses (encrypted)…";
     const ok = await saveHQ(h => { h.test = test; });
@@ -2475,7 +2476,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     try {
       const r = await gh(`/actions/workflows/test_email.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH }) });
       if (r.status === 404) throw new Error("the Test email workflow isn't on GitHub yet");
-      log.className = "log ok"; log.textContent = `Sending from ${test.from} to ${to.length} ${to.length === 1 ? "address" : "addresses"}. Check Telegram in about 2 minutes.`;
+      log.className = "log ok"; log.textContent = test.kind === "batch"
+        ? `Test batch started: ${to.length} different emails from ${test.from}, one every 4 to 7 minutes (about ${Math.round(to.length * 5.5)} minutes). Regular sending pauses until it's done. Telegram lists which address got which email.`
+        : `Sending from ${test.from} to ${to.length} ${to.length === 1 ? "address" : "addresses"}. Check Telegram in about 2 minutes.`;
       toast("Test email started");
     } catch (e) { log.className = "log bad"; log.textContent = `Didn't start: ${e.message}.`; }
     setTimeout(() => { btn.disabled = false; }, 5000);

@@ -19,6 +19,8 @@ import hq_state
 
 STATE_DIR = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
 MAX_TO = 10
+MAX_BATCH = 30
+BATCH_GAP = (int(os.getenv("TEST_GAP_MIN", "240")), int(os.getenv("TEST_GAP_MAX", "420")))   # seconds between test emails
 
 
 def mask(e):
@@ -127,7 +129,7 @@ def sample_picks(to, n):
     return out
 
 
-def save_log(entries):
+def save_log(entries):  # appends
     """Kept in manual_sends/tests.json (cache), so the dashboard lists each test for you to mark Primary, Promotions or Spam."""
     if not entries:
         return
@@ -146,7 +148,7 @@ def main():
     if "--variants" in sys.argv:
         return variants()
     t = hq_state.load().get("test") or {}
-    to = [e.strip().lower() for e in t.get("to", []) if "@" in str(e)][:MAX_TO]
+    to = [e.strip().lower() for e in t.get("to", []) if "@" in str(e)][:MAX_BATCH if t.get("kind") == "batch" else MAX_TO]
     frm = str(t.get("from") or "").strip().lower()
     kind = t.get("kind") or "plain"
     if not to:
@@ -166,11 +168,16 @@ def main():
     body = (f"Hi,\n\nThis is a test email from {frm}, sent by the Iffy Studio outreach system to check that sending works.\n\n"
             "No need to reply.\n\nSamuel")
     picks = {}
-    if kind == "sample":
+    if kind in ("sample", "batch"):
         picks = sample_picks(to, int(t.get("n") or os.getenv("GITHUB_RUN_NUMBER", "0") or 0))
     ok, bad = [], []
     log = []
-    for e in to:
+    import random, time
+    for i, e in enumerate(to):
+        if kind == "batch" and i:
+            w = random.randint(*BATCH_GAP)
+            print(f"next test email in {w // 60} min {w % 60} s")
+            time.sleep(w)
         sub, bod, what = picks.get(e, (subject, body, "plain test note"))
         res = svc.send_email(e, sub, bod, from_account_email=frm)
         (ok if res else bad).append(e)
@@ -178,12 +185,14 @@ def main():
         if res:
             log.append({"id": f"{os.getenv('GITHUB_RUN_ID', 'local')}-{len(log)}", "at": __import__("datetime").datetime.utcnow().isoformat(timespec="minutes"),
                         "from": frm, "to": e, "what": what, "subject": sub, "body": bod})
-    save_log(log)
+            save_log(log[-1:])   # saved as it goes, so a cut-short batch still shows what went out
+    if kind == "batch":
+        print(f"test batch done: {len(ok)} sent")
     if picks:
         lines_extra = [f"  {e}: {picks[e][2]}, subject \"{picks[e][0]}\"" for e in ok if e in picks]
     else:
         lines_extra = []
-    lines = [f"Test email ({'copy of a real outreach email' if kind == 'sample' else 'plain test'}) from {frm}:",
+    lines = [f"Test email ({'test batch, one every few minutes' if kind == 'batch' else 'copy of a real outreach email' if kind == 'sample' else 'plain test'}) from {frm}:",
              f"Sent to {len(ok)}: " + ", ".join(ok)] + lines_extra + (["Mark where each landed in the dashboard: Settings, Send a test email, Test results."] if lines_extra else [])
     if bad:
         lines.append(f"NOT sent to {len(bad)}: " + ", ".join(bad) + f" (the mail server refused; {svc.last_failure or 'see the run log'})")
