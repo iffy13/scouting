@@ -71,6 +71,7 @@ jobs:
       capped: ${{ steps.sendstep.outputs.capped }}
       outside: ${{ steps.sendstep.outputs.outside }}
       start: ${{ steps.sendstep.outputs.start }}
+      yielded: ${{ steps.sendstep.outputs.yielded }}
     env:
       SENDER_NAME: ${{ secrets.SENDER_NAME }}
       POSTAL_ADDRESS: ${{ secrets.POSTAL_ADDRESS }}
@@ -150,6 +151,7 @@ jobs:
           python roblox_outreach.py 2>&1 | tee send.log
           grep -q "outside sending hours" send.log && echo "outside=true" >> "$GITHUB_OUTPUT" || echo "outside=false" >> "$GITHUB_OUTPUT"
           grep -q "daily cap reached" send.log && echo "capped=true" >> "$GITHUB_OUTPUT" || echo "capped=false" >> "$GITHUB_OUTPUT"
+          grep -q "yielding" send.log && echo "yielded=true" >> "$GITHUB_OUTPUT" || echo "yielded=false" >> "$GITHUB_OUTPUT"
           echo "start=$(grep -o 'next sending window opens at [0-9]*' send.log | grep -o '[0-9]*$' | head -1)" >> "$GITHUB_OUTPUT"   # earliest mailbox to open
       - name: Save the leads (also when something failed, so nobody is emailed twice)
         if: always() && inputs.dry_run != true
@@ -179,6 +181,7 @@ jobs:
             start=$(( ${{ needs.send.outputs.start || vars.ROBLOX_SEND_FROM_HOUR || '6' }} * 60 )); now=$(( 10#$h * 60 + 10#$m ))
             if [ "$now" -lt "$start" ]; then delay=$(( start - now + 5 )); else delay=$(( 24 * 60 - now + start + 5 )); fi
             [ "$delay" -gt 300 ] && delay=300
+          elif [ "${{ needs.send.outputs.yielded }}" = "true" ]; then delay=10   # stepped aside for an urgent run: resume soon
           elif [ "${{ needs.send.outputs.capped }}" = "true" ]; then delay=120
           else delay=25; fi
           if [ "${{ needs.send.result }}" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon

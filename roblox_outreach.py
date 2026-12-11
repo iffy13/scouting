@@ -255,7 +255,8 @@ FORUM_OFFER = {
     "MODEL": "I make Roblox characters, accessories and 3D models and could take this on.",
     "DEV": "My team and I do full Roblox development, scripting, maps and complete games, and could take this on.",
 }
-FORUM_ASK = ["Is it still open?", "Still looking?", "Happy to quote once I know what you need."]
+FORUM_ASK = ["If it's still open, I can send you a plan and a quote today.", "Still looking? I can share work close to this and a quote today.",
+             "Happy to send a quote and a short plan as soon as I know what you need."]
 FORUM_ASK_BUILD = ["Which roles are still open?", "Is the role still open, and what's the timeline?", "What's the scope and timeline?"]
 FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
                 "Just checking back in case my note got buried. Still looking for help with this?"]
@@ -504,16 +505,17 @@ GD_NOTE_NO_TRAILER = ["I noticed the page doesn't have a trailer yet.", "It look
 GD_NOTE_SHOTS = ["I noticed the page only has a few screenshots so far.", "The page looks light on screenshots at the moment."]
 GD_OPEN_YT = ["Came across your devlog \"{title}\" today.", "Found your channel through \"{title}\".", "Saw your devlog \"{title}\" earlier today."]
 GD_OPEN_YT0 = ["Came across your game devlog today.", "Found your channel while looking at indie devlogs."]
-GD_OFFER = ["My team and I make Steam capsule and key art, trailers and 3D characters for indie games.",
-            "My team and I do capsule art, trailers and 3D characters for indie games.",
-            "We make Steam capsule art, game trailers and 3D characters for indie developers."]
-GD_ASK = ["Is a trailer or capsule art on your list before launch?", "Is that something you're planning?", "Is any of that on your list?",
-          "Would any of that be useful for the launch?"]
+GD_OFFER = ["Your capsule and trailer are what turn Steam visits into wishlists. My team and I make Steam capsule and key art, trailers and 3D characters for indie games.",
+            "My team and I do capsule art, trailers and 3D characters for indie games, built to stand out in a crowded Steam feed.",
+            "We make Steam capsule art, game trailers and 3D characters for indie developers, made to Valve's sizes and ready for launch."]
+GD_ASK = ["Want a first capsule concept for your game, on me, so you can see it next to your current one?",
+          "If it's useful, I'll make a first capsule concept for you to keep, no strings. Want to see it?",
+          "Is a trailer or new capsule art on your list before launch? I can show you a first concept, on me."]
 GD_SUBJECTS_KS = ["{game}", "about {game}", "your Kickstarter", "a question about {game}"]
 GD_OPEN_KS = ["Saw {game} on Kickstarter.", "Came across {game} on Kickstarter today.", "Found the {game} campaign while browsing Kickstarter games."]
 GD_NOTE_NO_VIDEO = ["I noticed the campaign page doesn't have a video yet.", "It looks like there's no video on the page yet."]
-GD_OFFER_KS = ["My team and I make game trailers, key art and 3D characters for indie developers.",
-               "We make trailers, key art and 3D characters for indie games."]
+GD_OFFER_KS = ["A sharp trailer and key art can carry a campaign page. My team and I make game trailers, key art and 3D characters for indie developers.",
+               "We make trailers, key art and 3D characters for indie games, the kind that make backers stop and watch."]
 GD_SUBJECTS_RBX = ["{game}", "about {game}", "a question about {game}", "{game} on Roblox"]
 GD_OPEN_RBX = ["Saw {game} on Roblox.", "Came across {game} on Roblox today.", "Found {game} while looking at busy Roblox games."]
 GD_NOTE_ICON = ["In my opinion the icon could do more for it.", "I think the icon is holding it back a bit."]
@@ -581,21 +583,26 @@ TD_OFFER_AIV = ["We make AI video ads for brands: UGC-style creator ads, product
                 "My team and I make AI video ads, creator-style UGC ads and cinematic product spots, ready for TikTok, Reels and Meta."]
 TD_OFFER = {
     "aivideo": TD_OFFER_AIV,
-    "minis": ["My team and I sculpt tabletop miniatures and print-ready STLs, supported and tested for resin.",
-              "We sculpt custom miniatures, heroes, monsters and bases, delivered as print-ready STLs."],
-    "product": ["My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
-                "We make 3D product renders and lifestyle scenes from your CAD files or photos, ready for your store and ads."],
-    "vtuber": ["My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio.",
-               "We make rigged 3D VTuber models, plus mascots and emotes."],
-    "characters": ["My team and I make game-ready 3D characters, modelled, textured and rigged for Unity, Unreal and Roblox.",
-                   "We make 3D characters for games: modelled, textured, rigged and animated, ready to drop into your engine."]
+    "minis": ["My team and I sculpt tabletop miniatures that print clean the first time: supported, tested in resin, and detailed enough to sell the set on the campaign page.",
+              "We sculpt custom heroes, monsters and bases as print-ready STLs, the kind of models that make backers stop scrolling."],
+    "product": ["We make photoreal 3D renders and short product animations from your photos or CAD files, so every new product and colourway looks premium without booking a shoot.",
+                "My team and I turn product photos into studio-quality 3D renders and spin animations, ready for your store, ads and launch emails."],
+    "vtuber": ["A custom 3D model is the quickest way to make a channel instantly recognisable in clips and thumbnails. My team and I build rigged 3D VTuber models, ready for VSeeFace and VTube Studio, with expressions that track cleanly.",
+               "We make 3D VTuber models that are rigged, expressive and ready to stream with, plus matching mascots and emotes."],
+    "characters": ["A strong hero is what makes players stop on a store page. My team and I make game-ready 3D characters, modelled, textured, rigged and animated for Unity, Unreal and Roblox.",
+                   "We build 3D characters that drop straight into your engine: clean topology, textured, rigged and ready to animate."]
 }
 TD_ASK = {
-    "aivideo": ["Would a few video ads be useful for your next campaign?", "Are you running video ads at the moment?"],
-    "minis": ["Are you commissioning sculpts for your next release?", "Is a new set or campaign coming up?"],
-    "product": ["Would renders be useful for your next launch?", "Are there products you haven't been able to shoot yet?"],
-    "vtuber": ["Is a 3D model or a model refresh on your list?", "Have you thought about a 3D model for your channel?"],
-    "characters": ["Are you looking for help with characters for your current game?", "Is character work on your list for the next update?"],
+    "aivideo": ["Want me to make a short sample ad for one of your products, on me, so you can see it before deciding anything?",
+                "If you point me to one product, I'll make a quick sample spot for it, yours to keep. Worth a try?"],
+    "minis": ["If you tell me one model from your next set, I'll sculpt a first look for you to keep, on me. Worth a try?",
+              "Want me to do one sculpt from your next release first, on me, so you can judge the quality?"],
+    "product": ["Send me one product and I'll render a first image within 48 hours, yours to keep. Want to try it?",
+                "Want a render of one of your best sellers, on me, so you can see the difference on your store page?"],
+    "vtuber": ["If you share a reference or an idea for your character, I'll send a first concept back within 48 hours, on me. Interested?",
+               "Want a quick concept of your character in 3D, on me, so you can see the style before deciding anything?"],
+    "characters": ["Send me one character idea and I'll come back with a first look within 48 hours, on me. Want to try?",
+                   "Want a first pass on one of your characters, on me, so you can judge the quality before anything else?"],
 }
 TD_OPEN = {
     "aivideo": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
@@ -1312,6 +1319,33 @@ def merge_manual(leads):
 _claims = {"at": 0.0, "lids": set()}
 
 
+def gh_runs(workflow, per_page=10):
+    """Recent runs of one of this repo's workflows (empty when the API can't be reached)."""
+    repo, tok = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
+    if not (repo and tok):
+        return []
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/{workflow}/runs?per_page={per_page}",
+                                     headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+        return json.load(urllib.request.urlopen(req, timeout=15)).get("workflow_runs", [])
+    except Exception:
+        return []
+
+
+WAITING = ("queued", "pending", "waiting", "requested")
+
+
+def urgent_waiting():
+    """A scout or job-post scan is waiting for this run to finish (they share one lane): it goes first."""
+    return any(r.get("status") in WAITING for wf in ("roblox_hot.yml", "roblox_scout.yml") for r in gh_runs(wf, 5))
+
+
+def send_now_active():
+    """A Send now batch from the dashboard is sending: this run pauses so the mailbox never sends twice as fast."""
+    return any(r.get("status") in WAITING + ("in_progress",) for r in gh_runs("send_lead.yml", 10))
+
+
 def claimed(exclude_run=None, hours=24 * 14):
     """Lead ids that a Send now run (dashboard) is handling, or sent, in the last 14 days: never emailed here too.
     GitHub's own list of runs is the record, so it holds even when two Send now runs saved their notes at once."""
@@ -1633,10 +1667,31 @@ def run():
     if budget == 0:
         print("daily cap reached")
 
+    state = {"yield": False}
+
     def gap():
-        # each mailbox still waits MIN_GAP to MAX_GAP minutes between its own emails; with more mailboxes the run moves faster
-        if not DRY:
-            time.sleep(random.uniform(MIN_GAP, MAX_GAP) * 60 / max(1, sum(1 for b in boxes if left[b] > 0)))
+        """Each mailbox waits MIN_GAP to MAX_GAP minutes between its own emails (faster with more mailboxes). While it waits it
+        checks every 30 seconds: an urgent scout or job-post scan makes this run step aside (sending resumes about 10 minutes
+        later), and a Send now batch from the dashboard pauses it until the batch is done."""
+        if DRY:
+            return
+        wait, paused, last_check = random.uniform(MIN_GAP, MAX_GAP) * 60 / max(1, sum(1 for b in boxes if left[b] > 0)), 0, 0
+        while wait > 0:
+            time.sleep(min(30, wait) if wait > 0 else 0)
+            if time.time() - last_check >= 30:
+                last_check = time.time()
+                if urgent_waiting():
+                    print("yielding to an urgent run (scout or job-post scan); sending resumes after it")
+                    state["yield"] = True
+                    return
+                if send_now_active():
+                    paused += 30
+                    if paused > 20 * 60:
+                        print("yielding: a Send now batch is still going; sending resumes after it")
+                        state["yield"] = True
+                        return
+                    continue   # a dashboard batch is sending: don't count down until it's done
+            wait -= 30
 
     def send(l, subject, body, follow, box):
         res = None if DRY else svc.send_email(l["email"], subject, body, from_account_email=box,
@@ -1656,6 +1711,11 @@ def run():
         save_leads(leads)
         return True
 
+    if budget and not DRY and urgent_waiting():
+        print("yielding to an urgent run (scout or job-post scan); sending resumes after it")
+        state["yield"] = True
+        budget = 0
+
     # 2. follow ups first (they get the best reply rate)
     due = [l for l in leads if l.get("status") == "sent" and l.get("sender") in boxes and not l.get("no_followup") and
            l.get("sent_at") and now() - datetime.fromisoformat(l["sent_at"]) >= timedelta(days=FOLLOWUP_DAYS)]
@@ -1670,6 +1730,8 @@ def run():
         subject, body = compose_followup(l)
         if first_sent:
             gap()
+        if state["yield"]:
+            break
         out = send(l, subject, body, True, box)
         first_sent = True
         if out is True:
@@ -1832,6 +1894,8 @@ def run():
         box = max(mine, key=lambda b: left[b])
         if first_sent:
             gap()
+        if state["yield"]:
+            break
         out = send(l, subject, body, False, box)
         first_sent = True
         if out is True:

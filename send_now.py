@@ -31,12 +31,33 @@ def load_manual():
         return {}
 
 
+GAP_MIN = float(os.getenv("SEND_NOW_GAP_MIN", "150"))   # seconds between emails in a batch: one at a time, like the
+GAP_MAX = float(os.getenv("SEND_NOW_GAP_MAX", "300"))   # regular sending, so a batch never looks like a blast
+
+
+def wait_turn():
+    """Batches go one after another: wait while an older Send now run is still going (up to 5 hours)."""
+    import time
+    me = int(os.getenv("GITHUB_RUN_ID") or 0)
+    if not me:
+        return
+    for i in range(600):
+        ahead = [r for r in o.gh_runs("send_lead.yml", 30)
+                 if int(r.get("id") or 0) < me and r.get("status") in o.WAITING + ("in_progress",)]
+        if not ahead:
+            return
+        if i % 10 == 0:
+            print(f"waiting for {len(ahead)} earlier batch(es) to finish")
+        time.sleep(30)
+
+
 def main():
     args = sys.argv[1:]
     lids = [x.strip().lower() for x in (args[args.index("--lids") + 1] if "--lids" in args else "").split(",") if x.strip()][:20]
     if not lids:
         print("No lead ids given.")
         return 1
+    wait_turn()
     leads, manual = o.load_leads(), load_manual()
     by = {hq_state.lid(l.get("email", "")): l for l in leads}
     from sender.gmail_client import MultiGmailService
@@ -98,10 +119,10 @@ def main():
         else:
             failed.append((name, f"already {status.replace('_', ' ')}"))
             continue
-        if sent:   # several at once: a short, human-looking pause between emails
+        if sent:   # several at once: one at a time, a few minutes apart
             import random
             import time
-            time.sleep(random.uniform(20, 45))
+            time.sleep(random.uniform(GAP_MIN, GAP_MAX))
         probs = o.lint(subject, body)
         if probs:
             failed.append((name, f"the email didn't pass the spam check ({', '.join(probs)})"))

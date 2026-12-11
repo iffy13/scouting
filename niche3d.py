@@ -158,17 +158,17 @@ AIV_FOR = {"drinks": "drinks brands", "food": "food brands", "beauty": "beauty b
 # What we offer and ask, per kind of business (products get UGC ads and spots; authors get trailers, and so on)
 AIV_OFFER = {
     "book": ("We make cinematic AI book trailers for authors, short and made for TikTok, Reels and your book page.",
-             "Is a trailer on your list for the launch?"),
+             "Want me to make a short teaser for one of your books, on me?"),
     "music": ("We make AI music videos and visualizers for artists, without a video shoot.",
-              "Is a video planned for your next release?"),
+              "Want a short sample visualizer for your next single, on me?"),
     "restaurant": ("We make short AI video ads for restaurants: dishes, offers and the vibe of the place, ready for Reels and TikTok.",
-                   "Would a few short ads be useful for your page?"),
+                   "Want me to make one short ad for your page, on me, so you can see how it looks?"),
     "real estate": ("We make AI property videos from listing photos, so each listing gets a tour-style video for Reels and TikTok.",
-                    "Would that help with your current listings?"),
+                    "Send me one listing and I'll make a sample video from its photos, on me. Want to try?"),
     "app": ("We make AI promo videos and short ads for apps, ready for the App Store, TikTok and Reels.",
-            "Is a launch or update video on your list?"),
+            "Want a short sample promo for your app, on me?"),
     "software": ("We make AI promo and explainer videos for software launches.",
-                 "Is a launch video on your list?"),
+                 "Want me to make a short sample launch video, on me, so you can see the style?"),
     "event": ("We make AI promo videos for events: teasers, speaker and lineup reveals and countdowns.",
               "Would a teaser be useful for promotion?"),
     "course": ("We make AI promo videos for courses and coaching programs, ready for ads and your sales page.",
@@ -176,8 +176,8 @@ AIV_OFFER = {
     "fitness": ("We make AI promo videos for coaches and gyms, for ads, programs and offers.",
                 "Would a few short ads be useful?"),
 }
-AIV_DEFAULT = ("We make AI video ads for {what}: UGC-style creator ads and cinematic product spots, without a film shoot.",
-               "Would a few video ads be useful for your next campaign?")
+AIV_DEFAULT = ("We make AI video ads for {what}: UGC-style creator ads and cinematic product spots that stop the scroll, without a film shoot.",
+               "Want me to make a short sample ad for one of your products, on me, so you can see it before deciding anything?")
 
 
 def aiv_pitch(category):

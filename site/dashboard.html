@@ -1905,7 +1905,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const list = waiting.filter(l => UP_NICHES.has(l.niche || "other")).sort((a, b) => rank(a) - rank(b) || String(b.found).localeCompare(String(a.found))).slice(0, 30);
       $("up-at").textContent = `${list.length} of ${waiting.filter(l => UP_NICHES.has(l.niche || "other")).length} waiting`;
       $("up-first").innerHTML = list.map(l => leadRow(l, sendBtn(l) + " " + skipBtn(l, "Skip"), canSend(l))).join("")
-        + `<p class="hint">Job posts first, then the newest leads. Tick 5 to 10 and press Send selected; they go out about 30 seconds apart.</p>`;
+        + `<p class="hint">Job posts first, then the newest leads. Tick 5 to 10 and press Send selected; they go out one every 3 to 5 minutes, and a second batch waits for the first.</p>`;
     } else
     $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 30).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
       + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
@@ -2205,9 +2205,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   /* ---------- send now (Leads) ---------- */
   const SENDING = {};   // lid -> "start" | "run" | "done" | "fail"
   const canSend = l => l && !isBlocked(l.email) && (l.status === "new" || (l.status === "sent" && l.sent && Date.now() - new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) > 864e5));
-  const sendLabel = (lid, l) => ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
+  const WAIT_AHEAD = {};
+  const sendLabel = (lid, l) => SENDING[lid] === "wait" ? `Waiting (${WAIT_AHEAD[lid] || 1} ahead)` : ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
   const sendBtn = l => canSend(l) || SENDING[l.lid] ? `<button class="btn sm sendbtn${SENDING[l.lid] === "done" ? " done" : SENDING[l.lid] && SENDING[l.lid] !== "fail" ? " busy" : ""}" type="button" data-send="${esc(l.lid)}">${sendLabel(l.lid, l)}</button>` : "";
-  function paintSend(lid) { document.querySelectorAll(`[data-send="${CSS.escape(lid)}"]`).forEach(b => { const l = LEAD_BY.get(lid); b.textContent = sendLabel(lid, l); b.classList.toggle("busy", SENDING[lid] === "start" || SENDING[lid] === "run"); b.classList.toggle("done", SENDING[lid] === "done"); }); }
+  function paintSend(lid) { document.querySelectorAll(`[data-send="${CSS.escape(lid)}"]`).forEach(b => { const l = LEAD_BY.get(lid); b.textContent = sendLabel(lid, l); b.classList.toggle("busy", SENDING[lid] === "start" || SENDING[lid] === "run" || SENDING[lid] === "wait"); b.classList.toggle("done", SENDING[lid] === "done"); }); }
   async function sendNow(which) {
     if (!token) { toast("Connect GitHub in Controls first, then Send works", "warn"); show("controls"); return; }
     const lids = (Array.isArray(which) ? which : [which]).slice(0, 20), lid = lids[0], many = lids.length > 1;
@@ -2217,14 +2218,20 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     try {
       await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { lids: lids.join(",") } }) });
     } catch (e) { mark("fail"); toast(`Not sent: ${e.message}`, "bad"); return; }
-    toast(many ? `Sending to ${lids.length} leads, about 30 seconds apart…` : `Sending to ${name}…`);
-    for (let i = 0; i < (many ? 240 : 75); i++) {   // about 5 minutes (16 for a batch)
+    toast(many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending pauses meanwhile.` : `Sending to ${name}…`);
+    for (let i = 0; i < (many ? 1500 : 450); i++) {   // a batch can take a while: one email every few minutes, maybe behind another batch
       await sleep(4000);
       try {
         const r = await gh(`/actions/workflows/send_lead.yml/runs?per_page=10`);
-        const run = ((await r.json()).workflow_runs || []).find(x => String(x.display_title || "").includes(lid) && new Date(x.created_at) >= t0 - 90e3);
+        const all = (await r.json()).workflow_runs || [];
+        const run = all.find(x => String(x.display_title || "").includes(lid) && new Date(x.created_at) >= t0 - 90e3);
         if (!run) continue;
-        if (run.status !== "completed") { if (SENDING[lid] !== "run") mark("run"); continue; }
+        if (run.status !== "completed") {
+          const ahead = all.filter(x => x.id < run.id && x.status !== "completed").length;
+          if (ahead) { lids.forEach(x => { WAIT_AHEAD[x] = ahead; }); mark("wait"); }
+          else if (SENDING[lid] !== "run") mark("run");
+          continue;
+        }
         if (run.conclusion === "success") {
           mark("done"); toast(many ? `Sent to all ${lids.length} ✓` : `Sent to ${name} ✓`);
           lids.forEach(x => { const y = LEAD_BY.get(x); if (y && y.status === "new") { y.status = "sent"; y.sent = new Date().toISOString().slice(0, 16); } });
@@ -2598,7 +2605,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       if (!hasGH()) throw new Error("not connected to GitHub yet. Open the Controls tab and connect first (or finish the secure link)");
       const r = await gh(`/actions/workflows/${wf}/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs }) });
       if (r.status === 404) throw new Error("GitHub could not find that workflow, or the key cannot see this repository");
-      say("ok", `Started. It shows on <a href="https://github.com/${REPO}/actions" target="_blank" rel="noopener">GitHub Actions</a> within a minute.`);
+      const first = wf === "roblox_hot.yml" || wf === "roblox_scout.yml";
+      say("ok", `Started.${first ? " It goes first: a sending run steps aside within a minute and picks up again after it." : ""} It shows on <a href="https://github.com/${REPO}/actions" target="_blank" rel="noopener">GitHub Actions</a> within a minute.`);
       toast(`${title}: started`);
     } catch (e) {
       const perm = /permission/.test(e.message) ? ' Open <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">your key settings</a>, set <b>Actions: Read and write</b> for the scouting repo, save, and paste the key again.' : "";
