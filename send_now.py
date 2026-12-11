@@ -70,6 +70,13 @@ def main():
     boxes = o.sending_boxes(svc, primary)
     cfg = o.box_settings(boxes, primary)
     blocks = hq_state.blocked_sets(hq_state.load())
+    try:   # a mailbox the bounce guard rested today doesn't send here either; its leads go from the main mailbox
+        today = datetime.now(timezone.utc).date().isoformat()
+        resting = {b for b, d in json.load(open(os.path.join(o.STATE_DIR, "box_pause.json"))).items() if d == today and b != primary}
+    except Exception:
+        resting = set()
+    if resting:
+        print(f"resting today (bounces): {', '.join(o.mask(b) for b in resting)}")
     others = o.claimed(exclude_run=os.getenv("GITHUB_RUN_ID") or "self")   # leads other Send now runs have sent or are sending
     sent, failed = [], []
     for lid in lids:
@@ -97,7 +104,7 @@ def main():
                 failed.append((name, why if ok is not None else "the address couldn't be checked"))
                 continue
             line = o.lead_line(l)
-            own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]
+            own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"] and b not in resting]
             box = (own or [primary])[0]
             subject, body = o.compose(l)
             follow = False
