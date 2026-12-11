@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: write     # starts the dashboard refresh when the test is done
 
 jobs:
   send:
@@ -71,3 +72,8 @@ jobs:
         with:
           path: manual_sends
           key: manual-sends-${{ github.run_id }}
+      - name: Refresh the dashboard now, so the new test emails show up to mark
+        if: always() && inputs.check != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run portfolio_site.yml --repo "${{ github.repository }}" --ref main || echo "dashboard refresh not started"

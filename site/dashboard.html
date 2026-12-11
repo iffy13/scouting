@@ -2486,7 +2486,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (to.length > maxTo) { log.className = "log bad"; log.textContent = `Up to ${maxTo} addresses per test.`; return; }
     const test = { from: $("t-from").value, to, kind: $("t-kind").value, at: new Date().toISOString(), n: ((HQ.test && +HQ.test.n) || 0) + 1 };
     const btn = $("t-send"); btn.disabled = true; log.className = "log"; log.textContent = "Saving the addresses (encrypted)…";
-    const ok = await saveHQ(h => { h.test = test; });
+    // a new test replaces the list of the last one (results already marked stay saved)
+    const ok = await saveHQ(h => { h.test = test; if (test.kind !== "plain") h.tests_cleared = new Date().toISOString(); });
     if (!ok) { btn.disabled = false; log.className = "log bad"; log.textContent = "Not sent: the addresses couldn't be saved."; return; }
     try {
       const r = await gh(`/actions/workflows/test_email.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH }) });
@@ -2503,7 +2504,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   function drawTests() {
     if (!$("t-hist")) return;
     const cut = HQ.tests_cleared || "", res = HQ.test_results || {};
-    const list = ((DATA && DATA.tests) || []).filter(t => !cut || String(t.at || "") > cut.slice(0, 16));
+    const list = ((DATA && DATA.tests) || []).filter(t => !cut || String(t.at || "") >= cut.slice(0, 16));
     if ($("t-clear")) $("t-clear").hidden = !list.length;
     const kinds = {};
     list.forEach(t => { const r = res[t.id]; if (!r) return; const k = (t.what || "").split(",")[0]; kinds[k] = kinds[k] || { primary: 0, promotions: 0, spam: 0 }; kinds[k][r]++; });
@@ -2513,7 +2514,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         ${res[t.id] ? `<span class="pill st" style="--sc:${TPLACE[res[t.id]][1]}">${TPLACE[res[t.id]][0]}</span>` : ""}</summary>
         <p style="margin:8px 0 4px"><b>${esc(t.subject || "")}</b></p><pre style="white-space:pre-wrap;font:inherit;margin:0 0 8px">${esc(t.body || "")}</pre>
         <div class="row">${Object.entries(TPLACE).map(([k, [lab]]) => `<button class="btn sm" type="button" data-tres="${esc(t.id)}" data-v="${k}" aria-pressed="${res[t.id] === k}">${lab}</button>`).join("")}</div></details>`).join("")
-      : `<p class="muted">Tests you send appear here after the next dashboard refresh.</p>`;
+      : `<p class="muted">${HQ.test && HQ.test.kind !== "plain" && HQ.tests_cleared && Date.now() - new Date(HQ.tests_cleared) < 4 * 36e5 ? "Test running. Its emails show up here, ready to mark, a few minutes after it finishes." : "Tests you send appear here a few minutes after they finish."}</p>`;
   }
   $("t-clear").addEventListener("click", async () => {
     const marked = ((DATA && DATA.tests) || []).filter(t => (HQ.test_results || {})[t.id]).length;
