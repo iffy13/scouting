@@ -9,6 +9,10 @@ on:
         description: "Only check that each mailbox logs in (sends nothing)"
         type: boolean
         default: false
+      variants:
+        description: "Inbox placement test: a different email to each address in the TEST_VARIANTS_TO secret"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +38,7 @@ jobs:
       DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
       HQ_STATE: ${{ vars.HQ_STATE }}
       DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+      TEST_VARIANTS_TO: ${{ secrets.TEST_VARIANTS_TO }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,4 +58,4 @@ jobs:
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
       - name: Send the test
-        run: python mailbox_test.py ${{ inputs.check && '--check' || '' }}
+        run: python mailbox_test.py ${{ inputs.check && '--check' || '' }} ${{ inputs.variants && '--variants' || '' }}

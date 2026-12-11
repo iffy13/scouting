@@ -49,9 +49,50 @@ def check():
     return 0
 
 
+# Inbox placement test: each address gets a different email, changing one thing at a time, so you can see what
+# moves mail into Promotions. Addresses come from the TEST_VARIANTS_TO secret (comma separated, never logged).
+PORT = "https://portfolio.iffystudio.site/ai-video.html"
+VARIANTS = [
+    ("A: plain note, no pitch, no link", "samuel@iffystudio.site", "hey",
+     "Hey,\n\nHope your week is going well. Are you around later today? Wanted to ask you something quick.\n\nSamuel"),
+    ("B: pitch, no link", "samuel@iffystudio.site", "quick question",
+     "Hi there,\n\nCame across Christmas Markets in Nevada earlier today. My team and I make short teaser and announcement videos "
+     "for events. Would a teaser be useful for the next one? Happy to send some of our recent work if you'd like to see it.\n\nCheers,\nSamuel"),
+    ("C: pitch with portfolio link (the email leads get now)", "samuel@iffystudio.site", "about Christmas Markets in Nevada",
+     "Hi there,\n\nCame across Christmas Markets in Nevada earlier today. My team and I make short teaser and announcement videos "
+     "for events, using AI. Would a teaser be useful for the next one? Our recent work is in the portfolio link below.\n\n"
+     f"Cheers,\nSamuel\nMy work: {PORT}"),
+    ("D: same as C, from hello@", "hello@iffystudio.site", "about Christmas Markets in Nevada",
+     "Hi there,\n\nCame across Christmas Markets in Nevada earlier today. My team and I make short teaser and announcement videos "
+     "for events, using AI. Would a teaser be useful for the next one? Our recent work is in the portfolio link below.\n\n"
+     f"Cheers,\nSamuel\nMy work: {PORT}"),
+]
+
+
+def variants():
+    to = [e.strip().lower() for e in os.getenv("TEST_VARIANTS_TO", "").split(",") if "@" in e][:len(VARIANTS)]
+    if not to:
+        print("TEST_VARIANTS_TO secret is empty")
+        return 1
+    from sender.gmail_client import MultiGmailService
+    svc = MultiGmailService(mode="all")
+    lines = ["Inbox placement test. Check which tab each one landed in:"]
+    for addr, (label, frm, subject, body) in zip(to, VARIANTS):
+        if frm not in svc.accounts:
+            frm = "samuel@iffystudio.site"
+            label += " (hello@ not connected: sent from samuel@)"
+        res = svc.send_email(addr, subject, body, from_account_email=frm)
+        print(f"{label[:1]}: {'sent' if res else 'NOT sent'} {mask(frm)} -> {mask(addr)}")
+        lines.append(f"{label}\n   to {addr}, subject \"{subject}\"{'' if res else '  NOT SENT'}")
+    digest.urgent("\n".join(lines))   # Telegram is private
+    return 0
+
+
 def main():
     if "--check" in sys.argv:
         return check()
+    if "--variants" in sys.argv:
+        return variants()
     t = hq_state.load().get("test") or {}
     to = [e.strip().lower() for e in t.get("to", []) if "@" in str(e)][:MAX_TO]
     frm = str(t.get("from") or "").strip().lower()
