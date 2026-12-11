@@ -75,8 +75,12 @@ ARGS = sys.argv[1:]
 DRY = "--dry" in ARGS or os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes")
 
 # =========================================================================== the writer
-GENERIC_NAMES = re.compile(r"^(home|homepage|contact( us)?|about( us)?|welcome|index|untitled|official site|"
-                           r"linktree|beacons|carrd|roblox|games?|studio|press kit|presskit)$", re.I)
+GENERIC_NAMES = re.compile(r"^(home|homepage|home page|contact( us| me)?|get in touch|about( us| me)?|welcome|index|untitled|official site|"
+                           r"linktree|beacons|carrd|roblox|games?|studio|press kit|presskit|privacy( policy| notice)?|cookie policy|"
+                           r"terms( of (service|use)| (and|&) conditions)?|refund policy|return policy|returns|shipping( policy| info)?|"
+                           r"faqs?|blog|news|shop( all)?|store|all products|products|collections?|catalog(ue)?|new arrivals|sale|"
+                           r"cart|checkout|log ?in|sign ?in|account|my account|our story|services|menu|events?|team|careers|"
+                           r"page not found|404|not found|search|gallery|portfolio|book now|order online)$", re.I)
 
 
 def clean_name(lead):
@@ -744,6 +748,48 @@ def compose_small(lead):
 
 
 def compose(lead):
+    """(subject, body) for the first email, shaped like a personal note (see personal_shape)."""
+    subject, body = compose_checked(lead)
+    return subject, personal_shape(body)
+
+
+def personal_shape(body):
+    """Gmail sorts mail by how it reads: a pitch, then a "My work:" link line and an opt-out line under the signature is the
+    shape of marketing mail. This puts the link inside the last sentence (or its own short line) and the opt-out before the
+    sign-off, so the email ends with the name, like a note from a person."""
+    blocks = [b for b in body.split("\n\n")]
+    url, optout, out = None, None, []
+    for b in blocks:
+        keep = []
+        for line in b.split("\n"):
+            t = line.strip()
+            if t.startswith("My work: "):
+                url = t[len("My work: "):]
+            elif t in OPT_OUT:
+                optout = t
+            elif POSTAL_ADDRESS and t == POSTAL_ADDRESS:
+                pass
+            else:
+                keep.append(line)
+        if any(x.strip() for x in keep):
+            out.append("\n".join(keep))
+    sig = next((i for i in range(len(out) - 1, -1, -1) if out[i].split("\n")[-1].strip() == FIRST_NAME), None)
+    if sig is None or sig == 0:
+        return body
+    if url:
+        main = out[sig - 1]
+        new = re.sub(r" (?:in|via) the (?:portfolio )?link below\.?", f" here: {url}", main)
+        if new != main:
+            out[sig - 1] = new
+        else:
+            out.insert(sig, f"Some of my recent work: {url}")
+            sig += 1
+    if optout:
+        out.insert(sig, optout)
+    return "\n\n".join(out)
+
+
+def compose_checked(lead):
     """(subject, body) for the first email, with the portfolio link checked against what the email offers: an AI video
     pitch links the AI video page, a VTuber pitch the characters, a development pitch the game dev page, and so on."""
     subject, body = _compose(lead)
@@ -2040,7 +2086,7 @@ def selftest_links():
     bad = []
     for i, c in enumerate(cases):
         l = {"email": f"t{i}@example.com", "channel": f"Name{i}", **c}
-        _, b = compose(l)
+        _, b = compose_checked(l)
         m, want = re.search(r"My work: (\S+)", b), offer_page(re.sub(r"My work: \S+", "", b))
         if m and want and want[0] not in m.group(1):
             bad.append(f"{c.get('source')}/{c.get('niche')}: links {m.group(1)} but offers {want[0]}")
