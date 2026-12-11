@@ -66,8 +66,6 @@ a { color: inherit; }
 @media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; } .hero-shot { transform: none; order: -1; } }
 @media (max-width: 620px) {
   .top { gap: 8px 10px; padding-block: 12px; }
-  .nav { order: 3; width: 100%; margin-left: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .nav::-webkit-scrollbar { display: none; }
   .top > .btn { margin-left: auto; }
 }
 
@@ -175,13 +173,6 @@ dialog button { position: absolute; top: 10px; right: 10px; font: 700 14px var(-
 
 /* Keep the section links on one line, scrolling sideways on a phone instead of wrapping */
 .nav a { white-space: nowrap; }
-@media (max-width: 720px) {
-  .top { flex-wrap: wrap; position: relative; }
-  .nav { order: 3; width: 100%; margin-left: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .nav > a, .nav summary { justify-content: center; text-align: center; background: var(--panel); border: 1px solid var(--line); min-height: 44px; padding: 8px 6px; font-size: 14px; line-height: 1.2; }
-  .dd { position: static; }
-  .dd-panel { left: 0 !important; right: 0 !important; top: 100%; margin-top: 8px; min-width: 0 !important; }
-}
 
 /* ---- phones and tablets: comfortable touch targets, a nav that shows every link, swipe rows instead of long stacks ---- */
 dialog img, dialog video { max-height: 90vh; object-fit: contain; }
@@ -193,7 +184,6 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
   .logo { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media (max-width: 620px) {
-  .nav > a[aria-current="page"], .dd.cur > summary { border-color: var(--gold); box-shadow: none; }
   .tag, .buyer .go, .eyebrow { font-size: 12px; }
   h1 { font-size: clamp(32px, 9.6vw, 44px); }
   section { padding-block: 40px; }
@@ -267,8 +257,6 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 
 /* phone header: one row of section buttons that scrolls sideways, and one row of contact buttons, so the work is on the first screen */
 @media (max-width: 620px) {
-  .nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; padding: 0; -webkit-mask-image: none; mask-image: none; }
-  .nav > a, .nav summary { min-height: 40px; padding: 8px 6px; }
   .contactbar { flex-wrap: nowrap; gap: 8px; padding-block: 2px 10px; align-items: stretch; }
   .cb-label, .cb-item[data-kind="email"], .cb-item[data-kind="gmail"] { display: none; }
   .cb-item[data-kind="discord"] { flex: 1 1 auto; width: auto; min-width: 0; }
@@ -343,5 +331,35 @@ footer { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .dd-panel a:hover, .dd-panel a:focus-visible { background: var(--panel); outline: none; }
 .dd-panel a[aria-current="page"] { background: var(--panel); box-shadow: inset 3px 0 0 var(--gold); }
 @media (min-width: 721px) and (max-width: 1100px) { .top { gap: 10px 14px; } }
-header.top { position: relative; z-index: 100; }
 @media (min-width: 761px) { .charcards .chcard:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 11px); } }
+
+/* ---- the site menu: a sticky header; dropdowns on desktop, a full-screen list behind a Menu button on phones ---- */
+html { scroll-padding-top: 84px; }
+header.top { position: sticky; top: 0; z-index: 100; background: rgba(13, 14, 20, .95); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--line); }
+.menu-btn, .nav > a.nav-cta { display: none; }
+@media (max-width: 720px) {
+  html { scroll-padding-top: 76px; }
+  header.top { flex-wrap: nowrap; gap: 8px; padding-block: 8px; min-height: 60px; background: var(--stage); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .top > .logo { margin-right: auto; font-size: 22px; }
+  .top > .hdr-discord { margin-left: 0 !important; padding: 9px 14px; }
+  .top > .btn.small:not(.hdr-discord) { display: none; }
+  .menu-btn { display: inline-flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; width: 48px; height: 44px; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .menu-btn span { width: 20px; height: 2px; background: var(--ink); border-radius: 2px; transition: transform .2s, opacity .2s; }
+  header.top.menu-open .menu-btn { border-color: var(--gold); }
+  header.top.menu-open .menu-btn span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  header.top.menu-open .menu-btn span:nth-child(2) { opacity: 0; }
+  header.top.menu-open .menu-btn span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  .nav { display: none; position: fixed; left: 0; right: 0; top: var(--hdr, 61px); bottom: 0; margin: 0; padding: 8px 16px calc(28px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--stage); z-index: 99; flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+  header.top.menu-open .nav { display: flex; }
+  .nav > a { display: flex; align-items: center; min-height: 54px; padding: 12px 8px; border-radius: 10px; font: 700 19px var(--font-body); color: var(--ink); }
+  .dd { position: static; }
+  .dd > summary, .dd[open] > summary, .dd > summary:hover { pointer-events: none; display: block; min-height: 0; padding: 18px 8px 6px; font: 500 12px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold) !important; background: none !important; box-shadow: none !important; }
+  .dd > summary::after { display: none; }
+  .dd-panel { position: static; min-width: 0 !important; padding: 0; gap: 0; background: none; border: 0; box-shadow: none; left: auto !important; right: auto !important; }
+  .dd-panel a { padding: 12px 8px; min-height: 54px; border-radius: 10px; font-size: 18px; align-content: center; }
+  .dd-panel a small { font-size: 13.5px; }
+  .nav > a[aria-current="page"], .dd-panel a[aria-current="page"] { background: var(--panel); box-shadow: inset 3px 0 0 var(--gold); }
+  .nav > a.nav-cta { display: flex; justify-content: center; align-items: center; margin-top: 20px; min-height: 52px; font-size: 17px; color: var(--gold-ink); background: var(--gold); }
+  .contactbar { display: none; }
+  body.menu-lock { overflow: hidden; }
+}

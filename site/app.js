@@ -23,11 +23,23 @@
   document.querySelectorAll(".nav a").forEach(a => {
     if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page");
   });
-  { /* the menu groups: mark the group that holds this page, keep one open at a time, close on outside click or Escape */
-    const dds = [...document.querySelectorAll(".nav .dd")];
-    dds.forEach(d => { if (d.querySelector('a[aria-current="page"]')) d.classList.add("cur"); d.addEventListener("toggle", () => { if (d.open) dds.forEach(o => { if (o !== d) o.open = false; }); }); });
-    document.addEventListener("click", e => { if (!e.target.closest(".nav")) dds.forEach(o => { o.open = false; }); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape") dds.forEach(o => { if (o.open) { o.open = false; const s = o.querySelector("summary"); if (s) s.focus(); } }); }); }
+  { /* the menu: dropdown groups on desktop; on phones a Menu button opens a full-screen list */
+    const dds = [...document.querySelectorAll(".nav .dd")], top = document.querySelector("header.top"), btn = document.querySelector(".menu-btn");
+    const phone = window.matchMedia("(max-width: 720px)");
+    dds.forEach(d => { if (d.querySelector('a[aria-current="page"]')) d.classList.add("cur"); d.addEventListener("toggle", () => { if (!phone.matches && d.open) dds.forEach(o => { if (o !== d) o.open = false; }); }); });
+    const setMenu = open => {
+      if (!top || !btn) return;
+      top.classList.toggle("menu-open", open); document.body.classList.toggle("menu-lock", open);
+      btn.setAttribute("aria-expanded", String(open)); btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      if (open) document.documentElement.style.setProperty("--hdr", Math.round(top.getBoundingClientRect().bottom) + "px");
+      dds.forEach(d => { d.open = open && phone.matches; });
+    };
+    if (btn) btn.addEventListener("click", () => setMenu(!top.classList.contains("menu-open")));
+    document.querySelectorAll(".nav a").forEach(l => l.addEventListener("click", () => { if (phone.matches) setMenu(false); }));
+    phone.addEventListener("change", () => setMenu(false));
+    document.addEventListener("click", e => { if (!phone.matches && !e.target.closest(".nav")) dds.forEach(o => { o.open = false; }); });
+    document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (phone.matches) { setMenu(false); if (btn) btn.focus(); } else dds.forEach(o => { if (o.open) { o.open = false; const s = o.querySelector("summary"); if (s) s.focus(); } }); });
+  }
 
   fetch("works.json", { cache: "no-store" }).then(r => r.json()).then(d => {
     if ((d.work || []).some(w => GAMING.has(w.game))) document.querySelectorAll('[data-needs="gaming"]').forEach(el => { el.hidden = false; });

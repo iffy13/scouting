@@ -65,7 +65,7 @@ GROUPS = [
 
 CHAR_IDS = ("models", "rigged2d", "process")
 G3D = [g for g in GROUPS if g[0] not in CHAR_IDS]
-GCHAR = [g for g in GROUPS if g[0] in CHAR_IDS]
+GCHAR = sorted((g for g in GROUPS if g[0] in CHAR_IDS), key=lambda g: ("rigged2d", "process", "models").index(g[0]))   # rigs and the Blender recording first, finished 3D models below
 
 MAKE_3D = """      <li><b>Product renders.</b> Hero shots, square listing crops and turntables, with the product lit and set like a studio photo.</li>
       <li><b>Colourways and variants.</b> One model, many looks, so a new colour does not need a new shoot.</li>
@@ -93,7 +93,7 @@ PAGE_TEXT = {
         desc="3D character models and character art: sculpts, textured and game-ready characters, a rigged runner and VTuber-style art. First piece free.",
         eyebrow="3D characters for games, streams and VTubers", h1='Characters built to be <span class="hl">seen close</span>',
         lede="Sculpts, game-ready models, a rigged runner and a Live2D rig. The 3D models are shown full length and in a close-up, so you can judge the modelling before you send anything.",
-        facts="<span>Character sculpts</span><span>Game-ready models</span><span>Turntables</span><span>Live2D rigging</span><span>Quoted in USD</span>", anchor="#models", make=MAKE_CHAR,
+        facts="<span>Character sculpts</span><span>Game-ready models</span><span>Turntables</span><span>Live2D rigging</span><span>Quoted in USD</span>", anchor="#rigged2d", make=MAKE_CHAR,
         contact_h="Send the character or the idea"),
 }
 
