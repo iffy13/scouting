@@ -83,6 +83,18 @@ GENERIC_NAMES = re.compile(r"^(home|homepage|home page|contact( us| me)?|get in 
                            r"page not found|404|not found|search|gallery|portfolio|book now|order online)$", re.I)
 
 
+def site_name(lead):
+    """For 3D and AI video emails: the business name, or when the page gave none, its web address as written
+    ("marksfurnituredirect.com" reads like a person typed it; "Marksfurnituredirect" reads like a mail merge)."""
+    name = (lead.get("channel") or "").strip()
+    name = re.split(r"\s+[|\-–—:]\s+", name)[0].strip(" .,'\"")
+    host = re.sub(r"^(https?://)?(www\.)?", "", (lead.get("channel_id") or lead.get("url") or "").lower()).split("/")[0]
+    squashed = " " not in name and len(name) >= 10 and name.lower() == host.split(".")[0].replace("-", "")
+    if name and not squashed and not GENERIC_NAMES.match(name) and 2 <= len(name) <= 40 and not LIST_PAGE.search(name):
+        return name, False
+    return (host, True) if "." in host else ("", True)
+
+
 def clean_name(lead):
     name = (lead.get("channel") or "").strip()
     name = re.split(r"\s+[|\-–—:]\s+", name)[0].strip(" .,'\"")
@@ -589,14 +601,15 @@ TD_OFFER_AIV = ["We make AI video ads for brands: UGC-style creator ads, product
                 "My team and I make AI video ads, creator-style UGC ads and cinematic product spots, ready for TikTok, Reels and Meta."]
 TD_OFFER = {
     "aivideo": TD_OFFER_AIV,
-    "minis": ["My team and I sculpt tabletop miniatures that print clean the first time: supported, tested in resin, and detailed enough to sell the set on the campaign page.",
-              "We sculpt custom heroes, monsters and bases as print-ready STLs, the kind of models that make backers stop scrolling."],
-    "product": ["We make photoreal 3D renders and short product animations from your photos or CAD files, so every new product and colourway looks premium without booking a shoot.",
-                "My team and I turn product photos into studio-quality 3D renders and spin animations, ready for your store, ads and launch emails."],
-    "vtuber": ["A custom 3D model is the quickest way to make a channel instantly recognisable in clips and thumbnails. My team and I build rigged 3D VTuber models, ready for VSeeFace and VTube Studio, with expressions that track cleanly.",
-               "We make 3D VTuber models that are rigged, expressive and ready to stream with, plus matching mascots and emotes."],
-    "characters": ["A strong hero is what makes players stop on a store page. My team and I make game-ready 3D characters, modelled, textured, rigged and animated for Unity, Unreal and Roblox.",
-                   "We build 3D characters that drop straight into your engine: clean topology, textured, rigged and ready to animate."]
+    # plain wording: no selling lines ("make backers stop scrolling", "premium"), which test emails showed land in Promotions
+    "minis": ["My team and I sculpt tabletop miniatures and print-ready STLs for creators.",
+              "My team and I sculpt miniatures for tabletop creators, ready to print."],
+    "product": ["My team and I make 3D renders and short animations of products, from photos or CAD files.",
+                "My team and I make 3D product renders for small brands, from the photos they already have."],
+    "vtuber": ["My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio.",
+               "My team and I build 3D models for VTubers, rigged and ready to stream with."],
+    "characters": ["My team and I make 3D characters for indie games, modelled, textured and rigged for Unity, Unreal and Roblox.",
+                   "My team and I make game-ready 3D characters for indie studios."]
 }
 TD_ASK = {
     "aivideo": ["Are video ads part of your plans for the next few months? You can see some of our recent spots in the link below.",
@@ -640,7 +653,8 @@ def holiday_line(r, kind="aivideo"):
 
 LIST_PAGE = re.compile(r"\b(authors|writers|brands|restaurants|cafes|bakeries|realtors|agents|coaches|trainers|gyms|clinics|spas|"
                        r"companies|businesses|shops|stores|startups|apps|artists|musicians|events|festivals|venues|hotels|directory|"
-                       r"listings?|top \d+|best \w+|near me|reviews?)\b", re.I)
+                       r"listings?|top \d+|top|best \w+|near me|reviews?|services|industry|suppl(?:y|ies)|accessories|products|"
+                       r"manufacturers|suppliers|wholesalers|vendors|ideas|guide|list|ranking)\b|,.*&", re.I)
 
 
 def unclear_business(lead):
@@ -657,13 +671,14 @@ def unclear_business(lead):
 def compose_3d(lead):
     r = _rng(lead, "3d")
     niche = lead.get("niche") if lead.get("niche") in TD_OFFER else "product"
-    name = clean_name(lead) or "your shop"
+    name, from_site = site_name(lead)
+    name = name or "your shop"
     title = clean_title(lead.get("latest_title", ""))
     if niche == "aivideo":
         import niche3d
         offer, ask = niche3d.aiv_pitch(niche3d.category_for(name, lead.get("url", ""), lead.get("category", "")))
         opener = r.choice(["Came across {name} earlier today.", "Found {name} while looking around online."]).replace("{name}", name)
-        subject = r.choice([f"{name}", f"about {name}", "quick question"] if name != "your shop" else ["quick question", "a quick question"])
+        subject = r.choice([f"{name}", f"about {name}", "quick question"] if name != "your shop" and not from_site else ["quick question", "a quick question"])
         lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer} {ask}", "",
                  r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
         lines = [l.lstrip("\n") for l in lines]
@@ -678,7 +693,7 @@ def compose_3d(lead):
         if not where or where.lower().endswith((" site", " page")):   # "Studio site", "Debut page": no platform to name
             opener = opener.replace(" on {where}", "")
         opener = opener.replace("{where}", where or "the web")
-    subject = r.choice([f"{name}", "quick question", f"about {name}"] if name != "your shop" else ["quick question", "a quick idea"])
+    subject = r.choice([f"{name}", "quick question", f"about {name}"] if name != "your shop" and not from_site else ["quick question", "a quick idea"])
     lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", opener + " " + r.choice(TD_OFFER[niche]) + " " + r.choice(TD_ASK[niche]), "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
@@ -1899,7 +1914,8 @@ def run():
         if l.get("lang") in ("de", "ko") or (l.get("country") or "").upper() in ("DE", "AT", "KR") or e.endswith((".de", ".at", ".kr")):
             l["status"], l["skip_reason"] = "skipped", "email law (Germany, Austria, Korea need prior consent)"
             continue
-        if l.get("source") == "3d_aivideo" and unclear_business(l):
+        if str(l.get("source", "")).startswith("3d_") and (LIST_PAGE.search(clean_name(l) or l.get("channel", "")) or
+                                                           (l.get("source") == "3d_aivideo" and unclear_business(l))):
             l["status"], l["skip_reason"] = "skipped", "kind of business unclear (search found a different kind of page)"
             continue
         if skip_market(l.get("country", ""), f"{l.get('channel', '')} {l.get('latest_title', '')} {l.get('angle', '')}", l.get("email", "")):

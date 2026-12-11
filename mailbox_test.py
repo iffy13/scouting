@@ -117,7 +117,7 @@ def sample_picks(to, n):
         l = dict(rot[(n * len(to) + j) % len(rot)])
         sub, bod = o.compose(l)
         k = o.kind_of(l)
-        nolink = (n * len(to) + j) % 2 == 1   # every other test email has no link, to see if the link moves mail to Promotions
+        nolink = os.getenv("TEST_NO_LINK") == "1"   # the 11 Dec test: with link 7 of 7 reached the inbox or promotions, no link 4 of 7 went to spam
         if nolink:
             bod = re.sub(r"(You can see some of (?:our|my) recent \w+|Our recent work is) here: \S+", "Happy to send some of our recent work if you'd like to see it.", bod)
             bod = re.sub(r"\n\nSome of my recent work: \S+", "", bod)
