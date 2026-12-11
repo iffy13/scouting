@@ -1359,14 +1359,16 @@ def guard_boxes(leads, boxes, primary, left):
     for b in boxes:
         if b == primary:
             continue
-        mine = sorted((l for l in leads if l.get("sender") == b and l.get("sent_at")), key=lambda l: l["sent_at"])[-BOX_BOUNCE_WINDOW:]
+        rested = paused.get(b, "") if paused.get(b) != today else ""   # after a rest day, only newer emails count:
+        mine = sorted((l for l in leads if l.get("sender") == b and l.get("sent_at") and l["sent_at"][:10] > rested),
+                      key=lambda l: l["sent_at"])[-BOX_BOUNCE_WINDOW:]   # a resting mailbox sends nothing, so old bounces would pause it for ever
         bounced = sum(1 for l in mine if l.get("status") == "bounced")
         if bounced >= BOX_BOUNCE_MAX:
             left[b] = 0
             print(f"{mask(b)} paused today: {bounced} of its last {len(mine)} emails bounced")
             if paused.get(b) != today and not DRY:
                 digest.urgent(f"{b} paused for today: {bounced} of its last {len(mine)} emails bounced. A new mailbox loses its "
-                              "reputation fast, so it rests until tomorrow. Only addresses MillionVerifier confirms are sent from now on.")
+                              "reputation fast, so it rests until tomorrow, then starts again with a clean count.")
                 paused[b] = today
     if not DRY:
         os.makedirs(STATE_DIR, exist_ok=True)
