@@ -454,6 +454,19 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .bigres { display: flex; gap: 14px; align-items: center; }
 .bigres .badge2 { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; flex: none; background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); }
 .bigres b { font: 700 20px/1.2 "Space Grotesk", sans-serif; }
+details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary h2, details.fold > summary h3 { margin: 0; }
+details.fold > summary::after { content: ""; margin-left: auto; width: 9px; height: 9px; border-right: 2px solid var(--mute); border-bottom: 2px solid var(--mute); transform: rotate(45deg); transition: transform .2s; }
+details.fold[open] > summary::after { transform: rotate(225deg); }
+details.fold[open] > summary { margin-bottom: 10px; }
+details.tpl-edit > summary { list-style: none; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+details.tpl-edit > summary::-webkit-details-marker { display: none; }
+details.tpl-edit > summary .tn { white-space: nowrap; flex-shrink: 0; }
+details.tpl-edit > summary::after { content: ""; margin-left: auto; flex-shrink: 0; width: 7px; height: 7px; border-right: 2px solid var(--mute); border-bottom: 2px solid var(--mute); transform: rotate(45deg); }
+details.tpl-edit[open] > summary::after { transform: rotate(225deg); }
+details.tpl-edit > summary .muted { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+details.tpl-edit[open] > summary { margin-bottom: 8px; }
 .tpl-edit { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
 .tpl-edit input { margin-bottom: 8px; }
 .tpl-edit textarea { min-height: 110px; }
@@ -956,14 +969,15 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="t-send">Send test</button>
             <a class="linkbtn" href="https://github.com/iffy13/scouting/actions/workflows/test_email.yml" target="_blank" rel="noopener">See the run</a></div>
           <div class="log" id="t-log"></div>
-          <h3 style="margin:18px 0 4px">Test results</h3>
+          <div class="row" style="margin:18px 0 4px;align-items:center"><h3 style="margin:0">Test results</h3>
+            <button class="btn sm" type="button" id="t-clear" style="margin-left:auto">Clear list</button></div>
           <p class="hint" style="margin:0 0 8px">Each press sends a different real email (a different kind of lead to each address). Mark where each one landed; the totals show which kinds of email reach the inbox.</p>
           <div id="t-sum" class="chips" style="margin-bottom:8px"></div>
           <div id="t-hist"></div>
         </div>
 
         <div class="card" style="margin-top:14px">
-          <h2>Quick replies</h2>
+          <details class="fold" id="tpl-fold"><summary><h2>Quick replies</h2><span class="muted" id="tpl-count"></span></summary>
           <p style="margin-top:0">Ready answers you can drop into a reply from any Inbox card. Use <code>{first}</code> for their first name, <code>{name}</code> for their channel or studio, <code>{niche}</code> and <code>{portfolio}</code>. Fill in anything in [brackets] once, here.</p>
           <div id="tpl-list"></div>
           <div class="row" style="margin-top:10px">
@@ -973,6 +987,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
             <button class="btn primary" type="button" id="tpl-save">Save replies</button>
           </div>
           <div class="log" id="tpl-log"></div>
+          </details>
         </div>
 
         <div class="card" style="margin-top:14px">
@@ -2487,7 +2502,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   const TPLACE = { primary: ["Primary", "var(--good)"], promotions: ["Promotions", "var(--warn)"], spam: ["Spam", "var(--bad)"] };
   function drawTests() {
     if (!$("t-hist")) return;
-    const list = (DATA && DATA.tests) || [], res = HQ.test_results || {};
+    const cut = HQ.tests_cleared || "", res = HQ.test_results || {};
+    const list = ((DATA && DATA.tests) || []).filter(t => !cut || String(t.at || "") > cut.slice(0, 16));
+    if ($("t-clear")) $("t-clear").hidden = !list.length;
     const kinds = {};
     list.forEach(t => { const r = res[t.id]; if (!r) return; const k = (t.what || "").split(",")[0]; kinds[k] = kinds[k] || { primary: 0, promotions: 0, spam: 0 }; kinds[k][r]++; });
     $("t-sum").innerHTML = Object.entries(kinds).map(([k, c]) => `<span class="chip">${esc(k)}: <b style="color:var(--good)">${c.primary}</b> / <b style="color:var(--warn)">${c.promotions}</b> / <b style="color:var(--bad)">${c.spam}</b></span>`).join("")
@@ -2498,6 +2515,12 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <div class="row">${Object.entries(TPLACE).map(([k, [lab]]) => `<button class="btn sm" type="button" data-tres="${esc(t.id)}" data-v="${k}" aria-pressed="${res[t.id] === k}">${lab}</button>`).join("")}</div></details>`).join("")
       : `<p class="muted">Tests you send appear here after the next dashboard refresh.</p>`;
   }
+  $("t-clear").addEventListener("click", async () => {
+    const marked = ((DATA && DATA.tests) || []).filter(t => (HQ.test_results || {})[t.id]).length;
+    if (!confirm(`Clear the test list? ${marked ? "The totals for the tests you marked are kept here only until you clear: tell Claude the results first if you want them used." : ""}`)) return;
+    const ok = await saveHQ(h => { h.tests_cleared = new Date().toISOString(); h.test_results = {}; }, "Test list cleared");
+    if (ok) drawTests();
+  });
   $("t-hist").addEventListener("click", async e => {
     const b = e.target.closest("[data-tres]"); if (!b) return;
     const id = b.dataset.tres, v = b.dataset.v;
@@ -2514,16 +2537,18 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     drawTplEditor();
   }
   function drawTplEditor() {
-    $("tpl-list").innerHTML = EDIT_TPLS.map((t, i) => `<div class="tpl-edit"><div class="row" style="flex-wrap:nowrap"><input type="text" data-tn="${i}" value="${esc(t.name)}" placeholder="Button name" aria-label="Reply name" style="margin:0">
+    if ($("tpl-count")) $("tpl-count").textContent = `${EDIT_TPLS.length} saved`;
+    $("tpl-list").innerHTML = EDIT_TPLS.map((t, i) => `<details class="tpl-edit"${t._open ? " open" : ""}><summary><b class="tn">${esc(t.name || "Untitled")}</b><span class="muted">${esc((t.text || "").replace(/\s+/g, " ").slice(0, 60))}</span></summary>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" data-tn="${i}" value="${esc(t.name)}" placeholder="Button name" aria-label="Reply name" style="margin:0">
       <button class="btn sm danger" type="button" data-tdel="${i}" aria-label="Delete">Delete</button></div>
-      <textarea data-tt="${i}" aria-label="Reply text" style="margin-top:8px">${esc(t.text)}</textarea></div>`).join("") || `<p class="muted">No quick replies. Add one.</p>`;
+      <textarea data-tt="${i}" aria-label="Reply text" style="margin-top:8px">${esc(t.text)}</textarea></details>`).join("") || `<p class="muted">No quick replies. Add one.</p>`;
   }
   $("tpl-list").addEventListener("input", e => {
     const i = e.target.dataset.tn ?? e.target.dataset.tt; if (i == null) return;
     EDIT_TPLS[i][e.target.dataset.tn != null ? "name" : "text"] = e.target.value; tplDirty = true;
   });
   $("tpl-list").addEventListener("click", e => { const b = e.target.closest("[data-tdel]"); if (!b) return; EDIT_TPLS.splice(+b.dataset.tdel, 1); tplDirty = true; drawTplEditor(); });
-  $("tpl-add").addEventListener("click", () => { EDIT_TPLS.push({ name: "New reply", text: "Hi {first},\n\n\n\nSamuel" }); tplDirty = true; drawTplEditor(); });
+  $("tpl-add").addEventListener("click", () => { EDIT_TPLS.push({ name: "New reply", text: "Hi {first},\n\n\n\nSamuel", _open: true }); tplDirty = true; drawTplEditor(); });
   $("cur").addEventListener("change", () => { tplDirty = true; });
   $("tpl-save").addEventListener("click", async () => {
     const list = EDIT_TPLS.filter(t => t.text.trim()).map(t => ({ name: t.name.trim() || "Reply", text: t.text })), cur = $("cur").value;
