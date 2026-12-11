@@ -2000,7 +2000,7 @@ def run_3d(seen):
 BIG3D_NICHES = [n.strip() for n in os.getenv("BIG3D_NICHES", "aivideo,characters,vtuber,product,minis").split(",") if n.strip()]
 BIG3D_TARGET = int(os.getenv("BIG3D_TARGET", "200") or 200)
 BIG3D_BUDGET = int(os.getenv("BIG3D_MAX_SEARCHES", "400") or 400)   # Serper credits this run may use at most
-BIG3D_MINUTES = int(os.getenv("BIG3D_MINUTES", "75") or 75)   # stop in time to save what was found
+BIG3D_MINUTES = int(os.getenv("BIG3D_MINUTES", "85") or 85)   # stop in time to save what was found
 BIG3D_COUNTRIES = ("us", "gb", "ca", "au", "nz", "ie")
 
 
@@ -2019,14 +2019,20 @@ def run_3d_big(seen, known_emails, target=BIG3D_TARGET, budget=None):
                 for r in rows:
                     if r:
                         plan.append(r.pop(0))
+    done = load_json("big3d_done.json", {})   # searches already run in the last 30 days: skipped, they'd find the same pages
+    cut = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    done = {k: v for k, v in done.items() if v >= cut}
+    plan = [x for x in plan if f"{x[1][0]}|{x[2]}|{x[3]}" not in done]
+    print(f"big 3d scout: {len(plan)} searches not run yet", flush=True)
     leads, checked, hosts, used, emails = [], [], set(), 0, set()
-    fetch = lambda u: signals.get_bytes(u, 12, 600_000).decode("utf-8", "ignore")
+    fetch = lambda u: signals.get_bytes(u, 8, 600_000).decode("utf-8", "ignore")
     pool, t0 = ThreadPoolExecutor(16), time.time()
     for niche, entry, gl, page in plan:
         if len(emails) >= target or used >= budget or time.time() - t0 > BIG3D_MINUTES * 60:
             break
         q, where, category = (entry + ("",))[:3]
         used += 1
+        done[f"{q}|{gl}|{page}"] = datetime.now(timezone.utc).isoformat()
         try:
             results = serper(q, window="y", page=page, gl=gl)
         except Exception as e:
@@ -2054,6 +2060,8 @@ def run_3d_big(seen, known_emails, target=BIG3D_TARGET, budget=None):
         if used % 10 == 0:
             print(f"big 3d scout: {used} searches, {len(emails)} new leads with an email", flush=True)
     pool.shutdown()
+    if not DRY:
+        save_json("big3d_done.json", done)
     by = {}
     for l in leads:
         if l.get("email"):
