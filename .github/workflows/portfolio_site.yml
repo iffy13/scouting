@@ -44,6 +44,12 @@ jobs:
           path: roblox_scout_state
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
+      - name: Read what Send now sent (so the dashboard shows it before the next sending run)
+        uses: actions/cache/restore@v4
+        with:
+          path: manual_sends
+          key: manual-sends-${{ github.run_id }}
+          restore-keys: manual-sends-
       - name: Dashboard data (encrypted with DASHBOARD_PASSWORD; nothing readable is published)
         env:
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}

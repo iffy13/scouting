@@ -241,6 +241,12 @@ def with_box_counts(health, leads, today):
 def build():
     import lead_report
     leads = load("email_leads.json", [])
+    try:   # emails sent with Send now (dashboard) count straight away, before a sending run copies them in
+        import roblox_outreach
+        roblox_outreach.DRY = True        # read only here: nothing is saved
+        roblox_outreach.merge_manual(leads)
+    except Exception as e:
+        print(f"Send now record not merged ({type(e).__name__})")
     now = datetime.now(timezone.utc)
     days = [(now - timedelta(days=i)).date().isoformat() for i in range(20, -1, -1)]
     daily = {d: {"found": 0, "sent": 0, "followups": 0, "replies": 0} for d in days}

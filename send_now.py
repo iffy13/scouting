@@ -115,7 +115,7 @@ def main():
             except Exception:
                 age_h = 999
             if age_h < 24:
-                failed.append((name, "first email went out less than a day ago; a follow-up that soon looks pushy"))
+                failed.append((name, "already emailed today; a follow-up is possible from tomorrow"))
                 continue
             box = l.get("sender") or first.get("sender") or primary
             if box not in boxes:

@@ -1341,7 +1341,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     table($("countries"), s.countries || [], "Country");
     table($("languages"), s.languages || [], "Language");
     if (!HQ_LIVE) HQ = normHQ(s.hq);
-    loadLeadIndex(s.lead_index);
+    loadLeadIndex(s.lead_index); applyRecentSends(); refreshRecentSends();
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
     renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
@@ -1895,7 +1895,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const skipBtn = (l, label) => isBlocked(l.email) ? `<button class="btn sm" type="button" data-unskip="${esc(l.email)}">Undo</button>`
       : `<button class="btn sm" type="button" data-skip="${esc(l.email)}">${label}</button>`;
     // niche chips: counts of waiting leads per niche; picking some shows their top 30 instead of the queue order
-    const waiting = LEADS.filter(l => l.status === "new" && !isBlocked(l.email));
+    const waiting = LEADS.filter(l => (l.status === "new" || (SENDING[l.lid] && SENDING[l.lid] !== "fail")) && !isBlocked(l.email));
     const counts = {}; waiting.forEach(l => { const n = l.niche || "other"; counts[n] = (counts[n] || 0) + 1; });
     [...UP_NICHES].forEach(n => { if (!counts[n]) UP_NICHES.delete(n); });
     $("up-niches").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${UP_NICHES.has(n) ? " on" : ""}" type="button" data-upn="${esc(n)}">${esc(NICHE_LABEL[n] || n)} <b>${c}</b></button>`).join("")
@@ -1907,7 +1907,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       $("up-first").innerHTML = list.map(l => leadRow(l, sendBtn(l) + " " + skipBtn(l, "Skip"), canSend(l))).join("")
         + `<p class="hint">Job posts first, then the newest leads. Tick 5 to 10 and press Send selected; they go out one every 3 to 5 minutes, and a second batch waits for the first.</p>`;
     } else
-    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 30).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
+    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).filter(l => SENDING[l.lid] || !LEAD_BY.get(l.lid) || LEAD_BY.get(l.lid).status === "new").slice(0, 30).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
       + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
       : `<p class="muted">Appears after the next sending run.</p>`;
     $("up-fu").innerHTML = (up.followups || []).length ? up.followups.map(l => leadRow({ ...l, email: l.email }, skipBtn(l, "No follow-up"))
@@ -2203,6 +2203,37 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   }
 
   /* ---------- send now (Leads) ---------- */
+  // Emails sent with Send now reach the dashboard data only after the next sending run, so read recent Send now runs from
+  // GitHub and mark those leads as emailed straight away (no second Send for someone already emailed).
+  let RECENT = { at: 0, sent: {}, busy: new Set() };
+  function applyRecentSends() {
+    Object.entries(RECENT.sent).forEach(([lid, at]) => {
+      const l = LEAD_BY.get(lid); if (!l) return;
+      const sentAt = l.sent ? new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) : null;
+      if (l.status === "new") { l.status = "sent"; l.sent = at.slice(0, 16); }
+      else if (l.status === "sent" && sentAt && new Date(at) - sentAt > 36e5) { l.status = "followed_up"; l.followup = at.slice(0, 16); }
+    });
+    RECENT.busy.forEach(lid => { if (!SENDING[lid]) SENDING[lid] = "run"; });
+  }
+  async function refreshRecentSends() {
+    if (!token || Date.now() - RECENT.at < 60e3) return;
+    RECENT.at = Date.now();
+    try {
+      const r = await gh(`/actions/workflows/send_lead.yml/runs?per_page=100`);
+      const runs = ((await r.json()).workflow_runs || []).filter(x => Date.now() - new Date(x.created_at) < 14 * 864e5).reverse();
+      const sent = {}, busy = new Set();
+      runs.forEach(x => {
+        const m = /^Send now:\s*([0-9a-f,\s]+)/i.exec(x.display_title || ""); if (!m) return;
+        const lids = m[1].split(",").map(v => v.trim()).filter(Boolean);
+        if (x.status !== "completed") lids.forEach(v => busy.add(v));
+        else if (x.conclusion === "success") lids.forEach(v => { sent[v] = x.created_at; });
+      });
+      RECENT.busy.forEach(v => { if (!busy.has(v) && SENDING[v] === "run") SENDING[v] = sent[v] ? "done" : "fail"; });
+      RECENT = { at: RECENT.at, sent, busy };
+      applyRecentSends(); drawUpcoming(); drawLeadSearch(); paintPicked();
+      if (busy.size) setTimeout(refreshRecentSends, 61e3);   // a batch started earlier is still going: check again
+    } catch (e) {}
+  }
   const SENDING = {};   // lid -> "start" | "run" | "done" | "fail"
   const canSend = l => l && !isBlocked(l.email) && (l.status === "new" || (l.status === "sent" && l.sent && Date.now() - new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) > 864e5));
   const WAIT_AHEAD = {};
@@ -2234,7 +2265,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         }
         if (run.conclusion === "success") {
           mark("done"); toast(many ? `Sent to all ${lids.length} ✓` : `Sent to ${name} ✓`);
-          lids.forEach(x => { const y = LEAD_BY.get(x); if (y && y.status === "new") { y.status = "sent"; y.sent = new Date().toISOString().slice(0, 16); } });
+          const now = new Date().toISOString(); lids.forEach(x => { RECENT.sent[x] = now; RECENT.busy.delete(x); }); applyRecentSends();
         } else { mark("fail"); toast(many ? `Some of the ${lids.length} weren't sent. Telegram lists which and why.` : `Not sent to ${name}. Telegram says why.`, "bad"); }
         return;
       } catch (e) {}
