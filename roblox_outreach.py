@@ -289,7 +289,7 @@ def link_for(lead):
     return url(PORTFOLIO, page, anchor, ref if ref and TRACK_LINKS else "")
 
 
-TRACK_LINKS = os.getenv("TRACK_LINKS", "1") != "0"
+TRACK_LINKS = os.getenv("TRACK_LINKS", "0") == "1"   # off: a tracking code in the link looks like marketing mail to Gmail
 
 
 def lead_ref(email):
@@ -614,7 +614,7 @@ TD_OPEN = {
 }
 
 
-HOLIDAY_UNTIL = os.getenv("HOLIDAY_UNTIL", "2027-01-05")
+HOLIDAY_UNTIL = os.getenv("HOLIDAY_UNTIL", "2000-01-01")   # off: seasonal sales lines push email into Promotions
 HOLIDAY_LINE = {
     "aivideo": ["For Christmas and New Year we can turn a holiday promo around in 48 hours.",
                 "If you want something for Christmas or New Year, we can have it ready in 48 hours."],
@@ -639,10 +639,10 @@ def compose_3d(lead):
     title = clean_title(lead.get("latest_title", ""))
     if niche == "aivideo":
         import niche3d
-        offer, ask = niche3d.aiv_pitch(lead.get("category"))
+        offer, ask = niche3d.aiv_pitch(niche3d.category_for(name, lead.get("url", ""), lead.get("category", "")))
         opener = r.choice(["Came across {name} earlier today.", "Found {name} while looking around online."]).replace("{name}", name)
-        subject = r.choice([f"{name}", f"Christmas video for {name}", f"video for {name}", "quick question"] if name != "your shop" else ["quick question", "a Christmas video idea"])
-        lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer}{holiday_line(r)} {ask}", "",
+        subject = r.choice([f"{name}", f"about {name}", "quick question"] if name != "your shop" else ["quick question", "a quick question"])
+        lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer} {ask}", "",
                  r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
         lines = [l.lstrip("\n") for l in lines]
         if POSTAL_ADDRESS:

@@ -194,34 +194,68 @@ ASK = {
 AIV_FOR = {"drinks": "drinks brands", "food": "food brands", "beauty": "beauty brands", "wellness": "wellness brands",
            "fashion": "fashion brands", "jewelry and accessories": "jewelry and accessory brands", "tech": "tech brands",
            "pet": "pet brands", "home": "home brands", "kids": "kids' brands", "restaurant": "restaurants", "real estate": "property listings",
-           "fitness": "coaches and gyms", "app": "apps", "software": "software launches", "music": "artists (music videos and visualizers)",
-           "book": "authors (book trailers)", "course": "course creators", "event": "events", "product launch": "product launches",
+           "fitness": "coaches and gyms", "app": "apps", "software": "software launches", "music": "artists",
+           "book": "authors", "course": "course creators", "event": "events", "product launch": "product launches",
            "holiday shop": "brands", "local business": "local businesses"}
 
 
 # What we offer and ask, per kind of business (products get UGC ads and spots; authors get trailers, and so on)
-AIV_OFFER = {
-    "book": ("We make cinematic AI book trailers for authors, short and made for TikTok, Reels and your book page.",
-             "Is a book trailer something you've thought about for your next release? You can see some of our recent work in the link below."),
-    "music": ("We make AI music videos and visualizers for artists, without a video shoot.",
+AIV_OFFER = {   # plain, personal wording: no ad-speak ("stop the scroll", "UGC", "cinematic"), which pushes email into Promotions
+    "book": ("My team and I make short video trailers for books, using AI, for authors to share on social and their book page.",
+             "Is a trailer something you've thought about for your next release? You can see some of our recent work in the link below."),
+    "music": ("My team and I make music videos and visualizers for independent artists, using AI, without a video shoot.",
               "Is a video planned for your next single? You can see some of our recent work in the link below."),
-    "restaurant": ("We make short AI video ads for restaurants: dishes, offers and the vibe of the place, ready for Reels and TikTok.",
-                   "Would a few short video ads be useful for your page? Our recent work is in the portfolio link below."),
-    "real estate": ("We make AI property videos from listing photos, so each listing gets a tour-style video for Reels and TikTok.",
+    "restaurant": ("My team and I make short videos for restaurants with AI: dishes, specials and the feel of the place.",
+                   "Would short videos be useful for your page? Our recent work is in the portfolio link below."),
+    "real estate": ("My team and I turn listing photos into short tour-style videos, using AI.",
                     "Would listing videos be useful for you? You can see some of our recent work in the link below."),
-    "app": ("We make AI promo videos and short ads for apps, ready for the App Store, TikTok and Reels.",
+    "app": ("My team and I make short promo videos for apps, using AI.",
             "Is a promo video on your list for the app? Our recent work is in the portfolio link below."),
-    "software": ("We make AI promo and explainer videos for software launches.",
+    "software": ("My team and I make short launch and explainer videos for software, using AI.",
                  "Is a launch video planned? You can see some of our recent work in the link below."),
-    "event": ("We make AI promo videos for events: teasers, speaker and lineup reveals and countdowns.",
-              "Would a teaser be useful for promotion?"),
-    "course": ("We make AI promo videos for courses and coaching programs, ready for ads and your sales page.",
-               "Would a promo video help your next launch?"),
-    "fitness": ("We make AI promo videos for coaches and gyms, for ads, programs and offers.",
-                "Would a few short ads be useful?"),
+    "event": ("My team and I make short teaser and announcement videos for events, using AI.",
+              "Would a teaser be useful for the next one? Our recent work is in the portfolio link below."),
+    "course": ("My team and I make short promo videos for courses and coaching programs, using AI.",
+               "Would a video help your next launch? You can see some of our recent work in the link below."),
+    "fitness": ("My team and I make short videos for coaches and gyms, using AI.",
+                "Would a few short videos be useful? Our recent work is in the portfolio link below."),
+    "podcast": ("My team and I make short video clips and trailers for podcasts, using AI.",
+                "Would short clips be useful for the show? You can see some of our recent work in the link below."),
+    "hotel": ("My team and I make short videos for hotels, using AI, from the photos you already have.",
+              "Would a few short videos be useful? Our recent work is in the portfolio link below."),
 }
-AIV_DEFAULT = ("We make AI video ads for {what}: UGC-style creator ads and cinematic product spots that stop the scroll, without a film shoot.",
-               "Are video ads part of your plans for the next few months? You can see some of our recent spots in the link below.")
+AIV_DEFAULT = ("My team and I make short product videos for {what}, using AI, without a film shoot.",
+               "Are videos for your products something you're planning? You can see some of our recent work in the link below.")
+
+# What a business's name or address must show before the email names its line of work. The category comes from the search
+# that found the page, and a search can return a page of another kind (a Christmas market for an author search).
+CATEGORY_WORDS = {
+    "book": r"book|author|novel|writer|publish|story|stories|poet",
+    "music": r"music|band|singer|rapper|artist|records|\bdj\b|producer|sound|beats",
+    "restaurant": r"restaurant|cafe|caf\u00e9|bakery|kitchen|grill|pizza|bistro|diner|eatery|catering|food|bar\b",
+    "real estate": r"real ?estate|realty|realtor|homes|properties|property",
+    "app": r"\bapp\b|apps|mobile",
+    "software": r"software|saas|\bai\b|labs|tech|cloud|data|platform",
+    "event": r"event|festival|fest\b|conference|summit|expo|market|fair|gala|party|concert",
+    "course": r"course|academy|coach|coaching|school|learn|training|masterclass",
+    "fitness": r"fitness|gym|coach|training|yoga|pilates|crossfit|strength|athlet",
+    "podcast": r"podcast|show|radio|episode",
+    "hotel": r"hotel|resort|inn\b|lodge|suites|stay|villa|b&b",
+    "local business": r"spa|salon|clinic|dental|dentist|med ?spa|aesthetic|auto|car|detailing|venue|studio|boutique",
+}
+
+
+def category_for(name, url, category):
+    """The category to pitch, checked against the business's name and address: the saved one when they agree,
+    else the first one they do match, else a general pitch."""
+    import re as _re
+    text = f"{name} {url}".lower()
+    if category not in CATEGORY_WORDS or _re.search(CATEGORY_WORDS[category], text):
+        return category
+    for c, w in CATEGORY_WORDS.items():
+        if _re.search(w, text):
+            return c
+    return ""
 
 
 def aiv_pitch(category):
