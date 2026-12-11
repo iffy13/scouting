@@ -29,11 +29,11 @@ on:
         description: "Which source"
         type: choice
         options: [both, posts, emails, dm, langs, auto, big3d]
+        default: both
       target:
         description: "big3d only: how many new leads with an email to find"
         type: string
         default: "200"
-        default: both
 
 permissions:
   contents: read
