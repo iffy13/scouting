@@ -36,7 +36,9 @@ from datetime import datetime, timedelta, timezone
 STATE_DIR = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
 SENDER_NAME = os.getenv("SENDER_NAME", "").strip() or "Samuel"
 FIRST_NAME = SENDER_NAME.split()[0]
-POSTAL_ADDRESS = os.getenv("POSTAL_ADDRESS", "").strip()
+# Off by default (your choice): a street address under the email reads like a mailing list and pushes it into Promotions.
+# Set ADD_POSTAL_ADDRESS=1 to put it back (US anti-spam law asks commercial email to carry one).
+POSTAL_ADDRESS = os.getenv("POSTAL_ADDRESS", "").strip() if os.getenv("ADD_POSTAL_ADDRESS", "0") == "1" else ""
 DAILY_CAP = int(os.getenv("ROBLOX_DAILY_CAP", "100") or 100)
 PER_RUN = int(os.getenv("ROBLOX_PER_RUN", "10") or 10)
 SEND_FROM_HOUR = int(os.getenv("ROBLOX_SEND_FROM_HOUR", "6") or 6)     # UTC: no first emails at night in the countries we write to
