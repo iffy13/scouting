@@ -722,6 +722,24 @@ def compose_small(lead):
 
 
 def compose(lead):
+    """(subject, body) for the first email, with the portfolio link checked against what the email offers: an AI video
+    pitch links the AI video page, a VTuber pitch the characters, a development pitch the game dev page, and so on."""
+    subject, body = _compose(lead)
+    try:
+        from portfolio_pages import offer_page, url
+        m = re.search(r"(My work: )(\S+)", body)
+        want = offer_page(re.sub(r"My work: \S+", "", body))
+        if m and want and want[0] not in m.group(2):
+            ref = lead_ref(lead.get("email", ""))
+            fixed = url(PORTFOLIO, want[0], want[1], ref if ref and TRACK_LINKS else "")
+            print(f"link corrected for {mask(lead.get('email', ''))}: {m.group(2).split('/')[-1].split('?')[0]} -> {want[0]}")
+            body = body.replace(m.group(0), m.group(1) + fixed, 1)
+    except Exception as e:
+        print(f"link check skipped ({type(e).__name__})")
+    return subject, body
+
+
+def _compose(lead):
     """(subject, body) for the first email. Same lead always gets the same email, different leads differ."""
     if kind_of(lead) == "FORUM":
         return compose_forum(lead)
@@ -1913,7 +1931,30 @@ def preview(n):
     print(f"FOLLOW UP\nSubject: {s}\n\n{b}")
 
 
+def selftest_links():
+    """Every kind of lead: the page in "My work:" must be the page for what the email offers."""
+    from portfolio_pages import offer_page
+    cases = [{"source": "3d_aivideo", "niche": "aivideo", "category": c} for c in ("software", "drinks", "book", "music", "restaurant")]
+    cases += [{"source": f"3d_{n}", "niche": n, "where": "Kickstarter"} for n in ("characters", "vtuber", "minis", "product")]
+    cases += [{"source": "forum", "niche": n, "post_type": t, "post_title": "post", "url": "https://devforum.roblox.com/t/1"}
+              for n, t in (("roblox", "DEV"), ("roblox", "BUILD"), ("fivem", "DEV"), ("uefn", "DEV"), ("vtuber", "MODEL"), ("roblox", "ANIM"))]
+    cases += [{"source": s_, "niche": "roblox", "channel_id": "x.com"} for s_ in ("web_studio", "web_agency")]
+    cases += [{"source": s_, "niche": n, "game": "Game"} for s_, n in (("steam", "unreal"), ("kickstarter", "unreal"), ("roblox_game", "roblox"))]
+    bad = []
+    for i, c in enumerate(cases):
+        l = {"email": f"t{i}@example.com", "channel": f"Name{i}", **c}
+        _, b = compose(l)
+        m, want = re.search(r"My work: (\S+)", b), offer_page(re.sub(r"My work: \S+", "", b))
+        if m and want and want[0] not in m.group(1):
+            bad.append(f"{c.get('source')}/{c.get('niche')}: links {m.group(1)} but offers {want[0]}")
+    return bad
+
+
 def selftest():
+    bad_links = selftest_links()
+    if bad_links:
+        print("selftest FAILED: link does not match the offer:\n  " + "\n  ".join(bad_links))
+        sys.exit(1)
     kinds = ["web_studio", "web_agency", "web_ugc", "web_edu", "web_creator", "youtube_api"]
     bodies, subjects = set(), set()
     for i in range(300):
