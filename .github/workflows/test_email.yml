@@ -57,5 +57,17 @@ jobs:
           path: roblox_scout_state
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
+      - name: Read the Send now and test records
+        uses: actions/cache/restore@v4
+        with:
+          path: manual_sends
+          key: manual-sends-${{ github.run_id }}
+          restore-keys: manual-sends-
       - name: Send the test
         run: python mailbox_test.py ${{ inputs.check && '--check' || '' }} ${{ inputs.variants && '--variants' || '' }}
+      - name: Save the test record (the dashboard lists it to mark where it landed)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: manual_sends
+          key: manual-sends-${{ github.run_id }}

@@ -956,6 +956,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="t-send">Send test</button>
             <a class="linkbtn" href="https://github.com/iffy13/scouting/actions/workflows/test_email.yml" target="_blank" rel="noopener">See the run</a></div>
           <div class="log" id="t-log"></div>
+          <h3 style="margin:18px 0 4px">Test results</h3>
+          <p class="hint" style="margin:0 0 8px">Each press sends a different real email (a different kind of lead to each address). Mark where each one landed; the totals show which kinds of email reach the inbox.</p>
+          <div id="t-sum" class="chips" style="margin-bottom:8px"></div>
+          <div id="t-hist"></div>
         </div>
 
         <div class="card" style="margin-top:14px">
@@ -1345,7 +1349,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     loadLeadIndex(s.lead_index); applyRecentSends(); refreshRecentSends();
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
     renderSpamTest(s.spamtest);
 
     // portfolio
@@ -2464,7 +2468,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const bad = to.filter(e => !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e));
     if (!to.length || bad.length) { log.className = "log bad"; log.textContent = bad.length ? `Check these addresses: ${bad.join(", ")}` : "Add at least one address."; return; }
     if (to.length > 10) { log.className = "log bad"; log.textContent = "Up to 10 addresses per test."; return; }
-    const test = { from: $("t-from").value, to, kind: $("t-kind").value, at: new Date().toISOString() };
+    const test = { from: $("t-from").value, to, kind: $("t-kind").value, at: new Date().toISOString(), n: ((HQ.test && +HQ.test.n) || 0) + 1 };
     const btn = $("t-send"); btn.disabled = true; log.className = "log"; log.textContent = "Saving the addresses (encrypted)…";
     const ok = await saveHQ(h => { h.test = test; });
     if (!ok) { btn.disabled = false; log.className = "log bad"; log.textContent = "Not sent: the addresses couldn't be saved."; return; }
@@ -2475,6 +2479,27 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       toast("Test email started");
     } catch (e) { log.className = "log bad"; log.textContent = `Didn't start: ${e.message}.`; }
     setTimeout(() => { btn.disabled = false; }, 5000);
+  });
+
+  const TPLACE = { primary: ["Primary", "var(--good)"], promotions: ["Promotions", "var(--warn)"], spam: ["Spam", "var(--bad)"] };
+  function drawTests() {
+    if (!$("t-hist")) return;
+    const list = (DATA && DATA.tests) || [], res = HQ.test_results || {};
+    const kinds = {};
+    list.forEach(t => { const r = res[t.id]; if (!r) return; const k = (t.what || "").split(",")[0]; kinds[k] = kinds[k] || { primary: 0, promotions: 0, spam: 0 }; kinds[k][r]++; });
+    $("t-sum").innerHTML = Object.entries(kinds).map(([k, c]) => `<span class="chip">${esc(k)}: <b style="color:var(--good)">${c.primary}</b> / <b style="color:var(--warn)">${c.promotions}</b> / <b style="color:var(--bad)">${c.spam}</b></span>`).join("")
+      + (Object.keys(kinds).length ? `<span class="hint">inbox / promotions / spam</span>` : "");
+    $("t-hist").innerHTML = list.length ? list.map(t => `<details class="mail"><summary><b>${esc(t.what || "test")}</b> <span class="muted">· ${esc(day(t.at))} · ${esc((t.from || "").split("@")[0])}@ → ${esc(t.to || "")}</span>
+        ${res[t.id] ? `<span class="pill st" style="--sc:${TPLACE[res[t.id]][1]}">${TPLACE[res[t.id]][0]}</span>` : ""}</summary>
+        <p style="margin:8px 0 4px"><b>${esc(t.subject || "")}</b></p><pre style="white-space:pre-wrap;font:inherit;margin:0 0 8px">${esc(t.body || "")}</pre>
+        <div class="row">${Object.entries(TPLACE).map(([k, [lab]]) => `<button class="btn sm" type="button" data-tres="${esc(t.id)}" data-v="${k}" aria-pressed="${res[t.id] === k}">${lab}</button>`).join("")}</div></details>`).join("")
+      : `<p class="muted">Tests you send appear here after the next dashboard refresh.</p>`;
+  }
+  $("t-hist").addEventListener("click", async e => {
+    const b = e.target.closest("[data-tres]"); if (!b) return;
+    const id = b.dataset.tres, v = b.dataset.v;
+    const ok = await saveHQ(h => { h.test_results = h.test_results || {}; h.test_results[id] = v; }, `Marked: ${TPLACE[v][0]}`);
+    if (ok) drawTests();
   });
 
   /* ---------- quick reply editor (Controls) ---------- */

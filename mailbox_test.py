@@ -88,6 +88,52 @@ def variants():
     return 0
 
 
+KIND_LABEL = {"aivideo": "AI video", "characters": "3D characters", "vtuber": "VTuber", "product": "3D product", "minis": "miniatures",
+              "unreal": "game dev (Steam/Kickstarter)", "roblox": "Roblox", "minecraft": "Minecraft", "fivem": "FiveM", "uefn": "UEFN"}
+
+
+def sample_picks(to, n):
+    """A different real email for each address and each press: waiting leads taken in turn from each kind of lead
+    (AI video, 3D, game dev, Roblox studios, job posts...), written fresh with the current wording."""
+    import roblox_outreach as o
+    leads = json.load(open(os.path.join(STATE_DIR, "email_leads.json")))
+    waiting = [l for l in leads if l.get("status", "new") == "new" and l.get("email")
+               and not (l.get("source") == "3d_aivideo" and o.unclear_business(l))]
+    waiting.sort(key=lambda l: l.get("found", ""), reverse=True)
+    groups = {}
+    for l in waiting:
+        groups.setdefault((o.kind_of(l), o.niche_of(l), l.get("category", "")), []).append(l)
+    order = sorted(groups, key=lambda k: (0 if k[0] == "THREED" else 1 if k[0] in ("GAMEDEV", "FORUM") else 2, k))
+    rot = []
+    for i in range(max((len(v) for v in groups.values()), default=0)):
+        rot += [groups[k][i] for k in order if i < len(groups[k])]
+    out = {}
+    for j, e in enumerate(to):
+        if not rot:
+            break
+        l = dict(rot[(n * len(to) + j) % len(rot)])
+        sub, bod = o.compose(l)
+        k = o.kind_of(l)
+        what = KIND_LABEL.get(o.niche_of(l), o.niche_of(l)) + (f" ({l['category']})" if l.get("category") else "") \
+            + {"FORUM": " job post", "STUDIO": " studio", "AGENCY": " agency", "YT": " YouTuber", "SERVER": " server"}.get(k, "")
+        out[e] = (sub, bod, what)
+    print(f"samples: {len(out)} different emails from {len(rot)} waiting leads in {len(groups)} kinds")
+    return out
+
+
+def save_log(entries):
+    """Kept in manual_sends/tests.json (cache), so the dashboard lists each test for you to mark Primary, Promotions or Spam."""
+    if not entries:
+        return
+    path = os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "tests.json")
+    try:
+        old = json.load(open(path))
+    except Exception:
+        old = []
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    json.dump((old + entries)[-100:], open(path, "w"), indent=1)
+
+
 def main():
     if "--check" in sys.argv:
         return check()
@@ -113,29 +159,26 @@ def main():
     subject = "Test email from Iffy Studio"
     body = (f"Hi,\n\nThis is a test email from {frm}, sent by the Iffy Studio outreach system to check that sending works.\n\n"
             "No need to reply.\n\nSamuel")
+    picks = {}
     if kind == "sample":
-        # Written fresh with the current wording (not the stored text of an older email), for the lead the sending runs
-        # email next: a waiting AI video or 3D lead first, else any waiting lead, else the last one emailed.
-        try:
-            import roblox_outreach as o
-            leads = json.load(open(os.path.join(STATE_DIR, "email_leads.json")))
-            waiting = [l for l in leads if l.get("status", "new") == "new" and l.get("email")
-                       and not (l.get("source") == "3d_aivideo" and o.unclear_business(l))]
-            waiting.sort(key=lambda l: l.get("found", ""), reverse=True)
-            pick = next((l for l in waiting if str(l.get("source", "")).startswith("3d_")), None) or (waiting[0] if waiting else None)
-            if pick is None:
-                pick = max((l for l in leads if l.get("sent_at")), key=lambda l: l["sent_at"])
-            subject, body = o.compose(dict(pick))
-            print(f"sample written fresh for a {pick.get('source', '?')} lead")
-        except Exception as e:
-            print(f"No lead to write a sample for ({type(e).__name__}): sending the plain test instead.")
+        picks = sample_picks(to, int(t.get("n") or os.getenv("GITHUB_RUN_NUMBER", "0") or 0))
     ok, bad = [], []
+    log = []
     for e in to:
-        res = svc.send_email(e, subject, body, from_account_email=frm)
+        sub, bod, what = picks.get(e, (subject, body, "plain test note"))
+        res = svc.send_email(e, sub, bod, from_account_email=frm)
         (ok if res else bad).append(e)
-        print(f"{'sent' if res else 'NOT sent'}: {mask(frm)} -> {mask(e)}")
+        print(f"{'sent' if res else 'NOT sent'}: {mask(frm)} -> {mask(e)} ({what})")
+        if res:
+            log.append({"id": f"{os.getenv('GITHUB_RUN_ID', 'local')}-{len(log)}", "at": __import__("datetime").datetime.utcnow().isoformat(timespec="minutes"),
+                        "from": frm, "to": e, "what": what, "subject": sub, "body": bod})
+    save_log(log)
+    if picks:
+        lines_extra = [f"  {e}: {picks[e][2]}, subject \"{picks[e][0]}\"" for e in ok if e in picks]
+    else:
+        lines_extra = []
     lines = [f"Test email ({'copy of a real outreach email' if kind == 'sample' else 'plain test'}) from {frm}:",
-             f"Sent to {len(ok)}: " + ", ".join(ok)]
+             f"Sent to {len(ok)}: " + ", ".join(ok)] + lines_extra + (["Mark where each landed in the dashboard: Settings, Send a test email, Test results."] if lines_extra else [])
     if bad:
         lines.append(f"NOT sent to {len(bad)}: " + ", ".join(bad) + f" (the mail server refused; {svc.last_failure or 'see the run log'})")
     digest.urgent("\n".join(lines))   # Telegram is private, so full addresses are fine there

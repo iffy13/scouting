@@ -155,6 +155,15 @@ def place(l):
     return (g, COUNTRY_NAMES.get(g, g), True) if g else ("", "", False)
 
 
+def tests_log():
+    """Test emails sent from the dashboard (newest first), to mark where each one landed."""
+    try:
+        t = json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "tests.json")))
+    except Exception:
+        return []
+    return list(reversed(t[-40:]))
+
+
 def inbox(leads):
     """Every reply, newest first, with who they are, where they're from, what we sent and what they said."""
     import hq_state
@@ -285,6 +294,7 @@ def build():
         "daily": [{"day": d, **v} for d, v in daily.items()],
         "sources": rows(by_src), "niches": rows(by_niche), "countries": rows(by_country)[:15], "languages": rows(by_lang),
         "inbox": inbox(leads),
+        "tests": tests_log(),
         "todo": TODO,
         "replies": [{"name": l.get("channel") or l.get("game") or "", "source": lead_report.where(l)[0], "niche": l.get("niche", ""),
                      "country": l.get("country", ""), "lang": l.get("lang", ""), "replied": (l.get("replied_at") or "")[:10],
