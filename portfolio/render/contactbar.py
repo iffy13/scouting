@@ -40,7 +40,7 @@ STICKY = '''
 HDR = '  <button class="btn small hdr-discord" type="button" aria-label="Copy my Discord username"><span class="hd-k">Discord</span><span class="hd-v">iffy_studio</span></button>\n'
 
 
-NAV = """<nav class="nav" aria-label="Portfolio sections">
+NAV = """<nav class="nav" id="sitenav" aria-label="Portfolio sections">
     <a href="dev.html">Game dev</a>
     <details class="dd"><summary>Games</summary><div class="dd-panel">
       <a href="games.html">Roblox<small>Thumbnails, icons, key art</small></a>
@@ -57,13 +57,21 @@ NAV = """<nav class="nav" aria-label="Portfolio sections">
       <a href="animation.html">Animation<small>Roblox cinematics, combat, VFX</small></a>
       <a href="ai-video.html">AI Video<small>Ads, product spots, story shorts</small></a>
     </div></details>
+    <a class="btn nav-cta" href="#contact">Free test piece</a>
   </nav>"""
+
+
+MENU_BTN = '  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sitenav" aria-label="Open menu"><span></span><span></span><span></span></button>\n'
 
 
 def set_nav(s):
     """The site menu is defined once, here: four items (Game dev and three groups), so rebuilding any page keeps it short and the same everywhere."""
     new, n = re.subn(r'<nav class="nav"[^>]*>.*?</nav>', lambda m: NAV, s, count=1, flags=re.S)
-    return new if n else s
+    if not n:
+        return s
+    if 'class="menu-btn"' not in new:   # the Menu button that opens the full-screen list on phones
+        new = new.replace("</header>", MENU_BTN + "</header>", 1)
+    return new
 
 
 def ensure_nav(path):
