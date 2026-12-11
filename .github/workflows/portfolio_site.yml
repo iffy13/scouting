@@ -55,7 +55,9 @@ jobs:
           pip install -q cryptography
           python dashboard_stats.py || echo "dashboard data skipped"
       - name: Version stamp (lets the check below see whether the live site has this version)
-        run: echo "${GITHUB_SHA::7}-${GITHUB_RUN_ID}" > site/version.txt
+        run: |
+          echo "${GITHUB_SHA::7}-${GITHUB_RUN_ID}" > site/version.txt
+          sed -i "s/__PAGE_BUILD__/${GITHUB_SHA::7}-${GITHUB_RUN_ID}/" site/dashboard.html   # the app compares this with version.txt to update itself
       - name: Push site/ to the gh-pages branch (used when the source is a branch)
         run: |
           rm -rf /tmp/pub && cp -r site /tmp/pub && cd /tmp/pub

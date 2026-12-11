@@ -1568,7 +1568,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   }
   let LAST_LOAD = 0;
   async function quietRefresh() {
-    if (!PW || document.hidden || Date.now() - LAST_LOAD < 5 * 60e3) return;
+    if (!PW || document.hidden || Date.now() - LAST_LOAD < 45e3) return;   // back in the app after 45 s or more: fresh data
     try {
       const s = await decrypt(PW); LAST_LOAD = Date.now();
       const tab = (tabs.find(t => t.getAttribute("aria-selected") === "true") || {}).dataset;
@@ -2383,6 +2383,28 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
   const UI_BUILD = 14;
+  const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
+  /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
+     opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
+     switches to the newer one at once. While you're typing, it waits and offers a Reload button instead. */
+  async function checkUpdate() {
+    if (PAGE_BUILD.startsWith("__") || document.hidden) return;
+    try {
+      const live = ((await (await fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" })).text()) || "").trim().split("-")[0];
+      if (!live || live === PAGE_BUILD.split("-")[0] || !/^[0-9a-f]{7,}$/.test(live)) return;
+      let tried = ""; try { tried = sessionStorage.getItem("hq-reloaded-for") || ""; } catch (e) {}
+      if (tried === live) return;   // already reloaded for this version (the site may still be catching up): no loop
+      const busy = document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName) && document.activeElement.value;
+      const go = () => { try { sessionStorage.setItem("hq-reloaded-for", live); } catch (e) {} location.replace("dashboard.html?fresh=1"); };
+      if (busy) {
+        const t = $("toast"); t.innerHTML = `<i class="dot ok"></i>A newer version is ready. <button class="btn sm" type="button" id="upd-go" style="margin-left:8px">Reload</button>`;
+        t.classList.add("show"); t.style.pointerEvents = "auto"; $("upd-go").onclick = go;
+      } else go();
+    } catch (e) {}
+  }
+  setTimeout(checkUpdate, 4000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+  setInterval(checkUpdate, 10 * 60e3);
   document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = UI_BUILD; });
 
   /* ---------- test email (Controls) ---------- */
