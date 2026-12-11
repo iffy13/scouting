@@ -28,7 +28,11 @@ on:
       only:
         description: "Which source"
         type: choice
-        options: [both, posts, emails, dm, langs, auto]
+        options: [both, posts, emails, dm, langs, auto, big3d]
+      target:
+        description: "big3d only: how many new leads with an email to find"
+        type: string
+        default: "200"
         default: both
 
 permissions:
@@ -64,7 +68,7 @@ jobs:
       group: roblox-scout
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: ${{ inputs.only == 'big3d' && 100 || 20 }}
     env:
       SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
@@ -117,6 +121,7 @@ jobs:
             emails) python roblox_scout.py --emails ;;
             langs)  python roblox_scout.py --emails --langs ;;
             dm)     python roblox_scout.py --dm --no-posts --no-email-leads ;;
+            big3d)  BIG3D_TARGET="${{ inputs.target }}" python roblox_scout.py --big3d ;;
             dmemails) python roblox_scout.py --dm --no-posts ;;
             *)      python roblox_scout.py --web ;;
           esac

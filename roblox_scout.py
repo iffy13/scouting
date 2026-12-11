@@ -1421,8 +1421,13 @@ def serper_balance():
     return None
 
 
-def serper(query, window=None):
-    body = json.dumps({"q": query, "num": 10, "tbs": f"qdr:{window or WINDOW}"}).encode()
+def serper(query, window=None, page=1, gl=None):
+    q = {"q": query, "num": 10, "tbs": f"qdr:{window or WINDOW}"}
+    if page > 1:
+        q["page"] = page
+    if gl:
+        q["gl"] = gl
+    body = json.dumps(q).encode()
     req = urllib.request.Request("https://google.serper.dev/search", data=body, method="POST",
                                  headers={"X-API-KEY": SERPER_KEY, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=40) as r:
@@ -1992,6 +1997,94 @@ def run_3d(seen):
     return leads, checked
 
 
+BIG3D_NICHES = [n.strip() for n in os.getenv("BIG3D_NICHES", "aivideo,characters,vtuber,product,minis").split(",") if n.strip()]
+BIG3D_TARGET = int(os.getenv("BIG3D_TARGET", "200") or 200)
+BIG3D_BUDGET = int(os.getenv("BIG3D_MAX_SEARCHES", "400") or 400)   # Serper credits this run may use at most
+BIG3D_MINUTES = int(os.getenv("BIG3D_MINUTES", "75") or 75)   # stop in time to save what was found
+BIG3D_COUNTRIES = ("us", "gb", "ca", "au", "nz", "ie")
+
+
+def run_3d_big(seen, known_emails, target=BIG3D_TARGET, budget=None):
+    """One big AI video and 3D scout: every search in those pools, in several countries and two result pages, until
+    `target` new leads with an email are found or the search budget is spent. Pages are read 16 at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+    budget = budget or BIG3D_BUDGET
+    plan = []   # (niche, entry, country, page): spread the niches so each gets a fair share before the budget runs out
+    for page in (1, 2):
+        for gl in BIG3D_COUNTRIES:
+            rows = []
+            for niche in BIG3D_NICHES:
+                rows.append([(niche, e, gl, page) for e in niche3d.QUERIES.get(niche, [])])
+            while any(rows):
+                for r in rows:
+                    if r:
+                        plan.append(r.pop(0))
+    leads, checked, hosts, used, emails = [], [], set(), 0, set()
+    fetch = lambda u: signals.get_bytes(u, 12, 600_000).decode("utf-8", "ignore")
+    pool, t0 = ThreadPoolExecutor(16), time.time()
+    for niche, entry, gl, page in plan:
+        if len(emails) >= target or used >= budget or time.time() - t0 > BIG3D_MINUTES * 60:
+            break
+        q, where, category = (entry + ("",))[:3]
+        used += 1
+        try:
+            results = serper(q, window="y", page=page, gl=gl)
+        except Exception as e:
+            print(f"3d search failed ({type(e).__name__}): {q[:50]}")
+            continue
+        batch = []
+        for item in results:
+            lead = niche3d.lead_from_result(item, niche, where, category)
+            if not lead or lead["key"] in seen or lead["host"] in hosts:
+                continue
+            hosts.add(lead["host"])
+            checked.append(lead["key"])
+            text = f"{item.get('title', '')} {item.get('snippet', '')}"
+            if looks_like_child(text) or is_seller_channel(text):
+                continue
+            batch.append(lead)
+        list(pool.map(lambda l: niche3d.enrich(l, fetch), batch))
+        for lead in batch:
+            e = (lead.get("email") or "").strip().lower()
+            if e and (not usable_email(e) or e in known_emails or e in emails):
+                lead["email"] = ""
+            elif e:
+                emails.add(e)
+            leads.append(lead)
+        if used % 10 == 0:
+            print(f"big 3d scout: {used} searches, {len(emails)} new leads with an email", flush=True)
+    pool.shutdown()
+    by = {}
+    for l in leads:
+        if l.get("email"):
+            by[l["niche"]] = by.get(l["niche"], 0) + 1
+    print(f"big 3d scout done: {used} searches, {len(emails)} new leads with an email "
+          f"({', '.join(f'{k} {v}' for k, v in sorted(by.items(), key=lambda x: -x[1]))})", flush=True)
+    return leads, checked, used, by
+
+
+def main_big3d(seen, now):
+    known = {(l.get("email") or "").strip().lower() for l in load_json("email_leads.json", [])}
+    leads, checked, used, by = run_3d_big(seen, known)
+    withmail = [l for l in leads if l.get("email")]
+    if DRY:
+        print(f"{len(withmail)} leads with an email (not printed: the log is public)")
+        return
+    emails = [{"source": f"3d_{l['niche']}", "niche": l["niche"], "lang": "en", "channel": l["name"], "channel_id": l["host"],
+               "url": l["url"], "email": l["email"], "subscribers": None, "where": l["where"], "angle": f"3D {l['niche_label']}",
+               "category": l.get("category", ""), "key": l["key"]} for l in withmail]
+    total = save_email_leads(emails) if emails else len(known)
+    for k in checked:
+        seen[k] = now
+    save_json("seen.json", seen)
+    names = {"aivideo": "AI video", "characters": "3D characters (game studios)", "vtuber": "VTubers", "product": "3D product", "minis": "miniatures"}
+    summary = (f"Big AI video and 3D scout: {len(withmail)} new leads with an email, added to the sending list.\n"
+               + "\n".join(f"• {names.get(k, k)}: {v}" for k, v in sorted(by.items(), key=lambda x: -x[1]))
+               + f"\n{used} searches used. Total leads saved: {total}.")
+    print(summary, flush=True)
+    telegram(summary)
+
+
 def format_3d(l):
     from portfolio_pages import page_for, url
     page, anchor = page_for(niche=l.get("niche"), kind="THREED", source=f"3d_{l.get('niche')}")
@@ -2111,6 +2204,8 @@ def main_hot():
 def main():
     if "--hot" in ARGS:
         return main_hot()
+    if "--big3d" in ARGS:
+        return main_big3d(prune(load_json("seen.json", {})), datetime.now(timezone.utc).isoformat())
     if not SERPER_KEY and not YOUTUBE_KEY:
         sys.exit("SERPER_API_KEY is missing (and no YOUTUBE_API_KEY either)")
     do_posts = "--emails" not in ARGS and "--no-posts" not in ARGS
