@@ -26,26 +26,26 @@ INTER_BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 TRIPTYCH = ["work/88-roblox-impossible-boss-fight.jpg", "work/91-minecraft-100-days.jpg", "steam/work/president-simulator.jpg"]
 PAGES = {
     "index": dict(src=TRIPTYCH, head="Games, animation and art that ship", title="Iffy Studio | Game development, animation, 3D and game art",
-                  desc="Game development for Roblox, FiveM, UEFN, Minecraft and Unreal, plus animation, 3D, AI video, thumbnails and Steam art. Fixed quotes. First piece free.",
+                  desc="Game development for Roblox, FiveM, UEFN, Minecraft and Unreal, plus animation, 3D, AI video, thumbnails and Steam art. Fixed quotes.",
                   alt="Roblox, Minecraft and Steam artwork by Iffy Studio"),
     "games": dict(src=["work/89-roblox-its-watching.jpg"], head="Roblox thumbnails, icons and key art", title="Roblox thumbnails, icons and key art | Iffy Studio",
-                  desc="Game thumbnails, icons and key art for Roblox experiences, built to be read small in the charts. First piece free.", alt="It's Watching Roblox thumbnail"),
+                  desc="Game thumbnails, icons and key art for Roblox experiences, built to be read small in the charts. Fixed quotes.", alt="It's Watching Roblox thumbnail"),
     "minecraft": dict(src=["work/91-minecraft-100-days.jpg"], head="Minecraft key art and thumbnails", title="Minecraft key art and thumbnails | Iffy Studio",
-                      desc="Server art for listings and Discord, thumbnails for Minecraft channels and short showcase animation. First piece free.", alt="100 Days Minecraft thumbnail"),
+                      desc="Server art for listings and Discord, thumbnails for Minecraft channels and short showcase animation. Fixed quotes.", alt="100 Days Minecraft thumbnail"),
     "steam": dict(src=["steam/work/president-simulator.jpg"], head="Steam capsules, key art and trailers", title="Steam capsules, key art and trailers | Iffy Studio",
-                  desc="Capsules, library art, logos and trailers made to Valve's sizes. First piece free. DM iffy_studio on Discord.", alt="President Simulator Steam capsule"),
+                  desc="Capsules, library art, logos and trailers made to Valve's sizes. Fixed quotes. DM iffy_studio on Discord.", alt="President Simulator Steam capsule"),
     "thumbnails": dict(src=["work/88-roblox-impossible-boss-fight.jpg"], head="YouTube thumbnails that get the click", title="YouTube thumbnails that get the click | Iffy Studio",
-                       desc="Thumbnails for Roblox and Minecraft channels, built to be read in the phone feed. First one free.", alt="Impossible Boss Fight YouTube thumbnail"),
+                       desc="Thumbnails for Roblox and Minecraft channels, built to be read in the phone feed. Fixed quotes.", alt="Impossible Boss Fight YouTube thumbnail"),
     "animation": dict(src=["hero/noir.jpg"], head="Roblox animation and cinematics", title="Roblox animation and cinematics | Iffy Studio",
-                      desc="Roblox cinematics, combat and VFX animation for Shorts, trailers and channels. First test clip free.", alt="Frame from a Roblox cinematic in the rain"),
+                      desc="Roblox cinematics, combat and VFX animation for Shorts, trailers and channels. Fixed quotes.", alt="Frame from a Roblox cinematic in the rain"),
     "3d": dict(src=["3d/real-serum/hero.jpg", "3d/premium/serum-ad.jpg", "3d/premium/knights-ad.jpg"], head="3D renders, miniatures and environments", title="3D product renders, miniatures and environments | Iffy Studio",
-               desc="Product renders, tabletop miniatures and environment kits for brands and miniature makers. First piece free. DM iffy_studio on Discord.", alt="3D product, miniature and environment renders by Iffy Studio"),
+               desc="Product renders, tabletop miniatures and environment kits for brands and miniature makers. Fixed quotes. DM iffy_studio on Discord.", alt="3D product, miniature and environment renders by Iffy Studio"),
     "characters": dict(src=["3d/model-anime/portrait.jpg", "3d/model-knight/portrait.jpg", "3d/model-harpy/portrait.jpg"], head="3D characters and character models", title="3D characters and character models | Iffy Studio",
-                       desc="Character sculpts, game-ready models, a rigged runner and character art, shown full length and in close-up. First piece free. DM iffy_studio on Discord.", alt="3D character renders by Iffy Studio"),
+                       desc="Character sculpts, game-ready models, a rigged runner and character art, shown full length and in close-up. Fixed quotes. DM iffy_studio on Discord.", alt="3D character renders by Iffy Studio"),
     "ai-video": dict(src=["ai-video/voltx.jpg", "ai-video/ugc-bottle.jpg", "ai-video/anim-terrace.jpg"], head="AI video ads and story shorts", title="AI video ads, product spots and story shorts | Iffy Studio",
-                     desc="AI-made product spots, UGC-style ads and animated story shorts for brands and creators. First test clip free. DM iffy_studio on Discord.", alt="AI product spot, UGC ad and animated story short frames by Iffy Studio"),
+                     desc="AI-made product spots, UGC-style ads and animated story shorts for brands and creators. Fixed quotes. DM iffy_studio on Discord.", alt="AI product spot, UGC ad and animated story short frames by Iffy Studio"),
     "gaming": dict(src=TRIPTYCH, head="Fortnite and Valorant thumbnails", title="Fortnite and Valorant thumbnails | Iffy Studio",
-                   desc="Thumbnails for Fortnite and Valorant channels, built for the phone feed. First one free.", alt="Game thumbnails by Iffy Studio"),
+                   desc="Thumbnails for Fortnite and Valorant channels, built for the phone feed. Fixed quotes.", alt="Game thumbnails by Iffy Studio"),
 }
 
 
@@ -92,8 +92,8 @@ def card(spec):
     d.text((48, AREA + 26), spec["head"], font=luck, fill=(255, 255, 255))
     sub = ImageFont.truetype(INTER_BOLD, 30)
     y = AREA + 26 + size + 22
-    d.text((48, y), "First piece free", font=sub, fill=(255, 210, 31))
-    x = 48 + d.textlength("First piece free", font=sub) + 28
+    d.text((48, y), "Fixed quotes", font=sub, fill=(255, 210, 31))
+    x = 48 + d.textlength("Fixed quotes", font=sub) + 28
     d.text((x, y), f"Discord: {DISCORD}", font=sub, fill=(205, 210, 225))
     return img.convert("RGB")
 

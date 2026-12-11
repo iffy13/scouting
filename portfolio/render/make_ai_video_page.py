@@ -82,7 +82,7 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI video ads, product spots and story shorts | Iffy Studio</title>
-<meta name="description" content="AI-made product spots, UGC-style ads and animated story shorts for brands and creators. First test clip free.">
+<meta name="description" content="AI-made product spots, UGC-style ads and animated story shorts for brands and creators. Fixed quotes.">
 <link rel="canonical" href="https://portfolio.iffystudio.site/ai-video.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -103,7 +103,7 @@ PAGE = """<!doctype html>
     <a href="thumbnails.html">YouTube</a>
     <a href="animation.html">Animation</a>
   </nav>
-  <a class="btn small" href="#contact">Free test clip</a>
+  <a class="btn small" href="#contact">Get a quote</a>
 </header>
 
 <main class="wrap">
@@ -112,7 +112,7 @@ PAGE = """<!doctype html>
       <p class="eyebrow">AI video for brands and creators</p>
       <h1 id="h1">Ads and stories without a <span class="hl">film shoot</span></h1>
       <p class="lede">Product spots, drink and food ads, creator-style ads, cinematic scenes and animated story shorts, written, generated and edited by one person. Press play on any clip below to hear it with its sound.</p>
-      <div class="ctas"><a class="btn" href="#contact">First test clip free</a><a class="btn ghost" href="#spots">See the clips</a></div>
+      <div class="ctas"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="#spots">See the clips</a></div>
       <div class="facts"><span>Product spots</span><span>UGC-style ads</span><span>Cinematic scenes</span><span>Story shorts</span><span>Quoted in USD</span></div>
     </div>
     <figure class="hero-shot"></figure>
@@ -144,9 +144,9 @@ PAGE = """<!doctype html>
 
   <section id="contact" aria-labelledby="contact-h">
     <div class="contact">
-      <p class="eyebrow">Free test clip</p>
+      <p class="eyebrow">Get a quote</p>
       <h2 id="contact-h">Send the product or the story idea</h2>
-      <p class="lede">Tell me what you sell or want to tell, and where the clip will run. I'll make one finished test clip first, yours to keep. If it isn't the fit, no hard feelings.</p>
+      <p class="lede">Tell me what you sell or want to tell, and where the clip will run. I'll come back with a fixed quote and a delivery date.</p>
       <div class="mail">
         <code id="addr">samuel@iffystudio.site</code>
         <button class="btn small" id="copy" type="button">Copy email</button>

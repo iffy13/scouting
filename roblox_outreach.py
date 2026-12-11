@@ -508,9 +508,9 @@ GD_OPEN_YT0 = ["Came across your game devlog today.", "Found your channel while 
 GD_OFFER = ["Your capsule and trailer are what turn Steam visits into wishlists. My team and I make Steam capsule and key art, trailers and 3D characters for indie games.",
             "My team and I do capsule art, trailers and 3D characters for indie games, built to stand out in a crowded Steam feed.",
             "We make Steam capsule art, game trailers and 3D characters for indie developers, made to Valve's sizes and ready for launch."]
-GD_ASK = ["Want a first capsule concept for your game, on me, so you can see it next to your current one?",
-          "If it's useful, I'll make a first capsule concept for you to keep, no strings. Want to see it?",
-          "Is a trailer or new capsule art on your list before launch? I can show you a first concept, on me."]
+GD_ASK = ["Is new capsule art or a trailer on your list before launch? You can see some of our recent work in the link below.",
+          "Are you planning a trailer or new store art before launch? Our recent work is in the portfolio link below.",
+          "Is the store page something you're still working on before launch? Happy to show more of what we've done."]
 GD_SUBJECTS_KS = ["{game}", "about {game}", "your Kickstarter", "a question about {game}"]
 GD_OPEN_KS = ["Saw {game} on Kickstarter.", "Came across {game} on Kickstarter today.", "Found the {game} campaign while browsing Kickstarter games."]
 GD_NOTE_NO_VIDEO = ["I noticed the campaign page doesn't have a video yet.", "It looks like there's no video on the page yet."]
@@ -593,17 +593,18 @@ TD_OFFER = {
                    "We build 3D characters that drop straight into your engine: clean topology, textured, rigged and ready to animate."]
 }
 TD_ASK = {
-    "aivideo": ["Want me to make a short sample ad for one of your products, on me, so you can see it before deciding anything?",
-                "If you point me to one product, I'll make a quick sample spot for it, yours to keep. Worth a try?"],
-    "minis": ["If you tell me one model from your next set, I'll sculpt a first look for you to keep, on me. Worth a try?",
-              "Want me to do one sculpt from your next release first, on me, so you can judge the quality?"],
-    "product": ["Send me one product and I'll render a first image within 48 hours, yours to keep. Want to try it?",
-                "Want a render of one of your best sellers, on me, so you can see the difference on your store page?"],
-    "vtuber": ["If you share a reference or an idea for your character, I'll send a first concept back within 48 hours, on me. Interested?",
-               "Want a quick concept of your character in 3D, on me, so you can see the style before deciding anything?"],
-    "characters": ["Send me one character idea and I'll come back with a first look within 48 hours, on me. Want to try?",
-                   "Want a first pass on one of your characters, on me, so you can judge the quality before anything else?"],
+    "aivideo": ["Are video ads part of your plans for the next few months? You can see some of our recent spots in the link below.",
+                "Would short video ads be useful for your products? Our recent work is in the portfolio link below."],
+    "minis": ["Do you bring in outside sculptors for new releases? You can see some of my recent sculpts in the link below.",
+              "Is your next set already in the works? My recent work is in the portfolio link below."],
+    "product": ["Are new product visuals on your list this season? You can see some of our recent renders in the link below.",
+                "Would 3D renders be useful for your store or ads? Our recent work is in the portfolio link below."],
+    "vtuber": ["Are you planning a new model or an upgrade? You can see some of our recent characters in the link below.",
+               "Is a 3D model something you've been thinking about for the channel? Our recent work is in the portfolio link below."],
+    "characters": ["Do you bring in outside artists for characters? You can see some of our recent models in the link below.",
+                   "Does your game still need characters made? Our recent work is in the portfolio link below."],
 }
+
 TD_OPEN = {
     "aivideo": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
     "minis": ["Came across {name} on {where}.", "Found {name} while looking at miniature creators on {where}."],
@@ -650,7 +651,11 @@ def compose_3d(lead):
     if niche == "vtuber" and not title:
         opener = "Came across your channel today."
     else:
-        opener = r.choice(TD_OPEN[niche]).replace("{name}", name).replace("{where}", lead.get("where") or "the web").replace("{title}", title)
+        where = lead.get("where") or ""
+        opener = r.choice(TD_OPEN[niche]).replace("{name}", name).replace("{title}", title)
+        if not where or where.lower().endswith((" site", " page")):   # "Studio site", "Debut page": no platform to name
+            opener = opener.replace(" on {where}", "")
+        opener = opener.replace("{where}", where or "the web")
     subject = r.choice([f"{name}", "quick question", f"about {name}"] if name != "your shop" else ["quick question", "a quick idea"])
     lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", opener + " " + r.choice(TD_OFFER[niche]) + " " + r.choice(TD_ASK[niche]), "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
