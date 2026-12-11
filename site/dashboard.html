@@ -709,6 +709,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <div class="card"><div class="chart-head"><h2>Coming up next</h2><span class="muted" id="up-at"></span></div>
           <p class="hint" style="margin:-6px 0 8px">Tap niches to see only their waiting leads, then tick the ones to send.</p>
           <div class="chips" id="up-niches" style="margin-bottom:10px"></div>
+          <div class="focusbar" id="up-focus"></div>
           <div class="bulkbar"><label class="check" style="margin:0"><input type="checkbox" id="pick-all"> Select all</label>
             <button class="btn sm primary" type="button" id="send-picked" disabled>Send selected</button></div>
           <div id="up-first"></div></div>
@@ -1888,6 +1889,14 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     PICKED.clear(); if ($("pick-all")) $("pick-all").checked = false;
     drawUpcoming(); paintPicked();
   });
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-focus]"); if (!b) return;
+    const set = b.dataset.focus === "set", niches = set ? [...UP_NICHES] : [];
+    const label = set ? `${niches.map(n => NICHE_LABEL[n] || n).join(", ")} go first in the daily sending` : "Daily sending back to the normal mix";
+    const ok = await saveHQ(h => { if (set) h.focus = { niches, at: new Date().toISOString() }; else delete h.focus; }, label);
+    if (ok) applyNow(label);
+    drawUpcoming();
+  });
   function drawUpcoming() {
     if (!$("up-first")) return;
     const up = (DATA && DATA.upcoming) || {};
@@ -1900,6 +1909,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     [...UP_NICHES].forEach(n => { if (!counts[n]) UP_NICHES.delete(n); });
     $("up-niches").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${UP_NICHES.has(n) ? " on" : ""}" type="button" data-upn="${esc(n)}">${esc(NICHE_LABEL[n] || n)} <b>${c}</b></button>`).join("")
       + (UP_NICHES.size ? `<button class="chip" type="button" data-upn="">Show the queue</button>` : "");
+    const foc = ((HQ.focus || {}).niches || []), nm = n => NICHE_LABEL[n] || n;
+    $("up-focus").innerHTML = foc.length
+      ? `<p class="hint" style="margin:0 0 8px">Going first in the daily sending: <b>${foc.map(n => esc(nm(n))).join(", ")}</b>. <button class="btn sm" type="button" data-focus="clear">Back to normal</button>${UP_NICHES.size && [...UP_NICHES].sort().join() !== [...foc].sort().join() ? ` <button class="btn sm" type="button" data-focus="set">Put the picked niches first instead</button>` : ""}</p>`
+      : UP_NICHES.size ? `<p class="hint" style="margin:0 0 8px"><button class="btn sm primary" type="button" data-focus="set">Send these first every day</button> The daily sending emails ${[...UP_NICHES].map(n => esc(nm(n))).join(", ")} leads before everyone else (newest first), until you switch it back.</p>` : "";
     if (UP_NICHES.size) {
       const rank = l => (l.source === "Hiring or request post" ? 0 : 1);
       const list = waiting.filter(l => UP_NICHES.has(l.niche || "other")).sort((a, b) => rank(a) - rank(b) || String(b.found).localeCompare(String(a.found))).slice(0, 30);

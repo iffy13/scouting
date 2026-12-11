@@ -1394,6 +1394,15 @@ def purge_india(leads):
     return gone
 
 
+def focus_niches():
+    """Niches picked in the dashboard (Leads, Coming up next, "Send these first"): their leads go before the others."""
+    import hq_state
+    try:
+        return [str(x) for x in (hq_state.load().get("focus") or {}).get("niches", [])]
+    except Exception:
+        return []
+
+
 def sources_off():
     """Lead sources switched off in the dashboard (Leads, Lead sources): their leads are not emailed."""
     import hq_state
@@ -1842,11 +1851,17 @@ def run():
         fresh = [l for l in fresh if l not in held3d]
         print(f"3D emails held until the portfolio has 2 pieces per niche ({len(held3d)} waiting)")
     jobs = [l for l in fresh if l.get("source") == "forum"]   # people who posted a paid job: first, whatever the niche
-    queue = {n: [l for l in fresh if niche_of(l) == n and l.get("source") != "forum"] for n in share}
+    focus_set = set(focus_niches())
+    focus = sorted((l for l in fresh if niche_of(l) in focus_set and l.get("source") != "forum"), key=lambda l: l.get("found", ""), reverse=True)
+    if focus:
+        print(f"{len(focus)} leads in the niches picked to go first ({', '.join(sorted(focus_set))})")
+    queue = {n: [l for l in fresh if niche_of(l) == n and l.get("source") != "forum" and niche_of(l) not in focus_set] for n in share}
 
     def next_lead():
         if jobs:
             return jobs.pop(0)
+        if focus:
+            return focus.pop(0)
         open_ = [n for n in share if queue[n]]
         if not open_:
             return None
@@ -1915,7 +1930,7 @@ def run():
 
     def peek(k=25):
         """Who the next runs email first, in order (same rules as next_lead, without changing anything)."""
-        d, q, out = dict(done), {n: list(v) for n, v in queue.items()}, list(jobs[:k])
+        d, q, out = dict(done), {n: list(v) for n, v in queue.items()}, (list(jobs) + list(focus))[:k]
         while len(out) < k:
             open_ = [n for n in share if q[n]]
             if not open_:
