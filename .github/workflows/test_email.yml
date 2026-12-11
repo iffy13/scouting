@@ -9,6 +9,10 @@ on:
         description: "Only check that each mailbox logs in (sends nothing)"
         type: boolean
         default: false
+      report:
+        description: "Only print the marked test results (sends nothing)"
+        type: boolean
+        default: false
       variants:
         description: "Inbox placement test: a different email to each address in the TEST_VARIANTS_TO secret"
         type: boolean
@@ -65,7 +69,7 @@ jobs:
           key: manual-sends-${{ github.run_id }}
           restore-keys: manual-sends-
       - name: Send the test
-        run: python mailbox_test.py ${{ inputs.check && '--check' || '' }} ${{ inputs.variants && '--variants' || '' }}
+        run: python mailbox_test.py ${{ inputs.check && '--check' || '' }} ${{ inputs.variants && '--variants' || '' }} ${{ inputs.report && '--report' || '' }}
       - name: Save the test record (the dashboard lists it to mark where it landed)
         if: always()
         uses: actions/cache/save@v4
@@ -73,7 +77,7 @@ jobs:
           path: manual_sends
           key: manual-sends-${{ github.run_id }}
       - name: Refresh the dashboard now, so the new test emails show up to mark
-        if: always() && inputs.check != true
+        if: always() && inputs.check != true && inputs.report != true
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run portfolio_site.yml --repo "${{ github.repository }}" --ref main || echo "dashboard refresh not started"

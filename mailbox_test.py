@@ -142,7 +142,23 @@ def save_log(entries):  # appends
     json.dump((old + entries)[-100:], open(path, "w"), indent=1)
 
 
+def report():
+    """Where each marked test email landed, by kind and link (no addresses: the run log is public)."""
+    res = hq_state.load().get("test_results") or {}
+    try:
+        tests = json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "tests.json")))
+    except Exception:
+        tests = []
+    print(f"{len(res)} marked of {len(tests)} test emails on record")
+    for t in tests:
+        if t.get("id") in res:
+            print(f"RESULT {res[t['id']]:<10} | {t.get('what', '')} | subject: {t.get('subject', '')} | box: {t.get('from', '').split('@')[0]}@ | to: {mask(t.get('to', ''))}")
+    return 0
+
+
 def main():
+    if "--report" in sys.argv:
+        return report()
     if "--check" in sys.argv:
         return check()
     if "--variants" in sys.argv:
