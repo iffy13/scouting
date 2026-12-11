@@ -634,6 +634,14 @@ def holiday_line(r, kind="aivideo"):
     return " " + r.choice(HOLIDAY_LINE[kind])
 
 
+def unclear_business(lead):
+    """An AI video lead found by a search for one kind of business (authors, events...) whose name and address don't
+    show that kind, or any other: a pitch would miss, so it isn't sent (a radio station found by an author search)."""
+    import niche3d
+    cat = lead.get("category", "")
+    return cat in niche3d.CATEGORY_WORDS and not niche3d.category_for(clean_name(lead) or lead.get("channel", ""), lead.get("url", ""), cat)
+
+
 def compose_3d(lead):
     r = _rng(lead, "3d")
     niche = lead.get("niche") if lead.get("niche") in TD_OFFER else "product"
@@ -1826,6 +1834,9 @@ def run():
         e = (l.get("email") or "").lower()
         if l.get("lang") in ("de", "ko") or (l.get("country") or "").upper() in ("DE", "AT", "KR") or e.endswith((".de", ".at", ".kr")):
             l["status"], l["skip_reason"] = "skipped", "email law (Germany, Austria, Korea need prior consent)"
+            continue
+        if l.get("source") == "3d_aivideo" and unclear_business(l):
+            l["status"], l["skip_reason"] = "skipped", "kind of business unclear (search found a different kind of page)"
             continue
         if skip_market(l.get("country", ""), f"{l.get('channel', '')} {l.get('latest_title', '')} {l.get('angle', '')}", l.get("email", "")):
             l["status"], l["skip_reason"] = "skipped", "market"
