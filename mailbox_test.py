@@ -114,12 +114,21 @@ def main():
     body = (f"Hi,\n\nThis is a test email from {frm}, sent by the Iffy Studio outreach system to check that sending works.\n\n"
             "No need to reply.\n\nSamuel")
     if kind == "sample":
+        # Written fresh with the current wording (not the stored text of an older email), for the lead the sending runs
+        # email next: a waiting AI video or 3D lead first, else any waiting lead, else the last one emailed.
         try:
+            import roblox_outreach as o
             leads = json.load(open(os.path.join(STATE_DIR, "email_leads.json")))
-            last = max((l for l in leads if l.get("sent_at") and l.get("sent_body")), key=lambda l: l["sent_at"])
-            subject, body = last.get("sent_subject") or subject, last["sent_body"]
-        except Exception:
-            print("No real outreach email saved yet: sending the plain test instead.")
+            waiting = [l for l in leads if l.get("status", "new") == "new" and l.get("email")
+                       and not (l.get("source") == "3d_aivideo" and o.unclear_business(l))]
+            waiting.sort(key=lambda l: l.get("found", ""), reverse=True)
+            pick = next((l for l in waiting if str(l.get("source", "")).startswith("3d_")), None) or (waiting[0] if waiting else None)
+            if pick is None:
+                pick = max((l for l in leads if l.get("sent_at")), key=lambda l: l["sent_at"])
+            subject, body = o.compose(dict(pick))
+            print(f"sample written fresh for a {pick.get('source', '?')} lead")
+        except Exception as e:
+            print(f"No lead to write a sample for ({type(e).__name__}): sending the plain test instead.")
     ok, bad = [], []
     for e in to:
         res = svc.send_email(e, subject, body, from_account_email=frm)
