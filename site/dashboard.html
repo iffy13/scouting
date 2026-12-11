@@ -2504,7 +2504,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   function drawTests() {
     if (!$("t-hist")) return;
     const cut = HQ.tests_cleared || "", res = HQ.test_results || {};
-    const list = ((DATA && DATA.tests) || []).filter(t => !cut || String(t.at || "") >= cut.slice(0, 16));
+    const all = ((DATA && DATA.tests) || []).filter(t => !cut || String(t.at || "") >= cut.slice(0, 16));
+    const run = t => String(t.id || "").split("-")[0], latest = all.length ? run(all[0]) : "";
+    const list = SHOW_OLD_TESTS ? all : all.filter(t => run(t) === latest), older = all.length - list.length;
     if ($("t-clear")) $("t-clear").hidden = !list.length;
     const kinds = {};
     list.forEach(t => { const r = res[t.id]; if (!r) return; const k = (t.what || "").split(",")[0]; kinds[k] = kinds[k] || { primary: 0, promotions: 0, spam: 0 }; kinds[k][r]++; });
@@ -2514,8 +2516,11 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         ${res[t.id] ? `<span class="pill st" style="--sc:${TPLACE[res[t.id]][1]}">${TPLACE[res[t.id]][0]}</span>` : ""}</summary>
         <p style="margin:8px 0 4px"><b>${esc(t.subject || "")}</b></p><pre style="white-space:pre-wrap;font:inherit;margin:0 0 8px">${esc(t.body || "")}</pre>
         <div class="row">${Object.entries(TPLACE).map(([k, [lab]]) => `<button class="btn sm" type="button" data-tres="${esc(t.id)}" data-v="${k}" aria-pressed="${res[t.id] === k}">${lab}</button>`).join("")}</div></details>`).join("")
+      + (older ? `<button class="btn sm" type="button" id="t-older" style="margin-top:8px">Show ${older} earlier test${older > 1 ? "s" : ""}</button>` : "")
       : `<p class="muted">${HQ.test && HQ.test.kind !== "plain" && HQ.tests_cleared && Date.now() - new Date(HQ.tests_cleared) < 4 * 36e5 ? "Test running. Its emails show up here, ready to mark, a few minutes after it finishes." : "Tests you send appear here a few minutes after they finish."}</p>`;
   }
+  var SHOW_OLD_TESTS = false;
+  $("t-hist").addEventListener("click", e => { if (e.target.id === "t-older") { SHOW_OLD_TESTS = true; drawTests(); } });
   $("t-clear").addEventListener("click", async () => {
     const marked = ((DATA && DATA.tests) || []).filter(t => (HQ.test_results || {})[t.id]).length;
     if (!confirm(`Clear the test list? ${marked ? "The totals for the tests you marked are kept here only until you clear: tell Claude the results first if you want them used." : ""}`)) return;
