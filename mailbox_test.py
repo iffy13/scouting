@@ -10,6 +10,7 @@ plain:  a short note saying it's a test of the sending setup.
 sample: a copy of your most recent real outreach email (same subject and text), to see exactly what leads receive.
 """
 import json
+import re
 import os
 import sys
 
@@ -114,8 +115,13 @@ def sample_picks(to, n):
         l = dict(rot[(n * len(to) + j) % len(rot)])
         sub, bod = o.compose(l)
         k = o.kind_of(l)
+        nolink = (n * len(to) + j) % 2 == 1   # every other test email has no link, to see if the link moves mail to Promotions
+        if nolink:
+            bod = re.sub(r"(You can see some of (?:our|my) recent \w+|Our recent work is) here: \S+", "Happy to send some of our recent work if you'd like to see it.", bod)
+            bod = re.sub(r"\n\nSome of my recent work: \S+", "", bod)
         what = KIND_LABEL.get(o.niche_of(l), o.niche_of(l)) + (f" ({l['category']})" if l.get("category") else "") \
             + {"FORUM": " job post", "STUDIO": " studio", "AGENCY": " agency", "YT": " YouTuber", "SERVER": " server"}.get(k, "")
+        what += ", no link" if nolink else ", with link"
         out[e] = (sub, bod, what)
     print(f"samples: {len(out)} different emails from {len(rot)} waiting leads in {len(groups)} kinds")
     return out

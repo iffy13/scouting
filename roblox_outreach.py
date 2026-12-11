@@ -638,10 +638,18 @@ def holiday_line(r, kind="aivideo"):
     return " " + r.choice(HOLIDAY_LINE[kind])
 
 
+LIST_PAGE = re.compile(r"\b(authors|writers|brands|restaurants|cafes|bakeries|realtors|agents|coaches|trainers|gyms|clinics|spas|"
+                       r"companies|businesses|shops|stores|startups|apps|artists|musicians|events|festivals|venues|hotels|directory|"
+                       r"listings?|top \d+|best \w+|near me|reviews?)\b", re.I)
+
+
 def unclear_business(lead):
     """An AI video lead found by a search for one kind of business (authors, events...) whose name and address don't
     show that kind, or any other: a pitch would miss, so it isn't sent (a radio station found by an author search)."""
     import niche3d
+    name = clean_name(lead) or lead.get("channel", "")
+    if LIST_PAGE.search(name):
+        return True   # "Children's book Authors", "Best Med Spas in Austin": a list or directory, not one business
     cat = lead.get("category", "")
     return cat in niche3d.CATEGORY_WORDS and not niche3d.category_for(clean_name(lead) or lead.get("channel", ""), lead.get("url", ""), cat)
 
