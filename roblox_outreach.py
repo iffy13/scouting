@@ -1344,7 +1344,8 @@ def box_open(cfg, hour):
 
 
 BOX_BOUNCE_WINDOW = int(os.getenv("BOX_BOUNCE_WINDOW", "15"))   # last first-emails looked at, per mailbox
-BOX_BOUNCE_MAX = int(os.getenv("BOX_BOUNCE_MAX", "2"))         # bounces in that window that pause a warming mailbox
+BOX_BOUNCE_MAX = int(os.getenv("BOX_BOUNCE_MAX", "2"))         # bounces in that window that slow a warming mailbox
+BOX_SLOW_DAY = int(os.getenv("BOX_SLOW_DAY", "5"))             # emails a slowed mailbox still sends that day (it never stops: your rule)
 
 
 def guard_boxes(leads, boxes, primary, left):
@@ -1364,11 +1365,12 @@ def guard_boxes(leads, boxes, primary, left):
                       key=lambda l: l["sent_at"])[-BOX_BOUNCE_WINDOW:]   # a resting mailbox sends nothing, so old bounces would pause it for ever
         bounced = sum(1 for l in mine if l.get("status") == "bounced")
         if bounced >= BOX_BOUNCE_MAX:
-            left[b] = 0
-            print(f"{mask(b)} paused today: {bounced} of its last {len(mine)} emails bounced")
+            done_today = sum(1 for l in leads if l.get("sender") == b and (l.get("sent_at") or "")[:10] == today)
+            left[b] = min(left[b], max(0, BOX_SLOW_DAY - done_today))
+            print(f"{mask(b)} slowed today to {BOX_SLOW_DAY} emails: {bounced} of its last {len(mine)} emails bounced")
             if paused.get(b) != today and not DRY:
-                digest.urgent(f"{b} paused for today: {bounced} of its last {len(mine)} emails bounced. A new mailbox loses its "
-                              "reputation fast, so it rests until tomorrow, then starts again with a clean count.")
+                digest.urgent(f"{b} slowed for today to {BOX_SLOW_DAY} emails: {bounced} of its last {len(mine)} emails bounced. "
+                              "A new mailbox loses its reputation fast, so it sends a few, then starts again with a clean count tomorrow.")
                 paused[b] = today
     if not DRY:
         os.makedirs(STATE_DIR, exist_ok=True)
@@ -2006,7 +2008,9 @@ def run():
             mine = [b for b in boxes if left[b] > 0 and cfg[b]["overflow"]]   # its mailbox is full or closed: a helper with room
         if not mine:
             continue   # stays in the queue for its own mailbox
-        box = max(mine, key=lambda b: left[b])
+        # every mailbox gets its share: the one with the most of today's limit still unused (as a share), the extra mailbox
+        # first on a tie, so hello@ is used every day instead of samuel@ taking everything it can also do
+        box = max(mine, key=lambda b: (left[b] / max(1, caps.get(b) or left[b] or 1), b != mailbox))
         if first_sent:
             gap()
         if state["yield"]:

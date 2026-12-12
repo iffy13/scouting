@@ -72,13 +72,20 @@ def main():
     boxes = o.sending_boxes(svc, primary)
     cfg = o.box_settings(boxes, primary)
     blocks = hq_state.blocked_sets(hq_state.load())
-    try:   # a mailbox the bounce guard rested today doesn't send here either; its leads go from the main mailbox
+    try:   # a mailbox the bounce guard slowed today sends only a few here too
         today = datetime.now(timezone.utc).date().isoformat()
         resting = {b for b, d in json.load(open(os.path.join(o.STATE_DIR, "box_pause.json"))).items() if d == today and b != primary}
     except Exception:
         resting = set()
     if resting:
-        print(f"resting today (bounces): {', '.join(o.mask(b) for b in resting)}")
+        print(f"slowed today (bounces): {', '.join(o.mask(b) for b in resting)}")
+    # room left today in each extra mailbox (its warm-up limit minus what it sent today, here and in sending runs):
+    # Send now uses hello@ and the other extra mailboxes first for their lines, so they're used every day
+    caps = o.box_caps(boxes, primary)[0]
+    used = {b: o.sent_by(leads, b, primary) + sum(1 for r in manual.values() for k in ("first", "followup")
+                                                  if (r.get(k) or {}).get("sender") == b and str((r.get(k) or {}).get("at", ""))[:10] == today)
+            for b in boxes}
+    room = {b: (min(caps.get(b, 0), o.BOX_SLOW_DAY) if b in resting else caps.get(b, 0)) - used[b] for b in boxes}
     others = o.claimed(exclude_run=os.getenv("GITHUB_RUN_ID") or "self")   # leads other Send now runs have sent or are sending
     sent, failed = [], []
     for lid in lids:
@@ -106,8 +113,9 @@ def main():
                 failed.append((name, why if ok is not None else "the address couldn't be checked"))
                 continue
             line = o.lead_line(l)
-            own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"] and b not in resting]
-            box = (own or [primary])[0]
+            own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]
+            extra = [b for b in own if b != primary and room.get(b, 0) > 0]
+            box = extra[0] if extra else (primary if primary in own or not own else own[0])
             subject, body = o.compose(l)
             follow = False
         elif status == "sent":
@@ -143,6 +151,7 @@ def main():
         if not res:
             failed.append((name, f"the mail server refused it ({svc.last_failure or 'unknown'})"))
             continue
+        room[box] = room.get(box, 0) - 1
         stamp = datetime.now(timezone.utc).isoformat()
         rec = manual.setdefault(lid, {})
         if follow:
