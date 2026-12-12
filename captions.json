@@ -1,0 +1,343 @@
+{
+ "work": {
+  "01-roblox-whos-faster.jpg": {
+   "title": "Who's faster?",
+   "format": "VS duel"
+  },
+  "02-minecraft-speedrun.jpg": {
+   "title": "Speedrun",
+   "format": "Countdown"
+  },
+  "03-roblox-broke.jpg": {
+   "title": "Broke",
+   "format": "Game UI story"
+  },
+  "04-minecraft-don-t-slip.jpg": {
+   "title": "Don’t Slip",
+   "format": "Danger moment"
+  },
+  "05-roblox-who-s-braver.jpg": {
+   "title": "Who's Braver?",
+   "format": "VS duel"
+  },
+  "06-minecraft-beat-it.jpg": {
+   "title": "Beat It",
+   "format": "Countdown"
+  },
+  "07-roblox-don-t-sleep.jpg": {
+   "title": "Don’t Sleep",
+   "format": "Game UI story"
+  },
+  "10-minecraft-hunted.jpg": {
+   "title": "Hunted",
+   "format": "Game UI story"
+  },
+  "11-roblox-noob-vs-pro.jpg": {
+   "title": "Noob vs Pro",
+   "format": "VS duel"
+  },
+  "12-minecraft-1-block-left.jpg": {
+   "title": "1 Block Left",
+   "format": "Danger moment"
+  },
+  "13-roblox-countdown.mp4": {
+   "title": "Countdown",
+   "format": "Animation"
+  },
+  "14-minecraft-who-s-faster.jpg": {
+   "title": "Who's Faster?",
+   "format": "VS duel"
+  },
+  "17-roblox-vs-intro.mp4": {
+   "title": "VS intro",
+   "format": "Animation"
+  },
+  "18-minecraft-cave-only.jpg": {
+   "title": "Cave Only",
+   "format": "Game UI story"
+  },
+  "19-roblox-rarest-item.jpg": {
+   "title": "Rarest Item",
+   "format": "Showcase"
+  },
+  "20-minecraft-nether-only.jpg": {
+   "title": "Nether Only",
+   "format": "Game UI story"
+  },
+  "21-roblox-last-jump.jpg": {
+   "title": "Last Jump",
+   "format": "Danger moment"
+  },
+  "22-minecraft-netherite-showcase.mp4": {
+   "title": "Netherite showcase",
+   "format": "Animation"
+  },
+  "23-roblox-best-friends.jpg": {
+   "title": "Best Friends?",
+   "format": "VS duel"
+  },
+  "24-minecraft-the-end.jpg": {
+   "title": "The End?",
+   "format": "Danger moment"
+  },
+  "25-roblox-new-outfit.jpg": {
+   "title": "New Outfit",
+   "format": "Showcase"
+  },
+  "26-minecraft-day-100-title-reveal.mp4": {
+   "title": "Day 100 title reveal",
+   "format": "Animation"
+  },
+  "27-roblox-get-rich.jpg": {
+   "title": "Get Rich",
+   "format": "Countdown"
+  },
+  "28-minecraft-day-100-one-heart.jpg": {
+   "title": "Day 100, one heart left",
+   "format": "Game UI story"
+  },
+  "29-roblox-find-it.jpg": {
+   "title": "Find It!",
+   "format": "Countdown"
+  },
+  "30-minecraft-frozen-world.jpg": {
+   "title": "Frozen World",
+   "format": "Game UI story"
+  },
+  "32-minecraft-no-jumping.jpg": {
+   "title": "No Jumping",
+   "format": "Countdown"
+  },
+  "33-roblox-max-level.jpg": {
+   "title": "Max Level",
+   "format": "Showcase"
+  },
+  "34-minecraft-best-builder.jpg": {
+   "title": "Best Builder?",
+   "format": "VS duel"
+  },
+  "35-roblox-avatar-turntable.mp4": {
+   "title": "Avatar turntable",
+   "format": "Animation"
+  },
+  "36-minecraft-server-new-season.jpg": {
+   "title": "New season",
+   "format": "Server key art"
+  },
+  "37-roblox-run.jpg": {
+   "title": "Run!",
+   "format": "Countdown"
+  },
+  "38-minecraft-floor-is-lava.jpg": {
+   "title": "Floor Is Lava",
+   "format": "Danger moment"
+  },
+  "39-roblox-escape-in-59.jpg": {
+   "title": "Escape in 00:59",
+   "format": "Countdown"
+  },
+  "41-roblox-hide.jpg": {
+   "title": "Hide!",
+   "format": "Countdown"
+  },
+  "43-roblox-lost.jpg": {
+   "title": "Lost",
+   "format": "Game UI story"
+  },
+  "44-minecraft-who-s-stronger.jpg": {
+   "title": "Who's Stronger?",
+   "format": "VS duel"
+  },
+  "45-roblox-secret-base.jpg": {
+   "title": "Secret base?",
+   "format": "Story"
+  },
+  "46-minecraft-panic-loop.mp4": {
+   "title": "Panic loop",
+   "format": "Animation"
+  },
+  "48-minecraft-day-100.jpg": {
+   "title": "Day 100",
+   "format": "Hardcore"
+  },
+  "50-minecraft-who-survives.jpg": {
+   "title": "Who Survives?",
+   "format": "VS duel"
+  },
+  "51-roblox-survive.jpg": {
+   "title": "Survive!",
+   "format": "Countdown"
+  },
+  "52-minecraft-victory-jump.mp4": {
+   "title": "Victory jump",
+   "format": "Animation"
+  },
+  "53-roblox-who-s-richer.jpg": {
+   "title": "Who's Richer?",
+   "format": "VS duel"
+  },
+  "54-roblox-night-stand.jpg": {
+   "title": "Night stand",
+   "format": "Thumbnail"
+  },
+  "55-roblox-stage-dance.jpg": {
+   "title": "Stage dance",
+   "format": "Animation"
+  },
+  "56-roblox-pizza-delivery.jpg": {
+   "title": "Pizza delivery",
+   "format": "Thumbnail"
+  },
+  "57-roblox-basketball-pose.jpg": {
+   "title": "Basketball pose",
+   "format": "Thumbnail"
+  },
+  "58-roblox-omnitrix-vfx.mp4": {
+   "title": "Omnitrix VFX",
+   "format": "Animation",
+   "caption": "A wrist device lights up and slams a glowing silhouette onto the arm, built as an in-game VFX pass."
+  },
+  "59-roblox-combat-vfx.mp4": {
+   "title": "Combat slashes",
+   "format": "Animation",
+   "caption": "Red slash arcs and impact flashes layered over a bright baseplate combat rig."
+  },
+  "60-roblox-sword-combo.mp4": {
+   "title": "Sword combo",
+   "format": "Animation",
+   "caption": "A sword trail rig with a full three-hit combo, trails and hit sparks included."
+  },
+  "61-roblox-ground-slam.mp4": {
+   "title": "Ground slam",
+   "format": "Animation",
+   "caption": "A jump, a flip, and a slam that cracks the floor. Short and punchy."
+  },
+  "62-roblox-spark-vfx.mp4": {
+   "title": "Spark aura",
+   "format": "Animation",
+   "caption": "A headphones character wrapped in electric sparks, testing how far the glow can push."
+  },
+  "63-roblox-speedrun.jpg": {
+   "title": "Speedrun",
+   "format": "Thumbnail"
+  },
+  "64-roblox-base-attacked.jpg": {
+   "title": "Base raided",
+   "format": "Thumbnail"
+  },
+  "65-roblox-lucky-block.jpg": {
+   "title": "Lucky block",
+   "format": "Thumbnail"
+  },
+  "66-roblox-trade.jpg": {
+   "title": "Fair trade?",
+   "format": "Thumbnail"
+  },
+  "67-minecraft-speedrun-vs-hunter.jpg": {
+   "title": "Speedrun vs hunter",
+   "format": "Thumbnail"
+  },
+  "68-roblox-pet-icon.jpg": {
+   "title": "Dragon pet icon",
+   "format": "Icon"
+  },
+  "69-roblox-3am-challenge.jpg": {
+   "title": "3AM challenge",
+   "format": "Thumbnail"
+  },
+  "70-roblox-cash-tycoon.jpg": {
+   "title": "Cash tycoon",
+   "format": "Thumbnail"
+  },
+  "71-roblox-tower-climb.jpg": {
+   "title": "Tower climb",
+   "format": "Thumbnail"
+  },
+  "72-roblox-pro-vs-hacker.jpg": {
+   "title": "Pro vs hacker",
+   "format": "Thumbnail"
+  },
+  "73-minecraft-skyblock-100-days.jpg": {
+   "title": "Skyblock 100 days",
+   "format": "Thumbnail"
+  },
+  "74-minecraft-hardcore-hearts.jpg": {
+   "title": "Last heart",
+   "format": "Thumbnail"
+  },
+  "75-roblox-sword-icon.jpg": {
+   "title": "Rainbow sword icon",
+   "format": "Icon"
+  },
+  "76-roblox-egg-hatch.jpg": {
+   "title": "Egg hatch",
+   "format": "Thumbnail"
+  },
+  "77-roblox-stage-dance-loop.mp4": {
+   "title": "Stage dance loop",
+   "format": "Animation",
+   "caption": "The stage key art with a slow camera breathe, sold as a loop for the lobby screen."
+  },
+  "78-roblox-egg-hatch-loop.mp4": {
+   "title": "Egg hatch loop",
+   "format": "Animation",
+   "caption": "A push-in on the egg that settles back out, built to loop behind the hatch button."
+  },
+  "79-roblox-speedrun-pan.mp4": {
+   "title": "Speedrun pan",
+   "format": "Animation",
+   "caption": "A sideways sweep across the speedrun scene, ping-pong so it never cuts."
+  },
+  "80-roblox-cash-tycoon-loop.mp4": {
+   "title": "Cash tycoon loop",
+   "format": "Animation",
+   "caption": "The tycoon key art with a gentle zoom pulse for the game's store page header."
+  },
+  "81-roblox-sword-icon-loop.mp4": {
+   "title": "Sword icon loop",
+   "format": "Animation",
+   "caption": "A slow drift across the rainbow sword icon, framed tight so it reads at 1280x720."
+  },
+  "82-minecraft-trained-by-a-legend.mp4": {
+   "title": "Trained by a legend",
+   "format": "Minecraft short",
+   "caption": "A vertical short with a big hook line on top of Minecraft footage: lava, a bow and a purple sword. Made for Shorts and TikTok."
+  },
+  "88-roblox-impossible-boss-fight.jpg": {
+   "title": "Impossible boss fight",
+   "format": "Roblox boss",
+   "caption": "A tiny hero, a giant guardian and a low sun behind it. Scale tells the story before a word is read."
+  },
+  "89-roblox-its-watching.jpg": {
+   "title": "It's watching",
+   "format": "Roblox horror",
+   "caption": "A torch beam, a pale figure at the end of it and nothing else lit: horror that reads in a thumbnail."
+  },
+  "90-roblox-hacker-in-my-server.jpg": {
+   "title": "Hacker in my server",
+   "format": "Roblox cyber",
+   "caption": "A wet neon alley, one hooded figure walking away and a glitch title. A different world from the boss fight, same polish."
+  },
+  "91-minecraft-100-days.jpg": {
+   "title": "100 days",
+   "format": "Minecraft hardcore",
+   "caption": "A golden-hour block world and a lone player facing the sun. Quiet, big type, no clutter."
+  },
+  "92-minecraft-surviving-the-nether.jpg": {
+   "title": "Surviving the Nether",
+   "format": "Minecraft Nether",
+   "caption": "Lava, embers, an obsidian portal and a fire-gradient title set in a serif face for an epic feel."
+  }
+ },
+ "before-after": {
+  "02-minecraft-day-100.jpg": {
+   "title": "Dim landscape becomes a blood moon standoff"
+  },
+  "03-roblox-secret-base.jpg": {
+   "title": "A dark room becomes a glowing secret"
+  },
+  "04-minecraft-server-new-season.jpg": {
+   "title": "A plain server shot becomes key art for the listing"
+  }
+ }
+}

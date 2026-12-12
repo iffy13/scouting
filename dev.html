@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game development: Roblox, FiveM, UEFN, Minecraft | Iffy Studio</title>
+<meta name="description" content="Paid game development: Roblox scripting and full games, FiveM scripts, Fortnite UEFN islands, Minecraft plugins, Unreal gameplay and Discord bots. Fixed quotes, playable builds as we go.">
+<!-- social:start -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Iffy Studio">
+<meta property="og:title" content="Game development | Iffy Studio">
+<meta property="og:description" content="Roblox, FiveM, UEFN, Minecraft and Unreal development. From one bug fix to a whole game.">
+<meta property="og:url" content="https://portfolio.iffystudio.site/dev.html">
+<meta name="twitter:card" content="summary">
+<!-- social:end -->
+<link rel="canonical" href="https://portfolio.iffystudio.site/dev.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0d0e14">
+<style>
+.codecard { min-width: 0; max-width: 100%; background: #0a0b10; border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; margin: 0; overflow: auto; box-shadow: 0 20px 60px -20px rgba(0,0,0,.7); }
+.codecard .bar { display: flex; gap: 6px; margin-bottom: 14px; } .codecard .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a3f52; }
+.codecard pre { margin: 0; font: 500 13px/1.6 "JetBrains Mono", monospace; color: #cfd3e0; white-space: pre; }
+.codecard .k { color: #ff7ab6; } .codecard .f { color: #7cc7ff; } .codecard .s { color: #ffd21f; } .codecard .c { color: #6b7187; }
+.combat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; } .combat-pair .vidcard { margin: 0; min-width: 0; } .combat-pair .vidcard video { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #0a0b10; display: block; } .combat-pair .meta { flex-wrap: wrap; } .combat-pair .cap { font-size: 13px; }
+@media (max-width: 560px) { .combat-pair { grid-template-columns: minmax(0, 1fr); } }
+.hero-stack { display: grid; gap: 22px; min-width: 0; }
+.hero-stack .vidcard video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #0a0b10; display: block; }
+@media (max-width: 860px) {
+  .hero .hero-stack .hero-shot { order: 0; }                       /* the headline comes first on a phone, the code after it */
+  .codecard { padding: 14px 14px; }
+  .codecard pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; }   /* no sideways scrolling: long lines wrap */
+}
+.hero > * { min-width: 0; }
+.platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 24px; }
+.platform { background: var(--panel); border: 1px solid #262a38; border-radius: 14px; padding: 18px 20px; }
+.platform h3 { margin: 0 0 8px; font-size: 19px; } .platform p { margin: 0 0 10px; color: var(--mute); font-size: 15px; }
+.platform ul { margin: 0; padding-left: 18px; color: #cfd3e0; font-size: 15px; } .platform li { margin-bottom: 5px; }
+/* dev code */
+.cgame { margin-top: 26px; } .cgame h3 { margin: 0 0 4px; }
+.ctabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+.ctab { border: 1px solid #262a38; background: #11131b; color: #9aa0b4; border-radius: 99px; padding: 8px 14px; font-size: 13px; font-weight: 600; touch-action: manipulation; }
+.ctab.on { background: var(--gold); color: #14151c; border-color: transparent; }
+.cpanel { display: none; background: #0a0b10; border: 1px solid #262a38; border-radius: 14px; overflow: hidden; } .cpanel.on { display: block; }
+.cbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid #262a38; font: 500 12px "JetBrains Mono", monospace; color: #6b7187; }
+.ccopy { border: 1px solid #262a38; background: #151824; color: #cfd3e0; border-radius: 8px; padding: 6px 12px; font-size: 12px; min-height: 34px; }
+.cpanel pre { margin: 0; padding: 14px 16px; overflow: auto; font: 500 13px/1.6 "JetBrains Mono", monospace; color: #cfd3e0; max-height: 560px; tab-size: 2; }
+@media (max-width: 860px) { .cpanel pre { font-size: 12px; } }
+.cpanel .k { color: #ff7ab6; } .cpanel .f { color: #7cc7ff; } .cpanel .s { color: #ffd21f; } .cpanel .c { color: #6b7187; }
+.cgame .cap { color: #9aa0b4; margin: 0; }
+</style>
+</head>
+<body data-gallery="dev">
+
+<header class="top wrap">
+  <a class="logo" href="index.html">IFFY <b>STUDIO</b></a>
+  <nav class="nav" id="sitenav" aria-label="Portfolio sections">
+    <a href="dev.html">Game dev</a>
+    <details class="dd"><summary>Games</summary><div class="dd-panel">
+      <a href="games.html">Roblox<small>Thumbnails, icons, key art</small></a>
+      <a href="minecraft.html">Minecraft<small>Server art, thumbnails, builds</small></a>
+      <a href="steam.html">Steam &amp; Unreal<small>Capsules, trailers, key art</small></a>
+      <a href="gaming.html" data-needs="gaming" hidden>Fortnite &amp; Valorant<small>Thumbnails</small></a>
+    </div></details>
+    <details class="dd"><summary>3D</summary><div class="dd-panel">
+      <a href="3d.html">Renders<small>Products, miniatures, environments</small></a>
+      <a href="characters.html">Characters<small>Models, sculpts, character art</small></a>
+    </div></details>
+    <details class="dd"><summary>Video</summary><div class="dd-panel">
+      <a href="thumbnails.html">YouTube<small>Thumbnails that get the click</small></a>
+      <a href="animation.html">Animation<small>Roblox cinematics, combat, VFX</small></a>
+      <a href="ai-video.html">AI Video<small>Ads, product spots, story shorts</small></a>
+    </div></details>
+    <a class="btn nav-cta" href="#contact">Get a quote</a>
+  </nav>
+  <button class="btn small hdr-discord" type="button" aria-label="Copy my Discord username"><span class="hd-k">Discord</span><span class="hd-v">iffy_studio</span></button>
+  <a class="btn small" href="#contact">Get a quote</a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sitenav" aria-label="Open menu"><span></span><span></span><span></span></button>
+</header>
+<aside class="contactbar wrap" aria-label="Contact">
+  <span class="cb-label">Message me</span>
+  <span class="cb-item" data-kind="discord"><span class="cb-k">Discord</span><code>iffy_studio</code><button class="cb-copy" type="button" aria-label="Copy Discord username">Copy</button></span>
+  <span class="cb-item" data-kind="email"><span class="cb-k">Email</span><code>samuel@iffystudio.site</code><button class="cb-copy" type="button" aria-label="Copy email address">Copy</button></span>
+  <span class="cb-item" data-kind="gmail" hidden><span class="cb-k">Gmail</span><code></code><button class="cb-copy" type="button" aria-label="Copy Gmail address">Copy</button></span>
+  <a class="cb-brief btn small" data-brief data-topic="Game development" href="mailto:samuel@iffystudio.site">Send a brief</a>
+</aside>
+
+
+<main class="wrap">
+  <section class="hero" aria-labelledby="h1">
+    <div class="copy">
+      <p class="eyebrow">Game development</p>
+      <h1 id="h1">Your game, <span class="hl">built and shipped</span></h1>
+      <p class="lede">Samuel and a small team build games and the systems inside them: Roblox experiences, FiveM scripts, Fortnite UEFN islands, Minecraft plugins, Unreal Engine gameplay and Discord bots. Paid jobs of any size, from one bug fix to a whole game.</p>
+      <div class="ctas"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="#games">See our games</a></div>
+      <div class="facts"><span>Fixed quotes</span><span>Playable builds as we go</span><span>Source code is yours</span><span>Quoted in USD</span></div>
+    </div>
+    <div class="hero-stack">
+    <figure class="hero-shot codecard" aria-label="Example: a Roblox damage handler in Luau">
+      <div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="c">-- Server: validate and apply a hit</span>
+<span class="k">local</span> Players = game:<span class="f">GetService</span>(<span class="s">"Players"</span>)
+<span class="k">local</span> COOLDOWN, RANGE = <span class="s">0.45</span>, <span class="s">8</span>
+<span class="k">local</span> lastHit = {}
+
+Remotes.Hit.OnServerEvent:<span class="f">Connect</span>(<span class="k">function</span>(player, target)
+  <span class="k">local</span> char = player.Character
+  <span class="k">if not</span> char <span class="k">or not</span> target <span class="k">then return end</span>
+  <span class="k">local</span> now = os.<span class="f">clock</span>()
+  <span class="k">if</span> now - (lastHit[player] <span class="k">or</span> <span class="s">0</span>) &lt; COOLDOWN <span class="k">then return end</span>
+  <span class="k">local</span> dist = (char.HumanoidRootPart.Position
+    - target.HumanoidRootPart.Position).Magnitude
+  <span class="k">if</span> dist &gt; RANGE <span class="k">then return end</span>  <span class="c">-- no reach exploits</span>
+  lastHit[player] = now
+  target.Humanoid:<span class="f">TakeDamage</span>(Stats.<span class="f">damageFor</span>(player))
+<span class="k">end</span>)</pre>
+    </figure>
+    <div class="combat-pair">
+      <figure class="vidcard">
+        <video src="animation/combat-hit-test.mp4" poster="animation/combat-hit-test.jpg" controls loop playsinline preload="none" aria-label="Combat hit test"></video>
+        <div class="meta"><b>Combat hit test</b><span>0:23 &middot; sound</span></div>
+        <p class="cap">Attacks, hit reactions and damage numbers on a test stage.</p>
+      </figure>
+      <figure class="vidcard">
+        <video src="animation/combo-hit-counter.mp4" poster="animation/combo-hit-counter.jpg" controls loop muted playsinline preload="none" aria-label="Combo hit counter"></video>
+        <div class="meta"><b>Combo hit counter</b><span>0:06 &middot; no sound</span></div>
+        <p class="cap">A short combo with a hit counter and a screen flash.</p>
+      </figure>
+    </div>
+    </div>
+  </section>
+
+  <section id="games" aria-labelledby="games-h">
+    <p class="eyebrow">Our Roblox games</p>
+    <h2 id="games-h">Built from scratch, every system</h2>
+    <p class="lede" style="margin-top:12px">Four games we designed, scripted and built ourselves. Press play.</p>
+    <div class="videos" style="margin-top:22px">
+      <figure class="vidcard"><video src="dev/sword-duel.mp4" poster="dev/sword-duel.jpg" controls muted loop playsinline preload="none" aria-label="Sword duel arena gameplay"></video>
+        <div class="meta"><b>Sword duel arena</b><span>Roblox · PvP</span></div><p class="cap">1v1 sword duels with a mobile combat wheel (light, heavy, dodge, block, lock-on), hit validation, damage numbers, health bars and round scoring.</p></figure>
+      <figure class="vidcard"><video src="dev/path-of-magic.mp4" poster="dev/path-of-magic.jpg" controls muted loop playsinline preload="none" aria-label="Path of Magic gameplay"></video>
+        <div class="meta"><b>Path of Magic</b><span>Roblox · RPG</span></div><p class="cap">Fantasy RPG: spell combos, XP and levels, classes and skill points, boss fights, quests, inventory, loot drops and a shop.</p></figure>
+      <figure class="vidcard"><video src="dev/night-time-farmers.mp4" poster="dev/night-time-farmers.jpg" controls muted loop playsinline preload="none" aria-label="Night Time Farmer's gameplay"></video>
+        <div class="meta"><b>Night Time Farmer's</b><span>Roblox · Farming sim</span></div><p class="cap">Buy seeds, plant and grow crops, an NPC helper, then sell the harvest at a night market with a results receipt at the end.</p></figure>
+      <figure class="vidcard"><video src="dev/roblox-studio.mp4" poster="dev/roblox-studio.jpg" controls muted loop playsinline preload="none" aria-label="Building and testing an obby in Roblox Studio"></video>
+        <div class="meta"><b>In Roblox Studio</b><span>Behind the scenes</span></div><p class="cap">Building and play-testing an obby: lava, moving platforms and a coin leaderboard, tested as we build.</p></figure>
+    </div>
+  </section>
+
+  <section id="more" aria-labelledby="more-h">
+    <p class="eyebrow">Prototypes, games and tools</p>
+    <h2 id="more-h">More of what we have built</h2>
+    <p class="lede" style="margin-top:12px">Game prototypes, systems and the tools behind them. Press play.</p>
+    <div class="videos cols3" style="margin-top:22px">
+      <figure class="vidcard"><video src="dev/open-world.mp4" poster="dev/open-world.jpg" controls muted loop playsinline preload="none" aria-label="Stylised open-world prototype"></video>
+        <div class="meta"><b>Stylised open-world prototype</b><span>Prototype</span></div><p class="cap">Third-person stylised world with a shrine gate, river and cherry trees, with colour and light set for mood.</p></figure>
+      <figure class="vidcard"><video src="dev/robot-battle.mp4" poster="dev/robot-battle.jpg" controls muted loop playsinline preload="none" aria-label="Robot battle game"></video>
+        <div class="meta"><b>Robot battle game</b><span>Game</span></div><p class="cap">Build and paint a robot in a garage, then fight in an arena with a match timer, camera switching and a results HUD.</p></figure>
+      <figure class="vidcard"><video src="dev/studio-sim.mp4" poster="dev/studio-sim.jpg" controls muted loop playsinline preload="none" aria-label="Studio management sim"></video>
+        <div class="meta"><b>Studio management sim</b><span>Game</span></div><p class="cap">A management sim: staff with roles and progress bars, a desk-placing build mode and event buttons like stand-up, party and fire drill.</p></figure>
+      <figure class="vidcard"><video src="dev/space-racing.mp4" poster="dev/space-racing.jpg" controls muted loop playsinline preload="none" aria-label="Space racing game"></video>
+        <div class="meta"><b>Space racing game</b><span>Game</span></div><p class="cap">Anti-gravity racing with lap timer, position, boost trails and a track that runs through an asteroid field.</p></figure>
+      <figure class="vidcard"><video class="fit" src="dev/obby-stage-skip.mp4" poster="dev/obby-stage-skip.jpg" controls muted loop playsinline preload="none" aria-label="Obby with stage skips"></video>
+        <div class="meta"><b>Obby with stage skips</b><span>Roblox</span></div><p class="cap">An obby with a stage counter, free skips and a gift-skip button: the monetisation UI that obby games run on.</p></figure>
+      <figure class="vidcard"><video class="fit" src="dev/sparkfall-studio.mp4" poster="dev/sparkfall-studio.jpg" controls muted loop playsinline preload="none" aria-label="Sparkfall Studio"></video>
+        <div class="meta"><b>Sparkfall Studio</b><span>Tool</span></div><p class="cap">An asset tool for Roblox: browse hundreds of models, check triangle count and size in studs, then bake and export in one click.</p></figure>
+    </div>
+  </section>
+
+  <!--code:begin--><!--code:end-->
+  <section id="build" aria-labelledby="build-h">
+    <p class="eyebrow">What we build</p>
+    <h2 id="build-h">One team, six platforms</h2>
+    <div class="platforms">
+      <div class="platform"><h3>Roblox</h3><p>Luau scripting and complete experiences.</p>
+        <ul><li>Combat, abilities and hit validation</li><li>Data saving, inventories and trading</li><li>Shops, game passes and developer products</li><li>UI scripting, maps and builds</li><li>Whole games, from idea to launch</li></ul></div>
+      <div class="platform"><h3>FiveM</h3><p>Lua scripts for GTA V roleplay servers.</p>
+        <ul><li>QBCore and ESX resources</li><li>Jobs, heists, vehicles and phones</li><li>Converting scripts between frameworks</li><li>Performance and bug fixes</li></ul></div>
+      <div class="platform"><h3>Fortnite UEFN</h3><p>Islands and game modes in Verse.</p>
+        <ul><li>Custom game modes and progression</li><li>Verse devices and systems</li><li>Islands for creators and brands</li></ul></div>
+      <div class="platform"><h3>Minecraft</h3><p>Plugins and servers.</p>
+        <ul><li>Paper and Spigot plugins</li><li>Server and network setup</li><li>Minigames, builds and maps</li></ul></div>
+      <div class="platform"><h3>Unreal Engine</h3><p>Gameplay for indie games.</p>
+        <ul><li>Blueprints gameplay and systems</li><li>Prototypes and vertical slices</li><li>3D characters, rigs and animation</li></ul></div>
+      <div class="platform"><h3>Discord bots</h3><p>Tools for gaming communities.</p>
+        <ul><li>Tickets, moderation and roles</li><li>Economy, levels and game stats</li><li>Linking your bot to your game</li></ul></div>
+    </div>
+    <p class="lede" style="margin-top:22px">Launching soon? We also make the <a href="games.html">icons and thumbnails</a>, <a href="steam.html">store art and trailers</a> and <a href="animation.html">animation</a>, so the whole launch comes from one place.</p>
+  </section>
+
+  <section aria-labelledby="steps-h">
+    <p class="eyebrow">Working together</p>
+    <h2 id="steps-h">How it works</h2>
+    <div class="steps">
+      <div class="step"><div><h3>Tell us what you need</h3><p>The platform, what it should do, your deadline and budget. A rough idea is fine.</p></div></div>
+      <div class="step"><div><h3>Fixed quote and plan</h3><p>A price and milestones before any work starts, so there are no surprises.</p></div></div>
+      <div class="step"><div><h3>Build, test, hand over</h3><p>Playable builds as we go, then all the source code and files are yours.</p></div></div>
+    </div>
+  </section>
+
+  <section id="contact" aria-labelledby="contact-h">
+    <div class="contact">
+      <p class="eyebrow">Get a quote</p>
+      <h2 id="contact-h">Tell me what you're building</h2>
+      <p class="lede">Send the platform, what you need built or fixed, the deadline and budget. You'll get a fixed quote back.</p>
+      <div class="mail">
+        <code id="addr">samuel@iffystudio.site</code>
+        <button class="btn small" id="copy" type="button">Copy email</button>
+        <span class="dc">Discord <code data-discord>@iffy</code></span>
+      </div>
+      <p class="brief-row"><a class="btn" data-brief data-topic="Game development" href="mailto:samuel@iffystudio.site">Send a brief by email</a><span class="small-note">Opens your email app with the questions already filled in.</span></p>
+      <p class="small-note" id="copyNote" role="status">Quotes in USD.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">Iffy Studio &middot; Game development, art and animation. Not affiliated with Roblox Corporation, Epic Games, Mojang, Cfx.re or Discord; their names are trademarks of their owners.</footer>
+
+<dialog id="viewer"><img id="viewerImg" alt=""><video id="viewerVid" muted loop playsinline controls hidden></video><button type="button" id="close">Close</button></dialog>
+<script src="config.js"></script>
+<script src="app.js" defer></script>
+</body>
+</html>
