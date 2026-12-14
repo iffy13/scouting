@@ -233,12 +233,23 @@ def upcoming(leads):
             "followups": [r for r in (row(e, d) for e, d in up.get("followups", [])) if r]}
 
 
+def _day(stamp):
+    """Lagos date of a UTC time stamp: the sending day (and its counts) runs on Lagos time."""
+    try:
+        t = datetime.fromisoformat(str(stamp))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return (t + timedelta(hours=1)).date().isoformat()
+    except Exception:
+        return str(stamp or "")[:10]
+
+
 def with_box_counts(health, leads, today):
     """Per-mailbox numbers straight from the leads, so they are current even between sending runs."""
     for m in health.get("mailboxes") or []:
         b = m.get("address")
         mine = [l for l in leads if l.get("sender") == b]
-        m["sent_today"] = sum(1 for l in mine if (l.get("sent_at") or "")[:10] == today) + sum(1 for l in mine if (l.get("followup_at") or "")[:10] == today)
+        m["sent_today"] = sum(1 for l in mine if l.get("sent_at") and _day(l["sent_at"]) == today) + sum(1 for l in mine if l.get("followup_at") and _day(l["followup_at"]) == today)
         m["sent_total"] = sum(1 for l in mine if l.get("sent_at"))
         m["replies"] = sum(1 for l in mine if l.get("status") == "replied")
         m["bounced"] = sum(1 for l in mine if l.get("status") == "bounced")
@@ -278,7 +289,7 @@ def build():
             table[key]["bounced"] += st == "bounced"
     rows = lambda t: sorted(([k, v["emailed"], v["replied"], v["waiting"], v["bounced"]] for k, v in t.items()), key=lambda r: (-r[1], -r[3]))
     replies = sorted([l for l in leads if l.get("status") == "replied"], key=lambda l: l.get("replied_at", ""), reverse=True)[:20]
-    today = now.date().isoformat()
+    today = (now + timedelta(hours=1)).date().isoformat()   # Lagos day
     try:
         import roblox_outreach
         cap = roblox_outreach.todays_cap()
@@ -288,9 +299,9 @@ def build():
         "generated_at": now.isoformat(),
         "totals": dict(Counter(l.get("status", "new") for l in leads)),
         "leads": len(leads),
-        "today": {"sent": sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today),
-                  "followups": sum(1 for l in leads if (l.get("followup_at") or "")[:10] == today),
-                  "replies": sum(1 for l in leads if (l.get("replied_at") or "")[:10] == today), "cap": cap},
+        "today": {"sent": sum(1 for l in leads if l.get("sent_at") and _day(l["sent_at"]) == today),
+                  "followups": sum(1 for l in leads if l.get("followup_at") and _day(l["followup_at"]) == today),
+                  "replies": sum(1 for l in leads if l.get("replied_at") and _day(l["replied_at"]) == today), "cap": cap},
         "daily": [{"day": d, **v} for d, v in daily.items()],
         "sources": rows(by_src), "niches": rows(by_niche), "countries": rows(by_country)[:15], "languages": rows(by_lang),
         "inbox": inbox(leads),

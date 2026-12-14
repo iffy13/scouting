@@ -947,6 +947,25 @@ def now():
     return datetime.now(timezone.utc)
 
 
+DAY_SHIFT = int(os.getenv("DAY_SHIFT_HOURS", "1") or 1)   # the sending day runs on Lagos time (UTC+1): it starts at 12 am in Lagos
+
+
+def today_key():
+    """Today's date in Lagos: daily limits and counts reset at midnight Lagos time, not midnight UTC."""
+    return (now() + timedelta(hours=DAY_SHIFT)).date().isoformat()
+
+
+def day_of(stamp):
+    """The Lagos date of a saved UTC time stamp ("2026-12-14T23:30:00+00:00" is 15 Dec in Lagos)."""
+    try:
+        t = datetime.fromisoformat(str(stamp))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return (t + timedelta(hours=DAY_SHIFT)).date().isoformat()
+    except Exception:
+        return str(stamp or "")[:10]
+
+
 def mask(e):
     u, _, d = (e or "").partition("@")
     return (u[:2] + "***@" + d) if d else "***"
@@ -1014,9 +1033,9 @@ def box_caps(boxes, primary):
 
 
 def sent_by(leads, box, primary):
-    today = now().date().isoformat()
-    return sum(1 for l in leads if l.get("sender", primary) == box and (l.get("sent_at") or "")[:10] == today) + \
-        sum(1 for l in leads if l.get("sender", primary) == box and (l.get("followup_at") or "")[:10] == today)
+    today = today_key()
+    return sum(1 for l in leads if l.get("sender", primary) == box and l.get("sent_at") and day_of(l["sent_at"]) == today) + \
+        sum(1 for l in leads if l.get("sender", primary) == box and l.get("followup_at") and day_of(l["followup_at"]) == today)
 
 
 def thread_status(svc, mailbox, lead):
@@ -1203,9 +1222,9 @@ def verify_address(lead):
 
 
 def sent_today(leads):
-    today = now().date().isoformat()
-    return sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today) + \
-        sum(1 for l in leads if (l.get("followup_at") or "")[:10] == today)
+    today = today_key()
+    return sum(1 for l in leads if l.get("sent_at") and day_of(l["sent_at"]) == today) + \
+        sum(1 for l in leads if l.get("followup_at") and day_of(l["followup_at"]) == today)
 
 
 # =========================================================================== domain check
@@ -1338,9 +1357,15 @@ def box_settings(boxes, primary):
     return out
 
 
+def in_window(f, t, hour):
+    """Sending hours in UTC. A window can run past midnight UTC: 23 to 22 is midnight to 11 pm in Lagos."""
+    f, t = int(f), int(t)
+    return f <= hour < t if f < t else (hour >= f or hour < t)
+
+
 def box_open(cfg, hour):
     h = cfg.get("hours") or [SEND_FROM_HOUR, SEND_TO_HOUR]
-    return int(h[0]) <= hour < int(h[1])
+    return in_window(h[0], h[1], hour)
 
 
 BOX_BOUNCE_WINDOW = int(os.getenv("BOX_BOUNCE_WINDOW", "15"))   # last first-emails looked at, per mailbox
@@ -1356,16 +1381,16 @@ def guard_boxes(leads, boxes, primary, left):
         paused = json.load(open(path))
     except Exception:
         paused = {}
-    today = now().date().isoformat()
+    today = today_key()
     for b in boxes:
         if b == primary:
             continue
         rested = paused.get(b, "") if paused.get(b) != today else ""   # after a rest day, only newer emails count:
-        mine = sorted((l for l in leads if l.get("sender") == b and l.get("sent_at") and l["sent_at"][:10] > rested),
+        mine = sorted((l for l in leads if l.get("sender") == b and l.get("sent_at") and day_of(l["sent_at"]) > rested),
                       key=lambda l: l["sent_at"])[-BOX_BOUNCE_WINDOW:]   # a resting mailbox sends nothing, so old bounces would pause it for ever
         bounced = sum(1 for l in mine if l.get("status") == "bounced")
         if bounced >= BOX_BOUNCE_MAX:
-            done_today = sum(1 for l in leads if l.get("sender") == b and (l.get("sent_at") or "")[:10] == today)
+            done_today = sum(1 for l in leads if l.get("sender") == b and l.get("sent_at") and day_of(l["sent_at"]) == today)
             left[b] = min(left[b], max(0, BOX_SLOW_DAY - done_today))
             print(f"{mask(b)} slowed today to {BOX_SLOW_DAY} emails: {bounced} of its last {len(mine)} emails bounced")
             if paused.get(b) != today and not DRY:
@@ -1618,7 +1643,7 @@ def run():
     try:   # "Send more today" in the dashboard: extra emails on top of the limit, for today only
         import hq_state
         extra = hq_state.load().get("extra") or {}
-        if extra.get("date") == now().date().isoformat():
+        if extra.get("date") == today_key():
             for b, n in (extra.get("boxes") or {}).items():
                 if b in caps and int(n) > 0:
                     caps[b] += int(n)
@@ -1764,7 +1789,7 @@ def run():
     try:   # daily inbox placement test (needs the SPAM_TEST_INBOX_JSON secret)
         if (svc.accounts.get(mailbox) or {}).get("type") == "smtp":
             import spam_test
-            spam_test.step(svc, mailbox, leads, now(), SEND_FROM_HOUR <= now().hour < SEND_TO_HOUR, digest.urgent, DRY)
+            spam_test.step(svc, mailbox, leads, now(), in_window(SEND_FROM_HOUR, SEND_TO_HOUR, now().hour), digest.urgent, DRY)
     except Exception as e:
         print(f"spam test skipped ({type(e).__name__}: {e})")
     if budget == 0:
@@ -1940,9 +1965,9 @@ def run():
     fresh.sort(key=lambda l: (tier(l), 0 if (l.get("country") or "").upper() in PAY_FIRST else 1, -(l.get("need") or 0), l.get("found", "")))
     # Split the day between the games (NICHE_SHARES). When one game has no leads waiting,
     # the other one uses the free places so the daily total is still reached.
-    today = now().date().isoformat()
+    today = today_key()
     share = NICHE_SHARES
-    done = {n: sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today and niche_of(l) == n) for n in share}
+    done = {n: sum(1 for l in leads if l.get("sent_at") and day_of(l["sent_at"]) == today and niche_of(l) == n) for n in share}
     if not unreal_ready():
         held = sum(1 for l in fresh if kind_of(l) == "GAMEDEV")
         fresh = [l for l in fresh if kind_of(l) != "GAMEDEV"]
@@ -1973,7 +1998,7 @@ def run():
         return queue[pick].pop(0)
 
     yt_cap = round(total_cap * YT_SHARE)
-    yt_done = sum(1 for x in leads if (x.get("sent_at") or "")[:10] == today and kind_of(x) == "YT")
+    yt_done = sum(1 for x in leads if x.get("sent_at") and day_of(x["sent_at"]) == today and kind_of(x) == "YT")
     while budget > 0 and any(v > 0 for v in left.values()):
         l = next_lead()
         if l is None:

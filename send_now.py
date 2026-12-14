@@ -72,8 +72,8 @@ def main():
     boxes = o.sending_boxes(svc, primary)
     cfg = o.box_settings(boxes, primary)
     blocks = hq_state.blocked_sets(hq_state.load())
+    today = o.today_key()   # the sending day runs on Lagos time
     try:   # a mailbox the bounce guard slowed today sends only a few here too
-        today = datetime.now(timezone.utc).date().isoformat()
         resting = {b for b, d in json.load(open(os.path.join(o.STATE_DIR, "box_pause.json"))).items() if d == today and b != primary}
     except Exception:
         resting = set()
@@ -83,7 +83,7 @@ def main():
     # Send now uses hello@ and the other extra mailboxes first for their lines, so they're used every day
     caps = o.box_caps(boxes, primary)[0]
     used = {b: o.sent_by(leads, b, primary) + sum(1 for r in manual.values() for k in ("first", "followup")
-                                                  if (r.get(k) or {}).get("sender") == b and str((r.get(k) or {}).get("at", ""))[:10] == today)
+                                                  if (r.get(k) or {}).get("sender") == b and o.day_of((r.get(k) or {}).get("at", "")) == today)
             for b in boxes}
     room = {b: (min(caps.get(b, 0), o.BOX_SLOW_DAY) if b in resting else caps.get(b, 0)) - used[b] for b in boxes}
     others = o.claimed(exclude_run=os.getenv("GITHUB_RUN_ID") or "self")   # leads other Send now runs have sent or are sending

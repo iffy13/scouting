@@ -919,7 +919,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
               <small>YouTubers get the thumbnail and editing pitch. Game development leads always go first; this caps the rest.</small>
             </div>
             <div class="field">
-              <label>Sending hours (UTC), for every mailbox without its own</label>
+              <label>Sending hours (Lagos time), for every mailbox without its own</label>
               <div class="row" style="flex-wrap:nowrap">
                 <input id="v-from" type="number" min="0" max="23"><span class="muted">to</span><input id="v-to" type="number" min="1" max="24">
               </div>
@@ -1302,8 +1302,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const foundToday = daily.length ? daily[daily.length - 1].found || 0 : 0;
     $("hero-stats").innerHTML = [[s.today.replies, "replies today"], [openReplies, "to answer"], [foundToday, "new leads today"]]
       .map(([v, l]) => `<div class="hero-stat"><b>${num(v)}</b><span>${l}</span></div>`).join("");
-    const hs = (h.send_hours || [6, 22]), uh = new Date().getUTCHours(), on = uh >= hs[0] && uh < hs[1];
-    $("window").innerHTML = `<i class="dot ${on ? "ok" : "run"}"></i>${on ? "Sending now" : "Paused for the night"} · ${hs[0] + 1}:00 to ${hs[1] + 1}:00 Lagos time`;
+    const hs = (h.send_hours || [6, 22]), uh = new Date().getUTCHours(), on = inWin(hs[0], hs[1], uh);
+    $("window").innerHTML = `<i class="dot ${on ? "ok" : "run"}"></i>${on ? "Sending now" : "Paused for the night"} · ${lagosRange(hs[0], hs[1])} Lagos time`;
     // week against the week before
     const sum = (arr, from, to) => arr.slice(from, to).reduce((x, y) => x + y, 0);
     const sentD = daily.map(d => (d.sent || 0) + (d.followups || 0)), repD = col("replies"), foundD = col("found"), n = daily.length;
@@ -1829,6 +1829,10 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const STATUS_C = { replied: "var(--good)", bounced: "var(--bad)", invalid: "var(--bad)", failed: "var(--bad)", blocked: "var(--bad)",
     sent: "var(--accent)", followed_up: "var(--accent)", new: "var(--warn)" };
   let LEADS = [], LEAD_BY = new Map();
+  // sending hours are kept in UTC; everything you see and type is Lagos time (UTC+1), and a window may run past midnight UTC
+  const toLagos = u => (+u + 1) % 24, toUTC = l => (+l + 23) % 24;
+  const lagosRange = (f, t) => `${toLagos(f)}:00 to ${toLagos(+t % 24) || 24}:00`;
+  const inWin = (f, t, h) => +f < +t ? h >= +f && h < +t : h >= +f || h < +t;
   function loadLeadIndex(ix) {
     const f = (ix && ix.fields) || [];
     LEADS = ((ix && ix.rows) || []).map(r => Object.fromEntries(f.map((k, i) => [k, r[i]])));
@@ -2088,7 +2092,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       const set = boxSet(m), day = m.since ? Math.round((Date.now() - new Date(m.since)) / 864e5) + 1 : 0;
       const max = set.cap != null ? Number(set.cap) : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100), full = !m.main && m.cap >= max;
       const hrs = set.hours || h.send_hours || [6, 22], brate = m.sent_total ? (100 * m.bounced / m.sent_total).toFixed(1) : "0";
-      const status = !set.on ? ["bad", "Switched off"] : ["ok", `Sends ${hrs[0] + 1}:00 to ${hrs[1] + 1}:00 Lagos`];
+      const status = !set.on ? ["bad", "Switched off"] : ["ok", `Sends ${lagosRange(hrs[0], hrs[1])} Lagos`];
       return `<div class="boxcard${set.on ? "" : " off"}">
         <div class="boxhead"><b>${esc(m.address)}</b><span class="pill st" style="--sc:${m.main ? "var(--accent)" : "var(--warn)"}">${m.main ? "Main" : full ? "Warmed up" : `Day ${day}`}</span></div>
         <p class="muted" style="margin:4px 0 8px"><i class="dot ${status[0]}" style="display:inline-block;margin-right:6px"></i>${status[1]}${m.main || full ? "" : ` · warming up: ${m.cap} of ${max} a day, full speed in about ${Math.max(1, Math.ceil((max - m.cap) / 3))} days`}</p>
@@ -2127,9 +2131,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <div class="form-grid" style="margin-top:12px">
           <div class="field"><label>Most emails a day</label><input type="number" data-k="cap" min="${m.main ? 0 : 5}" max="${m.main ? 200 : 100}" step="1" value="${capVal}">
             <small>${m.main ? "Above 100 a day from one mailbox raises spam risk." : "It still warms up first: 10 on day one, then 3 more a day, up to this."}</small></div>
-          <div class="field"><label class="check" style="margin:0 0 6px"><input type="checkbox" data-k="ownhours"${own ? " checked" : ""}> Its own sending hours (UTC)</label>
-            <div class="hrs"${own ? "" : " hidden"}><input type="number" data-k="from" min="0" max="23" value="${hh[0]}"><span class="muted">to</span><input type="number" data-k="to" min="1" max="24" value="${hh[1]}"></div>
-            <small data-k="hrsnote">${own ? `${(hh[0] + 1) % 24}:00 to ${(hh[1] + 1) % 24 || 24}:00 in Lagos.` : `Uses the sending hours above (${hrs[0] + 1}:00 to ${hrs[1] + 1}:00 Lagos).`}</small></div>
+          <div class="field"><label class="check" style="margin:0 0 6px"><input type="checkbox" data-k="ownhours"${own ? " checked" : ""}> Its own sending hours (Lagos time)</label>
+            <div class="hrs"${own ? "" : " hidden"}><input type="number" data-k="from" min="0" max="23" value="${toLagos(hh[0])}"><span class="muted">to</span><input type="number" data-k="to" min="1" max="24" value="${toLagos(+hh[1] % 24) || 24}"></div>
+            <small data-k="hrsnote">${own ? `${lagosRange(hh[0], hh[1])} in Lagos.` : `Uses the sending hours above (${lagosRange(hrs[0], hrs[1])} Lagos).`}</small></div>
         </div>
         <label style="display:block;font-size:13px;font-weight:600;margin-top:12px">Lines of work it sends</label>
         <div class="lines">${Object.entries(LINE_NAME).map(([k, [name, sub]]) => `<label><input type="checkbox" data-line="${k}"${(set.lines || []).includes(k) ? " checked" : ""}><span>${esc(name)}<small>${esc(sub)}</small></span></label>`).join("")}</div>
@@ -2143,7 +2147,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (e.target.dataset.k === "ownhours") card.querySelector(".hrs").hidden = !e.target.checked;
     const own = card.querySelector('[data-k="ownhours"]').checked, f = +card.querySelector('[data-k="from"]').value, t = +card.querySelector('[data-k="to"]').value;
     const hrs = (DATA.health || {}).send_hours || [6, 22];
-    card.querySelector('[data-k="hrsnote"]').textContent = own ? `${(f + 1) % 24}:00 to ${(t + 1) % 24 || 24}:00 in Lagos.` : `Uses the sending hours above (${hrs[0] + 1}:00 to ${hrs[1] + 1}:00 Lagos).`;
+    card.querySelector('[data-k="hrsnote"]').textContent = own ? `${f}:00 to ${t}:00 in Lagos${f > t ? " (runs past midnight)" : ""}.` : `Uses the sending hours above (${lagosRange(hrs[0], hrs[1])} Lagos).`;
   });
   $("mb-undo").addEventListener("click", () => { MB_DIRTY = false; renderBoxEditor(true); $("mb-log").textContent = ""; });
   $("mb-save").addEventListener("click", async () => {
@@ -2154,9 +2158,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       const cap = parseInt(q("cap").value, 10), own = q("ownhours").checked, f = parseInt(q("from").value, 10), t = parseInt(q("to").value, 10);
       const lines = [...card.querySelectorAll("[data-line]")].filter(i => i.checked).map(i => i.dataset.line);
       if (!(cap >= (main ? 0 : 5) && cap <= (main ? 200 : 100))) problems.push(`${addr}: the daily limit must be ${main ? "0 to 200" : "5 to 100"}.`);
-      if (own && !(f >= 0 && f <= 23 && t >= 1 && t <= 24 && f < t)) problems.push(`${addr}: sending hours must be like 6 to 22, start before end.`);
+      if (own && !(f >= 0 && f <= 23 && t >= 1 && t <= 24 && f !== t % 24)) problems.push(`${addr}: sending hours must be like 0 to 23 (Lagos time), with different start and end.`);
       if (q("on").checked) lines.forEach(x => handled.add(x));
-      out[addr] = { on: q("on").checked, cap, hours: own ? [f, t] : null, overflow: q("overflow").checked, lines };
+      out[addr] = { on: q("on").checked, cap, hours: own ? [toUTC(f), toUTC(t)] : null, overflow: q("overflow").checked, lines };
     });
     if (problems.length) { log.className = "log bad"; log.textContent = problems.join(" "); return; }
     if (Object.values(out).some(b => b.on && b.cap > 100) && !confirm("Over 100 emails a day from one mailbox raises the chance of landing in spam. Save anyway?")) return;
@@ -2307,7 +2311,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   document.addEventListener("click", e => { const b = e.target.closest("[data-send]"); if (!b) return; e.stopPropagation(); if (!SENDING[b.dataset.send] || SENDING[b.dataset.send] === "fail") sendNow(b.dataset.send); }, true);
 
   /* ---------- send more today (Home) ---------- */
-  const todayUTC = () => new Date().toISOString().slice(0, 10);
+  const todayUTC = () => new Date(Date.now() + 36e5).toISOString().slice(0, 10);   // the sending day runs on Lagos time
   const extraToday = () => { const x = HQ.extra || {}; return x.date === todayUTC() ? Object.values(x.boxes || {}).reduce((a, b) => a + (+b || 0), 0) : 0; };
   $("more-today").addEventListener("click", () => {
     if (!token) { toast("Connect GitHub in Controls first", "warn"); show("controls"); return; }
@@ -2645,12 +2649,12 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   }
   function lagos() {
     const f = parseInt($("v-from").value, 10), t = parseInt($("v-to").value, 10);
-    $("lagos-hours").textContent = Number.isFinite(f) && Number.isFinite(t) ? `That's ${(f + 1) % 24}:00 to ${(t + 1) % 24 || 24}:00 in Lagos.` : "Lagos time is UTC+1.";
+    $("lagos-hours").textContent = Number.isFinite(f) && Number.isFinite(t) ? `${f}:00 to ${t}:00 Lagos time${f > t ? " (runs past midnight)" : ""}. The day's limits reset at midnight Lagos time.` : "Lagos time.";
   }
   function fill(v) {
     const on = String(v.ROBLOX_OUTREACH_PAUSED).toLowerCase() !== "true";
     $("v-on").checked = on; $("send-state").textContent = on ? "Sending is on" : "Sending is paused";
-    $("v-cap").value = v.ROBLOX_DAILY_CAP; $("v-from").value = v.ROBLOX_SEND_FROM_HOUR; $("v-to").value = v.ROBLOX_SEND_TO_HOUR;
+    $("v-cap").value = v.ROBLOX_DAILY_CAP; $("v-from").value = toLagos(v.ROBLOX_SEND_FROM_HOUR); $("v-to").value = toLagos(+v.ROBLOX_SEND_TO_HOUR % 24) || 24;
     $("v-skip").value = v.SKIP_COUNTRIES === "NONE" ? "" : v.SKIP_COUNTRIES;
     $("v-max").value = v.MAILBOX_MAX;
     $("v-yt").value = Math.round(100 * (parseFloat(v.YT_SHARE) || 0));
@@ -2695,7 +2699,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const log = $("save-log"), cap = parseInt($("v-cap").value, 10), from = parseInt($("v-from").value, 10), to = parseInt($("v-to").value, 10);
     const skip = $("v-skip").value.toUpperCase().split(/[\s,]+/).filter(Boolean);
     const bad = !(cap >= 0 && cap <= 200) ? "Emails per day must be between 0 and 200."
-      : !(from >= 0 && from <= 23 && to >= 1 && to <= 24 && from < to) ? "Sending hours must be like 6 to 22, with the start before the end."
+      : !(from >= 0 && from <= 23 && to >= 1 && to <= 24 && from !== to % 24) ? "Sending hours must be like 0 to 23 (Lagos time), with different start and end."
       : skip.some(c => !/^[A-Z]{2}$/.test(c)) ? "Country codes must be two letters, like IN or PK." : "";
     if (bad) { log.className = "log bad"; log.textContent = bad; return; }
     const max = parseInt($("v-max").value, 10);
@@ -2703,7 +2707,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const offList = [...document.querySelectorAll("[data-box]")].filter(i => !i.checked).map(i => i.dataset.box);
     const shares = [...document.querySelectorAll("[data-share]")].map(i => `${i.dataset.share}:${Math.max(0, parseInt(i.value, 10) || 0)}`).join(",");
     const next = { ROBLOX_OUTREACH_PAUSED: $("v-on").checked ? "false" : "true", ROBLOX_DAILY_CAP: String(cap),
-      ROBLOX_SEND_FROM_HOUR: String(from), ROBLOX_SEND_TO_HOUR: String(to), SKIP_COUNTRIES: skip.join(",") || "NONE", NICHE_SHARES: shares,
+      ROBLOX_SEND_FROM_HOUR: String(toUTC(from)), ROBLOX_SEND_TO_HOUR: String(toUTC(to)), SKIP_COUNTRIES: skip.join(",") || "NONE", NICHE_SHARES: shares,
       MAILBOX_MAX: String(max), ROBLOX_MAILBOXES_OFF: offList.join(",") || "none",
       YT_SHARE: String(Math.min(100, Math.max(0, parseInt($("v-yt").value, 10) || 0)) / 100) };
     if (cap > 100 && !confirm("Over 100 emails a day from one mailbox raises the chance of landing in spam. Save anyway?")) return;
