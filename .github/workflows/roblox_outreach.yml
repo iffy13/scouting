@@ -53,8 +53,10 @@ jobs:
           PARENT: ${{ inputs.parent }}
         run: |
           skip=false
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "$CHAIN" = "true" ]; then
+          if [ "${{ github.event_name }}" = "schedule" ]; then
             skip=$(bash ci/guard.sh roblox_outreach.yml 40)
+          elif [ "$CHAIN" = "true" ]; then
+            skip=$(bash ci/guard.sh roblox_outreach.yml 0)   # the chain carries on unless another run is sending right now
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
           echo "another run is recent: $skip"
