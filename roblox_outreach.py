@@ -1040,6 +1040,53 @@ def sent_by(leads, box, primary):
         sum(1 for l in leads if l.get("sender", primary) == box and l.get("followup_at") and day_of(l["followup_at"]) == today)
 
 
+def inbox_matches(svc, leads, boxes, days=None):
+    """{id(lead): (status, text)} for leads whose reply or bounce came in the last few days, one inbox read per mailbox."""
+    days = days or int(os.getenv("REPLY_CHECK_DAYS", "4") or 4)
+    out = {}
+    for b in boxes:
+        acc = svc.accounts.get(b) or {}
+        if acc.get("type") != "smtp":
+            continue
+        mine = [l for l in leads if l.get("sender") == b and l.get("status") in ("sent", "followed_up")]
+        if not mine:
+            continue
+        try:
+            from sender import smtp_mailbox
+            t0 = time.time()
+            msgs = smtp_mailbox.inbound_since(acc["cfg"], b, days)
+        except Exception as e:
+            print(f"inbox check failed for {mask(b)}: {type(e).__name__}")
+            continue
+        by_mid = {}
+        for l in mine:
+            for k in ("message_id", "thread_id"):
+                if l.get(k):
+                    by_mid[str(l[k]).strip().strip("<>").lower()] = l
+        by_mail = {(l.get("email") or "").lower(): l for l in mine}
+        for msg in msgs:   # oldest first, so a lead's newest message wins
+            frm = (msg.get("from") or "").lower()
+            addr = (email_utils_addr(frm) or "").lower()
+            ids = re.findall(r"<([^>]+)>", f"{msg.get('in_reply_to', '')} {msg.get('references', '')}".lower())
+            lead = next((by_mid[i] for i in ids if i in by_mid), None)
+            bounce = "mailer-daemon" in frm or "postmaster" in frm
+            if lead is None and bounce:   # bounces quote our Message-ID or the address in their text
+                body = (msg.get("text") or "").lower()
+                lead = next((l for k, l in by_mid.items() if k and k in body), None) or \
+                    next((l for e, l in by_mail.items() if e and e in body), None)
+            if lead is None and not bounce:
+                lead = by_mail.get(addr)
+            if lead is not None:
+                out[id(lead)] = ("bounced", "") if bounce else ("replied", msg.get("text") or "")
+        print(f"inbox check {mask(b)}: {len(msgs)} recent messages, {sum(1 for l in mine if id(l) in out)} replies or bounces, {time.time() - t0:.0f}s")
+    return out
+
+
+def email_utils_addr(header):
+    import email.utils
+    return email.utils.parseaddr(header or "")[1]
+
+
 def thread_status(svc, mailbox, lead):
     """'replied', 'bounced' or '' for a lead already emailed. Replies come back with their text."""
     acc = svc.accounts.get(mailbox)
@@ -1690,10 +1737,16 @@ def run():
             open(flag, "w").write(now().date().isoformat() + str(dom_ok))
     report = {"replied": [], "bounced": 0, "first": [], "followups": 0, "failed": 0}
 
-    # 1. replies and bounces
+    # 1. replies and bounces: own-domain mailboxes read their recent inbox once and match it to the leads;
+    # Gmail-login mailboxes look at each lead's thread (fast through the Gmail API)
+    found = inbox_matches(svc, leads, boxes)
     for l in leads:
         if l.get("status") in ("sent", "followed_up") and l.get("sender") in boxes:
-            st, text = thread_status(svc, l["sender"], l)
+            acc = svc.accounts.get(l["sender"]) or {}
+            if acc.get("type") == "smtp":
+                st, text = found.get(id(l), ("", ""))
+            else:
+                st, text = thread_status(svc, l["sender"], l)
             if st == "bounced":
                 l["status"] = "bounced"
                 report["bounced"] += 1
@@ -1831,7 +1884,9 @@ def run():
             print(f"--- would send from {mask(box)} to {mask(l['email'])} [{kind_of(l)}/{niche_of(l)}]\nSubject: {subject}\n\n{body}\n")
             return True
         if not res:
+            print(f"NOT sent ({svc.last_failure}): {mask(l['email'])} from {mask(box)}")
             return svc.last_failure  # 'no_capacity' stops the run, 'rejected' skips this lead
+        print(f"sent {'follow-up' if follow else 'first email'} from {mask(box)} to {mask(l['email'])} [{lead_line(l)}]", flush=True)
         stamp = now().isoformat()
         if follow:
             l.update(status="followed_up", followup_at=stamp)
