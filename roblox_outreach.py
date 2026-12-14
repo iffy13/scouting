@@ -80,7 +80,9 @@ GENERIC_NAMES = re.compile(r"^(home|homepage|home page|contact( us| me)?|get in 
                            r"terms( of (service|use)| (and|&) conditions)?|refund policy|return policy|returns|shipping( policy| info)?|"
                            r"faqs?|blog|news|shop( all)?|store|all products|products|collections?|catalog(ue)?|new arrivals|sale|"
                            r"cart|checkout|log ?in|sign ?in|account|my account|our story|services|menu|events?|team|careers|"
-                           r"page not found|404|not found|search|gallery|portfolio|book now|order online)$", re.I)
+                           r"page not found|404|not found|search|gallery|portfolio|book now|order online|legal( notice| information)?|imprint|impressum|"
+                           r"disclaimer|accessibility( statement)?|sitemap|contact information|contact details|contact form|"
+                           r"customer (service|care)|help( center)?|support|wholesale|press|media|newsletter|subscribe|thank you)$", re.I)
 
 
 def site_name(lead):
