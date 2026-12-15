@@ -40,13 +40,17 @@ def base_page():
     add = (f"\nq\n33.9336 0 0 33.9336 {cx-16.9668:.4f} 56.0 cm\n/Im1 Do\nQ\n"
            f"BT\n/CS0 cs 0 0 0 0 scn\n/TT3 1 Tf\n10 0 0 10 {cx - tw(l1,10)/2:.4f} 40.5 Tm\n({l1})Tj\n"
            f"10 0 0 10 {cx - tw(l2,10)/2:.4f} 28.5 Tm\n({l2})Tj\nET\n")
+    if os.environ.get('KDPCLEAR')=='1':
+        sep='q 1 0 0 1 128.828 101.8488 cm\n0 0 m\n183.6 0 l'
+        assert d.count(sep)==1; d=d.replace(sep,'q 1 0 0 1 165.2 101.8488 cm\n0 0 m\n110.8 0 l')
     d = d + add + f"q /CS0 cs {BG} scn 546.0 0 1.6 666 re f Q\n"   # hide the photo's light 1-pt left edge at the spine fold
     d = f"q /CS0 cs {BG} scn 0 0 548 666 re f Q\n" + d   # solid background under back + spine: no hairline gaps
     st = DecodedStreamObject(); st.set_data(d.encode('latin1'))
     pg[NameObject('/Contents')] = w._add_object(st.flate_encode())
     # barcode: 140 x 70 pt, 0.25 in from spine edge and bottom trim
     bw_=float(bc.mediabox.width)
-    pg.merge_transformed_page(bc, Transformation().translate(float(BCX) if BCX else 441 - 18 - bw_, float(BCY) if BCY else BLEED + 18))
+    if os.environ.get('NOBARCODE')!='1':
+        pg.merge_transformed_page(bc, Transformation().translate(float(BCX) if BCX else 441 - 18 - bw_, float(BCY) if BCY else BLEED + 18))
     # 4. sharper front image: resample to ~300 ppi (same picture, same colours)
     im0 = pg['/Resources']['/XObject']['/Im0'].get_object()
     pil = Image.open(io.BytesIO(im0.get_data() if False else im0._data))
@@ -92,7 +96,24 @@ def build(spine_pt, bleed_out, out):
         p[NameObject('/Contents')] = st
         new.merge_transformed_page(p, Transformation().translate(dx, 0))
     S0, S1 = 441.0, 441.0 + OLD_SPINE          # old spine edges
-    if abs(delta) < 0.001:
+    if abs(delta) < 0.001 and os.environ.get('KDPCLEAR')=='1':
+        dy=3.5
+        p = PdfReader(io.BytesIO(base)).pages[0]
+        st = DecodedStreamObject(); st.set_data(f"q /CS0 cs {BG} scn 0 0 {S0+2} 666 re f Q\n".encode())
+        clipped_dy = lambda x0,x1,dx,dyy: None
+        cl = lambda x0,x1,dx,dyy: None
+        def clip2(x0,x1,dx,dyy):
+            q = PdfReader(io.BytesIO(base)).pages[0]
+            c = q.get_contents().get_data()
+            s2 = DecodedStreamObject(); s2.set_data(b"q %.4f %.4f %.4f 666 re W n\n" % (x0, -dyy, x1-x0) + c + b"\nQ\n")
+            q[NameObject('/Contents')] = s2
+            new.merge_transformed_page(q, Transformation().translate(dx, dyy))
+        clip2(S0, 987.552, 0, 0)
+        clip2(0, S0, 0, dy)
+        c = new.get_contents().get_data()
+        st2 = DecodedStreamObject(); st2.set_data(f"q /CS0 cs {BG} scn 0 0 {S0+1} 666 re f Q\n".encode() + c)
+        new[NameObject('/Contents')] = ow._add_object(st2.flate_encode())
+    elif abs(delta) < 0.001:
         clipped(0, 987.552, 0)
     else:
         # spine colour across the new spine first

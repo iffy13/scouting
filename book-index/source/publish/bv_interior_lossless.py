@@ -2,7 +2,7 @@ import re, sys
 from pypdf import PdfReader, PdfWriter, Transformation
 from pypdf.generic import RectangleObject
 SRC, OUT = sys.argv[1], sys.argv[2]
-mm=72/25.4; PW, PH = 158*mm, 235*mm; NEED = 20*mm
+mm=72/25.4; PW, PH = (152.4+6)*mm, (228.6+6)*mm; NEED = 20*mm
 h=open('int_bbox.html').read(); pages=re.split(r'<page ',h)[1:]
 shift={}
 for i,pg in enumerate(pages,1):
