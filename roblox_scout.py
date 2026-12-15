@@ -1654,9 +1654,13 @@ def run_posts(seen):
 
 
 # ---- hot scan: free sources every 2 hours, an instant Telegram ping for fresh buyer posts
-HOT_SUBS = ("forhire", "gameDevClassifieds", "HungryArtists", "hireanartist", "robloxgamedev", "roblox", "ROBLOXStudio",
-            "RobloxDevelopers", "minecraftyoutubers", "admincraft", "NewTubers", "thumbnails", "CreatorServices",
-            "Fortnite_Creative", "VALORANT")
+# Where people post paid work for what you do now: game development (Roblox, UEFN, FiveM, Minecraft servers), 3D characters
+# and VTuber models, plus the general hiring boards. The thumbnail-era subreddits (NewTubers, thumbnails, VALORANT, r/roblox)
+# were dropped on 15 Dec: they gave almost no buyers. Override with the HOT_SUBS variable (comma separated).
+HOT_SUBS = tuple(x.strip() for x in (os.getenv("HOT_SUBS") or
+                 "forhire,gameDevClassifieds,HungryArtists,hireanartist,commissions,robloxgamedev,ROBLOXStudio,RobloxDevelopers,"
+                 "CreatorServices,INAT,FortniteCreative,FiveM,admincraft,vtubers,VirtualYoutubers,VtuberCommissions,"
+                 "3Dmodeling,Discord_Bots").split(",") if x.strip())
 HOT_MAX_AGE = float(os.getenv("HOT_MAX_AGE_HOURS", "8"))
 BOARD_URLS = [u.strip() for u in os.getenv("SCOUT_BOARD_URLS", "").splitlines() if u.strip().startswith("http")]
 
