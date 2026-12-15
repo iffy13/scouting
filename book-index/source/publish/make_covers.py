@@ -52,7 +52,7 @@ def base_page():
     pil = Image.open(io.BytesIO(im0.get_data() if False else im0._data))
     # 5. flatten the QR code's soft mask onto the background colour (no transparency left)
     im1 = pg['/Resources']['/XObject']['/Im1'].get_object()
-    if '/SMask' in im1:
+    if '/SMask' in im1 and os.environ.get('NOQRFLAT')!='1':
         q = Image.open(io.BytesIO(im1._data)); m = Image.open(io.BytesIO(im1['/SMask'].get_object()._data)).convert('L')
         if q.mode == 'CMYK':
             bgc = tuple(int(round(float(v)*255)) for v in BG.split())
@@ -80,7 +80,7 @@ def upscale(w, pg, pil, im0):
 
 def build(spine_pt, bleed_out, out):
     w, pg, pil, im0 = base_page()
-    up = upscale(w, pg, pil, im0)
+    up = upscale(w, pg, pil, im0) if os.environ.get('NOUPSCALE')!='1' else False
     buf = io.BytesIO(); w.write(buf); base = buf.getvalue()
     delta = spine_pt - OLD_SPINE
     total = 987.552 + delta
@@ -110,6 +110,14 @@ def build(spine_pt, bleed_out, out):
         c = new.get_contents().get_data()
         st2 = DecodedStreamObject(); st2.set_data(fillst + c)
         new[NameObject('/Contents')] = ow._add_object(st2.flate_encode())
+    SX=float(os.environ.get('SX','1')); SY=float(os.environ.get('SY','1'))
+    if SX!=1 or SY!=1:
+        new.add_transformation(Transformation().scale(SX,SY))
+        W_,H_=total*SX,666*SY; bx,by=BLEED*SX,BLEED*SY
+        new.mediabox=RectangleObject([bx-bleed_out,by-bleed_out,W_-bx+bleed_out,H_-by+bleed_out])
+        new.cropbox=new.mediabox; new.bleedbox=new.mediabox
+        new.trimbox=RectangleObject([bx,by,W_-bx,H_-by])
+        ow.add_metadata({'/Title': 'The Devotion Dividend - cover'}); ow.write(out); return up, round(W_,3)
     c = BLEED - bleed_out
     new.mediabox = RectangleObject([c, c, total - c, 666 - c])
     new.cropbox = new.mediabox; new.bleedbox = new.mediabox

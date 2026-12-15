@@ -37,12 +37,14 @@ rows = [
  ("Language", ["English (UK spelling)"]*6),
  ("ISBN", ["979-8-9972747-0-2 (choose 'Use my own ISBN')","979-8-9972747-0-2","979-8-9972747-0-2","Print: 979-8-9972747-0-2 · EPUB: 979-8-9972747-1-9","979-8-9972747-1-9","None needed"]),
  ("Format", ["Paperback 6 x 9 in, B&W interior, WHITE paper, MATTE cover, bleed: YES"]+["Paperback 6 x 9 in, perfect bound, B&W, white paper, matte laminate, no hardcover"]+["Paperback 152 x 229 mm, B&W, white paper, matte cover"]+["Print via BookVault + EPUB/PDF via BookFunnel","Reflowable EPUB 3","Reflowable EPUB (KDP converts)"]),
- ("Page count", ["651","651","659 (needs 12n − 1)  — CONFIRM, see note","as BookVault","—","—"]),
- ("Interior file", ["Interior - KDP and IngramSpark.pdf","Interior - KDP and IngramSpark.pdf","Interior - BookVault.pdf","BookVault files","EPUB v9 (still to check)","same EPUB"]),
- ("Cover file", ["Cover - KDP (white paper, 651 pages).pdf","Cover - IngramSpark (white paper, 651 pages).pdf","Cover - BookVault … .pdf (spine to confirm)","BookVault cover","Front cover JPEG, RGB, ≥1600 x 2400 px (to make)","Front cover JPEG, RGB, 1600 x 2560 px (to make)"]),
+ ("Page count", ["651","651","659 (651 + 8 blank pages at the back)","as BookVault","—","—"]),
+ ("Interior file", ["KDP/The Devotion Dividend - KDP - Interior.pdf","IngramSpark/The Devotion Dividend - IngramSpark - Interior.pdf","BookVault/The Devotion Dividend - BookVault - Interior.pdf","Print: BookVault files","EPUB (not yet received)","same EPUB"]),
+ ("Cover file", ["KDP/The Devotion Dividend - KDP - Cover.pdf","IngramSpark/The Devotion Dividend - IngramSpark - Cover.pdf","BookVault/The Devotion Dividend - BookVault - Cover.pdf","BookVault cover","Front cover JPEG (to make with the EPUB)","Front cover JPEG (to make with the EPUB)"]),
  ("Barcode on cover", ["ISBN + 53995 (USD 39.95) — tick 'my cover has a barcode'","ISBN + 53995 (USD 39.95)","ISBN only","—","—","—"]),
  ("List price", ["USD 39.95 · GBP 30.95 (Amazon UK) · others: auto from USD","USD 39.95 (GBP 30.95 if a UK price is asked)","GBP 30.95","Ebook USD 24.95","set per store","US price: Jens to confirm after EPUB file size"]),
- ("Returns", ["—","Policy to follow (Jens)","—","—","—","—"]),
+ ("Returns", ["—","NO RETURNS","—","—","—","—"]),
+ ("Spine (white paper)", ["37.24 mm (1.466 in)","37.30 mm (1.468 in)","36.2 mm (BookVault calculator: White 80gsm Bond, US Royal, 659 pp)","—","—","—"]),
+ ("Full cover size", ["13.716 x 9.25 in","13.718 x 9.25 in","346.2 x 235 mm (3 mm bleed)","—","—","—"]),
  ("Programme", ["Do NOT enrol in KDP Select","—","—","—","—","Do NOT enrol in KDP Select"]),
  ("BISAC / categories", ["\n".join(BISAC)]*6),
  ("Keywords", ["One per box (7 boxes):\n"+"\n".join(KW)]+["; ".join(KW)]*5),
@@ -63,12 +65,11 @@ k.append([]); k.append(["#","BISAC (chosen by Jens)"])
 for i, b in enumerate(BISAC, 1): k.append([i, b])
 n = wb.create_sheet("Open points")
 for line in [
- "1. PAGE COUNT: Jens says 647 (643 + 4 blank). The final PDF has 651 pages, all content (index ends p.645, author illustration p.646, About the Author p.647–648, series pages p.649–651). 647 is only possible by deleting 4 content pages. BookVault needs 12n − 1: 659 (651 + 8 blank) works without cutting anything. Decide before upload.",
- "2. BOOKVAULT SPINE: enter the final page count in BookVault's spine calculator (white paper) and send the mm figure; cover is rebuilt in minutes.",
- "3. KINDLE PRICE: Jens wants the EPUB file size first. The EPUB (Full Version v9) is not in our files yet — send it to check size and quality.",
- "4. EBOOK COVERS: front-cover JPEGs (RGB) for EPUB stores and Kindle still to be made from the cover.",
- "5. INGRAMSPARK RETURNS: Jens will confirm the returns policy.",
- "6. BISAC: Jens's list is BUS081000, BUS068000, BUS043000 (the 'our metadata sheet' column). The master record had BUS072000 instead of BUS068000; Jens's message uses BUS068000.",
+ "DECIDED (Jens): 651 pages for KDP and IngramSpark, 659 for BookVault (651 + 8 blank pages at the back). No content cut.",
+ "DECIDED (Jens): white paper everywhere, matte cover. IngramSpark: no returns, 6 x 9 paperback, perfect bound, USD 39.95, no hardcover.",
+ "DECIDED (Jens): direct sales through Curios (not Payhip). Jens uploads all files himself from his own accounts (Chameleon Strategies).",
+ "OPEN: EPUB (Full Version v9) not received yet. Needed for: Kindle price (Jens wants the file size first), Curios digital, BookFunnel, EPUB stores (ISBN 979-8-9972747-1-9), and the ebook cover JPEGs.",
+ "FILES: interiors keep the original images unchanged (no recompression). BookVault interior: page size 158 x 235 mm, text at least 20 mm from the spine, 659 pages.",
 ]: n.append([line])
 hdr = PatternFill("solid", fgColor="3D7A4A")
 for sh, widths in ((ws,[20]+[42]*6),(d,[10,110,12,40]),(k,[5,60,12]),(n,[160])):
@@ -78,5 +79,5 @@ for sh, widths in ((ws,[20]+[42]*6),(d,[10,110,12,40]),(k,[5,60,12]),(n,[160])):
     for r in sh.iter_rows():
         for c in r: c.alignment = Alignment(wrap_text=True, vertical="top")
     sh.freeze_panes = "B2" if sh is ws else "A2"
-wb.save("/home/user/scouting/book-index/publish/Devotion Dividend - Platform metadata.xlsx")
+wb.save("/home/user/scouting/book-index/final_by_platform/The Devotion Dividend - Metadata for all platforms.xlsx")
 print("short", len(SHORT), "long", len(LONG))
