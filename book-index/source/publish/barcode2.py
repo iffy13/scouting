@@ -37,7 +37,7 @@ for k in range(6): c.drawCentredString(x0+(50+7*k+3.5)*X,y0-6,code[7+k])
 import os
 ADDON=os.environ.get('ADDON','1')=='1'
 if ADDON:
-    xa=x0+95*X+9*X; pa=ean5('90000'); bars(pa,xa,y0,34)
-    for k,ch in enumerate('90000'): c.drawCentredString(xa+(4+9*k+3.5)*X,y0+36,ch)
+    xa=x0+95*X+9*X; PRICE=os.environ.get('PRICE','90000'); pa=ean5(PRICE); bars(pa,xa,y0,34)
+    for k,ch in enumerate(PRICE): c.drawCentredString(xa+(4+9*k+3.5)*X,y0+36,ch)
 c.setFont('BCFont',7.2); c.drawCentredString(x0+47.5*X,y0+44,'ISBN 979-8-9972747-0-2')
 c.showPage(); c.save()
