@@ -9,7 +9,9 @@ CX = 441 + OLD_SPINE/2                      # split line in the middle of the sp
 BG = "0.691 0.667 0.687 0.811"              # back/spine background colour (from the file)
 
 # ---- barcode page with unused non-embedded fonts removed
-bc = PdfReader("build/barcode.pdf").pages[0]
+import os
+BCFILE=os.environ.get("BCFILE","build/barcode.pdf"); BCX=os.environ.get("BCX"); BCY=os.environ.get("BCY")
+bc = PdfReader(BCFILE).pages[0]
 bcd = bc.get_contents().get_data().decode('latin1')
 fonts = bc['/Resources']['/Font']
 for k in list(fonts.keys()):
@@ -43,7 +45,8 @@ def base_page():
     st = DecodedStreamObject(); st.set_data(d.encode('latin1'))
     pg[NameObject('/Contents')] = w._add_object(st.flate_encode())
     # barcode: 140 x 70 pt, 0.25 in from spine edge and bottom trim
-    pg.merge_transformed_page(bc, Transformation().translate(441 - 18 - 140, BLEED + 18))
+    bw_=float(bc.mediabox.width)
+    pg.merge_transformed_page(bc, Transformation().translate(float(BCX) if BCX else 441 - 18 - bw_, float(BCY) if BCY else BLEED + 18))
     # 4. sharper front image: resample to ~300 ppi (same picture, same colours)
     im0 = pg['/Resources']['/XObject']['/Im0'].get_object()
     pil = Image.open(io.BytesIO(im0.get_data() if False else im0._data))
@@ -88,17 +91,25 @@ def build(spine_pt, bleed_out, out):
         st = DecodedStreamObject(); st.set_data(b"q %.4f 0 %.4f 666 re W n\n" % (x0, x1 - x0) + c + b"\nQ\n")
         p[NameObject('/Contents')] = st
         new.merge_transformed_page(p, Transformation().translate(dx, 0))
+    S0, S1 = 441.0, 441.0 + OLD_SPINE          # old spine edges
     if abs(delta) < 0.001:
         clipped(0, 987.552, 0)
     else:
-        clipped(0, CX, 0)
-        clipped(CX, 987.552, delta)
-        # fill the widened middle of the spine with the spine colour (behind nothing: spine text stays on its halves)
-        res = new['/Resources']
-        fill = f"q /CS0 cs {BG} scn {CX-0.2:.4f} 0 {delta+0.4:.4f} 666 re f Q\n".encode()
+        # spine colour across the new spine first
+        clipped(0, S0, 0)                                   # back cover, unchanged
+        clipped(S1, 987.552, delta)                         # front cover, moved to the new spine edge
+        # spine: content centred in the new spine, clipped to it
+        p = PdfReader(io.BytesIO(base)).pages[0]
+        c0 = p.get_contents().get_data()
+        nw = OLD_SPINE + delta
+        st = DecodedStreamObject()
+        st.set_data(b"q %.4f 0 %.4f 666 re W n\n" % (S0 - delta/2, nw) + c0 + b"\nQ\n")
+        p[NameObject('/Contents')] = st
+        fillst = f"q /CS0 cs {BG} scn {S0:.4f} 0 {nw:.4f} 666 re f Q\n".encode()
+        new.merge_transformed_page(p, Transformation().translate(delta/2, 0))
         c = new.get_contents().get_data()
-        st = DecodedStreamObject(); st.set_data(fill + c)
-        new[NameObject('/Contents')] = ow._add_object(st.flate_encode())
+        st2 = DecodedStreamObject(); st2.set_data(fillst + c)
+        new[NameObject('/Contents')] = ow._add_object(st2.flate_encode())
     c = BLEED - bleed_out
     new.mediabox = RectangleObject([c, c, total - c, 666 - c])
     new.cropbox = new.mediabox; new.bleedbox = new.mediabox
