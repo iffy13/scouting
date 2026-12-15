@@ -32,6 +32,7 @@ Run:  python roblox_scout.py                 both sources
 """
 import csv
 import digest
+import html
 import signals
 import game_sources
 import niche3d
@@ -44,6 +45,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 SERPER_KEY = os.getenv("SERPER_API_KEY", "")
@@ -1521,8 +1523,8 @@ def rel_date(ts):
     return f"{mins} minutes ago" if mins < 60 else (f"{mins // 60} hours ago" if mins < 2880 else f"{mins // 1440} days ago")
 
 
-def get_json(url, limit=600_000):
-    return json.loads(signals.get_bytes(url, 15, limit).decode("utf-8", "ignore") or "{}")
+def get_json(url, limit=600_000, timeout=15):
+    return json.loads(signals.get_bytes(url, timeout, limit).decode("utf-8", "ignore") or "{}")
 
 
 def devforum_items(seen, per_run=3):
@@ -1530,10 +1532,17 @@ def devforum_items(seen, per_run=3):
     out = []
     k = _slot(len(DEVFORUM_QUERIES), per_run)
     for q in (DEVFORUM_QUERIES[k:] + DEVFORUM_QUERIES[:k])[:per_run]:
-        try:
-            data = get_json("https://devforum.roblox.com/search.json?" + urllib.parse.urlencode({"q": q}))
-        except Exception as e:
-            print(f"devforum search failed ({type(e).__name__}): {q}")
+        data, err = None, ""
+        for attempt in (1, 2):
+            try:
+                data = get_json("https://devforum.roblox.com/search.json?" + urllib.parse.urlencode({"q": q}))
+                break
+            except Exception as e:
+                err = type(e).__name__
+                if attempt == 1:
+                    time.sleep(1.0)
+        if data is None:
+            print(f"devforum search failed ({err}): {q}")
             continue
         if not data.get("topics"):
             print(f"devforum search gave no topics for {q!r}; keys: {list(data)[:6]} {str(data)[:160]}")
@@ -1546,6 +1555,38 @@ def devforum_items(seen, per_run=3):
                         "link": link, "date": rel_date(t.get("created_at") or "")})
     print(f"devforum search: {len(out)} topics")
     return out
+
+
+def devforum_listing_items(seen, limit=30):
+    """The Find and Hire Talent category (c/collaboration/recruitment/82), newest first: every thread the moment it is posted."""
+    try:
+        data = get_json("https://devforum.roblox.com/c/collaboration/recruitment/82/l/latest.json?order=created")
+    except Exception as e:
+        print(f"devforum listing failed ({type(e).__name__})")
+        return []
+    out = []
+    for t in ((data.get("topic_list") or {}).get("topics") or [])[:limit]:
+        slug, tid = t.get("slug"), t.get("id")
+        if not slug or not tid:
+            continue
+        link = f"https://devforum.roblox.com/t/{slug}/{tid}"
+        if norm_url(link) in seen:
+            continue
+        excerpt = html.unescape(re.sub(r"\s+", " ", t.get("excerpt") or "")).strip()
+        out.append({"title": t.get("title", "") + " - Developer Forum", "snippet": excerpt[:600],
+                    "link": link, "date": rel_date(t.get("created_at") or ""), "topic_id": tid})
+    print(f"devforum listing: {len(out)} new topics")
+    return out
+
+
+def devforum_opening_post(topic_id):
+    """Full text of a topic's first post, so a short excerpt does not hide the role, scope or payment."""
+    try:
+        posts = ((get_json(f"https://devforum.roblox.com/t/{topic_id}.json").get("post_stream") or {}).get("posts") or [])
+        text = re.sub(r"<[^>]+>", " ", posts[0].get("cooked") or "") if posts else ""
+    except Exception:
+        return ""
+    return html.unescape(re.sub(r"\s+", " ", text)).strip()
 
 
 def build_leads(ranked, limit=None):
@@ -1580,7 +1621,7 @@ def run_posts(seen):
             kind, q = line.split("|", 1)
             queries.append((q.strip(), kind.strip().upper()))
     found, titles, stopped = {}, set(), None
-    for item in devforum_items(seen):
+    for item in devforum_items(seen) + devforum_listing_items(seen):
         key = norm_url(item["link"])
         score, kind = rule_score(item, "BUILD")
         if score >= MIN_SCORE and key not in found:
@@ -1613,8 +1654,9 @@ def run_posts(seen):
 
 
 # ---- hot scan: free sources every 2 hours, an instant Telegram ping for fresh buyer posts
-HOT_SUBS = ("forhire", "gameDevClassifieds", "HungryArtists", "hireanartist", "robloxgamedev", "ROBLOXStudio",
-            "RobloxDevelopers", "admincraft", "NewTubers", "thumbnails", "Fortnite_Creative", "VALORANT")
+HOT_SUBS = ("forhire", "gameDevClassifieds", "HungryArtists", "hireanartist", "robloxgamedev", "roblox", "ROBLOXStudio",
+            "RobloxDevelopers", "minecraftyoutubers", "admincraft", "NewTubers", "thumbnails", "CreatorServices",
+            "Fortnite_Creative", "VALORANT")
 HOT_MAX_AGE = float(os.getenv("HOT_MAX_AGE_HOURS", "8"))
 BOARD_URLS = [u.strip() for u in os.getenv("SCOUT_BOARD_URLS", "").splitlines() if u.strip().startswith("http")]
 
@@ -1637,6 +1679,60 @@ def reddit_items(seen):
                 out.append({"title": d.get("title", ""), "snippet": (d.get("selftext") or "")[:600], "link": link,
                             "date": rel_date(d.get("created_utc", 0))})
     print(f"reddit: {len(out)} new posts")
+    return out
+
+
+ARCTIC_URL = "https://arctic-shift.photon-reddit.com/api/posts/search"
+HOT_REDDIT_LOOKBACK = float(os.getenv("HOT_REDDIT_LOOKBACK_HOURS", "6"))
+HOT_REDDIT_LIMIT = int(os.getenv("HOT_REDDIT_LIMIT", "50"))
+ARCTIC_FIELDS = "id,title,selftext,created_utc,subreddit"
+ARCTIC_WORKERS = int(os.getenv("HOT_ARCTIC_WORKERS", "2"))
+
+
+def arctic_sub_items(sub, seen, since):
+    """One subreddit's newest posts through Arctic Shift (free Reddit archive that cloud runners can reach)."""
+    query = urllib.parse.urlencode({"subreddit": sub, "after": int(since), "limit": HOT_REDDIT_LIMIT,
+                                    "sort": "desc", "fields": ARCTIC_FIELDS})
+    last = ""
+    for attempt in range(5):
+        try:
+            rows = get_json(f"{ARCTIC_URL}?{query}", 400_000, timeout=40).get("data")
+            if isinstance(rows, list):
+                out = []
+                for d in rows:
+                    pid = d.get("id")
+                    if not pid or not d.get("title"):
+                        continue
+                    link = f"https://www.reddit.com/r/{sub}/comments/{pid}/"
+                    if norm_url(link) in seen:
+                        continue
+                    body = d.get("selftext") or ""
+                    if body.strip().lower() in ("[removed]", "[deleted]"):
+                        body = ""
+                    out.append({"title": d.get("title", ""), "snippet": body[:600], "link": link,
+                                "date": rel_date(d.get("created_utc", 0))})
+                return out
+            last = "no data"
+        except Exception as e:
+            code = getattr(e, "code", None)
+            last = f"HTTP {code}" if code else type(e).__name__
+        if attempt < 4:
+            time.sleep(0.5 + attempt)   # the server times out cold queries; the retry usually hits the warm result
+    print(f"arctic r/{sub} failed after 5 tries ({last})")
+    return None
+
+
+def arctic_items(seen):
+    """Reddit buyer posts from the hot subreddits via Arctic Shift; Reddit's own new.json answers 403 to cloud servers."""
+    since = time.time() - max(HOT_REDDIT_LOOKBACK, HOT_MAX_AGE + 4) * 3600
+    out, ok = [], 0
+    with ThreadPoolExecutor(max_workers=max(1, ARCTIC_WORKERS)) as pool:
+        for rows in pool.map(lambda sub: arctic_sub_items(sub, seen, since), HOT_SUBS):
+            if rows is None:
+                continue
+            ok += 1
+            out += rows
+    print(f"arctic reddit: {len(out)} new posts from {ok}/{len(HOT_SUBS)} subreddits")
     return out
 
 
@@ -1683,9 +1779,24 @@ def board_items(seen, urls=None):
 
 def run_hot(seen):
     """Free sources only (no Serper credits): the DevForum, Reddit and your own board list. Only fresh buyer posts are sent."""
-    items = devforum_items(seen, per_run=len(DEVFORUM_QUERIES)) + board_items(seen)
+    listing = devforum_listing_items(seen)
+    fresh_listing = []
+    for i in listing:
+        h = age_hours(i.get("date", ""))
+        if h is not None and h <= HOT_MAX_AGE:
+            fresh_listing.append(i)
+    for item in fresh_listing[:10]:
+        body = devforum_opening_post(item["topic_id"])
+        if len(body) > len(item.get("snippet", "")):
+            item["snippet"] = body[:1200]
+    items = devforum_items(seen, per_run=len(DEVFORUM_QUERIES)) + listing + board_items(seen)
     if os.getenv("HOT_REDDIT") == "1":   # Reddit answers 403 to GitHub's servers, so it is off unless a proxy makes it work
         items += reddit_items(seen)
+    elif os.getenv("HOT_ARCTIC", "1") != "0":
+        try:
+            items += arctic_items(seen)
+        except Exception as e:
+            print(f"arctic reddit failed ({type(e).__name__})")
     found, keys = {}, []
     for item in items:
         key = norm_url(item["link"])
@@ -1697,7 +1808,7 @@ def run_hot(seen):
         if score >= MIN_SCORE and key not in found:
             found[key] = dict(item, score=score, type=kind, key=key)
     ranked = sorted(found.values(), key=lambda x: -x["score"])
-    fresh = sum(1 for i in items if (age_hours(i.get("date", "")) or 0) <= HOT_MAX_AGE)
+    fresh = sum(1 for i in items if (age_hours(i.get("date", "")) if age_hours(i.get("date", "")) is not None else 1e9) <= HOT_MAX_AGE)
     anyage = sum(1 for i in items if rule_score(i, "BUILD")[0] >= MIN_SCORE)
     print(f"hot: {len(items)} posts looked at, {fresh} within {HOT_MAX_AGE:g}h, {anyage} buyer posts at any age, {len(ranked)} fresh buyer posts")
     return build_leads(ranked, limit=8), keys
