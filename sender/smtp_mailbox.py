@@ -188,6 +188,46 @@ def inbound_since(cfg: Dict[str, Any], user: str, days: int = 4, limit: int = 40
     return out
 
 
+def sent_since(cfg: Dict[str, Any], user: str, days: int = 4, limit: int = 600) -> List[Dict[str, str]]:
+    """Who this mailbox wrote to in the last `days` days (from its Sent folder, headers only): [{"to", "date"}].
+    Used to see which replies you already answered straight from Gmail."""
+    import datetime as _dt
+    m = _imap(cfg, user)
+    out = []
+    try:
+        box = None
+        typ, folders = m.list()
+        for f in folders or []:
+            line = f.decode(errors="ignore") if isinstance(f, bytes) else str(f)
+            if "\\Sent" in line or line.rstrip().endswith('"Sent"') or "Sent Mail" in line:
+                box = line.split(' "/" ')[-1].strip() if ' "/" ' in line else line.split()[-1]
+                break
+        if not box:
+            return out
+        m.select(box, readonly=True)
+        since = (_dt.datetime.utcnow() - _dt.timedelta(days=days)).strftime("%d-%b-%Y")
+        typ, data = m.uid("SEARCH", None, f"SINCE {since}")
+        uids = (data[0].split() if typ == "OK" and data and data[0] else [])[-limit:]
+        for i in range(0, len(uids), 100):
+            typ, data = m.uid("FETCH", b",".join(uids[i:i + 100]), "(BODY.PEEK[HEADER.FIELDS (TO DATE)])")
+            for part in data or []:
+                if isinstance(part, tuple) and len(part) > 1:
+                    h = email.message_from_bytes(part[1])
+                    for _, addr in email.utils.getaddresses([h.get("To", "")]):
+                        if addr:
+                            try:
+                                d = email.utils.parsedate_to_datetime(h.get("Date")).astimezone(_dt.timezone.utc).isoformat()
+                            except Exception:
+                                d = ""
+                            out.append({"to": addr.lower(), "date": d})
+    finally:
+        try:
+            m.logout()
+        except Exception:
+            pass
+    return out
+
+
 def latest_inbound(cfg: Dict[str, Any], user: str, our_msgid: str, lead_emails: List[str]) -> Optional[Dict[str, str]]:
     """Newest message in the inbox that answers our email: it quotes our Message-ID (a reply or a bounce) or it comes
     from one of the lead's addresses. Returns {"id", "from", "text"} or None."""

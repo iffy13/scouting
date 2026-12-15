@@ -1082,6 +1082,35 @@ def inbox_matches(svc, leads, boxes, days=None):
     return out
 
 
+def answered_from_mail(svc, leads, boxes):
+    """Replies you answered straight from Gmail: the mailbox's Sent folder has mail to them after their reply.
+    Marks answered_at, so the dashboard Inbox stops showing them as waiting."""
+    waiting = [l for l in leads if l.get("replied_at") and not l.get("answered_at") and l.get("sender") in boxes]
+    if not waiting:
+        return
+    days = int(os.getenv("ANSWER_CHECK_DAYS", "30") or 30)
+    from sender import smtp_mailbox
+    for b in {l["sender"] for l in waiting}:
+        acc = svc.accounts.get(b) or {}
+        if acc.get("type") != "smtp":
+            continue
+        try:
+            sent = smtp_mailbox.sent_since(acc["cfg"], b, days)
+        except Exception as e:
+            print(f"sent-folder check failed for {mask(b)}: {type(e).__name__}")
+            continue
+        last = {}
+        for m in sent:
+            last[m["to"]] = max(last.get(m["to"], ""), m["date"] or "")
+        n = 0
+        for l in waiting:
+            when = last.get((l.get("email") or "").lower(), "")
+            if l["sender"] == b and when and when[:16] >= str(l["replied_at"])[:16]:
+                l["answered_at"] = when
+                n += 1
+        print(f"sent-folder check {mask(b)}: {len(sent)} sent, {n} replies already answered from Gmail")
+
+
 def email_utils_addr(header):
     import email.utils
     return email.utils.parseaddr(header or "")[1]
@@ -1755,6 +1784,7 @@ def run():
                 l["replied_at"] = now().isoformat()
                 l["reply_text"] = (text or "")[:1500]
                 report["replied"].append((l, text))
+    answered_from_mail(svc, leads, boxes)
     if not DRY:
         save_leads(leads)
     for l, text in report["replied"]:

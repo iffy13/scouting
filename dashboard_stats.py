@@ -169,6 +169,13 @@ def inbox(leads):
     import hq_state
     import lead_report
     out = []
+    try:   # answers sent from the dashboard (Send reply): those replies count as answered on every device
+        answered = {}
+        for r in json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "replies.json"))).values():
+            if r.get("lid") and r.get("at"):
+                answered[r["lid"]] = max(answered.get(r["lid"], ""), r["at"])
+    except Exception:
+        answered = {}
     for l in sorted((l for l in leads if l.get("status") == "replied" or l.get("replied_at")),
                     key=lambda l: l.get("replied_at") or "", reverse=True)[:200]:
         code, cname, guessed = place(l)
@@ -185,6 +192,7 @@ def inbox(leads):
             "msgid": l.get("message_id") if str(l.get("message_id") or "").startswith("<") else "",
             "subject": l.get("sent_subject", ""), "our_email": (l.get("sent_body") or "")[:3000],
             "their_reply": (l.get("reply_text") or "")[:1500],
+            "answered": (answered.get(hq_state.lid(l.get("email", "")), "") or l.get("answered_at") or "")[:16],
         })
     return out
 
