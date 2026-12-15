@@ -26,7 +26,9 @@ jobs:
             echo "=== $u"
             curl -sS -L --max-time 25 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36" -D /tmp/h -o /tmp/b "$u" || { echo "request failed"; continue; }
             grep -iE '^(HTTP|content-type|location):' /tmp/h | head -5; echo "bytes: $(wc -c < /tmp/b)"
-            head -c 1500 /tmp/b; echo
+            if jq -e '.topic_list.topics' /tmp/b >/dev/null 2>&1; then
+              jq -r '.topic_list.topics[] | "\(.created_at[0:16]) cat=\(.category_id) posts=\(.posts_count) | \(.title)"' /tmp/b | head -40
+            else head -c 1500 /tmp/b; echo; fi
             echo "--- api-like addresses mentioned:"
             grep -oE '"(https?:)?//[a-z0-9.-]*roblox\.com/[^"]{3,120}"|/api/[A-Za-z0-9/_.-]{3,80}|apis\.roblox\.com/[A-Za-z0-9/_.-]{3,80}' /tmp/b | sort -u | head -40
             for js in $(grep -oE 'src="[^"]+\.js"' /tmp/b | sed 's/src="//;s/"$//' | head -8); do
