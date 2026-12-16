@@ -2655,7 +2655,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     try {
       await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: box ? { lids: lids.join(","), box } : { lids: lids.join(",") } }) });
     } catch (e) { mark("fail"); toast(`Not sent: ${e.message}`, "bad"); return; }
-    toast((many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending pauses meanwhile.` : `Sending to ${name}…`) + (box ? ` From ${box}@.` : ""));
+    toast((many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending keeps going alongside.` : `Sending to ${name}…`) + (box ? ` From ${box}@.` : ""));
     for (let i = 0; i < (many ? 1500 : 450); i++) {   // a batch can take a while: one email every few minutes, maybe behind another batch
       await sleep(4000);
       try {

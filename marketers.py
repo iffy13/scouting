@@ -794,8 +794,27 @@ def refresh(why):
         pass
 
 
+def probe():
+    """Tries a few search styles once each, to see which the Serper plan accepts (about 6 credits)."""
+    tests = [("plain", "digital marketing course stan store", 10), ("quotes", '"digital marketing" course "stan.store"', 10),
+             ("email word", 'digital marketing course stan.store gmail.com', 10), ("at sign", '"@gmail.com" digital marketing course', 10),
+             ("num 20", "digital marketing course stan store", 20), ("site", "site:stan.store digital marketing", 10)]
+    for name, q, num in tests:
+        try:
+            req = urllib.request.Request("https://google.serper.dev/search", data=json.dumps({"q": q, "num": num, "gl": "us"}).encode(),
+                                         method="POST", headers={"X-API-KEY": SERPER_KEY, "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                res = json.load(r).get("organic", [])
+            print(f"probe {name}: OK, {len(res)} results, e.g. {[host_of(x.get('link')) for x in res[:4]]}")
+        except urllib.error.HTTPError as e:
+            print(f"probe {name}: HTTP {e.code} {e.read().decode('utf-8', 'ignore')[:120]}")
+
+
 def main():
     a = sys.argv[1:]
+    if "--probe" in a:
+        probe()
+        return 0
     if "--reply" in a:
         rc = reply(a[a.index("--reply") + 1])
         refresh("marketer reply")
