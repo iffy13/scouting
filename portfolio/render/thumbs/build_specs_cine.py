@@ -17,8 +17,7 @@ SPECS["m_days"] = {"bg": "#000", "vignette": .15, "layers": [
 SPECS["m_nether"] = {"bg": "#000", "layers": [
     {"type": "img", "src": "out/m_nether_final.png", "x": 0, "y": 0, "w": 1280},
     {"type": "glow", "x": 640, "y": 40, "r": 640, "c": "rgba(10,0,0,.65)", "opacity": .9, "blend": "multiply"},
-    T("SURVIVING", 640, 54, 44, "#ffb98a", "Cinzel", ls=30, shadow="drop-shadow(0 3px 8px rgba(0,0,0,.8))"),
-    T("THE NETHER", 640, 138, 136, "linear-gradient(#fff2c4,#ffb23a 45%,#ff4a12 80%,#8a1204)", "Cinzel", ls=4, shadow="drop-shadow(0 4px 0 rgba(40,4,0,.9)) drop-shadow(0 0 30px rgba(255,90,10,.55)) drop-shadow(0 14px 26px rgba(0,0,0,.7))"),
+    T("THE NETHER", 640, 96, 150, "linear-gradient(#fff2c4,#ffb23a 45%,#ff4a12 80%,#8a1204)", "Cinzel", ls=4, shadow="drop-shadow(0 4px 0 rgba(40,4,0,.9)) drop-shadow(0 0 30px rgba(255,90,10,.55)) drop-shadow(0 14px 26px rgba(0,0,0,.7))"),
 ]}
 
 SPECS["r_arena"] = {"bg": "#000", "layers": [
@@ -33,7 +32,6 @@ SPECS["r_horror"] = {"bg": "#000", "layers": [
     {"type": "glow", "x": 840, "y": 690, "r": 620, "c": "rgba(0,6,10,.7)", "opacity": .9, "blend": "multiply"},
     T("IT'S WATCHING", 846, 636, 124, "rgba(255,40,40,.75)", "Bebas Neue", ls=14, shadow="none"),
     T("IT'S WATCHING", 840, 632, 124, "linear-gradient(#ffffff,#b9c9cf)", "Bebas Neue", ls=14, shadow="drop-shadow(0 6px 18px rgba(0,0,0,.8))"),
-    T("DON'T TURN OFF THE FLASHLIGHT", 842, 560, 33, "#9fc3cc", "Oswald", ls=7, shadow="drop-shadow(0 2px 6px rgba(0,0,0,.9))"),
 ]}
 
 SPECS["r_alley"] = {"bg": "#000", "layers": [

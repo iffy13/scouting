@@ -66,6 +66,28 @@
   "poster": "animation/parkour-wall-run.jpg"
  },
  {
+  "slug": "red-energy-combat",
+  "title": "Red energy combat VFX",
+  "caption": "A fast character fight with red energy trails, slashes and impacts, made in Roblox.",
+  "group": "showcase",
+  "seconds": 47,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/red-energy-combat.mp4",
+  "poster": "animation/red-energy-combat.jpg"
+ },
+ {
+  "slug": "lightning-attack-vfx",
+  "title": "Lightning attack VFX",
+  "caption": "A charged strike with branching lightning, a flash of light and a dark screen-fill, made in Roblox.",
+  "group": "showcase",
+  "seconds": 8,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/lightning-attack-vfx.mp4",
+  "poster": "animation/lightning-attack-vfx.jpg"
+ },
+ {
   "slug": "rig-in-blender",
   "title": "Rig in Blender",
   "caption": "The character rig in Blender, posed and keyed. A look at the process.",
@@ -86,5 +108,38 @@
   "audio": true,
   "mp4": "animation/rig-test-vertical.mp4",
   "poster": "animation/rig-test-vertical.jpg"
+ },
+ {
+  "slug": "sword-combat-test",
+  "title": "Sword combat test",
+  "caption": "Sword swings, dodges and a two-on-one exchange on a plain test stage.",
+  "group": "process",
+  "seconds": 14,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/sword-combat-test.mp4",
+  "poster": "animation/sword-combat-test.jpg"
+ },
+ {
+  "slug": "armour-animation-test",
+  "title": "Armoured character animation test",
+  "caption": "An armoured character moving with a shield and weapons on a test stage. No sound.",
+  "group": "process",
+  "seconds": 38,
+  "vertical": false,
+  "audio": false,
+  "mp4": "animation/armour-animation-test.mp4",
+  "poster": "animation/armour-animation-test.jpg"
+ },
+ {
+  "slug": "ability-system-studio",
+  "title": "Ability system in Roblox Studio",
+  "caption": "An ability bar and effects being tested live inside Roblox Studio.",
+  "group": "process",
+  "seconds": 49,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/ability-system-studio.mp4",
+  "poster": "animation/ability-system-studio.jpg"
  }
 ]

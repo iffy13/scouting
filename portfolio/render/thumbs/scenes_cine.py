@@ -89,7 +89,7 @@ def scene_days():
     ob = vm.build()
     water(3.4, size=600, color=(0.06, 0.22, 0.3))
     # the player, from behind, on the high ground at the left
-    mc_player_back("hero", loc=(px + 0.5, pz + 0.5, ph), yaw=0)
+    mc_player_back("hero", loc=(px + 0.5, pz + 0.5, ph), yaw=0, torch=False)
     point((px + 1.0, pz + 0.9, ph + 2.2), 120, (1.0, 0.6, 0.25), 0.2)       # the torch in their hand lights their shoulder
     cx, cy = px + 0.4, pz - 5.2
     cz = ph + 1.6
@@ -158,13 +158,13 @@ def scene_nether():
     for _ in range(160):
         vm.box(px + rng.uniform(-18, 22), pz + rng.uniform(-8, 40), ph + rng.uniform(0.5, 14), 0.09, 0.09, 0.09, "ember")
     vm.build()
-    emit_plane("lava", (W / 2, D / 2 + 20, 5.2), (400, 400), kind="lava", strength=0.85)
+    emit_plane("lava", (W / 2, D / 2 + 20, 5.2), (400, 400), kind="lava", strength=1.5)
     emit_plane("portal", (qx + 2, qz + 0.5, ph + 3.0), (2, 3), rot=(math.radians(90), 0, 0), kind="portal", strength=0.7)
     point((qx + 2, qz - 2.5, ph + 3), 380, (0.7, 0.3, 1.0), 1.0)
     area("lavaglow", (px + 5, pz + 34, ph + 7), (px, pz, ph + 1), 40, 30000, (1.0, 0.3, 0.06))
     area("fill", (px - 10, pz - 20, ph + 14), (px + 2, pz, ph + 1), 14, 5000, (1.0, 0.42, 0.18))
     mc_player_back("hero", loc=(px + 2.3, pz + 0.5, ph), yaw=-14, torch=False)
-    cx, cy = px - 2.4, pz - 8.6
+    cx, cy = px - 1.6, pz - 6.4
     cam((cx, cy, ph + 3.0), (cx + 17, pz + 60, ph + 2.6), lens=26, fstop=2.2 if not FAST else None, focus=math.dist((cx, cy, ph), (px + 2, pz, ph + 1)))
     return save("m_nether", far=170.0)
 
@@ -228,7 +228,7 @@ def scene_arena():
         _box("ruin%d" % i, (w, w, h), (x, y, h / 2 - 12), rim, 0.8, 3)
     golem(base=(2, 38, 0))
     hero = make("hero", loc=(-4.2, -7.5, 0), skin=(0.42, 0.28, 0.2), shirt=(0.1, 0.16, 0.26), pants=(0.1, 0.1, 0.13), hair="cap", hair_color=(0.07, 0.04, 0.03), face="smile", yaw=173,
-                arm_r=(-118, 0, -8), arm_l=(12, 0, 8), leg_l=(10, 0, 2), leg_r=(-14, 0, -2), head_rot=(-6, 0, 8), prop="sword", prop_color=(0.7, 0.9, 1.0))
+                arm_r=(-105, 0, float(os.environ.get("ARZ", "40"))), arm_l=(3, 0, 4), leg_l=(10, 0, 2), leg_r=(-14, 0, -2), head_rot=(-6, 0, 8), prop="sword", prop_color=(0.7, 0.9, 1.0))
     hero.scale = (0.8, 0.8, 0.8)
     area("fillc", (-16, -30, 10), (-4, -7, 2), 14, 1300, (0.4, 0.7, 1.0))
     cx, cy, cz = float(os.environ.get("CX", "0.0")), float(os.environ.get("CY", "-17.0")), float(os.environ.get("CZ", "2.4"))
@@ -292,11 +292,13 @@ def scene_horror():
             sz = (7.5 - k * 1.7) * rng.uniform(0.85, 1.15)
             _box("c%d_%d" % (i, k), (sz, sz, 3.2), (x, y, h * 0.55 + k * 3.4), leaf, 0.3, 2)
     long_figure((4.0, 40.0, 0), height=1.15)
-    hero = make("hero", loc=(-0.6, -3.5, 0), skin=(0.42, 0.28, 0.2), shirt=(0.12, 0.13, 0.18), pants=(0.07, 0.08, 0.1), hair="cap", hair_color=(0.05, 0.03, 0.02), face="scared", yaw=182,
-                arm_r=(-88, 0, -4), arm_l=(10, 0, 8), leg_l=(8, 0, 2), leg_r=(-10, 0, -2), head_rot=(-4, 0, 6))
+    hero = make("hero", loc=(-0.6, -3.5, 0), skin=(0.42, 0.28, 0.2), shirt=(0.12, 0.13, 0.18), pants=(0.07, 0.08, 0.1), hair="cap", hair_color=(0.05, 0.03, 0.02), face="scared", yaw=float(os.environ.get("HYAW", "196")),
+                arm_l=(-84, 0, float(os.environ.get("ARMZ", "-6"))), arm_r=(2, 0, -3), leg_l=(8, 0, 2), leg_r=(-10, 0, -2), head_rot=(-4, 0, 6))
     hero.scale = (0.95, 0.95, 0.95)
+    area("hrimL", (-6, 6, 6), (-0.6, -3.5, 3), 1.6, 3800, (0.5, 0.8, 1.0), sy=6)
+    area("hrimR", (5, 7, 6), (-0.6, -3.5, 3), 1.2, 2600, (1.0, 0.8, 0.55), sy=5)
     tl = (0.75, -2.4, 3.15)
-    spot(tl, (3.0, 38.0, 2.8), power=260000, color=(1.0, 0.96, 0.85), angle=20, blend=0.7, radius=0.15)
+    spot(tl, (3.0, 38.0, 2.8), power=420000, color=(1.0, 0.96, 0.85), angle=20, blend=0.7, radius=0.15)
     beam("beam", tl, (3.0, 38.0, 2.8), length=140, spread=4.2, strength=0.5)
     sun((-40, -60, 60), (0, 20, 0), power=2.2, color=(0.45, 0.62, 1.0), angle=3.0)
     cx, cy, cz = 2.2, -15.5, 3.4
