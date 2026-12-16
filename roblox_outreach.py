@@ -1272,6 +1272,40 @@ JUNK_DOMAIN = re.compile(r"(^|\.)(example\.(com|org|net)|domain\.com|email\.com|
                          r"placeholder\.\w+|test\.com|sample\.com)$", re.I)
 
 
+BIZ_NOISE = re.compile(r"\b(the|inc|llc|ltd|limited|co|corp|company|gmbh|studios?|games?|official|shop|store|team|group|"
+                       r"entertainment|media|interactive|productions?|llp|plc|sa|srl)\b", re.I)
+SECOND_LEVEL = {"co", "com", "org", "net", "ac", "gov", "edu"}
+
+
+def site_root(host):
+    """'shop.brand.co.uk' -> 'brand', 'www.brand.com' -> 'brand' (one company across sub-domains and countries)."""
+    parts = [p for p in re.sub(r"^(https?://)?(www\.)?", "", (host or "").lower()).split("/")[0].split(".") if p]
+    if len(parts) < 2:
+        return ""
+    if len(parts) >= 3 and parts[-2] in SECOND_LEVEL and len(parts[-1]) == 2:
+        return parts[-3]
+    return parts[-2]
+
+
+def business_keys(lead):
+    """Keys that identify the company behind a lead, whatever address or page it was found through."""
+    keys = set()
+    e = (lead.get("email") or "").lower()
+    dom = e.split("@")[-1] if "@" in e else ""
+    hosts = [lead.get("channel_id") or "", lead.get("url") or ""] + ([dom] if dom and dom not in FREE_DOMAINS else [])
+    for h in hosts:
+        if "." in h and not any(p in h for p in ("youtube.", "kickstarter.", "steampowered.", "roblox.", "reddit.", "etsy.",
+                                                 "patreon.", "linktr.ee", "carrd.co", "itch.io", "twitch.", "x.com", "twitter.")):
+            r = site_root(h)
+            if len(r) >= 4:
+                keys.add("site:" + r)
+    name = re.sub(r"[^a-z0-9 ]", " ", BIZ_NOISE.sub(" ", (lead.get("channel") or lead.get("game") or "").lower()))
+    name = re.sub(r"\s+", "", name)
+    if len(name) >= 6 and not GENERIC_NAMES.match(lead.get("channel") or ""):
+        keys.add("name:" + name)
+    return keys
+
+
 def address_problem(email_addr):
     """Why an address shouldn't be emailed, from the address alone (free, no network), or "".
     Catches what bounced or wasted emails before: scraped junk, platform addresses, addresses that reach no person."""
@@ -2012,6 +2046,7 @@ def run():
     # Never the same person twice: not the same address (in any letter case), not another address at the same company
     # (a business domain like @studio.com), and not the same channel, game, server or shop under a different address.
     contacted_mail, contacted_dom, contacted_id = set(), set(), set()
+    contacted_biz = set()   # the same company under another address: brand.com, shop.brand.com, brand.co.uk, "Brand Studios"
     for l in leads:
         if l.get("status") not in (None, "new", "blocked"):
             e = (l.get("email") or "").strip().lower()
@@ -2021,6 +2056,7 @@ def run():
             for k in (l.get("channel_id"), l.get("key")):
                 if k:
                     contacted_id.add(str(k).lower())
+            contacted_biz |= business_keys(l)
     fresh, dupes = [], 0
     for l in leads:
         if l.get("status", "new") != "new":
@@ -2028,7 +2064,8 @@ def run():
         e = (l.get("email") or "").strip().lower()
         dom = e.split("@")[-1]
         ids = {str(k).lower() for k in (l.get("channel_id"), l.get("key")) if k}
-        if e in contacted_mail or (dom not in FREE_DOMAINS and dom in contacted_dom) or ids & contacted_id:
+        biz = business_keys(l)
+        if e in contacted_mail or (dom not in FREE_DOMAINS and dom in contacted_dom) or ids & contacted_id or biz & contacted_biz:
             l["status"], l["skip_reason"] = "duplicate", "already contacted this person or company"
             dupes += 1
             continue
@@ -2036,6 +2073,7 @@ def run():
         if dom not in FREE_DOMAINS:
             contacted_dom.add(dom)
         contacted_id |= ids
+        contacted_biz |= biz
         fresh.append(l)
     if dupes:
         print(f"{dupes} duplicate leads skipped (already contacted)")
