@@ -50,6 +50,14 @@ jobs:
           path: manual_sends
           key: manual-sends-${{ github.run_id }}
           restore-keys: manual-sends-
+      - name: Read what scouting found that sending hasn't picked up yet (scouting's own cache)
+        uses: actions/cache/restore@v4
+        with:
+          path: scout_side
+          key: scout-side-v1-${{ github.run_id }}
+          restore-keys: scout-side-v1-
+      - name: Show the leads scouting found that sending hasn't picked up yet
+        run: python scout_sync.py merge
       - name: Read the digital-marketer line (Marketers tab)
         uses: actions/cache/restore@v4
         with:

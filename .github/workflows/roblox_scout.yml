@@ -65,7 +65,7 @@ jobs:
     needs: guard
     if: needs.guard.outputs.skip != 'true'
     concurrency:
-      group: roblox-scout
+      group: roblox-scouting       # its own lane: sending (group roblox-scout) never waits for scouting
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.only == 'big3d' && 100 || 20 }}
@@ -101,6 +101,14 @@ jobs:
           path: roblox_scout_state
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
+      - name: Read what scouting found that sending hasn't picked up yet (scouting's own cache)
+        uses: actions/cache/restore@v4
+        with:
+          path: scout_side
+          key: scout-side-v1-${{ github.run_id }}
+          restore-keys: scout-side-v1-
+      - name: Lay scouting's own files over the sending copy
+        run: python scout_sync.py pre
       - name: Run Roblox scout
         run: |
           only="${{ inputs.only }}"
@@ -127,12 +135,15 @@ jobs:
             dmemails) python roblox_scout.py --dm --no-posts ;;
             *)      python roblox_scout.py --web ;;
           esac
-      - name: Save state (also when something failed, so nobody is scouted or emailed twice)
+      - name: Keep what scouting found for the sending runs (its own cache, so scouting and sending run side by side)
+        if: always() && inputs.dry_run != true
+        run: python scout_sync.py post
+      - name: Save scouting's cache
         if: always() && inputs.dry_run != true
         uses: actions/cache/save@v4
         with:
-          path: roblox_scout_state
-          key: roblox-scout-v2-${{ github.run_id }}
+          path: scout_side
+          key: scout-side-v1-${{ github.run_id }}
       - name: Encrypt the email leads for download
         if: always()
         run: |

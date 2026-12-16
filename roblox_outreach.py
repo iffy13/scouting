@@ -1738,8 +1738,9 @@ WAITING = ("queued", "pending", "waiting", "requested")
 
 
 def urgent_waiting():
-    """A scout or job-post scan is waiting for this run to finish (they share one lane): it goes first."""
-    return any(r.get("status") in WAITING for wf in ("roblox_hot.yml", "roblox_scout.yml") for r in gh_runs(wf, 5))
+    """Scouting used to share this run's lane, so sending stepped aside for it. Scouting now has its own lane and cache
+    (scout_sync.py), so sending never waits for it."""
+    return False
 
 
 def send_now_active():
@@ -2107,9 +2108,10 @@ def run():
     state = {"yield": False}
 
     def gap():
-        """Each mailbox waits MIN_GAP to MAX_GAP minutes between its own emails (faster with more mailboxes). While it waits it
-        checks every 30 seconds: an urgent scout or job-post scan makes this run step aside (sending resumes about 10 minutes
-        later), and a Send now batch from the dashboard pauses it until the batch is done."""
+        """Each mailbox waits MIN_GAP to MAX_GAP minutes between its own emails, and the mailboxes take turns in between
+        (with 3 mailboxes sending, one email goes out every MIN_GAP/3 to MAX_GAP/3 minutes, each from the mailbox with the
+        most of its own daily limit left). Scouting and Send now batches run alongside; only a deliverability test batch
+        pauses it."""
         if DRY:
             return
         wait, paused, last_check = random.uniform(MIN_GAP, MAX_GAP) * 60 / max(1, sum(1 for b in boxes if left[b] > 0)), 0, 0
@@ -2121,13 +2123,13 @@ def run():
                     print("yielding to an urgent run (scout or job-post scan); sending resumes after it")
                     state["yield"] = True
                     return
-                if send_now_active():
+                if test_batch_active():   # Send now batches run alongside; only a deliverability test pauses sending
                     paused += 30
                     if paused > 20 * 60:
-                        print("yielding: a Send now batch is still going; sending resumes after it")
+                        print("yielding: a test batch is still going; sending resumes after it")
                         state["yield"] = True
                         return
-                    continue   # a dashboard batch is sending: don't count down until it's done
+                    continue   # a test batch is sending: don't count down until it's done
             wait -= 30
 
     def send(l, subject, body, follow, box):

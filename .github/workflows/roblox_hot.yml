@@ -52,7 +52,7 @@ jobs:
     needs: guard
     if: needs.guard.outputs.skip != 'true'
     concurrency:
-      group: roblox-scout
+      group: roblox-scouting       # its own lane: sending (group roblox-scout) never waits for scouting
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -84,14 +84,25 @@ jobs:
           path: fast_state
           key: jobfast-v1-${{ github.run_id }}
           restore-keys: jobfast-v1-
+      - name: Read what scouting found that sending hasn't picked up yet (scouting's own cache)
+        uses: actions/cache/restore@v4
+        with:
+          path: scout_side
+          key: scout-side-v1-${{ github.run_id }}
+          restore-keys: scout-side-v1-
+      - name: Lay scouting's own files over the sending copy
+        run: python scout_sync.py pre
       - name: Hot scan
         run: python roblox_scout.py --hot
-      - name: Save state (also when something failed, so nobody is alerted twice)
+      - name: Keep what scouting found for the sending runs (its own cache, so scouting and sending run side by side)
+        if: always() && inputs.dry_run != true
+        run: python scout_sync.py post
+      - name: Save scouting's cache
         if: always() && inputs.dry_run != true
         uses: actions/cache/save@v4
         with:
-          path: roblox_scout_state
-          key: roblox-scout-v2-${{ github.run_id }}
+          path: scout_side
+          key: scout-side-v1-${{ github.run_id }}
 
   next:
     # GitHub often skips scheduled runs. After a real run this job waits, then starts the next one, so the work keeps going.

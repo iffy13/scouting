@@ -58,23 +58,24 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 TAG_RE = re.compile(r"<script.*?</script>|<style.*?</style>|<[^>]+>", re.S | re.I)
 
 # Google searches that surface sellers with a contact address in their bio or store. Rotated a few per run.
+# (The Serper plan refuses searches for "@gmail.com" with the @, so the address is searched as a plain word.)
 QUERIES = [
-    'site:stan.store "digital marketing" "@gmail.com"', 'site:stan.store "digital products" "@gmail.com"',
-    'site:stan.store "course" "@gmail.com" marketing', 'site:stan.store "faceless" "@gmail.com"',
-    'site:stan.store "resell rights" "@gmail.com"', 'site:stan.store "instagram" "course" "@gmail.com"',
-    'site:stan.store "tiktok" "course" "@gmail.com"', 'site:stan.store "affiliate marketing" "@gmail.com"',
-    'site:stan.store "email marketing" "@gmail.com"', 'site:stan.store "ugc" "course" "@gmail.com"',
-    'site:stan.store "digital marketing" "@outlook.com" OR "@yahoo.com" OR "@icloud.com"',
-    'site:beacons.ai "digital marketing" "@gmail.com"', 'site:beacons.ai "digital products" course "@gmail.com"',
-    'site:linktr.ee "digital marketing" course "@gmail.com"', 'site:linktr.ee "digital products" "@gmail.com"',
-    'site:tiktok.com "digital marketing" "@gmail.com"', 'site:tiktok.com "digital products" "@gmail.com" course',
-    'site:tiktok.com "faceless marketing" "@gmail.com"', 'site:instagram.com "digital marketing" course "@gmail.com"',
-    'site:instagram.com "digital products" "@gmail.com" course', 'site:gumroad.com "marketing" course "@gmail.com"',
-    'site:payhip.com "marketing" course "@gmail.com"', 'site:mykajabi.com "marketing" course "@gmail.com"',
-    'site:thinkific.com "marketing" course "@gmail.com"', 'site:teachable.com "marketing" course "@gmail.com"',
-    'site:podia.com "marketing" course "@gmail.com"', 'site:systeme.io "marketing" course "@gmail.com"',
-    '"digital marketing course" "business inquiries" "@gmail.com"',
-    '"faceless digital marketing" course "@gmail.com"', '"master resell rights" course "@gmail.com"',
+    'site:stan.store "digital marketing" gmail.com', 'site:stan.store "digital products" gmail.com',
+    'site:stan.store "course" gmail.com marketing', 'site:stan.store "faceless" gmail.com',
+    'site:stan.store "resell rights" gmail.com', 'site:stan.store "instagram" "course" gmail.com',
+    'site:stan.store "tiktok" "course" gmail.com', 'site:stan.store "affiliate marketing" gmail.com',
+    'site:stan.store "email marketing" gmail.com', 'site:stan.store "ugc" "course" gmail.com',
+    'site:stan.store "digital marketing" outlook.com OR yahoo.com OR icloud.com',
+    'site:beacons.ai "digital marketing" gmail.com', 'site:beacons.ai "digital products" course gmail.com',
+    'site:linktr.ee "digital marketing" course gmail.com', 'site:linktr.ee "digital products" gmail.com',
+    'site:tiktok.com "digital marketing" gmail.com', 'site:tiktok.com "digital products" gmail.com course',
+    'site:tiktok.com "faceless marketing" gmail.com', 'site:instagram.com "digital marketing" course gmail.com',
+    'site:instagram.com "digital products" gmail.com course', 'site:gumroad.com "marketing" course gmail.com',
+    'site:payhip.com "marketing" course gmail.com', 'site:mykajabi.com "marketing" course gmail.com',
+    'site:thinkific.com "marketing" course gmail.com', 'site:teachable.com "marketing" course gmail.com',
+    'site:podia.com "marketing" course gmail.com', 'site:systeme.io "marketing" course gmail.com',
+    '"digital marketing course" "business inquiries" gmail.com',
+    '"faceless digital marketing" course gmail.com', '"master resell rights" course gmail.com',
 ]
 COUNTRIES = ["us", "gb", "ca", "au", "us", "us", "gb", "nz", "ie"]
 
@@ -460,7 +461,15 @@ def scout(limit=40, budget=8):
 
 def make_lead(url, blob, emails, title):
     platform = next((s for s in STORE_HOSTS + ("tiktok.com", "instagram.com") if host_of(url) == s or host_of(url).endswith("." + s)), host_of(url))
+    src = url   # where we found them (kept as their profile link)
     store, html, secs, text = url, "", 0.0, ""
+    if platform in ("tiktok.com", "instagram.com") or not any(host_of(url) == s or host_of(url).endswith("." + s) for s in STORE_HOSTS):
+        # a social profile (or any page) whose bio names their store: audit the store itself
+        m = re.search(r"((?:[\w-]+\.)?(?:" + "|".join(re.escape(h) for h in STORE_HOSTS) + r")/[\w.\-/]+|[\w-]+\.(?:gumroad\.com|mykajabi\.com|teachable\.com|thinkific\.com|podia\.com|systeme\.io|payhip\.com))", blob or "", re.I)
+        if m:
+            url2 = "https://" + m.group(1).rstrip(".,)/")
+            platform = next((s for s in STORE_HOSTS if host_of(url2) == s or host_of(url2).endswith("." + s)), platform)
+            url, store = url2, url2
     if platform not in ("tiktok.com", "instagram.com"):
         try:
             html, secs, store = fetch(url)
@@ -481,7 +490,7 @@ def make_lead(url, blob, emails, title):
                         html, secs, store, text = h2, s2, u2, t2
                         issues, facts = audit(store, html, secs, text, host_of(nxt))
                         issues = (lp + issues)[:3]
-                        return finish(url, store, platform, blob, emails, title, html, text, issues, facts)
+                        return finish(src, store, platform, blob, emails, title, html, text, issues, facts)
                 except Exception:
                     pass
     if not emails:
@@ -492,7 +501,7 @@ def make_lead(url, blob, emails, title):
         issues, facts = audit(store, html, secs, text, platform)
     else:
         issues, facts = [], {"social": True}
-    return finish(url, store, platform, blob, emails, title, html, text, issues, facts)
+    return finish(src, store, platform, blob, emails, title, html, text, issues, facts)
 
 
 def finish(url, store, platform, blob, emails, title, html, text, issues, facts):
@@ -785,8 +794,27 @@ def refresh(why):
         pass
 
 
+def probe():
+    """Tries a few search styles once each, to see which the Serper plan accepts (about 6 credits)."""
+    tests = [("site+quote", 'site:stan.store "digital marketing"', 10), ("site+gmail", "site:stan.store digital marketing gmail.com", 10),
+             ("site+gmail word", 'site:stan.store "digital marketing" gmail', 10), ("no site+gmail", '"digital marketing" stan.store gmail.com', 10),
+             ("tiktok bio", 'tiktok "digital marketing" "stan.store" gmail', 10), ("email me", 'site:stan.store "digital marketing" "email me"', 10)]
+    for name, q, num in tests:
+        try:
+            req = urllib.request.Request("https://google.serper.dev/search", data=json.dumps({"q": q, "num": num, "gl": "us"}).encode(),
+                                         method="POST", headers={"X-API-KEY": SERPER_KEY, "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                res = json.load(r).get("organic", [])
+            print(f"probe {name}: OK, {len(res)} results, e.g. {[host_of(x.get('link')) for x in res[:4]]}")
+        except urllib.error.HTTPError as e:
+            print(f"probe {name}: HTTP {e.code} {e.read().decode('utf-8', 'ignore')[:120]}")
+
+
 def main():
     a = sys.argv[1:]
+    if "--probe" in a:
+        probe()
+        return 0
     if "--reply" in a:
         rc = reply(a[a.index("--reply") + 1])
         refresh("marketer reply")

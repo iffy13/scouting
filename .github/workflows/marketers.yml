@@ -79,7 +79,7 @@ jobs:
       - name: Scout, read replies, send today's share
         run: |
           M="${{ inputs.mode || 'all' }}"
-          case "$M" in all|scout|send|watch) ;; *) echo "unknown mode"; exit 1;; esac
+          case "$M" in all|scout|send|watch|probe) ;; *) echo "unknown mode"; exit 1;; esac
           if [ "$M" = "scout" ]; then python marketers.py --scout 40; else python marketers.py --$M; fi
       - name: Save the sellers
         if: always()

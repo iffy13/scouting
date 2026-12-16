@@ -65,7 +65,7 @@ jobs:
     needs: guard
     if: needs.guard.outputs.skip != 'true'
     concurrency:
-      group: roblox-scout          # same group as the scout, so the two never change the saved leads at the same time
+      group: roblox-scout          # sending's own lane; scouting runs in roblox-scouting and hands over new leads via scout_sync.py
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -142,6 +142,14 @@ jobs:
           path: manual_sends
           key: manual-sends-${{ github.run_id }}
           restore-keys: manual-sends-
+      - name: Read what scouting found that sending hasn't picked up yet (scouting's own cache)
+        uses: actions/cache/restore@v4
+        with:
+          path: scout_side
+          key: scout-side-v1-${{ github.run_id }}
+          restore-keys: scout-side-v1-
+      - name: Pick up the leads scouting found (scouting runs in its own lane)
+        run: python scout_sync.py merge
       - name: Find more email leads when fewer than 15 are waiting
         run: |
           n=$(python -c "import json;print(sum(1 for l in json.load(open('roblox_scout_state/email_leads.json')) if l.get('status','new')=='new'))" 2>/dev/null || echo 0)

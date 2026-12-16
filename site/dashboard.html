@@ -86,6 +86,13 @@ body {
 .tab-ink { position: absolute; z-index: 0; top: 0; height: 0; left: 0; width: 0; border-radius: 11px; background: var(--grad);
   box-shadow: 0 8px 22px -8px var(--brand-1); transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), width .5s cubic-bezier(.3, 1.35, .5, 1); }
 .tabs button { z-index: 1; }
+.tabs .tab-tucked { display: none !important; }
+.more-list { display: grid; gap: 8px; margin-top: 12px; }
+.more-list button { display: flex; gap: 12px; align-items: center; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit; cursor: pointer; }
+.more-list button[aria-current="true"] { border-color: var(--accent); }
+.more-list svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
+.more-list b { display: block; }
+.more-list small { color: var(--mute); }
 .tabs button[aria-selected="true"] { background: none !important; box-shadow: none !important; }
 .tabs button[aria-selected="true"] svg { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes pop { 0% { transform: scale(.7); } 100% { transform: scale(1); } }
@@ -709,9 +716,10 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       <button role="tab" data-tab="inbox" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="tl">Inbox</span><span class="badge" id="inbox-count" hidden style="background:var(--good)"></span></button>
       <button role="tab" data-tab="market" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="tl">Market</span><span class="badge" id="mk-badge" hidden></span></button>
       <button role="tab" data-tab="leads" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="tl">Leads</span></button>
-      <button role="tab" data-tab="portfolio" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tl">Portfolio</span></button>
-      <button role="tab" data-tab="upload" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span class="tl">Upload</span></button>
-      <button role="tab" data-tab="health" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="tl">Health</span></button>
+      <button role="tab" data-tab="portfolio" aria-selected="false" class="tab-tucked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tl">Portfolio</span></button>
+      <button role="tab" data-tab="upload" aria-selected="false" class="tab-tucked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span class="tl">Upload</span></button>
+      <button role="tab" data-tab="health" aria-selected="false" class="tab-tucked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="tl">Health</span></button>
+      <button type="button" id="tab-more" aria-selected="false" aria-haspopup="dialog" aria-label="More: Portfolio, Upload, Health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tl">More</span><span class="badge" id="more-badge" hidden></span></button>
       <button role="tab" data-tab="controls" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="tl">Controls</span></button>
     </nav>
 
@@ -1223,14 +1231,22 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   document.getElementById("attn").addEventListener("toggle", e => { if (!e.target.open) local.set("scout-dash-attn-seen", "1"); });
   if (document.querySelector('script[src*="/.netlify/scripts/hud"]') || location.hostname.endsWith("iffystudio.site")) document.body.classList.add("nf-badge");
   const ink = document.querySelector(".tab-ink");
+  const MORE_TABS = { portfolio: "Your portfolio pages and how they're doing", upload: "Send new samples and publish them", health: "Mailboxes, deliverability and checks" };
+  function syncMore(name) {
+    const m = $("tab-more"); if (!m) return;
+    if (name !== undefined) m.setAttribute("aria-selected", String(name in MORE_TABS));
+    const n = Object.keys(MORE_TABS).reduce((a, k) => { const b = document.querySelector(`[data-tab="${k}"] .badge`); return a + (b && !b.hidden ? (+b.textContent || 1) : 0); }, 0);
+    const mb = $("more-badge"); if (mb) { mb.hidden = !n; mb.textContent = n; }
+  }
   function moveInk() {
-    const b = tabs.find(t => t.getAttribute("aria-selected") === "true");
+    const b = [...tabs, $("tab-more")].find(t => t && t.getAttribute("aria-selected") === "true" && t.offsetWidth);
     if (!b || !b.offsetWidth) return;
     ink.style.width = b.offsetWidth + "px"; ink.style.height = b.offsetHeight + "px"; ink.style.top = b.offsetTop + "px"; ink.style.transform = `translateX(${b.offsetLeft}px)`;
   }
   addEventListener("resize", moveInk);
   function show(name, quiet) {
     tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+    syncMore(name);
     document.querySelectorAll("[data-panel]").forEach(p => {
       p.hidden = p.dataset.panel !== name;
       if (!p.hidden && !quiet) {
@@ -1243,6 +1259,17 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     local.set("scout-dash-tab", name);
   }
   tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.tab)));
+  // Portfolio, Upload and Health sit behind one More button, so the bar stays short
+  $("tab-more").addEventListener("click", () => {
+    const cur = (tabs.find(t => t.getAttribute("aria-selected") === "true") || {}).dataset?.tab;
+    const sh = document.createElement("div"); sh.className = "sheet";
+    sh.innerHTML = `<div class="card wide" role="dialog" aria-label="More"><h3 style="margin:0">More</h3><div class="more-list">${Object.entries(MORE_TABS).map(([k, sub]) => {
+      const t = document.querySelector(`[data-tab="${k}"]`), badge = t.querySelector(".badge");
+      return `<button type="button" data-go="${k}"${k === cur ? ' aria-current="true"' : ""}>${t.querySelector("svg").outerHTML}<span><b>${esc(t.querySelector(".tl").textContent)}${badge && !badge.hidden ? ` <span class="pill" style="background:var(--bad);color:#fff">${esc(badge.textContent)}</span>` : ""}</b><small>${esc(sub)}</small></span></button>`; }).join("")}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" type="button" data-x="close">Close</button></div></div>`;
+    sh.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { sh.remove(); document.querySelector(`[data-tab="${g.dataset.go}"]`).click(); return; } if (e.target === sh || e.target.closest("[data-x]")) sh.remove(); });
+    document.body.appendChild(sh);
+  });
 
   /* ---------- data ---------- */
   class LoginError extends Error { constructor(kind) { super(kind); this.kind = kind; } }
@@ -1512,7 +1539,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
     drawPrices(); drawMbx(); drawScout();
     drawPush();
-    try { renderMarket(); renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
+    try { syncMore(); renderMarket(); renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
     // portfolio
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
@@ -2655,7 +2682,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     try {
       await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: box ? { lids: lids.join(","), box } : { lids: lids.join(",") } }) });
     } catch (e) { mark("fail"); toast(`Not sent: ${e.message}`, "bad"); return; }
-    toast((many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending pauses meanwhile.` : `Sending to ${name}…`) + (box ? ` From ${box}@.` : ""));
+    toast((many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending keeps going alongside.` : `Sending to ${name}…`) + (box ? ` From ${box}@.` : ""));
     for (let i = 0; i < (many ? 1500 : 450); i++) {   // a batch can take a while: one email every few minutes, maybe behind another batch
       await sleep(4000);
       try {
