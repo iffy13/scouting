@@ -77,7 +77,7 @@ QUERIES = [
     '"digital marketing course" "business inquiries" gmail.com',
     '"faceless digital marketing" course gmail.com', '"master resell rights" course gmail.com',
 ]
-COUNTRIES = ["us", "gb", "ca", "au", "us", "us", "gb", "nz", "ie"]
+COUNTRIES = ["us"]   # the Serper plan refuses other Google countries; US results are mostly US, UK, Canada and Australia sellers
 
 
 # ----------------------------------------------------------------------------------------------- small helpers
@@ -421,7 +421,7 @@ def scout(limit=40, budget=8):
                 body = e.read().decode("utf-8", "ignore")[:160]
             except Exception:
                 pass
-            print(f"search failed (HTTP {e.code}: {body})")
+            print(f"search failed (HTTP {e.code}: {body}) for: {q} [{gl}]")
             if e.code in (401, 403) or "credit" in body.lower():
                 break   # no credits or a bad key: stop searching this run
             continue
