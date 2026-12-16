@@ -1231,7 +1231,11 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   /* ---------- tabs ---------- */
   const tabs = [...document.querySelectorAll("[data-tab]")];
   document.getElementById("attn").addEventListener("toggle", e => { if (!e.target.open) local.set("scout-dash-attn-seen", "1"); });
-  if (document.querySelector('script[src*="/.netlify/scripts/hud"]') || location.hostname.endsWith("iffystudio.site")) document.body.classList.add("nf-badge");
+  // Netlify's free-plan badge: leave a strip under the bar only when the badge is really on the page (it isn't when the
+  // site is served from Cloudflare), so the bar otherwise sits flat on the bottom edge like a phone app
+  const nfBadge = () => [...document.body.children].some(el => /netlify/i.test(el.id + " " + el.className + " " + (el.getAttribute("href") || "")) && el.getBoundingClientRect().height > 0);
+  const nfCheck = () => { document.body.classList.toggle("nf-badge", nfBadge()); moveInk(); };
+  nfCheck(); [800, 2500, 6000].forEach(t => setTimeout(nfCheck, t));
   const ink = document.querySelector(".tab-ink");
   const MORE_TABS = { portfolio: "Your portfolio pages and how they're doing", upload: "Send new samples and publish them", health: "Mailboxes, deliverability and checks" };
   function syncMore(name) {
