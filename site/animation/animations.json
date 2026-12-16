@@ -141,5 +141,16 @@
   "audio": true,
   "mp4": "animation/ability-system-studio.mp4",
   "poster": "animation/ability-system-studio.jpg"
+ },
+ {
+  "slug": "shadow-ability-test",
+  "title": "Shadow ability test",
+  "caption": "A shadow-spike effect and ability bar tested against a red target dummy inside Roblox Studio.",
+  "group": "process",
+  "seconds": 24,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/shadow-ability-test.mp4",
+  "poster": "animation/shadow-ability-test.jpg"
  }
 ]
