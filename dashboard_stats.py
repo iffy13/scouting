@@ -241,6 +241,29 @@ def learning(leads):
     return out
 
 
+def activity(leads):
+    """Everything that happened today (Lagos day), newest first: first emails and follow-ups (which mailbox, who),
+    replies, bounces, and how many leads were scouted from each source."""
+    import lead_report
+    now = datetime.now(timezone.utc) + timedelta(hours=1)
+    today = now.date().isoformat()
+    ev, scouted = [], {}
+    for l in leads:
+        who = l.get("channel") or l.get("game") or l.get("name") or (l.get("email") or "").split("@")[0]
+        src = lead_report.where(l)[0]
+        for field, kind in (("sent_at", "sent"), ("followup_at", "followup"), ("replied_at", "reply")):
+            t = l.get(field)
+            if t and _day(t) == today:
+                if kind == "sent" and l.get("status") == "bounced":
+                    kind = "bounced"
+                ev.append([str(t)[:19], kind, (l.get("sender") or "").split("@")[0], who[:60], src, l.get("niche", "")])
+        if str(l.get("found") or "")[:10] == today:
+            scouted[src] = scouted.get(src, 0) + 1
+    ev.sort(key=lambda e: e[0], reverse=True)
+    return {"day": today, "events": ev[:400], "scouted": sorted(scouted.items(), key=lambda x: -x[1]),
+            "counts": {k: sum(1 for e in ev if e[1] == k) for k in ("sent", "followup", "reply", "bounced")}}
+
+
 def box_days(leads, days=14):
     """Per mailbox, per day (Lagos), for the last two weeks: first emails sent, bounces among them, replies received."""
     now = datetime.now(timezone.utc) + timedelta(hours=1)
@@ -384,6 +407,7 @@ def build():
         "lead_index": lead_index(leads),
         "learning": learning(leads),
         "box_days": box_days(leads),
+        "activity": activity(leads),
         "funnel_by": funnel_by(leads),
         "upcoming": upcoming(leads),
         "spamtest": spamtest(),

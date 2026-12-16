@@ -65,6 +65,20 @@ def extra_accounts() -> Dict[str, Dict[str, Any]]:
                 out[addr] = cfg
         except Exception as e:
             print(f"MAILBOX_{i}_JSON could not be read ({type(e).__name__})")
+    # mailboxes added in the dashboard (Controls, Mailboxes, Add a mailbox): kept in the encrypted settings (HQ_STATE)
+    try:
+        import hq_state
+        for addr, c in (hq_state.load().get("mailbox_logins") or {}).items():
+            addr = str(addr).strip().lower()
+            if not c or c.get("off") or addr in out:
+                continue
+            cfg = {**PRESETS.get(str(c.get("provider", "google")).lower(), {}), "password": str(c.get("password", "")).replace(" ", "")}
+            if c.get("user"):
+                cfg["user"] = str(c["user"]).strip()
+            if cfg.get("host") and cfg["password"]:
+                out[addr] = cfg
+    except Exception as e:
+        print(f"dashboard mailboxes could not be read ({type(e).__name__})")
     return out
 
 

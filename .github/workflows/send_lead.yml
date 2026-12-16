@@ -14,7 +14,7 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  actions: write     # reads the other Send now runs, and starts a dashboard refresh when the batch is done
 
 
 jobs:

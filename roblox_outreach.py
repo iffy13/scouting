@@ -306,8 +306,24 @@ HOLD_PITCHES = {x.strip() for x in (os.getenv("HOLD_PITCHES") or
                 if x.strip() and x.strip().lower() != "none"}
 
 
+_holds = {}
+
+
+def holds():
+    """Pitches on hold: the dashboard's list (Controls, Scouting, Pitches on hold) when saved, else HOLD_PITCHES."""
+    if "v" not in _holds:
+        try:
+            import hq_state
+            h = hq_state.load().get("holds")
+            _holds["v"] = {str(x) for x in h} if isinstance(h, list) else HOLD_PITCHES
+        except Exception:
+            _holds["v"] = HOLD_PITCHES
+    return _holds["v"]
+
+
 def held_pitch(lead):
     """The reason a lead waits for a sample (its line of work, or its kind of business for AI video), or ""."""
+    HOLD_PITCHES = holds()
     n = (lead.get("niche") or "").lower()
     if n in HOLD_PITCHES:
         return n
@@ -1853,8 +1869,9 @@ def dashboard_followups(svc, leads, boxes, left):
     return sent
 
 
-def refresh_dashboard():
-    """New replies: rebuild the dashboard now instead of waiting up to 3 hours."""
+def refresh_dashboard(why="new replies"):
+    """Rebuild the dashboard data now (new replies, a finished Send now batch, or a sending run that sent emails)
+    instead of waiting for the 6-hourly refresh."""
     repo, tok = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
     if not (repo and tok):
         return
@@ -1864,7 +1881,7 @@ def refresh_dashboard():
                                      data=json.dumps({"ref": "main"}).encode(), method="POST",
                                      headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
         urllib.request.urlopen(req, timeout=20)
-        print("dashboard refresh started (new replies)")
+        print(f"dashboard refresh started ({why})")
     except Exception as e:
         print(f"dashboard refresh not started ({type(e).__name__})")
 
@@ -2439,6 +2456,15 @@ def run():
         digest.bump(emails_sent=len(report["first"]), followups=report["followups"],
                     replies=len(report["replied"]), bounces=report["bounced"])
         sending_notes(leads, boxes, caps, report)
+        if report["first"] or report["followups"]:   # keep the dashboard's Today and Activity current, at most every 30 minutes
+            flag = os.path.join(STATE_DIR, "last_refresh.txt")
+            try:
+                last = float(open(flag).read())
+            except Exception:
+                last = 0
+            if time.time() - last > 1800:
+                refresh_dashboard("emails sent")
+                open(flag, "w").write(str(time.time()))
 
 
 def sending_notes(leads, boxes, caps, report):

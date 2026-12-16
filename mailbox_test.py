@@ -48,8 +48,15 @@ def check():
         who = f"{mask(addr)} (login {mask(cfg.get('user', addr))}, {cfg.get('host')})"
         print(f"{who}: {'logs in OK' if not err else err}")
         lines.append(f"{addr}: {'connected, login OK' if not err else 'NOT connected: ' + err}")
-    digest.urgent("Mailbox check:\n" + ("\n".join(lines) or "No own-domain mailboxes found."))
-    return 0
+    bad = [l for l in lines if "NOT connected" in l]
+    digest.urgent("Mailbox check:\n" + ("\n".join(lines) or "No own-domain mailboxes found."), kind="none")
+    try:
+        import notify
+        notify.push("problem" if bad else "other", f"Mailbox check: {len(lines) - len(bad)} of {len(lines)} log in",
+                    " ".join(bad)[:300] if bad else "Every sending mailbox logs in.", urgent=True)
+    except Exception as e:
+        print(f"notification skipped ({type(e).__name__})")
+    return 1 if bad or not lines else 0   # the dashboard reads a failed run as "a mailbox doesn't log in"
 
 
 # Inbox placement test: each address gets a different email, changing one thing at a time, so you can see what

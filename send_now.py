@@ -185,6 +185,8 @@ def main():
         notify.push("sending", title, body, tag="sendnow-" + os.getenv("GITHUB_RUN_ID", "local"), urgent=True)
     except Exception as e:
         print(f"send-now notification skipped ({type(e).__name__})")
+    if sent:
+        o.refresh_dashboard("Send now batch done")   # the dashboard's Today and Activity show these within a few minutes
     return 0 if sent and not failed else (2 if sent else 1)   # 2: some sent, some not (Telegram lists which)
 
 

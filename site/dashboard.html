@@ -454,6 +454,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .bigres { display: flex; gap: 14px; align-items: center; }
 .bigres .badge2 { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; flex: none; background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); }
 .bigres b { font: 700 20px/1.2 "Space Grotesk", sans-serif; }
+.act-row { display: grid; grid-template-columns: 64px 16px minmax(0, 1fr); gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.act-row .t { color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; } .act-row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-row .n small { display: block; color: var(--mute); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.act-row .b { color: var(--mute); font-size: 12px; }
 .today { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .today > button, .today > div { text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; color: var(--ink); font: inherit; cursor: pointer;
   display: flex; flex-direction: column; gap: 2px; min-height: 0; transition: transform .15s, border-color .15s; }
@@ -687,6 +691,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <div class="card b12" id="today-card"><div class="chart-head"><h2>Today</h2><span class="muted" id="today-at"></span></div>
           <div class="today" id="today"></div>
           <div class="jobs" id="jobs"></div></div>
+        <details class="card b12 fold" id="act-card"><summary><h2>Today's activity</h2><span class="muted" id="act-sum"></span></summary>
+          <div id="act-scouted" class="chips" style="margin:4px 0 10px"></div>
+          <div id="act-list"></div></details>
         <details class="card attn b12" id="attn" hidden><summary id="attn-sum"></summary><div id="alerts"></div></details>
         <div class="card hero b8">
           <div class="ring" id="ring"></div>
@@ -898,18 +905,19 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <p class="muted" style="margin-bottom:0">New mailboxes warm up by themselves: 10 emails on day one, 3 more each day, up to their limit. Follow-ups always come from the mailbox that wrote first. Change what each mailbox does in Controls, Mailboxes.</p>
       </div>
       <div class="card" style="margin-top:14px">
-        <details><summary class="linkbtn" style="cursor:pointer;font-size:15px">Add another sending mailbox</summary>
-        <p style="margin-top:10px">Each mailbox must be a real account with its own login on your domain. Extra addresses that forward to your Gmail share its limit, so they add nothing, and the system leaves them out.</p>
-        <ol class="steps">
-          <li>Create the mailbox with a provider that gives SMTP access and DKIM on your domain. Cheapest: <b>Zoho Mail Lite</b> (about $1 per mailbox a month). Or Google Workspace (about $7 per mailbox a month). Check current prices on their sites.</li>
-          <li>Moving your domain's mail to that provider replaces the Cloudflare forwarding. Move samuel@ there too, so all replies land in one place. Send Claude the setup screen before changing DNS.</li>
-          <li>Turn on DKIM in the provider and add its TXT record in Cloudflare.</li>
-          <li>Create an app password for the mailbox (in its security settings).</li>
-          <li>In GitHub, Settings, Secrets and variables, Actions, add a secret named <code>MAILBOX_2_JSON</code> (then <code>MAILBOX_3_JSON</code> and so on, up to 6) with:<br>
-            <code>{"email": "hello@iffystudio.site", "provider": "zoho", "password": "the app password"}</code><br>
-            <span class="muted">provider is <code>zoho</code>, <code>zoho_eu</code> or <code>google</code>.</span></li>
-          <li>It shows up above after the next sending run, and starts at 10 emails a day.</li>
-        </ol></details>
+        <details id="mbx-add"><summary class="linkbtn" style="cursor:pointer;font-size:15px">Add a sending mailbox</summary>
+        <p style="margin-top:10px">For an address on your domain that sends through a Gmail (Send mail as) or through Zoho. First set up the address in Gmail or Zoho and create an app password there. The password is saved encrypted with your dashboard password and is only used by the sending runs.</p>
+        <div class="form-grid">
+          <div class="field"><label for="mbx-email">Address</label><input id="mbx-email" type="email" placeholder="sales@iffystudio.site" autocomplete="off"></div>
+          <div class="field"><label for="mbx-provider">Sends through</label><select id="mbx-provider"><option value="google">Gmail (Send mail as)</option><option value="zoho">Zoho Mail</option><option value="zoho_eu">Zoho Mail (EU)</option></select></div>
+          <div class="field"><label for="mbx-user">Login (the Gmail or Zoho address it sends from)</label><input id="mbx-user" type="email" placeholder="yourname@gmail.com" autocomplete="off"></div>
+          <div class="field"><label for="mbx-pass">App password</label><input id="mbx-pass" type="password" placeholder="16 letters" autocomplete="new-password"></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="mbx-save">Add mailbox</button></div>
+        <div id="mbx-list" style="margin-top:12px"></div>
+        <p class="hint">It starts on the next sending run at 10 emails a day and warms up by itself. Give it lines of work above. Replies reach the Inbox once the address forwards to its Gmail (Cloudflare, Email Routing).</p>
+        </details>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" id="mbx-check">Check all mailbox logins</button><span class="hint" id="mbx-check-log"></span></div>
       </div>
     </section>
 
@@ -1000,6 +1008,26 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           <div id="mb-list"></div>
           <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="mb-save">Save mailboxes</button><button class="btn" type="button" id="mb-undo">Undo</button></div>
           <div class="log" id="mb-log"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px" id="scout-card">
+          <details class="fold"><summary><h2>Scouting</h2><span class="muted" id="scout-sum"></span></summary>
+          <h3 style="margin:4px 0 6px">Small creators who post often</h3>
+          <div class="switch" style="margin:0 0 8px"><div><b>Find small creators</b><div class="muted">YouTube channels that upload very regularly, any niche, each pitched what fits them.</div></div>
+            <label class="toggle"><input type="checkbox" id="sc-daily-on"><i></i></label></div>
+          <div class="form-grid">
+            <div class="field"><label for="sc-min">Fewest subscribers</label><input id="sc-min" type="number" min="0" step="100" placeholder="300"></div>
+            <div class="field"><label for="sc-max">Most subscribers</label><input id="sc-max" type="number" min="1000" step="1000" placeholder="50000"></div>
+            <div class="field"><label for="sc-30d">Posts often: of their last 10 videos, this many in the last 30 days</label><input id="sc-30d" type="number" min="1" max="10" placeholder="8"></div>
+          </div>
+          <h3 style="margin:14px 0 6px">Countries that are never emailed</h3>
+          <div class="field"><input id="sc-lowpay" type="text" placeholder="IN, PK, BD"><small>Two-letter codes, comma separated. Germany, Austria and Korea are always skipped too (consent laws).</small></div>
+          <h3 style="margin:14px 0 6px">Pitches on hold</h3>
+          <p class="hint" style="margin:0 0 6px">Tap to switch between sending (✓) and on hold. Held pitches have no matching sample on your portfolio yet. Their leads stay saved and go out once you switch them off hold (after adding the sample). Job posts are never held.</p>
+          <div class="chips2" id="sc-holds"></div>
+          <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="sc-save">Save scouting</button></div>
+          <div class="log" id="sc-log"></div>
+          </details>
         </div>
 
         <div class="card" style="margin-top:14px" id="push-card">
@@ -1437,9 +1465,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
     renderSpamTest(s.spamtest);
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
-    drawPrices();
+    drawPrices(); drawMbx(); drawScout();
     drawPush();
-    try { renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
+    try { renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
     // portfolio
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
@@ -1977,6 +2005,24 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (go === "attn") { const a = $("attn"); if (a && !a.hidden) { a.open = true; a.scrollIntoView({ behavior: "smooth" }); } return; }
     show(go);
   });
+
+  /* ---------- today's activity: every email sent, reply, bounce, and leads scouted (from the dashboard data) ---------- */
+  let ACT_ALL = false;
+  function renderActivity() {
+    const a = DATA.activity; if (!$("act-card")) return;
+    if (!a) { $("act-sum").textContent = "after the next refresh"; return; }
+    const c = a.counts || {}, sc = (a.scouted || []).reduce((t, x) => t + x[1], 0);
+    $("act-sum").textContent = `${fmt(c.sent || 0)} first emails · ${fmt(c.followup || 0)} follow-ups · ${fmt(c.reply || 0)} replies · ${fmt(sc)} scouted`;
+    $("act-scouted").innerHTML = (a.scouted || []).length ? `<span class="muted" style="font-size:12px">Scouted today:</span> ` + a.scouted.map(([s, n]) => `<span class="chip">${esc(stripTool(s).split(" (")[0])} <b>${n}</b></span>`).join("") : "";
+    const ICON = { sent: ["✉", "var(--accent)", "first email"], followup: ["↩", "var(--warn)", "follow-up"], reply: ["★", "var(--good)", "replied"], bounced: ["✕", "var(--bad)", "bounced"] };
+    const ev = a.events || [], show = ACT_ALL ? ev : ev.slice(0, 25);
+    const t = iso => new Date(iso + (/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? "" : "Z")).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    $("act-list").innerHTML = ev.length ? show.map(e => { const [ic, col, lab] = ICON[e[1]] || ["·", "var(--mute)", e[1]];
+        return `<div class="act-row"><span class="t">${t(e[0])}</span><span style="color:${col}" title="${lab}">${ic}</span><span class="n">${esc(e[3])}<small>${lab}${e[2] ? (e[1] === "reply" ? " to " : " from ") + esc(e[2]) + "@" : ""} · ${esc(stripTool(e[4]).split(" (")[0])}</small></span></div>`; }).join("")
+        + (ev.length > 25 && !ACT_ALL ? `<button class="btn sm" type="button" id="act-more" style="margin-top:8px">Show all ${fmt(ev.length)}</button>` : "")
+      : `<p class="muted">Nothing sent yet today${DATA.generated_at ? ` (data ${ago(DATA.generated_at)})` : ""}.</p>`;
+  }
+  $("act-list").addEventListener("click", e => { if (e.target.id === "act-more") { ACT_ALL = true; renderActivity(); } });
 
   /* ---------- live status of the background jobs (GitHub, when connected) ---------- */
   let JOBSTATE = { at: 0, stopped: false };
@@ -2814,6 +2860,81 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const ok = await saveHQ(h => { h.test_results = h.test_results || {}; h.test_results[id] = v; }, `Marked: ${TPLACE[v][0]}`);
     if (ok) drawTests();
   });
+
+  /* ---------- scouting settings and pitches on hold (HQ.scout, HQ.holds; read by the scout and the sending runs) ---------- */
+  const LOWPAY_DEFAULT = "IN,PK,BD,NP,LK,PH,ID,EG,VN,MM,KH,AF,NG,GH,KE,ET,UG,TZ,DZ,MA,TN";
+  const HOLDABLE = [["fivem", "FiveM development"], ["uefn", "Fortnite UEFN"], ["discord", "Discord bots"], ["mc_server", "Minecraft servers"], ["edu", "Roblox class promos"],
+    ["book", "AI video: book trailers"], ["real estate", "AI video: real estate"], ["app", "AI video: apps"], ["software", "AI video: software"], ["course", "AI video: courses"],
+    ["fitness", "AI video: fitness"], ["podcast", "AI video: podcasts"], ["hotel", "AI video: hotels"], ["local business", "AI video: local businesses"], ["event", "AI video: events"],
+    ["channel", "AI video: faceless channels"], ["vtuber", "VTuber models"], ["minis", "Miniatures"]];
+  const HOLD_DEFAULT = ["fivem", "uefn", "discord", "mc_server", "edu", "book", "real estate", "app", "software", "course", "fitness", "podcast", "hotel", "local business", "event"];
+  let SC_HOLDS = null;
+  function drawScout() {
+    if (!$("scout-card")) return;
+    const sc = HQ.scout || {}, d = sc.daily || {};
+    $("sc-daily-on").checked = d.on !== false;
+    $("sc-min").value = d.min_subs || ""; $("sc-max").value = d.max_subs || ""; $("sc-30d").value = d.min_30d || "";
+    $("sc-lowpay").value = (Array.isArray(sc.low_pay) ? sc.low_pay.join(",") : LOWPAY_DEFAULT).replace(/,/g, ", ");
+    SC_HOLDS = new Set(Array.isArray(HQ.holds) ? HQ.holds : HOLD_DEFAULT);
+    drawHolds();
+    $("scout-sum").textContent = `${SC_HOLDS.size} on hold · small creators ${d.on === false ? "off" : "on"}`;
+  }
+  // pressed (bright) = being sent; dimmed "on hold" = waiting for a sample
+  function drawHolds() { $("sc-holds").innerHTML = HOLDABLE.map(([k, l]) => `<button class="btn sm" type="button" data-hold="${esc(k)}" aria-pressed="${!SC_HOLDS.has(k)}" style="${SC_HOLDS.has(k) ? "opacity:.65" : ""}">${SC_HOLDS.has(k) ? "" : "✓ "}${esc(l)}${SC_HOLDS.has(k) ? " · on hold" : ""}</button>`).join(""); }
+  $("sc-holds").addEventListener("click", e => { const b = e.target.closest("[data-hold]"); if (!b) return; const k = b.dataset.hold; SC_HOLDS.has(k) ? SC_HOLDS.delete(k) : SC_HOLDS.add(k); drawHolds(); });
+  $("sc-save").addEventListener("click", async () => {
+    const codes = $("sc-lowpay").value.toUpperCase().split(/[\s,]+/).filter(Boolean);
+    if (codes.some(c => !/^[A-Z]{2}$/.test(c))) { $("sc-log").className = "log bad"; $("sc-log").textContent = "Country codes are two letters, like PK or BD."; return; }
+    const n = v => { const x = parseInt(v, 10); return x > 0 ? x : null; };
+    const daily = { on: $("sc-daily-on").checked, min_subs: n($("sc-min").value), max_subs: n($("sc-max").value), min_30d: n($("sc-30d").value) };
+    const ok = await saveHQ(h => { h.scout = { ...(h.scout || {}), daily, low_pay: codes }; h.holds = [...SC_HOLDS]; }, "Scouting saved");
+    $("sc-log").className = ok ? "log ok" : "log bad"; $("sc-log").textContent = ok ? "Saved. The next scout and sending runs use it." : "Couldn't save. Try again.";
+    drawScout();
+  });
+
+  /* ---------- sending mailboxes added from the dashboard (saved encrypted in HQ.mailbox_logins) ---------- */
+  function drawMbx() {
+    if (!$("mbx-list")) return;
+    const ml = HQ.mailbox_logins || {};
+    $("mbx-list").innerHTML = Object.keys(ml).length ? Object.entries(ml).map(([a, c]) => `<div class="srow"><b>${esc(a)}</b>
+      <button class="btn sm danger" type="button" data-mbx-del="${esc(a)}">Remove</button>
+      <span class="muted">via ${esc(c.user || a)} · ${esc(c.provider === "google" ? "Gmail" : "Zoho")} · added ${esc(day(c.at || ""))}</span></div>`).join("")
+      : `<p class="muted" style="margin:0">Mailboxes added here are listed here. Older ones set up in GitHub keep working too.</p>`;
+  }
+  $("mbx-save").addEventListener("click", async () => {
+    const email = $("mbx-email").value.trim().toLowerCase(), user = $("mbx-user").value.trim().toLowerCase(), pass = $("mbx-pass").value.replace(/\s+/g, ""), provider = $("mbx-provider").value;
+    const dom = ((DATA.health || {}).mailbox || "").split("@")[1] || "iffystudio.site";
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) { toast("Enter the full address, like sales@" + dom, "warn"); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(user)) { toast("Enter the Gmail or Zoho address it sends from", "warn"); return; }
+    if (pass.length < 8) { toast("Paste the app password (16 letters for Gmail)", "warn"); return; }
+    const ok = await saveHQ(h => { h.mailbox_logins = { ...(h.mailbox_logins || {}), [email]: { provider, user, password: pass, at: new Date().toISOString() } };
+      h.mailboxes = h.mailboxes || {}; }, `${email} added`);
+    if (ok) { $("mbx-pass").value = ""; $("mbx-email").value = ""; $("mbx-user").value = ""; drawMbx(); runMbxCheck(); }
+  });
+  $("mbx-list").addEventListener("click", async e => {
+    const b = e.target.closest("[data-mbx-del]"); if (!b) return;
+    if (!confirm(`Remove ${b.dataset.mbxDel}? It stops sending; emails it already sent keep their follow-ups only if another mailbox can't take them.`)) return;
+    await saveHQ(h => { const m = { ...(h.mailbox_logins || {}) }; delete m[b.dataset.mbxDel]; h.mailbox_logins = m; }, "Mailbox removed");
+    drawMbx();
+  });
+  async function runMbxCheck() {
+    const log = $("mbx-check-log");
+    if (!token) { log.textContent = "Connect GitHub above first."; return; }
+    log.textContent = "Checking every mailbox's login (sends nothing)…";
+    const t0 = Date.now();
+    try {
+      await gh(`/actions/workflows/test_email.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { check: true } }) });
+      for (let i = 0; i < 60; i++) {
+        await sleep(5000);
+        const r = await gh(`/actions/workflows/test_email.yml/runs?per_page=3`), run = ((await r.json()).workflow_runs || []).find(x => new Date(x.created_at) >= t0 - 60e3);
+        if (!run || run.status !== "completed") continue;
+        log.textContent = run.conclusion === "success" ? "✓ Every mailbox logs in." : "A mailbox doesn't log in. The notification (and Telegram) says which: usually a mistyped app password.";
+        return;
+      }
+      log.textContent = "Still checking. The result comes as a notification.";
+    } catch (e) { log.textContent = `Didn't start: ${e.message}`; }
+  }
+  $("mbx-check").addEventListener("click", runMbxCheck);
 
   /* ---------- phone notifications (Web Push; the background jobs send them through notify.py) ---------- */
   const PUSH_KINDS = [["reply", "Replies"], ["sending", "Sending started / done"], ["job", "Job posts"], ["problem", "Problems"], ["scout", "Scouting results"]];
