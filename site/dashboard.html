@@ -165,6 +165,16 @@ svg rect.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: 
 .mk-pick { display: flex; gap: 6px; flex-wrap: wrap; }
 .mk-pick button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .mk-body textarea { width: 100%; min-height: 150px; box-sizing: border-box; font: inherit; font-size: 14px; }
+.niche-list { display: grid; gap: 6px; margin-top: 10px; }
+.niche-row { display: grid; gap: 5px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit; cursor: pointer; }
+.niche-row .nr-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.niche-row .nr-top b { font-weight: 600; overflow-wrap: anywhere; }
+.niche-row .nr-n { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.niche-row .nr-bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.niche-row .nr-bar i { display: block; height: 100%; background: var(--grad); border-radius: 4px; }
+.niche-row .nr-sub { font-size: 12px; color: var(--mute); }
+.niche-row .nr-sub em { font-style: normal; color: var(--good); font-weight: 600; }
+.tile-sub { display: block; margin-top: 3px; font-size: 11px; line-height: 1.35; color: var(--mute); }
 .fromlist { display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
 .fromopt { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 14px; cursor: pointer; }
 .fromopt:has(input:checked) { border-color: var(--accent, #5eead4); }
@@ -787,6 +797,20 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <div class="log" id="mk-log"></div>
       </div>
       <div class="card">
+        <details id="mk-set"><summary class="chart-head" style="cursor:pointer;list-style:none"><h2 style="margin:0">Settings</h2><span class="muted">daily limit, hours, pause</span></summary>
+          <div class="switch" style="margin-top:12px"><div><b>Buyer emails are on</b><div class="muted">Turn off to stop all buyer emails. Replies are still read and shown here.</div></div>
+            <label class="toggle"><input type="checkbox" id="mk-on" aria-label="Buyer emails on"><i></i></label></div>
+          <div class="form-grid" style="margin-top:12px">
+            <div class="field"><label for="mk-first">Emails on the first day</label><input id="mk-first" type="number" min="1" max="50"></div>
+            <div class="field"><label for="mk-step">More each day</label><input id="mk-step" type="number" min="0" max="20"><small>0 keeps it at the same number every day.</small></div>
+            <div class="field"><label for="mk-max">Most a day</label><input id="mk-max" type="number" min="5" max="150"><small>Above 100 a day from one Gmail raises spam risk.</small></div>
+            <div class="field"><label>Sending hours (Lagos time)</label><div class="row" style="flex-wrap:nowrap"><input id="mk-from" type="number" min="0" max="23"><span class="muted">to</span><input id="mk-to" type="number" min="1" max="24"></div><small>Default 14:00 to 23:00: daytime in the US and UK.</small></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="mk-save">Save</button></div>
+          <div class="log" id="mk-set-log"></div>
+        </details>
+      </div>
+      <div class="card">
         <div class="seg" id="mk-seg" role="group" aria-label="Show"><button type="button" data-f="replied" aria-pressed="true">Replied</button><button type="button" data-f="sent" aria-pressed="false">Emailed</button><button type="button" data-f="new" aria-pressed="false">Ready</button><button type="button" data-f="all" aria-pressed="false">All</button></div>
         <div id="mk-list" style="margin-top:12px"></div>
       </div>
@@ -814,6 +838,11 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     </section>
 
     <section data-panel="leads" hidden>
+      <div class="card" id="niche-card">
+        <div class="chart-head"><h2 style="margin:0">Your leads by niche</h2><span class="muted" id="niche-sum"></span></div>
+        <div class="niche-list" id="niche-all"></div>
+        <p class="hint" style="margin-top:8px">Waiting: found and not emailed yet. Tap a niche to see its leads.</p>
+      </div>
       <div class="card">
         <h2>Find a lead</h2>
         <input id="lq" type="search" placeholder="Name, email, website or niche" aria-label="Search all leads" autocomplete="off">
@@ -1311,6 +1340,27 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       return `<tr><td>${esc(k)}</td><td class="n">${fmt(e)}</td><td class="n"><span class="rate"><i style="width:${Math.min(100, pct * 3)}%"></i></span>${fmt(r)}${e ? ` · ${pct}%` : ""}</td><td class="n">${fmt(w)}</td></tr>`;
     }).join("") || `<tr><td colspan="4" class="muted">Nothing yet.</td></tr>`);
   }
+  // every niche being scouted, with the digital-marketer line as its own row
+  function drawNicheAll(s) {
+    const el = $("niche-all"); if (!el) return;
+    const rows = (s.niches || []).map(r => ({ key: r[0], name: NICHE_LABEL[r[0]] || r[0], total: r[5] ?? (r[1] + r[3]), today: r[6] || 0, waiting: r[3], emailed: r[1], replied: r[2] }));
+    const M = s.marketers || {}, T = M.totals || {};
+    if (M.leads && M.leads.length) rows.push({ key: "@market", name: "Digital marketers (buyer emails)", total: M.leads.length, today: M.found_today || 0, waiting: T.new || 0, emailed: (T.sent || 0) + (T.replied || 0) + (T.bounced || 0), replied: T.replied || 0 });
+    rows.sort((a, b) => b.total - a.total);
+    const sum = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
+    $("niche-sum").textContent = `${fmt(sum("total"))} leads · ${fmt(sum("today"))} found today`;
+    const max = Math.max(1, ...rows.map(r => r.total));
+    const allN = rows.length, showAll = drawNicheAll.all;
+    el.innerHTML = rows.slice(0, showAll ? 999 : 5).map(r => `<button type="button" class="niche-row" data-niche="${esc(r.key)}"><span class="nr-top"><b>${esc(r.name)}</b><span class="nr-n">${fmt(r.total)}</span></span>
+      <span class="nr-bar"><i style="width:${Math.max(2, Math.round(100 * r.total / max))}%"></i></span>
+      <span class="nr-sub">${r.today ? `<em>+${fmt(r.today)} today</em> · ` : ""}${fmt(r.waiting)} waiting · ${fmt(r.emailed)} emailed · ${fmt(r.replied)} replied</span></button>`).join("") + (allN > 5 ? `<button type="button" class="linkbtn" id="niche-more">${showAll ? "Show fewer" : `Show all ${allN} niches`}</button>` : "") || `<p class="muted">No leads yet.</p>`;
+  }
+  document.addEventListener("click", e => {
+    if (e.target.id === "niche-more") { drawNicheAll.all = !drawNicheAll.all; drawNicheAll(DATA); return; }
+    const r = e.target.closest("[data-niche]"); if (!r) return;
+    if (r.dataset.niche === "@market") { show("market"); return; }
+    const q = $("lq"); if (q) { q.value = r.dataset.niche; q.dispatchEvent(new Event("input", { bubbles: true })); q.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  });
   function simple(el, rows, label, unit) {
     const max = Math.max(1, ...rows.map(r => r[1]));
     el.innerHTML = `<tr><th>${label}</th><th class="n">${unit}</th></tr>` + (rows.map(([k, n]) =>
@@ -1533,6 +1583,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     // leads
     table($("sources"), (s.sources || []).map(r => [stripTool(r[0]), ...r.slice(1)]), "Source");
     table($("niches"), (s.niches || []).map(r => [NICHE_LABEL[r[0]] || r[0], ...r.slice(1)]), "Niche");
+    drawNicheAll(s);
     table($("countries"), s.countries || [], "Country");
     table($("languages"), s.languages || [], "Language");
     if (!HQ_LIVE) HQ = normHQ(s.hq);
@@ -1544,7 +1595,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
     drawPrices(); drawMbx(); drawScout();
     drawPush();
-    try { syncMore(); renderMarket(); renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
+    try { syncMore(); renderMarket(); drawMkSet(); renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
     // portfolio
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
@@ -2062,9 +2113,10 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       [hot.length ? "bad" : "good", hot.length, hot.length === 1 ? "hot reply to answer" : "hot replies to answer", "inbox-hot"],
       [late.length ? "warn" : "good", late.length, "waiting over a day", "inbox-open"],
       [fus ? "warn" : "good", fus, fus === 1 ? "follow-up due" : "follow-ups due", "inbox-fu"],
-      ["", fmt((boxes.reduce((a, m) => a + (m.sent_today || 0), 0) || ((DATA.today || {}).sent || 0) + ((DATA.today || {}).followups || 0)) + ((DATA.marketers || {}).sent_today || 0)), "emailed today in total, all mailboxes (Send now included)", "health"],
-      ...(DATA.marketers && DATA.marketers.cap ? [[DATA.marketers.sent_today >= DATA.marketers.cap ? "good" : "", `${fmt(DATA.marketers.sent_today || 0)}<small style="font-size:14px;color:var(--mute)"> / ${fmt(DATA.marketers.cap)}</small>`, `sent from ${esc(DATA.marketers.box || "admin")}@ today (buyer emails)`, "market"]] : []),
-      ...boxes.map(m => [m.sent_today >= (m.base_cap ?? m.cap) ? "good" : "", `${fmt(m.sent_today || 0)}<small style="font-size:14px;color:var(--mute)"> / ${fmt(m.base_cap ?? m.cap)}</small>`, `sent from ${esc(m.address.split("@")[0])}@ today`, "health"]),
+      (() => { const MK = DATA.marketers || {}, parts = boxes.map(m => [m.address.split("@")[0], m.sent_today || 0, m.base_cap ?? m.cap]);
+        if (MK.cap) parts.push([MK.box || "admin", MK.sent_today || 0, MK.cap]);
+        const total = parts.reduce((a, p) => a + p[1], 0) || ((DATA.today || {}).sent || 0) + ((DATA.today || {}).followups || 0);
+        return ["", fmt(total), `emailed today<small class="tile-sub">${parts.map(([n, v, c]) => `${esc(n)} ${fmt(v)}/${fmt(c)}`).join(" · ")}</small>`, "health"]; })(),
       [jobs ? "good" : "", jobs, jobs === 1 ? "job post found today" : "job posts found today", "leads"],
       ...(problems ? [["bad", problems, problems === 1 ? "problem to look at" : "problems to look at", "attn"]] : []),
     ];
@@ -3020,7 +3072,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (!leads.length) { $("mk-stats").innerHTML = ""; $("mk-health").textContent = ""; list.innerHTML = `<p class="muted">No sellers yet. The first scouting run fills this in (it runs every hour from 2 pm to 10 pm Lagos time), or tap Scout more now.</p>`; return; }
     const st = [[`${fmt(M.sent_today)}<small style="font-size:13px;color:var(--mute)"> / ${fmt(M.cap)}</small>`, "emailed today"], [fmt(M.cap + (M.step || 7)), "tomorrow's limit"], [fmt(T.new), "ready to email"], [fmt(T.sent), "waiting for a reply"], [fmt(T.replied), "replied"], [fmt(T.bounced), "bounced"], [fmt(M.found_today), "found today"]];
     $("mk-stats").innerHTML = st.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
-    $("mk-health").textContent = M.health ? `Paused: ${M.health}.` : `Healthy. Starts at ${M.cap === 15 ? 15 : "15 on day one"}, then 7 more a day. Sending ${(M.hours || [13, 22]).map(h => `${(h + 1) % 24}:00`).join(" to ")} Lagos time (daytime in the US and UK). Stops for the day after 2 bounces.`;
+    $("mk-health").textContent = (HQ.marketers || {}).paused ?? M.paused ? "Paused in Settings below: no buyer emails go out." : M.health ? `Paused: ${M.health}.` : `Healthy. ${M.first || 15} on the first day, then ${M.step ?? 7} more a day, up to ${M.max || 80}. Sending ${(M.hours || [13, 22]).map(h => `${(h + 1) % 24}:00`).join(" to ")} Lagos time (daytime in the US and UK). Stops for the day after 2 bounces.`;
     document.querySelectorAll("#mk-seg [data-f]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.f === MK_F)));
     const rows = leads.filter(l => MK_F === "all" || l.status === MK_F || (MK_F === "sent" && l.status === "sent"));
     if (!rows.length) { list.innerHTML = `<p class="muted">${MK_F === "replied" ? "No replies yet. When a seller answers, they show here with your ready messages." : "Nothing here."}</p>`; return; }
@@ -3084,6 +3136,25 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       } catch (x) {}
     }
     st.textContent = "Still going. Check back in a minute."; send.disabled = false;
+  });
+  function drawMkSet() {
+    const M = DATA.marketers || {}, c = HQ.marketers || {};
+    if (!$("mk-first") || ($("mk-set").open && $("mk-set").dataset.dirty)) return;
+    const hrs = c.hours || M.hours || [13, 22];
+    $("mk-on").checked = !(c.paused ?? M.paused);
+    $("mk-first").value = c.start ?? M.first ?? 15; $("mk-step").value = c.step ?? M.step ?? 7; $("mk-max").value = c.max ?? M.max ?? 80;
+    $("mk-from").value = (+hrs[0] + 1) % 24; $("mk-to").value = ((+hrs[1] + 1) % 24) || 24;
+  }
+  $("mk-set").addEventListener("input", () => { $("mk-set").dataset.dirty = "1"; });
+  $("mk-save").addEventListener("click", async () => {
+    const n = id => parseInt($(id).value, 10), f = n("mk-from"), t = n("mk-to"), log = $("mk-set-log");
+    const v = { paused: !$("mk-on").checked, start: n("mk-first"), step: n("mk-step"), max: n("mk-max"), hours: [(f + 23) % 24, ((t + 23) % 24) || 24] };
+    if (!(v.start >= 1 && v.start <= 50 && v.step >= 0 && v.step <= 20 && v.max >= 5 && v.max <= 150 && f >= 0 && f <= 23 && t >= 1 && t <= 24 && f < t)) { log.className = "log bad"; log.textContent = "Check the numbers: first day 1 to 50, more each day 0 to 20, most a day 5 to 150, hours like 14 to 23 (start before end)."; return; }
+    if (v.max > 100 && !confirm("Over 100 a day from one Gmail raises the chance of landing in spam. Save anyway?")) return;
+    log.className = "log"; log.textContent = "Saving…";
+    const ok = await saveHQ(h => { h.marketers = { ...(h.marketers || {}), ...v }; }, "Buyer email settings saved");
+    delete $("mk-set").dataset.dirty;
+    log.className = ok ? "log ok" : "log bad"; log.textContent = ok ? `Saved. ${v.paused ? "Buyer emails are paused." : "The next hourly run uses it."}` : "Not saved.";
   });
   document.querySelectorAll("[data-mkrun]").forEach(b => b.addEventListener("click", async () => {
     if (!hasGH()) { toast("Connect GitHub in Controls first", "warn"); return; }

@@ -374,6 +374,7 @@ def marketers():
         import marketers as mk
     except Exception:
         return {}
+    mk.settings()
     leads, meta = mk.load("leads.json", []), mk.load("meta.json", {})
     mk.merge_replies(leads)
     cap, start = mk.cap_today(meta)
@@ -382,7 +383,8 @@ def marketers():
     rows = [{k: l.get(k) for k in keep if l.get(k) not in (None, "", [])} for l in leads]
     rows.sort(key=lambda r: (r.get("replied_at") or "", r.get("sent_at") or "", r.get("found") or ""), reverse=True)
     t = mk.today()
-    return {"cap": cap, "start": start, "step": mk.STEP, "sent_today": mk.sent_today(leads), "hours": mk.HOURS,
+    return {"cap": cap, "start": start, "step": mk.STEP, "first": mk.START, "max": mk.MAX, "paused": mk.PAUSED,
+            "sent_today": mk.sent_today(leads), "hours": mk.HOURS,
             "health": mk.health(leads, dict(meta)), "box": mk.BOX,
             "totals": {k: sum(1 for l in leads if l.get("status") == k) for k in ("new", "sent", "replied", "bounced", "skipped")},
             "found_today": sum(1 for l in leads if mk.day_of(l.get("found")) == t), "leads": rows[:400]}
@@ -406,6 +408,7 @@ def build():
             if d in daily:
                 daily[d][key] += 1
     emailed = lambda l: l.get("status") in ("sent", "followed_up", "replied", "bounced")
+    lagos_today = (now + timedelta(hours=1)).date().isoformat()
     by_src, by_niche, by_country, by_lang = defaultdict(Counter), defaultdict(Counter), defaultdict(Counter), defaultdict(Counter)
     for l in leads:
         st = l.get("status", "new")
@@ -417,7 +420,9 @@ def build():
             table[key]["replied"] += st == "replied"
             table[key]["waiting"] += st == "new"
             table[key]["bounced"] += st == "bounced"
-    rows = lambda t: sorted(([k, v["emailed"], v["replied"], v["waiting"], v["bounced"]] for k, v in t.items()), key=lambda r: (-r[1], -r[3]))
+            table[key]["total"] += 1
+            table[key]["today"] += _day(l.get("found")) == lagos_today if l.get("found") else 0
+    rows = lambda t: sorted(([k, v["emailed"], v["replied"], v["waiting"], v["bounced"], v["total"], v["today"]] for k, v in t.items()), key=lambda r: (-r[1], -r[3]))
     replies = sorted([l for l in leads if l.get("status") == "replied"], key=lambda l: l.get("replied_at", ""), reverse=True)[:20]
     today = (now + timedelta(hours=1)).date().isoformat()   # Lagos day
     try:

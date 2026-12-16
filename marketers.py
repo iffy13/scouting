@@ -600,6 +600,9 @@ def blocked(email):
 
 def send_share(force=False):
     leads, meta = load("leads.json", []), load("meta.json", {})
+    if PAUSED:
+        print("paused in the dashboard: nothing sent")
+        return 0
     cfg, me = account()
     if not cfg:
         print(f"The {BOX}@ mailbox isn't connected: nothing sent.")
@@ -615,10 +618,12 @@ def send_share(force=False):
     cap, start = cap_today(meta)
     done = sent_today(leads)
     hour = now().hour
-    if not (HOURS[0] <= hour < HOURS[1]) and not force:
-        print(f"outside sending hours ({HOURS[0]}:00-{HOURS[1]}:00 UTC); {done} of {cap} sent today")
+    f, t = HOURS
+    inside = f <= hour < t if f < t else (hour >= f or hour < t)   # a window can run past midnight UTC
+    if not inside and not force:
+        print(f"outside sending hours ({f}:00-{t}:00 UTC); {done} of {cap} sent today")
         return 0
-    runs_left = max(1, (HOURS[1] - hour) // 2)   # GitHub skips some hourly runs, so each run takes a double share
+    runs_left = max(1, ((t - hour) % 24 or 24) // 2)   # GitHub skips some hourly runs, so each run takes a double share
     share = cap - done if force else -(-(cap - done) // runs_left)
     share = max(0, min(share, cap - done))
     print(f"today: {done} of {cap} sent (day {(datetime.fromisoformat(today()) - datetime.fromisoformat(start)).days + 1}); sending {share} now")
@@ -843,8 +848,29 @@ def repair():
         print(f"updated {n} saved sellers")
 
 
+PAUSED = False
+
+
+def settings():
+    """Settings saved in the dashboard (Market tab, Settings), kept encrypted in HQ_STATE under "marketers"."""
+    global START, STEP, MAX, HOURS, PAUSED
+    try:
+        import hq_state
+        c = hq_state.load().get("marketers") or {}
+    except Exception:
+        c = {}
+    START = int(c.get("start") or START)
+    STEP = int(c["step"]) if str(c.get("step", "")).strip() != "" else STEP
+    MAX = int(c.get("max") or MAX)
+    if isinstance(c.get("hours"), list) and len(c["hours"]) == 2:
+        HOURS = [int(c["hours"][0]), int(c["hours"][1])]
+    PAUSED = bool(c.get("paused"))
+    return c
+
+
 def main():
     a = sys.argv[1:]
+    settings()
     if "--reply" not in a and "--probe" not in a:
         repair()
     if "--probe" in a:
