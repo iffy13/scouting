@@ -132,7 +132,7 @@ def fetch(url, limit=600_000):
 def serper(q, gl="us"):
     if not SERPER_KEY:
         return []
-    req = urllib.request.Request("https://google.serper.dev/search", data=json.dumps({"q": q, "num": 20, "gl": gl}).encode(),
+    req = urllib.request.Request("https://google.serper.dev/search", data=json.dumps({"q": q, "num": 10, "gl": gl}).encode(),
                                  method="POST", headers={"X-API-KEY": SERPER_KEY, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=40) as r:
         return json.load(r).get("organic", [])
@@ -829,7 +829,7 @@ def main():
         waiting = sum(1 for l in leads if l.get("status") == "new")
         cap, _ = cap_today(load("meta.json", {}))
         if waiting < cap * 2:   # keep about two days of sellers ready
-            changed += scout(limit=max(20, cap * 2 - waiting + 10), budget=10)
+            changed += scout(limit=max(20, cap * 2 - waiting + 10), budget=16)
     if "--send" in a or "--all" in a:
         changed += send_share(force="--now" in a)
     if changed:
