@@ -2307,12 +2307,42 @@ def main_game_sources(seen, now):
     return len(leads)
 
 
+FAST_SEEN = os.getenv("FAST_SEEN", "fast_state/seen.json")   # posts the 20-minute quick scan already sent you
+
+
+def main_fast():
+    """The quick job-post scan (every 20 minutes, its own lane so sending never waits for it): free sources only, every
+    fresh buyer post straight to Telegram. It saves nothing to the leads; the regular scan does that later without pinging
+    you again about the same post."""
+    seen = prune(load_json("seen.json", {}))   # its own memory (ROBLOX_SCOUT_STATE=fast_state)
+    try:
+        main_seen = json.load(open(os.getenv("MAIN_SEEN", "roblox_scout_state/seen.json")))
+    except Exception:
+        main_seen = {}
+    now = datetime.now(timezone.utc).isoformat()
+    leads, keys = run_hot({**main_seen, **seen})
+    for i, lead in enumerate(leads, 1):
+        text = "NEW JOB POST (found within minutes). Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
+        print(text) if DRY else digest.urgent(text)
+    if not DRY:
+        for k in keys:
+            seen[k] = now
+        save_json("seen.json", seen)
+    print(f"quick scan done: {len(leads)} alerts")
+
+
 def main_hot():
     seen = prune(load_json("seen.json", {}))
     now = datetime.now(timezone.utc).isoformat()
     leads, keys = run_hot(seen)
+    try:
+        already = json.load(open(FAST_SEEN))   # the quick scan pinged you about these already
+    except Exception:
+        already = {}
     for i, lead in enumerate(leads, 1):
         text = "FRESH BUYER POST. Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
+        if lead.get("key") in already:
+            continue
         if DRY:
             print(text)
         elif has_chat(lead.get("contact")):
@@ -2331,6 +2361,8 @@ def main_hot():
 
 
 def main():
+    if "--fast" in ARGS:
+        return main_fast()
     if "--hot" in ARGS:
         return main_hot()
     if "--big3d" in ARGS:
