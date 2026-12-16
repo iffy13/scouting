@@ -87,12 +87,14 @@ body {
   box-shadow: 0 8px 22px -8px var(--brand-1); transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), width .5s cubic-bezier(.3, 1.35, .5, 1); }
 .tabs button { z-index: 1; }
 .tabs .tab-tucked { display: none !important; }
-.more-list { display: grid; gap: 8px; margin-top: 12px; }
-.more-list button { display: flex; gap: 12px; align-items: center; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit; cursor: pointer; }
+.more-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.more-list button { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; text-align: center; padding: 12px 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; min-width: 0; }
 .more-list button[aria-current="true"] { border-color: var(--accent); }
 .more-list svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
-.more-list b { display: block; }
-.more-list small { color: var(--mute); }
+.more-list b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.more-list small { display: none; }
+.sheet .card.more-card { padding: 16px 16px calc(14px + env(safe-area-inset-bottom)); }
+.sheet .card { max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }
 .tabs button[aria-selected="true"] { background: none !important; box-shadow: none !important; }
 .tabs button[aria-selected="true"] svg { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes pop { 0% { transform: scale(.7); } 100% { transform: scale(1); } }
@@ -181,7 +183,7 @@ h3 { font-size: 16px; margin: 0 0 4px; }
 .muted { color: var(--mute); font-size: 13px; }
 .grid { display: grid; gap: 14px; }
 .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 14px; }
-.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 14px; }
+.two { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); margin-top: 14px; }
 .card {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0;
   box-shadow: var(--shadow); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -1263,10 +1265,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   $("tab-more").addEventListener("click", () => {
     const cur = (tabs.find(t => t.getAttribute("aria-selected") === "true") || {}).dataset?.tab;
     const sh = document.createElement("div"); sh.className = "sheet";
-    sh.innerHTML = `<div class="card wide" role="dialog" aria-label="More"><h3 style="margin:0">More</h3><div class="more-list">${Object.entries(MORE_TABS).map(([k, sub]) => {
+    sh.innerHTML = `<div class="card wide more-card" role="dialog" aria-label="More"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">More</h3><button class="btn sm" type="button" data-x="close">Close</button></div><div class="more-list">${Object.entries(MORE_TABS).map(([k, sub]) => {
       const t = document.querySelector(`[data-tab="${k}"]`), badge = t.querySelector(".badge");
-      return `<button type="button" data-go="${k}"${k === cur ? ' aria-current="true"' : ""}>${t.querySelector("svg").outerHTML}<span><b>${esc(t.querySelector(".tl").textContent)}${badge && !badge.hidden ? ` <span class="pill" style="background:var(--bad);color:#fff">${esc(badge.textContent)}</span>` : ""}</b><small>${esc(sub)}</small></span></button>`; }).join("")}</div>
-      <div class="row" style="margin-top:12px"><button class="btn" type="button" data-x="close">Close</button></div></div>`;
+      return `<button type="button" data-go="${k}"${k === cur ? ' aria-current="true"' : ""}>${t.querySelector("svg").outerHTML}<span><b>${esc(t.querySelector(".tl").textContent)}${badge && !badge.hidden ? ` <span class="pill" style="background:var(--bad);color:#fff">${esc(badge.textContent)}</span>` : ""}</b><small>${esc(sub)}</small></span></button>`; }).join("")}</div></div>`;
     sh.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { sh.remove(); document.querySelector(`[data-tab="${g.dataset.go}"]`).click(); return; } if (e.target === sh || e.target.closest("[data-x]")) sh.remove(); });
     document.body.appendChild(sh);
   });
