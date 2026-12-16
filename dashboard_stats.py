@@ -341,8 +341,16 @@ def with_box_counts(health, leads, today):
         roster = json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "mailboxes.json")))
     except Exception:
         roster = {}
+    keep = os.getenv("MARKETERS_BOX", "admin").strip().lower()   # kept for the digital-marketer line, not studio sending
+    if keep and health.get("mailboxes"):
+        for m in [m for m in health["mailboxes"] if str(m.get("address", "")).split("@")[0].lower() == keep]:
+            health["marketers_box"] = m.get("address")
+            health["mailboxes"].remove(m)
     have = {m.get("address") for m in health.get("mailboxes") or []}
     for addr, r in (roster.get("boxes") or {}).items():
+        if keep and addr.split("@")[0] == keep:
+            health["marketers_box"] = addr
+            continue
         if addr not in have and r.get("ok", True):
             health.setdefault("mailboxes", []).append({"address": addr, "main": False, "cap": r.get("cap") or 10, "base_cap": r.get("cap") or 10,
                                                       "settings": {}, "login": r.get("login", addr), "host": r.get("host", ""),

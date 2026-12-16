@@ -2453,7 +2453,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (!$("mb-list") || (MB_DIRTY && !force)) return;
     const boxes = (DATA.health || {}).mailboxes || [], hrs = (DATA.health || {}).send_hours || [6, 22];
     $("mb-card").hidden = !boxes.length;
-    $("mb-list").innerHTML = boxes.map((m, i) => {
+    const mk = (DATA.health || {}).marketers_box;
+    $("mb-list").innerHTML = (mk ? `<p class="muted" style="margin:0 0 12px">${esc(mk)} is kept for digital-marketer scouting, so it sends no studio emails. Its game art work moved to info@; YouTubers go from the main mailbox.</p>` : "") + boxes.map((m, i) => {
       const set = boxSet(m), own = !!set.hours, hh = set.hours || hrs;
       const capVal = set.cap != null ? set.cap : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100);
       return `<div class="mbedit" data-addr="${esc(m.address)}" data-main="${m.main ? 1 : 0}">
