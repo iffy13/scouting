@@ -20,22 +20,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
 BASE = os.environ.get("OG_BASE", "https://portfolio.iffystudio.site").rstrip("/")
 DISCORD = "iffy_studio"
+OG_VERSION = "20261216"
 W, H = 1200, 630
 INTER_BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 
-TRIPTYCH = ["work/88-roblox-impossible-boss-fight.jpg", "work/91-minecraft-100-days.jpg", "steam/work/president-simulator.jpg"]
+TRIPTYCH = ["steam/work/giga-digger.jpg", "steam/work/dungeons-of-paint.jpg", "steam/work/golem-crafter.jpg", "steam/work/forests-fields-fortresses.jpg", "3d/premium/knights-ad.jpg", "3d/premium/serum-ad.jpg"]
 PAGES = {
     "index": dict(src=TRIPTYCH, head="Games, animation and art that ship", title="Iffy Studio | Game development, animation, 3D and game art",
                   desc="Game development for Roblox, FiveM, UEFN, Minecraft and Unreal, plus animation, 3D, AI video, thumbnails and Steam art. Fixed quotes.",
                   alt="Roblox, Minecraft and Steam artwork by Iffy Studio"),
-    "games": dict(src=["work/89-roblox-its-watching.jpg"], head="Roblox thumbnails, icons and key art", title="Roblox thumbnails, icons and key art | Iffy Studio",
-                  desc="Game thumbnails, icons and key art for Roblox experiences, built to be read small in the charts. Fixed quotes.", alt="It's Watching Roblox thumbnail"),
-    "minecraft": dict(src=["work/91-minecraft-100-days.jpg"], head="Minecraft key art and thumbnails", title="Minecraft key art and thumbnails | Iffy Studio",
-                      desc="Server art for listings and Discord, thumbnails for Minecraft channels and short showcase animation. Fixed quotes.", alt="100 Days Minecraft thumbnail"),
+    "games": dict(src=["work/56-roblox-pizza-delivery.jpg"], head="Roblox thumbnails, icons and key art", title="Roblox thumbnails, icons and key art | Iffy Studio",
+                  desc="Game thumbnails, icons and key art for Roblox experiences, built to be read small in the charts. Fixed quotes.", alt="Roblox animation still: a pizza delivery chase"),
+    "minecraft": dict(src=["work/36-minecraft-server-new-season.jpg"], fy=0.12, head="Minecraft key art and thumbnails", title="Minecraft key art and thumbnails | Iffy Studio",
+                      desc="Server art for listings and Discord, thumbnails for Minecraft channels and short showcase animation. Fixed quotes.", alt="New Season Minecraft server key art"),
     "steam": dict(src=["steam/work/president-simulator.jpg"], head="Steam capsules, key art and trailers", title="Steam capsules, key art and trailers | Iffy Studio",
                   desc="Capsules, library art, logos and trailers made to Valve's sizes. Fixed quotes. DM iffy_studio on Discord.", alt="President Simulator Steam capsule"),
-    "thumbnails": dict(src=["work/88-roblox-impossible-boss-fight.jpg"], head="YouTube thumbnails that get the click", title="YouTube thumbnails that get the click | Iffy Studio",
-                       desc="Thumbnails for Roblox and Minecraft channels, built to be read in the phone feed. Fixed quotes.", alt="Impossible Boss Fight YouTube thumbnail"),
+    "thumbnails": dict(src=["work/44-minecraft-who-s-stronger.jpg"], head="YouTube thumbnails that get the click", title="YouTube thumbnails that get the click | Iffy Studio",
+                       desc="Thumbnails for Roblox and Minecraft channels, built to be read in the phone feed. Fixed quotes.", alt="Who's Stronger YouTube thumbnail"),
     "animation": dict(src=["hero/noir.jpg"], head="Roblox animation and cinematics", title="Roblox animation and cinematics | Iffy Studio",
                       desc="Roblox cinematics, combat and VFX animation for Shorts, trailers and channels. Fixed quotes.", alt="Frame from a Roblox cinematic in the rain"),
     "3d": dict(src=["3d/real-serum/hero.jpg", "3d/premium/serum-ad.jpg", "3d/premium/knights-ad.jpg"], head="3D renders, miniatures and environments", title="3D product renders, miniatures and environments | Iffy Studio",
@@ -44,16 +45,16 @@ PAGES = {
                        desc="Character sculpts, game-ready models, a rigged runner and character art, shown full length and in close-up. Fixed quotes. DM iffy_studio on Discord.", alt="3D character renders by Iffy Studio"),
     "ai-video": dict(src=["ai-video/voltx.jpg", "ai-video/ugc-bottle.jpg", "ai-video/anim-terrace.jpg"], head="AI video ads and story shorts", title="AI video ads, product spots and story shorts | Iffy Studio",
                      desc="AI-made product spots, UGC-style ads and animated story shorts for brands and creators. Fixed quotes. DM iffy_studio on Discord.", alt="AI product spot, UGC ad and animated story short frames by Iffy Studio"),
-    "gaming": dict(src=TRIPTYCH, head="Fortnite and Valorant thumbnails", title="Fortnite and Valorant thumbnails | Iffy Studio",
+    "gaming": dict(src=["work/44-minecraft-who-s-stronger.jpg"], head="Fortnite and Valorant thumbnails", title="Fortnite and Valorant thumbnails | Iffy Studio",
                    desc="Thumbnails for Fortnite and Valorant channels, built for the phone feed. Fixed quotes.", alt="Game thumbnails by Iffy Studio"),
 }
 
 
-def cover(path, w, h):
+def cover(path, w, h, fy=0.5):
     im = Image.open(os.path.join(SITE, path)).convert("RGB")
     s = max(w / im.width, h / im.height)
     im = im.resize((int(im.width * s) + 1, int(im.height * s) + 1), Image.LANCZOS)
-    x, y = (im.width - w) // 2, (im.height - h) // 2
+    x, y = (im.width - w) // 2, int((im.height - h) * fy)
     return im.crop((x, y, x + w, y + h))
 
 
@@ -63,7 +64,14 @@ def card(spec):
     img = Image.new("RGB", (W, H), (13, 14, 20))
     n = len(spec["src"])
     if n == 1:
-        img.paste(cover(spec["src"][0], W, AREA), (0, 0))
+        img.paste(cover(spec["src"][0], W, AREA, spec.get("fy", 0.5)), (0, 0))
+    elif n >= 6:  # a full mosaic, three across and two down, edge to edge
+        cols, rows, g = 3, 2, 4
+        tw, th = (W - g * (cols - 1)) // cols, (AREA - g * (rows - 1)) // rows
+        mos = Image.new("RGB", (W, AREA), (13, 14, 20))
+        for i, p in enumerate(spec["src"][:cols * rows]):
+            mos.paste(cover(p, tw, th), ((i % cols) * (tw + g), (i // cols) * (th + g)))
+        img.paste(mos, (0, 0))
     else:  # show every piece whole, side by side, instead of cropping each one
         bg = Image.new("RGB", (W, AREA), (18, 20, 30))
         d0 = ImageDraw.Draw(bg)
@@ -100,7 +108,7 @@ def card(spec):
 
 def tags(page, spec):
     url = f"{BASE}/" if page == "index" else f"{BASE}/{page}.html"
-    img = f"{BASE}/og/{page}.jpg"
+    img = f"{BASE}/og/{page}.jpg?v={OG_VERSION}"   # a new number makes WhatsApp and others fetch the new picture instead of their cached one
     t, ds, alt = spec["title"], spec["desc"], spec["alt"]
     return (f'<!-- social:start -->\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Iffy Studio">\n'
             f'<meta property="og:title" content="{t}">\n<meta property="og:description" content="{ds}">\n<meta property="og:url" content="{url}">\n'
