@@ -32,6 +32,7 @@ Run:  python roblox_scout.py                 both sources
 """
 import csv
 import digest
+import html
 import signals
 import game_sources
 import niche3d
@@ -44,6 +45,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 SERPER_KEY = os.getenv("SERPER_API_KEY", "")
@@ -1235,6 +1237,12 @@ def usable_email(email, site_host=""):
     e = (email or "").strip().lower()
     if not STRICT_EMAIL.match(e) or ROLE_SKIP.match(e) or BAD_EMAIL.search(e):
         return False
+    try:   # the same free checks the sending run makes: scraped junk, placeholders, addresses that reach no person
+        from roblox_outreach import address_problem
+        if address_problem(e):
+            return False
+    except Exception:
+        pass
     domain = e.split("@", 1)[1]
     if domain in FREE_MAIL:
         return True
@@ -1421,8 +1429,13 @@ def serper_balance():
     return None
 
 
-def serper(query, window=None):
-    body = json.dumps({"q": query, "num": 10, "tbs": f"qdr:{window or WINDOW}"}).encode()
+def serper(query, window=None, page=1, gl=None):
+    q = {"q": query, "num": 10, "tbs": f"qdr:{window or WINDOW}"}
+    if page > 1:
+        q["page"] = page
+    if gl:
+        q["gl"] = gl
+    body = json.dumps(q).encode()
     req = urllib.request.Request("https://google.serper.dev/search", data=body, method="POST",
                                  headers={"X-API-KEY": SERPER_KEY, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=40) as r:
@@ -1516,8 +1529,8 @@ def rel_date(ts):
     return f"{mins} minutes ago" if mins < 60 else (f"{mins // 60} hours ago" if mins < 2880 else f"{mins // 1440} days ago")
 
 
-def get_json(url, limit=600_000):
-    return json.loads(signals.get_bytes(url, 15, limit).decode("utf-8", "ignore") or "{}")
+def get_json(url, limit=600_000, timeout=15):
+    return json.loads(signals.get_bytes(url, timeout, limit).decode("utf-8", "ignore") or "{}")
 
 
 def devforum_items(seen, per_run=3):
@@ -1525,10 +1538,17 @@ def devforum_items(seen, per_run=3):
     out = []
     k = _slot(len(DEVFORUM_QUERIES), per_run)
     for q in (DEVFORUM_QUERIES[k:] + DEVFORUM_QUERIES[:k])[:per_run]:
-        try:
-            data = get_json("https://devforum.roblox.com/search.json?" + urllib.parse.urlencode({"q": q}))
-        except Exception as e:
-            print(f"devforum search failed ({type(e).__name__}): {q}")
+        data, err = None, ""
+        for attempt in (1, 2):
+            try:
+                data = get_json("https://devforum.roblox.com/search.json?" + urllib.parse.urlencode({"q": q}))
+                break
+            except Exception as e:
+                err = type(e).__name__
+                if attempt == 1:
+                    time.sleep(1.0)
+        if data is None:
+            print(f"devforum search failed ({err}): {q}")
             continue
         if not data.get("topics"):
             print(f"devforum search gave no topics for {q!r}; keys: {list(data)[:6]} {str(data)[:160]}")
@@ -1541,6 +1561,38 @@ def devforum_items(seen, per_run=3):
                         "link": link, "date": rel_date(t.get("created_at") or "")})
     print(f"devforum search: {len(out)} topics")
     return out
+
+
+def devforum_listing_items(seen, limit=30):
+    """The Find and Hire Talent category (c/collaboration/recruitment/82), newest first: every thread the moment it is posted."""
+    try:
+        data = get_json("https://devforum.roblox.com/c/collaboration/recruitment/82/l/latest.json?order=created")
+    except Exception as e:
+        print(f"devforum listing failed ({type(e).__name__})")
+        return []
+    out = []
+    for t in ((data.get("topic_list") or {}).get("topics") or [])[:limit]:
+        slug, tid = t.get("slug"), t.get("id")
+        if not slug or not tid:
+            continue
+        link = f"https://devforum.roblox.com/t/{slug}/{tid}"
+        if norm_url(link) in seen:
+            continue
+        excerpt = html.unescape(re.sub(r"\s+", " ", t.get("excerpt") or "")).strip()
+        out.append({"title": t.get("title", "") + " - Developer Forum", "snippet": excerpt[:600],
+                    "link": link, "date": rel_date(t.get("created_at") or ""), "topic_id": tid})
+    print(f"devforum listing: {len(out)} new topics")
+    return out
+
+
+def devforum_opening_post(topic_id):
+    """Full text of a topic's first post, so a short excerpt does not hide the role, scope or payment."""
+    try:
+        posts = ((get_json(f"https://devforum.roblox.com/t/{topic_id}.json").get("post_stream") or {}).get("posts") or [])
+        text = re.sub(r"<[^>]+>", " ", posts[0].get("cooked") or "") if posts else ""
+    except Exception:
+        return ""
+    return html.unescape(re.sub(r"\s+", " ", text)).strip()
 
 
 def build_leads(ranked, limit=None):
@@ -1575,7 +1627,7 @@ def run_posts(seen):
             kind, q = line.split("|", 1)
             queries.append((q.strip(), kind.strip().upper()))
     found, titles, stopped = {}, set(), None
-    for item in devforum_items(seen):
+    for item in devforum_items(seen) + devforum_listing_items(seen):
         key = norm_url(item["link"])
         score, kind = rule_score(item, "BUILD")
         if score >= MIN_SCORE and key not in found:
@@ -1608,8 +1660,13 @@ def run_posts(seen):
 
 
 # ---- hot scan: free sources every 2 hours, an instant Telegram ping for fresh buyer posts
-HOT_SUBS = ("forhire", "gameDevClassifieds", "HungryArtists", "hireanartist", "robloxgamedev", "ROBLOXStudio",
-            "RobloxDevelopers", "admincraft", "NewTubers", "thumbnails", "Fortnite_Creative", "VALORANT")
+# Where people post paid work for what you do now: game development (Roblox, UEFN, FiveM, Minecraft servers), 3D characters
+# and VTuber models, plus the general hiring boards. The thumbnail-era subreddits (NewTubers, thumbnails, VALORANT, r/roblox)
+# were dropped on 15 Dec: they gave almost no buyers. Override with the HOT_SUBS variable (comma separated).
+HOT_SUBS = tuple(x.strip() for x in (os.getenv("HOT_SUBS") or
+                 "forhire,gameDevClassifieds,HungryArtists,hireanartist,commissions,robloxgamedev,ROBLOXStudio,RobloxDevelopers,"
+                 "CreatorServices,INAT,FortniteCreative,FiveM,admincraft,vtubers,VirtualYoutubers,VtuberCommissions,"
+                 "3Dmodeling,Discord_Bots").split(",") if x.strip())
 HOT_MAX_AGE = float(os.getenv("HOT_MAX_AGE_HOURS", "8"))
 BOARD_URLS = [u.strip() for u in os.getenv("SCOUT_BOARD_URLS", "").splitlines() if u.strip().startswith("http")]
 
@@ -1632,6 +1689,60 @@ def reddit_items(seen):
                 out.append({"title": d.get("title", ""), "snippet": (d.get("selftext") or "")[:600], "link": link,
                             "date": rel_date(d.get("created_utc", 0))})
     print(f"reddit: {len(out)} new posts")
+    return out
+
+
+ARCTIC_URL = "https://arctic-shift.photon-reddit.com/api/posts/search"
+HOT_REDDIT_LOOKBACK = float(os.getenv("HOT_REDDIT_LOOKBACK_HOURS", "6"))
+HOT_REDDIT_LIMIT = int(os.getenv("HOT_REDDIT_LIMIT", "50"))
+ARCTIC_FIELDS = "id,title,selftext,created_utc,subreddit"
+ARCTIC_WORKERS = int(os.getenv("HOT_ARCTIC_WORKERS", "2"))
+
+
+def arctic_sub_items(sub, seen, since):
+    """One subreddit's newest posts through Arctic Shift (free Reddit archive that cloud runners can reach)."""
+    query = urllib.parse.urlencode({"subreddit": sub, "after": int(since), "limit": HOT_REDDIT_LIMIT,
+                                    "sort": "desc", "fields": ARCTIC_FIELDS})
+    last = ""
+    for attempt in range(5):
+        try:
+            rows = get_json(f"{ARCTIC_URL}?{query}", 400_000, timeout=40).get("data")
+            if isinstance(rows, list):
+                out = []
+                for d in rows:
+                    pid = d.get("id")
+                    if not pid or not d.get("title"):
+                        continue
+                    link = f"https://www.reddit.com/r/{sub}/comments/{pid}/"
+                    if norm_url(link) in seen:
+                        continue
+                    body = d.get("selftext") or ""
+                    if body.strip().lower() in ("[removed]", "[deleted]"):
+                        body = ""
+                    out.append({"title": d.get("title", ""), "snippet": body[:600], "link": link,
+                                "date": rel_date(d.get("created_utc", 0))})
+                return out
+            last = "no data"
+        except Exception as e:
+            code = getattr(e, "code", None)
+            last = f"HTTP {code}" if code else type(e).__name__
+        if attempt < 4:
+            time.sleep(0.5 + attempt)   # the server times out cold queries; the retry usually hits the warm result
+    print(f"arctic r/{sub} failed after 5 tries ({last})")
+    return None
+
+
+def arctic_items(seen):
+    """Reddit buyer posts from the hot subreddits via Arctic Shift; Reddit's own new.json answers 403 to cloud servers."""
+    since = time.time() - max(HOT_REDDIT_LOOKBACK, HOT_MAX_AGE + 4) * 3600
+    out, ok = [], 0
+    with ThreadPoolExecutor(max_workers=max(1, ARCTIC_WORKERS)) as pool:
+        for rows in pool.map(lambda sub: arctic_sub_items(sub, seen, since), HOT_SUBS):
+            if rows is None:
+                continue
+            ok += 1
+            out += rows
+    print(f"arctic reddit: {len(out)} new posts from {ok}/{len(HOT_SUBS)} subreddits")
     return out
 
 
@@ -1678,9 +1789,24 @@ def board_items(seen, urls=None):
 
 def run_hot(seen):
     """Free sources only (no Serper credits): the DevForum, Reddit and your own board list. Only fresh buyer posts are sent."""
-    items = devforum_items(seen, per_run=len(DEVFORUM_QUERIES)) + board_items(seen)
+    listing = devforum_listing_items(seen)
+    fresh_listing = []
+    for i in listing:
+        h = age_hours(i.get("date", ""))
+        if h is not None and h <= HOT_MAX_AGE:
+            fresh_listing.append(i)
+    for item in fresh_listing[:10]:
+        body = devforum_opening_post(item["topic_id"])
+        if len(body) > len(item.get("snippet", "")):
+            item["snippet"] = body[:1200]
+    items = devforum_items(seen, per_run=len(DEVFORUM_QUERIES)) + listing + board_items(seen)
     if os.getenv("HOT_REDDIT") == "1":   # Reddit answers 403 to GitHub's servers, so it is off unless a proxy makes it work
         items += reddit_items(seen)
+    elif os.getenv("HOT_ARCTIC", "1") != "0":
+        try:
+            items += arctic_items(seen)
+        except Exception as e:
+            print(f"arctic reddit failed ({type(e).__name__})")
     found, keys = {}, []
     for item in items:
         key = norm_url(item["link"])
@@ -1692,7 +1818,7 @@ def run_hot(seen):
         if score >= MIN_SCORE and key not in found:
             found[key] = dict(item, score=score, type=kind, key=key)
     ranked = sorted(found.values(), key=lambda x: -x["score"])
-    fresh = sum(1 for i in items if (age_hours(i.get("date", "")) or 0) <= HOT_MAX_AGE)
+    fresh = sum(1 for i in items if (age_hours(i.get("date", "")) if age_hours(i.get("date", "")) is not None else 1e9) <= HOT_MAX_AGE)
     anyage = sum(1 for i in items if rule_score(i, "BUILD")[0] >= MIN_SCORE)
     print(f"hot: {len(items)} posts looked at, {fresh} within {HOT_MAX_AGE:g}h, {anyage} buyer posts at any age, {len(ranked)} fresh buyer posts")
     return build_leads(ranked, limit=8), keys
@@ -1992,6 +2118,102 @@ def run_3d(seen):
     return leads, checked
 
 
+BIG3D_NICHES = [n.strip() for n in os.getenv("BIG3D_NICHES", "aivideo,characters,vtuber,product,minis").split(",") if n.strip()]
+BIG3D_TARGET = int(os.getenv("BIG3D_TARGET", "200") or 200)
+BIG3D_BUDGET = int(os.getenv("BIG3D_MAX_SEARCHES", "400") or 400)   # Serper credits this run may use at most
+BIG3D_MINUTES = int(os.getenv("BIG3D_MINUTES", "85") or 85)   # stop in time to save what was found
+BIG3D_COUNTRIES = ("us", "gb", "ca", "au", "nz", "ie")
+
+
+def run_3d_big(seen, known_emails, target=BIG3D_TARGET, budget=None):
+    """One big AI video and 3D scout: every search in those pools, in several countries and two result pages, until
+    `target` new leads with an email are found or the search budget is spent. Pages are read 16 at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+    budget = budget or BIG3D_BUDGET
+    plan = []   # (niche, entry, country, page): spread the niches so each gets a fair share before the budget runs out
+    for page in (1, 2):
+        for gl in BIG3D_COUNTRIES:
+            rows = []
+            for niche in BIG3D_NICHES:
+                rows.append([(niche, e, gl, page) for e in niche3d.QUERIES.get(niche, [])])
+            while any(rows):
+                for r in rows:
+                    if r:
+                        plan.append(r.pop(0))
+    done = load_json("big3d_done.json", {})   # searches already run in the last 30 days: skipped, they'd find the same pages
+    cut = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    done = {k: v for k, v in done.items() if v >= cut}
+    plan = [x for x in plan if f"{x[1][0]}|{x[2]}|{x[3]}" not in done]
+    print(f"big 3d scout: {len(plan)} searches not run yet", flush=True)
+    leads, checked, hosts, used, emails = [], [], set(), 0, set()
+    fetch = lambda u: signals.get_bytes(u, 8, 600_000).decode("utf-8", "ignore")
+    pool, t0 = ThreadPoolExecutor(16), time.time()
+    for niche, entry, gl, page in plan:
+        if len(emails) >= target or used >= budget or time.time() - t0 > BIG3D_MINUTES * 60:
+            break
+        q, where, category = (entry + ("",))[:3]
+        used += 1
+        done[f"{q}|{gl}|{page}"] = datetime.now(timezone.utc).isoformat()
+        try:
+            results = serper(q, window="y", page=page, gl=gl)
+        except Exception as e:
+            print(f"3d search failed ({type(e).__name__}): {q[:50]}")
+            continue
+        batch = []
+        for item in results:
+            lead = niche3d.lead_from_result(item, niche, where, category)
+            if not lead or lead["key"] in seen or lead["host"] in hosts:
+                continue
+            hosts.add(lead["host"])
+            checked.append(lead["key"])
+            text = f"{item.get('title', '')} {item.get('snippet', '')}"
+            if looks_like_child(text) or is_seller_channel(text):
+                continue
+            batch.append(lead)
+        list(pool.map(lambda l: niche3d.enrich(l, fetch), batch))
+        for lead in batch:
+            e = (lead.get("email") or "").strip().lower()
+            if e and (not usable_email(e) or e in known_emails or e in emails):
+                lead["email"] = ""
+            elif e:
+                emails.add(e)
+            leads.append(lead)
+        if used % 10 == 0:
+            print(f"big 3d scout: {used} searches, {len(emails)} new leads with an email", flush=True)
+    pool.shutdown()
+    if not DRY:
+        save_json("big3d_done.json", done)
+    by = {}
+    for l in leads:
+        if l.get("email"):
+            by[l["niche"]] = by.get(l["niche"], 0) + 1
+    print(f"big 3d scout done: {used} searches, {len(emails)} new leads with an email "
+          f"({', '.join(f'{k} {v}' for k, v in sorted(by.items(), key=lambda x: -x[1]))})", flush=True)
+    return leads, checked, used, by
+
+
+def main_big3d(seen, now):
+    known = {(l.get("email") or "").strip().lower() for l in load_json("email_leads.json", [])}
+    leads, checked, used, by = run_3d_big(seen, known)
+    withmail = [l for l in leads if l.get("email")]
+    if DRY:
+        print(f"{len(withmail)} leads with an email (not printed: the log is public)")
+        return
+    emails = [{"source": f"3d_{l['niche']}", "niche": l["niche"], "lang": "en", "channel": l["name"], "channel_id": l["host"],
+               "url": l["url"], "email": l["email"], "subscribers": None, "where": l["where"], "angle": f"3D {l['niche_label']}",
+               "category": l.get("category", ""), "key": l["key"]} for l in withmail]
+    total = save_email_leads(emails) if emails else len(known)
+    for k in checked:
+        seen[k] = now
+    save_json("seen.json", seen)
+    names = {"aivideo": "AI video", "characters": "3D characters (game studios)", "vtuber": "VTubers", "product": "3D product", "minis": "miniatures"}
+    summary = (f"Big AI video and 3D scout: {len(withmail)} new leads with an email, added to the sending list.\n"
+               + "\n".join(f"• {names.get(k, k)}: {v}" for k, v in sorted(by.items(), key=lambda x: -x[1]))
+               + f"\n{used} searches used. Total leads saved: {total}.")
+    print(summary, flush=True)
+    telegram(summary)
+
+
 def format_3d(l):
     from portfolio_pages import page_for, url
     page, anchor = page_for(niche=l.get("niche"), kind="THREED", source=f"3d_{l.get('niche')}")
@@ -2085,12 +2307,42 @@ def main_game_sources(seen, now):
     return len(leads)
 
 
+FAST_SEEN = os.getenv("FAST_SEEN", "fast_state/seen.json")   # posts the 20-minute quick scan already sent you
+
+
+def main_fast():
+    """The quick job-post scan (every 20 minutes, its own lane so sending never waits for it): free sources only, every
+    fresh buyer post straight to Telegram. It saves nothing to the leads; the regular scan does that later without pinging
+    you again about the same post."""
+    seen = prune(load_json("seen.json", {}))   # its own memory (ROBLOX_SCOUT_STATE=fast_state)
+    try:
+        main_seen = json.load(open(os.getenv("MAIN_SEEN", "roblox_scout_state/seen.json")))
+    except Exception:
+        main_seen = {}
+    now = datetime.now(timezone.utc).isoformat()
+    leads, keys = run_hot({**main_seen, **seen})
+    for i, lead in enumerate(leads, 1):
+        text = "NEW JOB POST (found within minutes). Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
+        print(text) if DRY else digest.urgent(text)
+    if not DRY:
+        for k in keys:
+            seen[k] = now
+        save_json("seen.json", seen)
+    print(f"quick scan done: {len(leads)} alerts")
+
+
 def main_hot():
     seen = prune(load_json("seen.json", {}))
     now = datetime.now(timezone.utc).isoformat()
     leads, keys = run_hot(seen)
+    try:
+        already = json.load(open(FAST_SEEN))   # the quick scan pinged you about these already
+    except Exception:
+        already = {}
     for i, lead in enumerate(leads, 1):
         text = "FRESH BUYER POST. Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
+        if lead.get("key") in already:
+            continue
         if DRY:
             print(text)
         elif has_chat(lead.get("contact")):
@@ -2109,8 +2361,12 @@ def main_hot():
 
 
 def main():
+    if "--fast" in ARGS:
+        return main_fast()
     if "--hot" in ARGS:
         return main_hot()
+    if "--big3d" in ARGS:
+        return main_big3d(prune(load_json("seen.json", {})), datetime.now(timezone.utc).isoformat())
     if not SERPER_KEY and not YOUTUBE_KEY:
         sys.exit("SERPER_API_KEY is missing (and no YOUTUBE_API_KEY either)")
     do_posts = "--emails" not in ARGS and "--no-posts" not in ARGS

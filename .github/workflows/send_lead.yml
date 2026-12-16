@@ -20,7 +20,7 @@ permissions:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 340       # a batch of 20 at a few minutes apart, plus waiting for an earlier batch
     env:
       LIDS: ${{ inputs.lids }}
       SENDER_NAME: ${{ secrets.SENDER_NAME }}

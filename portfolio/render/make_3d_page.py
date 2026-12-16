@@ -83,14 +83,14 @@ MAKE_CHAR = """      <li><b>Game-ready character models.</b> Sculpts, textured c
 PAGE_TEXT = {
     "3d": dict(
         title="3D product renders, miniatures and environments | Iffy Studio",
-        desc="3D product renders, tabletop miniatures and environment kits for brands and miniature makers. First piece free.",
+        desc="3D product renders, tabletop miniatures and environment kits for brands and miniature makers. Fixed quotes.",
         eyebrow="3D for brands, game studios and miniature makers", h1='Show it in <span class="hl">3D</span> before it exists',
         lede="Product renders, miniatures and environment kits. Below is a set of sample pieces, so you can judge the quality before you send anything.",
         facts="<span>Product renders</span><span>Miniature turntables</span><span>Environment kits</span><span>Quoted in USD</span>", anchor="#product", make=MAKE_3D,
         contact_h="Send the product or the sculpt"),
     "characters": dict(
         title="3D characters and character models | Iffy Studio",
-        desc="3D character models and character art: sculpts, textured and game-ready characters, a rigged runner and VTuber-style art. First piece free.",
+        desc="3D character models and character art: sculpts, textured and game-ready characters, a rigged runner and VTuber-style art. Fixed quotes.",
         eyebrow="3D characters for games, streams and VTubers", h1='Characters built to be <span class="hl">seen close</span>',
         lede="Sculpts, game-ready models, a rigged runner and a Live2D rig. The 3D models are shown full length and in a close-up, so you can judge the modelling before you send anything.",
         facts="<span>Character sculpts</span><span>Game-ready models</span><span>Turntables</span><span>Live2D rigging</span><span>Quoted in USD</span>", anchor="#rigged2d", make=MAKE_CHAR,
@@ -170,7 +170,7 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>3D product renders, miniatures and characters | Iffy Studio</title>
-<meta name="description" content="3D product renders, tabletop miniatures and character model art for brands, miniature makers and VTubers. First piece free.">
+<meta name="description" content="3D product renders, tabletop miniatures and character model art for brands, miniature makers and VTubers. Fixed quotes.">
 <link rel="canonical" href="https://portfolio.iffystudio.site/3d.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -191,7 +191,7 @@ PAGE = """<!doctype html>
     <a href="thumbnails.html">YouTube</a>
     <a href="animation.html">Animation</a>
   </nav>
-  <a class="btn small" href="#contact">Free test piece</a>
+  <a class="btn small" href="#contact">Get a quote</a>
 </header>
 
 <main class="wrap">
@@ -200,7 +200,7 @@ PAGE = """<!doctype html>
       <p class="eyebrow">3D for brands, game studios, miniature makers and VTubers</p>
       <h1 id="h1">Show it in <span class="hl">3D</span> before it exists</h1>
       <p class="lede">Character models, product renders, miniatures and environment kits. Below is a set of sample pieces, so you can judge the quality before you send anything.</p>
-      <div class="ctas"><a class="btn" href="#contact">First piece free</a><a class="btn ghost" href="#product">See the work</a></div>
+      <div class="ctas"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="#product">See the work</a></div>
       <div class="facts"><span>Product renders</span><span>Miniature turntables</span><span>Character art</span><span>Game-ready models</span><span>Quoted in USD</span></div>
     </div>
     <figure class="hero-shot"></figure>
@@ -233,9 +233,9 @@ PAGE = """<!doctype html>
 
   <section id="contact" aria-labelledby="contact-h">
     <div class="contact">
-      <p class="eyebrow">Free first piece</p>
+      <p class="eyebrow">Get a quote</p>
       <h2 id="contact-h">Send the product, the sculpt or the character</h2>
-      <p class="lede">Tell me what you sell or make, and what the render has to do. I'll make one finished piece first, yours to keep. If it isn't the fit, no hard feelings.</p>
+      <p class="lede">Tell me what you sell or make, and what the render has to do. I'll come back with a fixed quote and a delivery date.</p>
       <div class="mail">
         <code id="addr">samuel@iffystudio.site</code>
         <button class="btn small" id="copy" type="button">Copy email</button>
@@ -271,7 +271,7 @@ def render_page(key, groups):
     t = PAGE_TEXT[key]
     html = PAGE.replace("@@SECTIONS@@", "".join(section(*g) for g in groups))
     html = html.replace("<title>3D product renders, miniatures and characters | Iffy Studio</title>", f"<title>{t['title']}</title>")
-    html = html.replace('content="3D product renders, tabletop miniatures and character model art for brands, miniature makers and VTubers. First piece free."', f'content="{t["desc"]}"')
+    html = html.replace('content="3D product renders, tabletop miniatures and character model art for brands, miniature makers and VTubers. Fixed quotes."', f'content="{t["desc"]}"')
     html = html.replace("https://portfolio.iffystudio.site/3d.html", f"https://portfolio.iffystudio.site/{'3d' if key == '3d' else key}.html")
     html = html.replace("3D for brands, game studios, miniature makers and VTubers", t["eyebrow"])
     html = html.replace('Show it in <span class="hl">3D</span> before it exists', t["h1"])

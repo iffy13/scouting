@@ -454,6 +454,48 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .bigres { display: flex; gap: 14px; align-items: center; }
 .bigres .badge2 { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; flex: none; background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); }
 .bigres b { font: 700 20px/1.2 "Space Grotesk", sans-serif; }
+.today { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.today > button, .today > div { text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; color: var(--ink); font: inherit; cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px; min-height: 0; transition: transform .15s, border-color .15s; }
+.today > button:hover { border-color: var(--accent); } .today > button:active { transform: scale(.98); }
+.today b { display: block; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.today span { color: var(--mute); font-size: 12px; line-height: 1.3; }
+.today .bad { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); background: color-mix(in srgb, var(--bad) 8%, var(--panel-2)); }
+.today .warn { border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.today .bad b { color: var(--bad); } .today .warn b { color: var(--warn); } .today .good b { color: var(--good); }
+.jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-top: 10px; font-size: 12px; }
+.jobs span { background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; line-height: 1.35; color: var(--mute); }
+.jobs span b { color: var(--ink); font-weight: 600; }
+.mfold { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.mfold > summary h3 { font-size: 13px; color: var(--mute); font-weight: 600; }
+.jobs i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--mute); }
+.jobs i.ok { background: var(--good); } .jobs i.run { background: var(--accent); } .jobs i.bad { background: var(--bad); }
+.mfunnel { display: grid; gap: 6px; margin: 14px 0 12px; }
+.mfunnel .fr { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+.mfunnel .fr > span:first-child { color: var(--mute); }
+.mfunnel .fb { height: 10px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+.mfunnel .fb i { display: block; height: 100%; border-radius: 6px; background: var(--grad); }
+.mfunnel .fr b { font-variant-numeric: tabular-nums; } .mfunnel .fr small { color: var(--mute); font-weight: 500; margin-left: 6px; }
+.bd { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.bd svg { width: 100%; height: 70px; display: block; }
+.learnrow { display: grid; grid-template-columns: minmax(0, 1fr) 110px 64px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.learnrow .bar { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; } .learnrow .bar i { display: block; height: 100%; background: var(--good); }
+.btn.icon-x { width: 34px; padding-left: 0; padding-right: 0; justify-content: center; color: var(--mute); }
+.btn.icon-x:hover { color: var(--bad); border-color: var(--bad); }
+.score { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; }
+details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary h2, details.fold > summary h3 { margin: 0; }
+details.fold > summary::after { content: ""; margin-left: auto; width: 9px; height: 9px; border-right: 2px solid var(--mute); border-bottom: 2px solid var(--mute); transform: rotate(45deg); transition: transform .2s; }
+details.fold[open] > summary::after { transform: rotate(225deg); }
+details.fold[open] > summary { margin-bottom: 10px; }
+details.tpl-edit > summary { list-style: none; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+details.tpl-edit > summary::-webkit-details-marker { display: none; }
+details.tpl-edit > summary .tn { white-space: nowrap; flex-shrink: 0; }
+details.tpl-edit > summary::after { content: ""; margin-left: auto; flex-shrink: 0; width: 7px; height: 7px; border-right: 2px solid var(--mute); border-bottom: 2px solid var(--mute); transform: rotate(45deg); }
+details.tpl-edit[open] > summary::after { transform: rotate(225deg); }
+details.tpl-edit > summary .muted { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+details.tpl-edit[open] > summary { margin-bottom: 8px; }
 .tpl-edit { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
 .tpl-edit input { margin-bottom: 8px; }
 .tpl-edit textarea { min-height: 110px; }
@@ -639,6 +681,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     <!-- OVERVIEW -->
     <section data-panel="overview">
       <div class="bento">
+        <div class="card b12" id="today-card"><div class="chart-head"><h2>Today</h2><span class="muted" id="today-at"></span></div>
+          <div class="today" id="today"></div>
+          <div class="jobs" id="jobs"></div></div>
+        <details class="card attn b12" id="attn" hidden><summary id="attn-sum"></summary><div id="alerts"></div></details>
         <div class="card hero b8">
           <div class="ring" id="ring"></div>
           <div class="hero-right">
@@ -649,16 +695,18 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           </div>
         </div>
         <div class="card insight b4" id="insight"></div>
-        <details class="card attn b12" id="attn" hidden><summary id="attn-sum"></summary><div id="alerts"></div></details>
         <div class="card b12" id="money-card">
           <div class="chart-head"><h2>Money</h2><button class="linkbtn" type="button" data-goto="inbox">Deals in Inbox</button></div>
           <div class="money" id="money"></div>
+          <div class="mfunnel" id="mfunnel"></div>
           <div class="pipe" id="pipe"></div>
           <div class="legend2" id="pipe-legend"></div>
+          <details class="fold mfold"><summary><h3>Breakdown: line of work, mailbox, paying clients</h3></summary>
+          <div class="grid two" id="money-by"></div>
           <div class="grid two" style="margin-top:14px" id="money-tables" hidden>
             <div class="scroll"><table id="paid-src"></table></div>
             <div class="scroll"><table id="paid-niche"></table></div>
-          </div>
+          </div></details>
         </div>
         <div class="grid kpis b12" id="kpis"></div>
         <div class="card b8">
@@ -668,7 +716,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <div id="chart"></div>
         </div>
         <div class="card b4"><h2>Mail health score</h2><div id="gauge"></div></div>
-        <div class="card b6"><h2>From lead to reply</h2><div id="funnel"></div></div>
+        <div id="funnel" hidden></div>
         <div class="card b6"><h2>Emails by niche</h2><div id="donut"></div></div>
         <div class="card b12 scroll"><div class="chart-head"><h2>Best sources</h2><button class="linkbtn" type="button" data-goto="leads">See all</button></div><table id="top-sources"></table></div>
         <div class="card b12" id="fu-card" hidden><div class="chart-head"><h2>Follow-ups</h2><button class="linkbtn" type="button" id="fu-all">See the list</button></div><div id="fu-home"></div></div>
@@ -709,6 +757,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <div class="card"><div class="chart-head"><h2>Coming up next</h2><span class="muted" id="up-at"></span></div>
           <p class="hint" style="margin:-6px 0 8px">Tap niches to see only their waiting leads, then tick the ones to send.</p>
           <div class="chips" id="up-niches" style="margin-bottom:10px"></div>
+          <div class="focusbar" id="up-focus"></div>
           <div class="bulkbar"><label class="check" style="margin:0"><input type="checkbox" id="pick-all"> Select all</label>
             <button class="btn sm primary" type="button" id="send-picked" disabled>Send selected</button></div>
           <div id="up-first"></div></div>
@@ -728,6 +777,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         </form>
         <div id="blocked"></div>
       </div>
+      <div class="card" id="learn-card" hidden style="margin-top:14px"><div class="chart-head"><h2>What gets replies</h2><span class="muted" id="learn-sum"></span></div>
+        <div class="seg" role="group" aria-label="Group by" id="learn-seg" style="margin-bottom:10px;white-space:nowrap"><button type="button" data-lk="source" aria-pressed="true">Source</button><button type="button" data-lk="niche">Work</button><button type="button" data-lk="kind">Business</button><button type="button" data-lk="country">Country</button></div>
+        <div id="learn"></div>
+        <p class="hint" style="margin-top:8px">New leads that look like the best groups are emailed first (their score goes up); the weakest are held back.</p></div>
       <div class="grid two">
         <div class="card scroll"><h2>Where leads come from</h2><table id="sources"></table></div>
         <div class="card scroll"><h2>By niche</h2><table id="niches"></table></div>
@@ -813,6 +866,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
     <!-- HEALTH -->
     <section data-panel="health" hidden>
+      <div class="card" style="margin-bottom:14px"><div class="chart-head"><h2>Mailboxes, last 14 days</h2><span class="muted">emails sent · <span style="color:var(--bad)">bounced</span> · <span style="color:var(--good)">replies</span></span></div>
+        <div id="boxdays"></div></div>
       <div class="grid two" style="margin-top:0">
         <div class="card"><h2>Sending mailbox</h2><div id="mailbox"></div></div>
         <div class="card"><h2>Will Gmail trust your mail?</h2><div id="checks"></div></div>
@@ -905,7 +960,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
               <small>YouTubers get the thumbnail and editing pitch. Game development leads always go first; this caps the rest.</small>
             </div>
             <div class="field">
-              <label>Sending hours (UTC), for every mailbox without its own</label>
+              <label>Sending hours (Lagos time), for every mailbox without its own</label>
               <div class="row" style="flex-wrap:nowrap">
                 <input id="v-from" type="number" min="0" max="23"><span class="muted">to</span><input id="v-to" type="number" min="1" max="24">
               </div>
@@ -947,18 +1002,23 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
           <div class="form-grid">
             <div class="field"><label for="t-from">From</label><select id="t-from"></select></div>
             <div class="field"><label for="t-kind">What to send</label>
-              <select id="t-kind"><option value="plain">A short test note</option><option value="sample">A copy of a real outreach email</option></select></div>
+              <select id="t-kind"><option value="plain">A short test note</option><option value="sample">A copy of a real outreach email</option><option value="batch">Test batch: a different real email to each address, one every 4 to 7 minutes (regular sending pauses)</option></select></div>
           </div>
-          <div class="field" style="margin-top:12px"><label for="t-to">To (up to 10, one per line or comma separated)</label>
+          <div class="field" style="margin-top:12px"><label for="t-to">To (up to 10, or 30 for a test batch; one per line or comma separated)</label>
             <textarea id="t-to" style="min-height:90px" placeholder="friend@gmail.com" autocomplete="off"></textarea>
             <small>Only send to people who expect it. Results arrive on Telegram within about 2 minutes.</small></div>
           <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="t-send">Send test</button>
             <a class="linkbtn" href="https://github.com/iffy13/scouting/actions/workflows/test_email.yml" target="_blank" rel="noopener">See the run</a></div>
           <div class="log" id="t-log"></div>
+          <div class="row" style="margin:18px 0 4px;align-items:center"><h3 style="margin:0">Test results</h3>
+            <button class="btn sm" type="button" id="t-clear" style="margin-left:auto">Clear list</button></div>
+          <p class="hint" style="margin:0 0 8px">Each press sends a different real email (a different kind of lead to each address). Mark where each one landed; the totals show which kinds of email reach the inbox.</p>
+          <div id="t-sum" class="chips" style="margin-bottom:8px"></div>
+          <div id="t-hist"></div>
         </div>
 
         <div class="card" style="margin-top:14px">
-          <h2>Quick replies</h2>
+          <details class="fold" id="tpl-fold"><summary><h2>Quick replies</h2><span class="muted" id="tpl-count"></span></summary>
           <p style="margin-top:0">Ready answers you can drop into a reply from any Inbox card. Use <code>{first}</code> for their first name, <code>{name}</code> for their channel or studio, <code>{niche}</code> and <code>{portfolio}</code>. Fill in anything in [brackets] once, here.</p>
           <div id="tpl-list"></div>
           <div class="row" style="margin-top:10px">
@@ -968,6 +1028,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
             <button class="btn primary" type="button" id="tpl-save">Save replies</button>
           </div>
           <div class="log" id="tpl-log"></div>
+          </details>
         </div>
 
         <div class="card" style="margin-top:14px">
@@ -1282,8 +1343,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const foundToday = daily.length ? daily[daily.length - 1].found || 0 : 0;
     $("hero-stats").innerHTML = [[s.today.replies, "replies today"], [openReplies, "to answer"], [foundToday, "new leads today"]]
       .map(([v, l]) => `<div class="hero-stat"><b>${num(v)}</b><span>${l}</span></div>`).join("");
-    const hs = (h.send_hours || [6, 22]), uh = new Date().getUTCHours(), on = uh >= hs[0] && uh < hs[1];
-    $("window").innerHTML = `<i class="dot ${on ? "ok" : "run"}"></i>${on ? "Sending now" : "Paused for the night"} · ${hs[0] + 1}:00 to ${hs[1] + 1}:00 Lagos time`;
+    const hs = (h.send_hours || [6, 22]), uh = new Date().getUTCHours(), on = inWin(hs[0], hs[1], uh);
+    $("window").innerHTML = `<i class="dot ${on ? "ok" : "run"}"></i>${on ? "Sending now" : "Paused for the night"} · ${lagosRange(hs[0], hs[1])} Lagos time`;
     // week against the week before
     const sum = (arr, from, to) => arr.slice(from, to).reduce((x, y) => x + y, 0);
     const sentD = daily.map(d => (d.sent || 0) + (d.followups || 0)), repD = col("replies"), foundD = col("found"), n = daily.length;
@@ -1341,11 +1402,12 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     table($("countries"), s.countries || [], "Country");
     table($("languages"), s.languages || [], "Language");
     if (!HQ_LIVE) HQ = normHQ(s.hq);
-    loadLeadIndex(s.lead_index);
+    loadLeadIndex(s.lead_index); applyRecentSends(); refreshRecentSends();
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
     renderSpamTest(s.spamtest);
+    try { renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
     // portfolio
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
@@ -1401,7 +1463,15 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   /* ---------- inbox ---------- */
   const flag = c => c && /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : "";
   const when = iso => iso ? new Date(iso.length > 10 ? iso + "Z" : iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
-  const doneSet = () => new Set(JSON.parse(local.get("scout-dash-done") || "[]"));
+  const doneSet0 = () => new Set(JSON.parse(local.get("scout-dash-done") || "[]"));
+  // answered: ticked on this device, answered from the dashboard (Send reply), or the deal moved past "replied"
+  const doneSet = () => { const d = doneSet0(); (INBOX || []).forEach(m => { const st = m.lid && (dealOf(m.lid).stage || "replied");
+    if (m.answered || (st && st !== "replied" && st !== "interested")) d.add(m.email); }); return d; };
+  // how close a reply is to buying, from what it asks: 3 hot (price, payment, yes, wants to chat, timeline), 2 warm, 1 cold, 0 stop
+  const HEAT = { price: 3, payment: 3, yes: 3, chat: 3, time: 3, samples: 2, who: 2, later: 1, free: 1, covered: 1, stop: 0 };
+  const heatOf = m => { const a = asksOf(m.their_reply); if (a.includes("stop")) return 0; return a.length ? Math.max(...a.map(x => HEAT[x] ?? 2)) : 2; };
+  const HEAT_PILL = { 3: ["Hot", "var(--bad)"], 2: ["Warm", "var(--warn)"], 1: ["Cold", "var(--mute)"], 0: ["Stop", "var(--mute)"] };
+  const waitDays = m => { if (!m.replied) return 0; const t = new Date(m.replied.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(m.replied) ? m.replied + "Z" : m.replied); return Math.floor((Date.now() - t) / 864e5); };
   let INBOX = [];
   const avatarBg = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const a = h % 360; return `linear-gradient(135deg, hsl(${a} 70% 58%), hsl(${(a + 50) % 360} 75% 48%))`; };
@@ -1422,7 +1492,11 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       && (show === "all" || (show === "fu" ? !!fuOf(m.lid) : show === "due" ? !!(fuOf(m.lid) && fuOf(m.lid).due <= todayISO()) : show === "nomsg" ? blockedEmail(m.email) : (show === "done") === done.has(m.email)))
       && (!fs || (dealOf(m.lid).stage || "replied") === fs)
       && (!ASK_FILTER || asksOf(m.their_reply).includes(ASK_FILTER)));
-    $("inbox-sum").textContent = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${open} not answered yet` : "";
+    // unanswered first, the hottest first among them, then the ones waiting longest; answered ones after, newest first
+    list.sort((a, b) => (done.has(a.email) - done.has(b.email)) || (!done.has(a.email) && (heatOf(b) - heatOf(a) || waitDays(b) - waitDays(a))) || String(b.replied).localeCompare(String(a.replied)));
+    const openList = INBOX.filter(m => !done.has(m.email)), hot = openList.filter(m => heatOf(m) === 3).length, late = openList.filter(m => heatOf(m) > 0 && waitDays(m) >= 1).length;
+    $("inbox-sum").innerHTML = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${open} not answered yet`
+      + (hot ? ` · <b style="color:var(--bad)">${hot} hot</b>` : "") + (late ? ` · <b style="color:var(--warn)">${late} waiting over a day</b>` : "") : "";
     $("inbox").innerHTML = list.map((m, i) => {
       const isDone = done.has(m.email);
       const where = m.country ? `${flag(m.country)} ${esc(m.country_name)}${m.country_guessed ? " (from their email address)" : ""}` : "Country unknown";
@@ -1432,7 +1506,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         ["Found", esc(m.found)], ["We emailed", esc(when(m.sent))], m.followup ? ["Follow-up", esc(when(m.followup))] : null, ["They replied", esc(when(m.replied))]]
         .filter(Boolean).map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join("");
       return `<details class="mail${isDone ? " done" : ""}" data-lid="${esc(m.lid || "")}"${OPEN_CARDS.has(m.lid) ? " open" : ""}>
-        <summary><span class="avatar" style="--av:${avatarBg(m.name || m.email)}">${esc((m.name || m.email || "?").trim().charAt(0).toUpperCase())}</span><div class="who">${esc(m.name || m.email)} ${isDone ? `<span class="pill done">answered</span>` : `<span class="pill">new</span>`}<span class="stage-pill">${m.lid ? stagePill(m.lid) : ""}</span></div>
+        <summary><span class="avatar" style="--av:${avatarBg(m.name || m.email)}">${esc((m.name || m.email || "?").trim().charAt(0).toUpperCase())}</span><div class="who">${esc(m.name || m.email)} ${isDone ? `<span class="pill done">answered</span>` : `<span class="pill" style="background:none;color:${HEAT_PILL[heatOf(m)][1]};border:1px solid currentColor">${HEAT_PILL[heatOf(m)][0]}</span>${heatOf(m) > 0 && waitDays(m) >= 1 ? ` <span class="pill" style="background:var(--tint-bad,rgba(255,80,80,.15));color:var(--bad)">waiting ${waitDays(m)} day${waitDays(m) > 1 ? "s" : ""}</span>` : ""}`}<span class="stage-pill">${m.lid ? stagePill(m.lid) : ""}</span></div>
           <div class="when">${esc(when(m.replied))}</div>
           <div class="meta">${where} · ${esc(NICHE_LABEL[m.niche] || m.niche)} · ${esc(m.source)}${m.from_box ? ` · to ${esc(m.from_box.split("@")[0])}@` : ""}</div>
           <div class="preview">${esc(m.their_reply) || "<i>Reply text wasn't saved for this one. Open it in Gmail.</i>"}</div></summary>
@@ -1494,7 +1568,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   });
   $("inbox").addEventListener("click", e => {
     const b = e.target.closest("[data-done]"); if (!b) return;
-    const set = doneSet(), k = b.dataset.done; set.has(k) ? set.delete(k) : set.add(k);
+    const set = doneSet0(), k = b.dataset.done; set.has(k) ? set.delete(k) : set.add(k);
     local.set("scout-dash-done", JSON.stringify([...set])); drawInbox();
   });
 
@@ -1568,7 +1642,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   }
   let LAST_LOAD = 0;
   async function quietRefresh() {
-    if (!PW || document.hidden || Date.now() - LAST_LOAD < 5 * 60e3) return;
+    if (!PW || document.hidden || Date.now() - LAST_LOAD < 45e3) return;   // back in the app after 45 s or more: fresh data
     try {
       const s = await decrypt(PW); LAST_LOAD = Date.now();
       const tab = (tabs.find(t => t.getAttribute("aria-selected") === "true") || {}).dataset;
@@ -1604,7 +1678,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     { cat: "yes", name: "Let's get started", text: "Hi {first},\n\nGreat! To give you an exact quote I just need:\n1. What you want made (references help)\n2. Your deadline\n3. Your budget range\n\nI'll come back with a price and a timeline, usually the same day.\n\nSamuel" },
     { cat: "time", name: "Timeline", text: "Hi {first},\n\nMost jobs like this take [DAYS] days. Bigger projects are split into milestones, with something you can see or test at each one. I can usually start within [START] days.\n\nWhat's your deadline?\n\nSamuel" },
     { cat: "payment", name: "How payment works", text: "Hi {first},\n\nI work in milestones: [PERCENT]% to start, the rest when you're happy with the result. I accept [PAYMENT METHODS]. You see progress at every step, so there are no surprises.\n\nSamuel" },
-    { cat: "free", name: "Free sample", text: "Hi {first},\n\nI understand. I can do a small free sample so you can judge the quality, then we take it from there at a price that fits your budget. What would be most useful to see?\n\nSamuel" },
+    { cat: "free", name: "Smaller paid start", text: "Hi {first},\n\nI understand. I don't do free work, but we can start with one small paid piece at a price that fits your budget, so you can judge the quality before a bigger order. My past work is in the portfolio link. What would you want to start with?\n\nSamuel" },
     { cat: "later", name: "Maybe later", text: "Hi {first},\n\nNo problem at all, thanks for letting me know. I'll check back in a few weeks. If anything comes up before then, just reply here.\n\nSamuel" },
     { cat: "covered", name: "You're covered", text: "Hi {first},\n\nThanks for the reply, good to hear you're covered. If your team ever needs extra hands for a deadline, feel free to reach out.\n\nSamuel" },
     { cat: "who", name: "Who I am", text: "Hi {first},\n\nFair question! I'm Samuel, I run Iffy Studio, a small team that builds games and 3D for creators and studios. Some of our work: {page}\n\nI came across your project and thought we could help. No pressure at all.\n\nSamuel" },
@@ -1746,8 +1820,15 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       .replace(/\{page\}/g, PORTFOLIO_URL + "/" + pageFor(m));
   }
   const gmailBase = m => m.from_box ? `https://mail.google.com/mail/u/${encodeURIComponent(m.from_box)}/` : "https://mail.google.com/mail/";
-  const pageFor = m => ({ vtuber: "3d.html", characters: "3d.html", minis: "3d.html", product: "3d.html", unreal: "steam.html",
+  const pageFor = m => ({ vtuber: "characters.html", characters: "characters.html", minis: "3d.html", product: "3d.html", unreal: "steam.html",
     aivideo: "ai-video.html", minecraft: "minecraft.html" })[m.niche] || "dev.html";
+  // a ready draft: the quick reply that matches what they asked, with their name and the right portfolio page filled in
+  function draftFor(m, asks, order) {
+    if (!order.length || asks.includes("stop") || doneSet().has(m.email)) return "";
+    const best = order[0][0];
+    if (!(best.cat && asks.includes(best.cat))) return "";
+    return esc(fillTpl(best.text || "", m));
+  }
   function qrHTML(m) {
     const asks = asksOf(m.their_reply), all = tpls().map((t, i) => [t, i]);
     const order = [...all.filter(([t]) => t.cat && asks.includes(t.cat)), ...all.filter(([t]) => !(t.cat && asks.includes(t.cat)))];
@@ -1756,13 +1837,130 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       ${asks.includes("stop") ? `<div class="stopnote">They don't want more emails. <button class="btn sm danger" type="button" data-nomsg="on">⛔ Don't message again</button></div>` : ""}
       ${asks.includes("later") ? `<div class="stopnote" style="--sc:var(--accent)">They said later. <button class="btn sm" type="button" data-fu="edit">🔔 Follow up later</button></div>` : ""}
       <div class="tpls">${order.map(([t, i]) => `<button class="btn sm${t.cat && asks.includes(t.cat) ? " suggest" : ""}" type="button" data-tpl="${i}">${t.cat && asks.includes(t.cat) ? "✦ " : ""}${esc(t.name || "Reply " + (i + 1))}</button>`).join("")}</div>
-      <textarea class="qr-text" placeholder="Pick a quick reply above, or write your own" aria-label="Reply text"></textarea>
+      <textarea class="qr-text" placeholder="Pick a quick reply above, or write your own" aria-label="Reply text">${draftFor(m, asks, order)}</textarea>
+      ${draftFor(m, asks, order) ? `<p class="hint">✦ Draft ready from your "${esc(order[0][0].name)}" reply. Check it, then Send.</p>` : ""}
       <p class="hint qr-warn" hidden>Some [brackets] still need filling in. Edit them once in Controls, Quick replies.</p>
       ${m.lang && m.lang !== "English" ? `<p class="hint">They wrote in ${esc(m.lang)}. Translate your reply before sending (paste it to Claude).</p>` : ""}
       <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-sendreply="1">Send reply</button>
         <button class="btn" type="button" data-reply="1">Open in Gmail or mail app</button></div>
       <p class="hint sr-note">Send reply emails it straight away from ${esc(m.from_box || "your mailbox")}, in the same thread. No Gmail needed.</p></div>`;
   }
+
+  const scorePill = v => `<span class="score" style="color:${+v >= 70 ? "var(--good)" : +v >= 45 ? "var(--warn)" : "var(--mute)"}" title="Lead score: fit, own address, paying market, activity, and how leads like this replied">${+v}</span>`;
+
+  /* ---------- Today (Home): what needs you now ---------- */
+  function renderToday() {
+    if (!$("today")) return;
+    const done = doneSet(), open = INBOX.filter(m => !done.has(m.email));
+    const hot = open.filter(m => heatOf(m) === 3), late = open.filter(m => heatOf(m) > 0 && waitDays(m) >= 1);
+    const fus = Object.entries(HQ.followups || {}).filter(([, f]) => f && f.due && f.due <= todayISO()).length;
+    const boxes = ((DATA.health || {}).mailboxes || []);
+    const today = todayUTC(), jobs = LEADS.filter(l => l.source === "Hiring or request post" && String(l.found || "").slice(0, 10) === today).length;
+    const problems = (DATA.alerts || []).filter(a => a[0] === "high").length + (JOBSTATE.stopped ? 1 : 0);
+    const tiles = [
+      [hot.length ? "bad" : "good", hot.length, hot.length === 1 ? "hot reply to answer" : "hot replies to answer", "inbox-hot"],
+      [late.length ? "warn" : "good", late.length, "waiting over a day", "inbox-open"],
+      [fus ? "warn" : "good", fus, fus === 1 ? "follow-up due" : "follow-ups due", "inbox-fu"],
+      ...boxes.map(m => [m.sent_today >= (m.base_cap ?? m.cap) ? "good" : "", `${fmt(m.sent_today || 0)}<small style="font-size:14px;color:var(--mute)"> / ${fmt(m.base_cap ?? m.cap)}</small>`, `sent from ${esc(m.address.split("@")[0])}@ today`, "health"]),
+      [jobs ? "good" : "", jobs, jobs === 1 ? "job post found today" : "job posts found today", "leads"],
+      ...(problems ? [["bad", problems, problems === 1 ? "problem to look at" : "problems to look at", "attn"]] : []),
+    ];
+    $("today").innerHTML = tiles.map(([c, v, l, go]) => `<button type="button" class="${c}" data-today="${go}"><b>${v}</b><span>${l}</span></button>`).join("");
+    $("today-at").textContent = DATA.generated_at ? `data ${ago(DATA.generated_at)}` : "";
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-today]"); if (!t) return;
+    const go = t.dataset.today;
+    if (go.startsWith("inbox")) {
+      show("inbox");
+      $("f-show").value = go === "inbox-fu" ? "due" : "open"; ASK_FILTER = null; drawInbox();
+      return;
+    }
+    if (go === "attn") { const a = $("attn"); if (a && !a.hidden) { a.open = true; a.scrollIntoView({ behavior: "smooth" }); } return; }
+    show(go);
+  });
+
+  /* ---------- live status of the background jobs (GitHub, when connected) ---------- */
+  let JOBSTATE = { at: 0, stopped: false };
+  const JOB_LIST = [["roblox_outreach.yml", "Sending"], ["roblox_scout.yml", "Scouting"], ["roblox_hot.yml", "Job-post scan"], ["job_posts_fast.yml", "Quick job scan"], ["watchdog.yml", "Watchdog"]];
+  async function refreshJobs(force) {
+    if (!$("jobs")) return;
+    if (!token) { $("jobs").innerHTML = `<span class="muted">Connect GitHub in Controls to see live status.</span>`; return; }
+    if (!force && Date.now() - JOBSTATE.at < 60e3) return;
+    JOBSTATE.at = Date.now();
+    const parts = await Promise.all(JOB_LIST.map(async ([wf, name]) => {
+      try {
+        const r = await gh(`/actions/workflows/${wf}/runs?per_page=3`), runs = (await r.json()).workflow_runs || [];
+        const live = runs.find(x => x.status !== "completed"), last = runs[0];
+        if (!last) return [name, "", "not run yet", wf];
+        if (live) return [name, "run", live.status === "in_progress" ? `running · started ${ago(live.created_at)}` : "waiting its turn", wf];
+        const bad = last.conclusion && !["success", "skipped"].includes(last.conclusion);
+        return [name, bad ? "bad" : "ok", `${bad ? "last run " + last.conclusion : "last ran"} ${ago(last.updated_at)}`, wf, last.updated_at];
+      } catch (e) { return [name, "", "status unavailable", wf]; }
+    }));
+    const send = parts[0], hs = ((DATA.health || {}).send_hours) || [6, 22];
+    const inHours = inWin(hs[0], hs[1], new Date().getUTCHours());
+    JOBSTATE.stopped = inHours && send[1] === "ok" && send[4] && Date.now() - new Date(send[4]) > 50 * 6e4;
+    if (JOBSTATE.stopped) send[1] = "bad", send[2] = `stopped · last ran ${ago(send[4])} (the watchdog restarts it within 30 min)`;
+    $("jobs").innerHTML = parts.map(([n, c, t]) => `<span><i class="${c}"></i><b>${esc(n)}</b><br>${esc(t)}</span>`).join("");
+    renderToday();
+  }
+  setInterval(() => { if (!document.hidden && DATA) refreshJobs(); }, 90e3);
+
+  /* ---------- money: the whole funnel, by line of work and by mailbox ---------- */
+  function renderMoneyBy() {
+    if (!$("mfunnel")) return;
+    const fb = DATA.funnel_by || {}, lids = fb.lids || {};
+    const emailed = Object.values(fb.line || {}).reduce((a, v) => a + v[0], 0), replied = Object.values(fb.line || {}).reduce((a, v) => a + v[1], 0);
+    const st = { interested: [0, 0], quoted: [0, 0], paid: [0, 0] }, byLine = {}, byBox = {};
+    for (const [lid, d] of Object.entries(HQ.deals || {})) {
+      const stage = d.stage || "replied", p = Number(d.price) || 0, [ln, bx] = lids[lid] || ["other", "?"];
+      const reach = stage === "paid" ? ["interested", "quoted", "paid"] : stage === "quoted" ? ["interested", "quoted"] : stage === "interested" ? ["interested"] : [];
+      reach.forEach(k => { st[k][0]++; if (k === stage) st[k][1] += p; });
+      if (stage === "paid") { [[byLine, ln], [byBox, bx]].forEach(([o, k]) => { o[k] = o[k] || 0; o[k] += p; }); }
+    }
+    const steps = [["Emailed", emailed, ""], ["Replied", replied, emailed ? (100 * replied / emailed).toFixed(1) + "%" : ""], ["Interested", st.interested[0], ""],
+      ["Quoted", st.quoted[0], st.quoted[1] ? money(st.quoted[1]) : ""], ["Paid", st.paid[0], st.paid[1] ? money(st.paid[1]) : ""]];
+    const top = Math.sqrt(Math.max(1, emailed));   // square-root scale so a handful of paid clients still shows next to hundreds of emails
+    $("mfunnel").innerHTML = steps.map(([l, v, sub], i) => `<div class="fr"><span>${l}</span><div class="fb"><i style="width:${Math.max(v ? 3 : 0, 100 * Math.sqrt(v) / top).toFixed(1)}%;${i === 4 ? "background:var(--good)" : ""}"></i></div><b>${fmt(v)}${sub ? `<small>${esc(sub)}</small>` : ""}</b></div>`).join("");
+    const table = (title, rows) => `<div class="scroll"><table><thead><tr><th>${title}</th><th>Emailed</th><th>Replied</th><th>Paid</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${fmt(r[2])} <span class="muted">${r[1] ? (100 * r[2] / r[1]).toFixed(1) + "%" : ""}</span></td><td>${r[3] ? money(r[3]) : "–"}</td></tr>`).join("")}</tbody></table></div>`;
+    const lr = Object.entries(fb.line || {}).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [(LINE_NAME[k] || [k])[0], v[0], v[1], byLine[k] || 0]);
+    const br = Object.entries(fb.box || {}).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k.split("@")[0] + "@", v[0], v[1], byBox[k] || 0]);
+    $("money-by").innerHTML = lr.length ? table("Line of work", lr) + table("Mailbox", br) : "";
+  }
+
+  /* ---------- mailbox history (Health) ---------- */
+  function renderBoxDays() {
+    if (!$("boxdays")) return;
+    const bd = DATA.box_days || {}, days = bd.days || [], boxes = bd.boxes || {};
+    if (!days.length || !Object.keys(boxes).length) { $("boxdays").innerHTML = `<p class="muted">Appears after the next refresh.</p>`; return; }
+    $("boxdays").innerHTML = `<div class="bd">` + Object.entries(boxes).map(([b, rows]) => {
+      const max = Math.max(5, ...rows.map(r => r[0])), w = 100 / rows.length, tot = rows.reduce((a, r) => [a[0] + r[0], a[1] + r[1], a[2] + r[2]], [0, 0, 0]);
+      const bars = rows.map((r, i) => {
+        const h = 56 * r[0] / max, hb = 56 * r[1] / max, x = i * w + w * 0.15, bw = w * 0.7;
+        return `<rect x="${x}%" y="${60 - h}" width="${bw}%" height="${h}" rx="2" fill="var(--bar)"><title>${days[i]}: ${r[0]} sent, ${r[1]} bounced, ${r[2]} replies</title></rect>`
+          + (r[1] ? `<rect x="${x}%" y="${60 - hb}" width="${bw}%" height="${hb}" fill="var(--bad)"/>` : "")
+          + (r[2] ? `<rect x="${x}%" y="${Math.max(0, 60 - h - 5)}" width="${bw}%" height="3" rx="1.5" fill="var(--good)"/>` : "");
+      }).join("");
+      return `<div><div class="row" style="justify-content:space-between"><b>${esc(b)}</b><span class="muted">${fmt(tot[0])} sent · <span style="color:${tot[0] && tot[1] / tot[0] > .05 ? "var(--bad)" : "inherit"}">${fmt(tot[1])} bounced</span> · ${fmt(tot[2])} replies</span></div>
+        <svg viewBox="0 0 100 64" preserveAspectRatio="none" role="img" aria-label="${esc(b)} last 14 days">${bars}</svg>
+        <div class="row muted" style="justify-content:space-between;font-size:11px"><span>${esc(days[0].slice(5))}</span><span>today</span></div></div>`;
+    }).join("") + `</div>`;
+  }
+
+  /* ---------- what gets replies (Leads) ---------- */
+  let LEARN_KIND = "source";
+  function renderLearn() {
+    const L = DATA.learning; if (!$("learn") || !L || !L.groups || !L.groups.length) return;
+    $("learn-card").hidden = false;
+    $("learn-sum").textContent = `${fmt(L.emailed)} emailed · ${(100 * L.overall).toFixed(1)}% replied overall`;
+    const rows = L.groups.filter(g => g[0] === LEARN_KIND).map(g => [g[1], g[2], g[3], g[3] / g[2]]).sort((a, b) => b[3] - a[3]).slice(0, 12);
+    const top = Math.max(.01, ...rows.map(r => r[3]));
+    const label = v => LEARN_KIND === "niche" ? (NICHE_LABEL[v] || v) : LEARN_KIND === "country" ? `${flag(v)} ${v}` : LEARN_KIND === "source" ? stripTool(v).replace(/_/g, " ") : v;
+    $("learn").innerHTML = rows.length ? rows.map(r => `<div class="learnrow"><span>${label(r[0])} <span class="muted">${fmt(r[1])} emailed</span></span><div class="bar"><i style="width:${(100 * r[3] / top).toFixed(0)}%;background:${r[3] >= L.overall ? "var(--good)" : "var(--warn)"}"></i></div><b>${(100 * r[3]).toFixed(1)}%</b></div>`).join("")
+      : `<p class="muted">Not enough emails in this group yet.</p>`;
+  }
+  $("learn-seg").addEventListener("click", e => { const b = e.target.closest("[data-lk]"); if (!b) return; LEARN_KIND = b.dataset.lk; $("learn-seg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderLearn(); });
 
   /* ---------- money on the home screen ---------- */
   function renderMoney() {
@@ -1809,6 +2007,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   const STATUS_C = { replied: "var(--good)", bounced: "var(--bad)", invalid: "var(--bad)", failed: "var(--bad)", blocked: "var(--bad)",
     sent: "var(--accent)", followed_up: "var(--accent)", new: "var(--warn)" };
   let LEADS = [], LEAD_BY = new Map();
+  // sending hours are kept in UTC; everything you see and type is Lagos time (UTC+1), and a window may run past midnight UTC
+  const toLagos = u => (+u + 1) % 24, toUTC = l => (+l + 23) % 24;
+  const lagosRange = (f, t) => `${toLagos(f)}:00 to ${toLagos(+t % 24) || 24}:00`;
+  const inWin = (f, t, h) => +f < +t ? h >= +f && h < +t : h >= +f || h < +t;
   function loadLeadIndex(ix) {
     const f = (ix && ix.fields) || [];
     LEADS = ((ix && ix.rows) || []).map(r => Object.fromEntries(f.map((k, i) => [k, r[i]])));
@@ -1817,7 +2019,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   }
   const day = iso => iso ? new Date(iso.length > 10 && !/(Z|[+-]\d\d:?\d\d)$/i.test(iso) ? iso + "Z" : iso).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
   const leadRow = (l, act, pick) => `<div class="lrow${pick ? " pickable" : ""}" data-lead="${esc(l.lid)}">${pick ? `<input type="checkbox" class="pick" data-pick="${esc(l.lid)}"${PICKED.has(l.lid) ? " checked" : ""} aria-label="Select ${esc(l.name || l.email)}">` : ""}<span class="avatar" style="--av:${avatarBg(l.name || l.email)}">${esc((l.name || l.email || "?").trim().charAt(0).toUpperCase())}</span>
-    <div class="nm">${esc(l.name || l.email)}</div><div class="act">${act || ""}</div>
+    <div class="nm">${(LEAD_BY.get(l.lid) || l).score !== "" && (LEAD_BY.get(l.lid) || l).score != null ? scorePill((LEAD_BY.get(l.lid) || l).score) + " " : ""}${esc(l.name || l.email)}</div><div class="act">${act || ""}</div>
     <div class="sub">${[flag(l.country), esc(NICHE_LABEL[l.niche] || l.niche), esc(l.email)].filter(Boolean).join(" · ")}</div></div>`;
   const statusPill = l => {
     const st = isBlocked(l.email) && l.status !== "blocked" ? "blocked" : l.status;
@@ -1888,26 +2090,39 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     PICKED.clear(); if ($("pick-all")) $("pick-all").checked = false;
     drawUpcoming(); paintPicked();
   });
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-focus]"); if (!b) return;
+    const set = b.dataset.focus === "set", niches = set ? [...UP_NICHES] : [];
+    const label = set ? `${niches.map(n => NICHE_LABEL[n] || n).join(", ")} go first in the daily sending` : "Daily sending back to the normal mix";
+    const ok = await saveHQ(h => { if (set) h.focus = { niches, at: new Date().toISOString() }; else delete h.focus; }, label);
+    if (ok) applyNow(label);
+    drawUpcoming();
+  });
   function drawUpcoming() {
     if (!$("up-first")) return;
     const up = (DATA && DATA.upcoming) || {};
     $("up-at").textContent = up.at ? `as of ${ago(up.at)}` : "";
     const skipBtn = (l, label) => isBlocked(l.email) ? `<button class="btn sm" type="button" data-unskip="${esc(l.email)}">Undo</button>`
+      : label === "Skip" ? `<button class="btn sm icon-x" type="button" data-skip="${esc(l.email)}" title="Skip: never email them" aria-label="Skip ${esc(l.name || l.email)}">✕</button>`
       : `<button class="btn sm" type="button" data-skip="${esc(l.email)}">${label}</button>`;
     // niche chips: counts of waiting leads per niche; picking some shows their top 30 instead of the queue order
-    const waiting = LEADS.filter(l => l.status === "new" && !isBlocked(l.email));
+    const waiting = LEADS.filter(l => (l.status === "new" || (SENDING[l.lid] && SENDING[l.lid] !== "fail")) && !isBlocked(l.email));
     const counts = {}; waiting.forEach(l => { const n = l.niche || "other"; counts[n] = (counts[n] || 0) + 1; });
     [...UP_NICHES].forEach(n => { if (!counts[n]) UP_NICHES.delete(n); });
     $("up-niches").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${UP_NICHES.has(n) ? " on" : ""}" type="button" data-upn="${esc(n)}">${esc(NICHE_LABEL[n] || n)} <b>${c}</b></button>`).join("")
       + (UP_NICHES.size ? `<button class="chip" type="button" data-upn="">Show the queue</button>` : "");
+    const foc = ((HQ.focus || {}).niches || []), nm = n => NICHE_LABEL[n] || n;
+    $("up-focus").innerHTML = foc.length
+      ? `<p class="hint" style="margin:0 0 8px">Going first in the daily sending: <b>${foc.map(n => esc(nm(n))).join(", ")}</b>. <button class="btn sm" type="button" data-focus="clear">Back to normal</button>${UP_NICHES.size && [...UP_NICHES].sort().join() !== [...foc].sort().join() ? ` <button class="btn sm" type="button" data-focus="set">Put the picked niches first instead</button>` : ""}</p>`
+      : UP_NICHES.size ? `<p class="hint" style="margin:0 0 8px"><button class="btn sm primary" type="button" data-focus="set">Send these first every day</button> The daily sending emails ${[...UP_NICHES].map(n => esc(nm(n))).join(", ")} leads before everyone else (newest first), until you switch it back.</p>` : "";
     if (UP_NICHES.size) {
       const rank = l => (l.source === "Hiring or request post" ? 0 : 1);
       const list = waiting.filter(l => UP_NICHES.has(l.niche || "other")).sort((a, b) => rank(a) - rank(b) || String(b.found).localeCompare(String(a.found))).slice(0, 30);
       $("up-at").textContent = `${list.length} of ${waiting.filter(l => UP_NICHES.has(l.niche || "other")).length} waiting`;
       $("up-first").innerHTML = list.map(l => leadRow(l, sendBtn(l) + " " + skipBtn(l, "Skip"), canSend(l))).join("")
-        + `<p class="hint">Job posts first, then the newest leads. Tick 5 to 10 and press Send selected; they go out about 30 seconds apart.</p>`;
+        + `<p class="hint">Job posts first, then the newest leads. Tick 5 to 10 and press Send selected; they go out one every 3 to 5 minutes, and a second batch waits for the first.</p>`;
     } else
-    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).slice(0, 30).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
+    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).filter(l => SENDING[l.lid] || !LEAD_BY.get(l.lid) || LEAD_BY.get(l.lid).status === "new").slice(0, 30).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
       + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
       : `<p class="muted">Appears after the next sending run.</p>`;
     $("up-fu").innerHTML = (up.followups || []).length ? up.followups.map(l => leadRow({ ...l, email: l.email }, skipBtn(l, "No follow-up"))
@@ -2022,7 +2237,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       setBlock(h, "emails", email, on);
       if (on) { if (h.followups) delete h.followups[lid]; setDeal(h, lid, { stage: "lost", note: (h.deals[lid] || {}).note || "Asked not to be contacted" }); }
     }, on ? "Done. They won't get any more emails." : "Undone. They can be emailed again.");
-    if (on) { const set = doneSet(); set.add(email); local.set("scout-dash-done", JSON.stringify([...set])); }
+    if (on) { const set = doneSet0(); set.add(email); local.set("scout-dash-done", JSON.stringify([...set])); }
   }
   function renderFollowHome() {
     if (!$("fu-card")) return;
@@ -2056,7 +2271,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const set = boxSet(m), day = m.since ? Math.round((Date.now() - new Date(m.since)) / 864e5) + 1 : 0;
       const max = set.cap != null ? Number(set.cap) : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100), full = !m.main && m.cap >= max;
       const hrs = set.hours || h.send_hours || [6, 22], brate = m.sent_total ? (100 * m.bounced / m.sent_total).toFixed(1) : "0";
-      const status = !set.on ? ["bad", "Switched off"] : ["ok", `Sends ${hrs[0] + 1}:00 to ${hrs[1] + 1}:00 Lagos`];
+      const status = !set.on ? ["bad", "Switched off"] : ["ok", `Sends ${lagosRange(hrs[0], hrs[1])} Lagos`];
       return `<div class="boxcard${set.on ? "" : " off"}">
         <div class="boxhead"><b>${esc(m.address)}</b><span class="pill st" style="--sc:${m.main ? "var(--accent)" : "var(--warn)"}">${m.main ? "Main" : full ? "Warmed up" : `Day ${day}`}</span></div>
         <p class="muted" style="margin:4px 0 8px"><i class="dot ${status[0]}" style="display:inline-block;margin-right:6px"></i>${status[1]}${m.main || full ? "" : ` · warming up: ${m.cap} of ${max} a day, full speed in about ${Math.max(1, Math.ceil((max - m.cap) / 3))} days`}</p>
@@ -2095,9 +2310,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         <div class="form-grid" style="margin-top:12px">
           <div class="field"><label>Most emails a day</label><input type="number" data-k="cap" min="${m.main ? 0 : 5}" max="${m.main ? 200 : 100}" step="1" value="${capVal}">
             <small>${m.main ? "Above 100 a day from one mailbox raises spam risk." : "It still warms up first: 10 on day one, then 3 more a day, up to this."}</small></div>
-          <div class="field"><label class="check" style="margin:0 0 6px"><input type="checkbox" data-k="ownhours"${own ? " checked" : ""}> Its own sending hours (UTC)</label>
-            <div class="hrs"${own ? "" : " hidden"}><input type="number" data-k="from" min="0" max="23" value="${hh[0]}"><span class="muted">to</span><input type="number" data-k="to" min="1" max="24" value="${hh[1]}"></div>
-            <small data-k="hrsnote">${own ? `${(hh[0] + 1) % 24}:00 to ${(hh[1] + 1) % 24 || 24}:00 in Lagos.` : `Uses the sending hours above (${hrs[0] + 1}:00 to ${hrs[1] + 1}:00 Lagos).`}</small></div>
+          <div class="field"><label class="check" style="margin:0 0 6px"><input type="checkbox" data-k="ownhours"${own ? " checked" : ""}> Its own sending hours (Lagos time)</label>
+            <div class="hrs"${own ? "" : " hidden"}><input type="number" data-k="from" min="0" max="23" value="${toLagos(hh[0])}"><span class="muted">to</span><input type="number" data-k="to" min="1" max="24" value="${toLagos(+hh[1] % 24) || 24}"></div>
+            <small data-k="hrsnote">${own ? `${lagosRange(hh[0], hh[1])} in Lagos.` : `Uses the sending hours above (${lagosRange(hrs[0], hrs[1])} Lagos).`}</small></div>
         </div>
         <label style="display:block;font-size:13px;font-weight:600;margin-top:12px">Lines of work it sends</label>
         <div class="lines">${Object.entries(LINE_NAME).map(([k, [name, sub]]) => `<label><input type="checkbox" data-line="${k}"${(set.lines || []).includes(k) ? " checked" : ""}><span>${esc(name)}<small>${esc(sub)}</small></span></label>`).join("")}</div>
@@ -2111,7 +2326,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     if (e.target.dataset.k === "ownhours") card.querySelector(".hrs").hidden = !e.target.checked;
     const own = card.querySelector('[data-k="ownhours"]').checked, f = +card.querySelector('[data-k="from"]').value, t = +card.querySelector('[data-k="to"]').value;
     const hrs = (DATA.health || {}).send_hours || [6, 22];
-    card.querySelector('[data-k="hrsnote"]').textContent = own ? `${(f + 1) % 24}:00 to ${(t + 1) % 24 || 24}:00 in Lagos.` : `Uses the sending hours above (${hrs[0] + 1}:00 to ${hrs[1] + 1}:00 Lagos).`;
+    card.querySelector('[data-k="hrsnote"]').textContent = own ? `${f}:00 to ${t}:00 in Lagos${f > t ? " (runs past midnight)" : ""}.` : `Uses the sending hours above (${lagosRange(hrs[0], hrs[1])} Lagos).`;
   });
   $("mb-undo").addEventListener("click", () => { MB_DIRTY = false; renderBoxEditor(true); $("mb-log").textContent = ""; });
   $("mb-save").addEventListener("click", async () => {
@@ -2122,9 +2337,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       const cap = parseInt(q("cap").value, 10), own = q("ownhours").checked, f = parseInt(q("from").value, 10), t = parseInt(q("to").value, 10);
       const lines = [...card.querySelectorAll("[data-line]")].filter(i => i.checked).map(i => i.dataset.line);
       if (!(cap >= (main ? 0 : 5) && cap <= (main ? 200 : 100))) problems.push(`${addr}: the daily limit must be ${main ? "0 to 200" : "5 to 100"}.`);
-      if (own && !(f >= 0 && f <= 23 && t >= 1 && t <= 24 && f < t)) problems.push(`${addr}: sending hours must be like 6 to 22, start before end.`);
+      if (own && !(f >= 0 && f <= 23 && t >= 1 && t <= 24 && f !== t % 24)) problems.push(`${addr}: sending hours must be like 0 to 23 (Lagos time), with different start and end.`);
       if (q("on").checked) lines.forEach(x => handled.add(x));
-      out[addr] = { on: q("on").checked, cap, hours: own ? [f, t] : null, overflow: q("overflow").checked, lines };
+      out[addr] = { on: q("on").checked, cap, hours: own ? [toUTC(f), toUTC(t)] : null, overflow: q("overflow").checked, lines };
     });
     if (problems.length) { log.className = "log bad"; log.textContent = problems.join(" "); return; }
     if (Object.values(out).some(b => b.on && b.cap > 100) && !confirm("Over 100 emails a day from one mailbox raises the chance of landing in spam. Save anyway?")) return;
@@ -2203,11 +2418,43 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   }
 
   /* ---------- send now (Leads) ---------- */
+  // Emails sent with Send now reach the dashboard data only after the next sending run, so read recent Send now runs from
+  // GitHub and mark those leads as emailed straight away (no second Send for someone already emailed).
+  let RECENT = { at: 0, sent: {}, busy: new Set() };
+  function applyRecentSends() {
+    Object.entries(RECENT.sent).forEach(([lid, at]) => {
+      const l = LEAD_BY.get(lid); if (!l) return;
+      const sentAt = l.sent ? new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) : null;
+      if (l.status === "new") { l.status = "sent"; l.sent = at.slice(0, 16); }
+      else if (l.status === "sent" && sentAt && new Date(at) - sentAt > 36e5) { l.status = "followed_up"; l.followup = at.slice(0, 16); }
+    });
+    RECENT.busy.forEach(lid => { if (!SENDING[lid]) SENDING[lid] = "run"; });
+  }
+  async function refreshRecentSends() {
+    if (!token || Date.now() - RECENT.at < 60e3) return;
+    RECENT.at = Date.now();
+    try {
+      const r = await gh(`/actions/workflows/send_lead.yml/runs?per_page=100`);
+      const runs = ((await r.json()).workflow_runs || []).filter(x => Date.now() - new Date(x.created_at) < 14 * 864e5).reverse();
+      const sent = {}, busy = new Set();
+      runs.forEach(x => {
+        const m = /^Send now:\s*([0-9a-f,\s]+)/i.exec(x.display_title || ""); if (!m) return;
+        const lids = m[1].split(",").map(v => v.trim()).filter(Boolean);
+        if (x.status !== "completed") lids.forEach(v => busy.add(v));
+        else if (x.conclusion === "success") lids.forEach(v => { sent[v] = x.created_at; });
+      });
+      RECENT.busy.forEach(v => { if (!busy.has(v) && SENDING[v] === "run") SENDING[v] = sent[v] ? "done" : "fail"; });
+      RECENT = { at: RECENT.at, sent, busy };
+      applyRecentSends(); drawUpcoming(); drawLeadSearch(); paintPicked();
+      if (busy.size) setTimeout(refreshRecentSends, 61e3);   // a batch started earlier is still going: check again
+    } catch (e) {}
+  }
   const SENDING = {};   // lid -> "start" | "run" | "done" | "fail"
   const canSend = l => l && !isBlocked(l.email) && (l.status === "new" || (l.status === "sent" && l.sent && Date.now() - new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) > 864e5));
-  const sendLabel = (lid, l) => ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
+  const WAIT_AHEAD = {};
+  const sendLabel = (lid, l) => SENDING[lid] === "wait" ? `Waiting (${WAIT_AHEAD[lid] || 1} ahead)` : ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
   const sendBtn = l => canSend(l) || SENDING[l.lid] ? `<button class="btn sm sendbtn${SENDING[l.lid] === "done" ? " done" : SENDING[l.lid] && SENDING[l.lid] !== "fail" ? " busy" : ""}" type="button" data-send="${esc(l.lid)}">${sendLabel(l.lid, l)}</button>` : "";
-  function paintSend(lid) { document.querySelectorAll(`[data-send="${CSS.escape(lid)}"]`).forEach(b => { const l = LEAD_BY.get(lid); b.textContent = sendLabel(lid, l); b.classList.toggle("busy", SENDING[lid] === "start" || SENDING[lid] === "run"); b.classList.toggle("done", SENDING[lid] === "done"); }); }
+  function paintSend(lid) { document.querySelectorAll(`[data-send="${CSS.escape(lid)}"]`).forEach(b => { const l = LEAD_BY.get(lid); b.textContent = sendLabel(lid, l); b.classList.toggle("busy", SENDING[lid] === "start" || SENDING[lid] === "run" || SENDING[lid] === "wait"); b.classList.toggle("done", SENDING[lid] === "done"); }); }
   async function sendNow(which) {
     if (!token) { toast("Connect GitHub in Controls first, then Send works", "warn"); show("controls"); return; }
     const lids = (Array.isArray(which) ? which : [which]).slice(0, 20), lid = lids[0], many = lids.length > 1;
@@ -2217,17 +2464,23 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     try {
       await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { lids: lids.join(",") } }) });
     } catch (e) { mark("fail"); toast(`Not sent: ${e.message}`, "bad"); return; }
-    toast(many ? `Sending to ${lids.length} leads, about 30 seconds apart…` : `Sending to ${name}…`);
-    for (let i = 0; i < (many ? 240 : 75); i++) {   // about 5 minutes (16 for a batch)
+    toast(many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending pauses meanwhile.` : `Sending to ${name}…`);
+    for (let i = 0; i < (many ? 1500 : 450); i++) {   // a batch can take a while: one email every few minutes, maybe behind another batch
       await sleep(4000);
       try {
         const r = await gh(`/actions/workflows/send_lead.yml/runs?per_page=10`);
-        const run = ((await r.json()).workflow_runs || []).find(x => String(x.display_title || "").includes(lid) && new Date(x.created_at) >= t0 - 90e3);
+        const all = (await r.json()).workflow_runs || [];
+        const run = all.find(x => String(x.display_title || "").includes(lid) && new Date(x.created_at) >= t0 - 90e3);
         if (!run) continue;
-        if (run.status !== "completed") { if (SENDING[lid] !== "run") mark("run"); continue; }
+        if (run.status !== "completed") {
+          const ahead = all.filter(x => x.id < run.id && x.status !== "completed").length;
+          if (ahead) { lids.forEach(x => { WAIT_AHEAD[x] = ahead; }); mark("wait"); }
+          else if (SENDING[lid] !== "run") mark("run");
+          continue;
+        }
         if (run.conclusion === "success") {
           mark("done"); toast(many ? `Sent to all ${lids.length} ✓` : `Sent to ${name} ✓`);
-          lids.forEach(x => { const y = LEAD_BY.get(x); if (y && y.status === "new") { y.status = "sent"; y.sent = new Date().toISOString().slice(0, 16); } });
+          const now = new Date().toISOString(); lids.forEach(x => { RECENT.sent[x] = now; RECENT.busy.delete(x); }); applyRecentSends();
         } else { mark("fail"); toast(many ? `Some of the ${lids.length} weren't sent. Telegram lists which and why.` : `Not sent to ${name}. Telegram says why.`, "bad"); }
         return;
       } catch (e) {}
@@ -2237,7 +2490,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   document.addEventListener("click", e => { const b = e.target.closest("[data-send]"); if (!b) return; e.stopPropagation(); if (!SENDING[b.dataset.send] || SENDING[b.dataset.send] === "fail") sendNow(b.dataset.send); }, true);
 
   /* ---------- send more today (Home) ---------- */
-  const todayUTC = () => new Date().toISOString().slice(0, 10);
+  const todayUTC = () => new Date(Date.now() + 36e5).toISOString().slice(0, 10);   // the sending day runs on Lagos time
   const extraToday = () => { const x = HQ.extra || {}; return x.date === todayUTC() ? Object.values(x.boxes || {}).reduce((a, b) => a + (+b || 0), 0) : 0; };
   $("more-today").addEventListener("click", () => {
     if (!token) { toast("Connect GitHub in Controls first", "warn"); show("controls"); return; }
@@ -2315,7 +2568,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
         if (!run || run.status !== "completed") continue;
         if (run.conclusion === "success") {
           set("Sent ✓", true); btn.classList.add("done"); toast(`Reply sent to ${name} ✓`);
-          const d = doneSet(); d.add(m.email); local.set("scout-dash-done", JSON.stringify([...d]));
+          const d = doneSet0(); d.add(m.email); local.set("scout-dash-done", JSON.stringify([...d]));
           saveHQ(h => { if (h.outbox) delete h.outbox[id]; });   // the text isn't kept once it's sent
           setTimeout(drawInbox, 1500);
         } else { set("Send reply"); toast(`Reply to ${name} not sent. Telegram says why.`, "bad"); }
@@ -2376,6 +2629,28 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
   const UI_BUILD = 14;
+  const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
+  /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
+     opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
+     switches to the newer one at once. While you're typing, it waits and offers a Reload button instead. */
+  async function checkUpdate() {
+    if (PAGE_BUILD.startsWith("__") || document.hidden) return;
+    try {
+      const live = ((await (await fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" })).text()) || "").trim().split("-")[0];
+      if (!live || live === PAGE_BUILD.split("-")[0] || !/^[0-9a-f]{7,}$/.test(live)) return;
+      let tried = ""; try { tried = sessionStorage.getItem("hq-reloaded-for") || ""; } catch (e) {}
+      if (tried === live) return;   // already reloaded for this version (the site may still be catching up): no loop
+      const busy = document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName) && document.activeElement.value;
+      const go = () => { try { sessionStorage.setItem("hq-reloaded-for", live); } catch (e) {} location.replace("dashboard.html?fresh=1"); };
+      if (busy) {
+        const t = $("toast"); t.innerHTML = `<i class="dot ok"></i>A newer version is ready. <button class="btn sm" type="button" id="upd-go" style="margin-left:8px">Reload</button>`;
+        t.classList.add("show"); t.style.pointerEvents = "auto"; $("upd-go").onclick = go;
+      } else go();
+    } catch (e) {}
+  }
+  setTimeout(checkUpdate, 4000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+  setInterval(checkUpdate, 10 * 60e3);
   document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = UI_BUILD; });
 
   /* ---------- test email (Controls) ---------- */
@@ -2390,18 +2665,56 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const log = $("t-log"), to = [...new Set($("t-to").value.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
     const bad = to.filter(e => !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e));
     if (!to.length || bad.length) { log.className = "log bad"; log.textContent = bad.length ? `Check these addresses: ${bad.join(", ")}` : "Add at least one address."; return; }
-    if (to.length > 10) { log.className = "log bad"; log.textContent = "Up to 10 addresses per test."; return; }
-    const test = { from: $("t-from").value, to, kind: $("t-kind").value, at: new Date().toISOString() };
+    const maxTo = $("t-kind").value === "batch" ? 30 : 10;
+    if (to.length > maxTo) { log.className = "log bad"; log.textContent = `Up to ${maxTo} addresses per test.`; return; }
+    const test = { from: $("t-from").value, to, kind: $("t-kind").value, at: new Date().toISOString(), n: ((HQ.test && +HQ.test.n) || 0) + 1 };
     const btn = $("t-send"); btn.disabled = true; log.className = "log"; log.textContent = "Saving the addresses (encrypted)…";
-    const ok = await saveHQ(h => { h.test = test; });
+    // a new test replaces the list of the last one (results already marked stay saved)
+    const ok = await saveHQ(h => { h.test = test; if (test.kind !== "plain") h.tests_cleared = new Date().toISOString(); });
     if (!ok) { btn.disabled = false; log.className = "log bad"; log.textContent = "Not sent: the addresses couldn't be saved."; return; }
     try {
       const r = await gh(`/actions/workflows/test_email.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH }) });
       if (r.status === 404) throw new Error("the Test email workflow isn't on GitHub yet");
-      log.className = "log ok"; log.textContent = `Sending from ${test.from} to ${to.length} ${to.length === 1 ? "address" : "addresses"}. Check Telegram in about 2 minutes.`;
+      log.className = "log ok"; log.textContent = test.kind === "batch"
+        ? `Test batch started: ${to.length} different emails from ${test.from}, one every 4 to 7 minutes (about ${Math.round(to.length * 5.5)} minutes). Regular sending pauses until it's done. Telegram lists which address got which email.`
+        : `Sending from ${test.from} to ${to.length} ${to.length === 1 ? "address" : "addresses"}. Check Telegram in about 2 minutes.`;
       toast("Test email started");
     } catch (e) { log.className = "log bad"; log.textContent = `Didn't start: ${e.message}.`; }
     setTimeout(() => { btn.disabled = false; }, 5000);
+  });
+
+  const TPLACE = { primary: ["Primary", "var(--good)"], promotions: ["Promotions", "var(--warn)"], spam: ["Spam", "var(--bad)"] };
+  function drawTests() {
+    if (!$("t-hist")) return;
+    const cut = HQ.tests_cleared || "", res = HQ.test_results || {};
+    const all = ((DATA && DATA.tests) || []).filter(t => !cut || String(t.at || "") >= cut.slice(0, 16));
+    const run = t => String(t.id || "").split("-")[0], latest = all.length ? run(all[0]) : "";
+    const list = SHOW_OLD_TESTS ? all : all.filter(t => run(t) === latest), older = all.length - list.length;
+    if ($("t-clear")) $("t-clear").hidden = !list.length;
+    const kinds = {};
+    list.forEach(t => { const r = res[t.id]; if (!r) return; const k = (t.what || "").split(",")[0]; kinds[k] = kinds[k] || { primary: 0, promotions: 0, spam: 0 }; kinds[k][r]++; });
+    $("t-sum").innerHTML = Object.entries(kinds).map(([k, c]) => `<span class="chip">${esc(k)}: <b style="color:var(--good)">${c.primary}</b> / <b style="color:var(--warn)">${c.promotions}</b> / <b style="color:var(--bad)">${c.spam}</b></span>`).join("")
+      + (Object.keys(kinds).length ? `<span class="hint">inbox / promotions / spam</span>` : "");
+    $("t-hist").innerHTML = list.length ? list.map(t => `<details class="mail"><summary><b>${esc(t.what || "test")}</b> <span class="muted">· ${esc(day(t.at))} · ${esc((t.from || "").split("@")[0])}@ → ${esc(t.to || "")}</span>
+        ${res[t.id] ? `<span class="pill st" style="--sc:${TPLACE[res[t.id]][1]}">${TPLACE[res[t.id]][0]}</span>` : ""}</summary>
+        <p style="margin:8px 0 4px"><b>${esc(t.subject || "")}</b></p><pre style="white-space:pre-wrap;font:inherit;margin:0 0 8px">${esc(t.body || "")}</pre>
+        <div class="row">${Object.entries(TPLACE).map(([k, [lab]]) => `<button class="btn sm" type="button" data-tres="${esc(t.id)}" data-v="${k}" aria-pressed="${res[t.id] === k}">${lab}</button>`).join("")}</div></details>`).join("")
+      + (older ? `<button class="btn sm" type="button" id="t-older" style="margin-top:8px">Show ${older} earlier test${older > 1 ? "s" : ""}</button>` : "")
+      : `<p class="muted">${HQ.test && HQ.test.kind !== "plain" && HQ.tests_cleared && Date.now() - new Date(HQ.tests_cleared) < 4 * 36e5 ? "Test running. Its emails show up here, ready to mark, a few minutes after it finishes." : "Tests you send appear here a few minutes after they finish."}</p>`;
+  }
+  var SHOW_OLD_TESTS = false;
+  $("t-hist").addEventListener("click", e => { if (e.target.id === "t-older") { SHOW_OLD_TESTS = true; drawTests(); } });
+  $("t-clear").addEventListener("click", async () => {
+    const marked = ((DATA && DATA.tests) || []).filter(t => (HQ.test_results || {})[t.id]).length;
+    if (!confirm(`Clear the test list? ${marked ? "The totals for the tests you marked are kept here only until you clear: tell Claude the results first if you want them used." : ""}`)) return;
+    const ok = await saveHQ(h => { h.tests_cleared = new Date().toISOString(); h.test_results = {}; }, "Test list cleared");
+    if (ok) drawTests();
+  });
+  $("t-hist").addEventListener("click", async e => {
+    const b = e.target.closest("[data-tres]"); if (!b) return;
+    const id = b.dataset.tres, v = b.dataset.v;
+    const ok = await saveHQ(h => { h.test_results = h.test_results || {}; h.test_results[id] = v; }, `Marked: ${TPLACE[v][0]}`);
+    if (ok) drawTests();
   });
 
   /* ---------- quick reply editor (Controls) ---------- */
@@ -2413,16 +2726,18 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     drawTplEditor();
   }
   function drawTplEditor() {
-    $("tpl-list").innerHTML = EDIT_TPLS.map((t, i) => `<div class="tpl-edit"><div class="row" style="flex-wrap:nowrap"><input type="text" data-tn="${i}" value="${esc(t.name)}" placeholder="Button name" aria-label="Reply name" style="margin:0">
+    if ($("tpl-count")) $("tpl-count").textContent = `${EDIT_TPLS.length} saved`;
+    $("tpl-list").innerHTML = EDIT_TPLS.map((t, i) => `<details class="tpl-edit"${t._open ? " open" : ""}><summary><b class="tn">${esc(t.name || "Untitled")}</b><span class="muted">${esc((t.text || "").replace(/\s+/g, " ").slice(0, 60))}</span></summary>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" data-tn="${i}" value="${esc(t.name)}" placeholder="Button name" aria-label="Reply name" style="margin:0">
       <button class="btn sm danger" type="button" data-tdel="${i}" aria-label="Delete">Delete</button></div>
-      <textarea data-tt="${i}" aria-label="Reply text" style="margin-top:8px">${esc(t.text)}</textarea></div>`).join("") || `<p class="muted">No quick replies. Add one.</p>`;
+      <textarea data-tt="${i}" aria-label="Reply text" style="margin-top:8px">${esc(t.text)}</textarea></details>`).join("") || `<p class="muted">No quick replies. Add one.</p>`;
   }
   $("tpl-list").addEventListener("input", e => {
     const i = e.target.dataset.tn ?? e.target.dataset.tt; if (i == null) return;
     EDIT_TPLS[i][e.target.dataset.tn != null ? "name" : "text"] = e.target.value; tplDirty = true;
   });
   $("tpl-list").addEventListener("click", e => { const b = e.target.closest("[data-tdel]"); if (!b) return; EDIT_TPLS.splice(+b.dataset.tdel, 1); tplDirty = true; drawTplEditor(); });
-  $("tpl-add").addEventListener("click", () => { EDIT_TPLS.push({ name: "New reply", text: "Hi {first},\n\n\n\nSamuel" }); tplDirty = true; drawTplEditor(); });
+  $("tpl-add").addEventListener("click", () => { EDIT_TPLS.push({ name: "New reply", text: "Hi {first},\n\n\n\nSamuel", _open: true }); tplDirty = true; drawTplEditor(); });
   $("cur").addEventListener("change", () => { tplDirty = true; });
   $("tpl-save").addEventListener("click", async () => {
     const list = EDIT_TPLS.filter(t => t.text.trim()).map(t => ({ name: t.name.trim() || "Reply", text: t.text })), cur = $("cur").value;
@@ -2513,12 +2828,12 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
   }
   function lagos() {
     const f = parseInt($("v-from").value, 10), t = parseInt($("v-to").value, 10);
-    $("lagos-hours").textContent = Number.isFinite(f) && Number.isFinite(t) ? `That's ${(f + 1) % 24}:00 to ${(t + 1) % 24 || 24}:00 in Lagos.` : "Lagos time is UTC+1.";
+    $("lagos-hours").textContent = Number.isFinite(f) && Number.isFinite(t) ? `${f}:00 to ${t}:00 Lagos time${f > t ? " (runs past midnight)" : ""}. The day's limits reset at midnight Lagos time.` : "Lagos time.";
   }
   function fill(v) {
     const on = String(v.ROBLOX_OUTREACH_PAUSED).toLowerCase() !== "true";
     $("v-on").checked = on; $("send-state").textContent = on ? "Sending is on" : "Sending is paused";
-    $("v-cap").value = v.ROBLOX_DAILY_CAP; $("v-from").value = v.ROBLOX_SEND_FROM_HOUR; $("v-to").value = v.ROBLOX_SEND_TO_HOUR;
+    $("v-cap").value = v.ROBLOX_DAILY_CAP; $("v-from").value = toLagos(v.ROBLOX_SEND_FROM_HOUR); $("v-to").value = toLagos(+v.ROBLOX_SEND_TO_HOUR % 24) || 24;
     $("v-skip").value = v.SKIP_COUNTRIES === "NONE" ? "" : v.SKIP_COUNTRIES;
     $("v-max").value = v.MAILBOX_MAX;
     $("v-yt").value = Math.round(100 * (parseFloat(v.YT_SHARE) || 0));
@@ -2563,7 +2878,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const log = $("save-log"), cap = parseInt($("v-cap").value, 10), from = parseInt($("v-from").value, 10), to = parseInt($("v-to").value, 10);
     const skip = $("v-skip").value.toUpperCase().split(/[\s,]+/).filter(Boolean);
     const bad = !(cap >= 0 && cap <= 200) ? "Emails per day must be between 0 and 200."
-      : !(from >= 0 && from <= 23 && to >= 1 && to <= 24 && from < to) ? "Sending hours must be like 6 to 22, with the start before the end."
+      : !(from >= 0 && from <= 23 && to >= 1 && to <= 24 && from !== to % 24) ? "Sending hours must be like 0 to 23 (Lagos time), with different start and end."
       : skip.some(c => !/^[A-Z]{2}$/.test(c)) ? "Country codes must be two letters, like IN or PK." : "";
     if (bad) { log.className = "log bad"; log.textContent = bad; return; }
     const max = parseInt($("v-max").value, 10);
@@ -2571,7 +2886,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
     const offList = [...document.querySelectorAll("[data-box]")].filter(i => !i.checked).map(i => i.dataset.box);
     const shares = [...document.querySelectorAll("[data-share]")].map(i => `${i.dataset.share}:${Math.max(0, parseInt(i.value, 10) || 0)}`).join(",");
     const next = { ROBLOX_OUTREACH_PAUSED: $("v-on").checked ? "false" : "true", ROBLOX_DAILY_CAP: String(cap),
-      ROBLOX_SEND_FROM_HOUR: String(from), ROBLOX_SEND_TO_HOUR: String(to), SKIP_COUNTRIES: skip.join(",") || "NONE", NICHE_SHARES: shares,
+      ROBLOX_SEND_FROM_HOUR: String(toUTC(from)), ROBLOX_SEND_TO_HOUR: String(toUTC(to)), SKIP_COUNTRIES: skip.join(",") || "NONE", NICHE_SHARES: shares,
       MAILBOX_MAX: String(max), ROBLOX_MAILBOXES_OFF: offList.join(",") || "none",
       YT_SHARE: String(Math.min(100, Math.max(0, parseInt($("v-yt").value, 10) || 0)) / 100) };
     if (cap > 100 && !confirm("Over 100 emails a day from one mailbox raises the chance of landing in spam. Save anyway?")) return;
@@ -2598,7 +2913,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
       if (!hasGH()) throw new Error("not connected to GitHub yet. Open the Controls tab and connect first (or finish the secure link)");
       const r = await gh(`/actions/workflows/${wf}/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs }) });
       if (r.status === 404) throw new Error("GitHub could not find that workflow, or the key cannot see this repository");
-      say("ok", `Started. It shows on <a href="https://github.com/${REPO}/actions" target="_blank" rel="noopener">GitHub Actions</a> within a minute.`);
+      const first = wf === "roblox_hot.yml" || wf === "roblox_scout.yml";
+      say("ok", `Started.${first ? " It goes first: a sending run steps aside within a minute and picks up again after it." : ""} It shows on <a href="https://github.com/${REPO}/actions" target="_blank" rel="noopener">GitHub Actions</a> within a minute.`);
       toast(`${title}: started`);
     } catch (e) {
       const perm = /permission/.test(e.message) ? ' Open <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">your key settings</a>, set <b>Actions: Read and write</b> for the scouting repo, save, and paste the key again.' : "";

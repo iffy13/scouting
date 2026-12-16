@@ -1,0 +1,39 @@
+name: Net probe
+
+# One-off look at a public page or API from GitHub (status, type, size, start of the body, API addresses it mentions).
+# Used to find how a job board loads its listings before writing a reader for it.
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "Addresses to look at, space separated"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Look
+        env:
+          URLS: ${{ inputs.urls }}
+        run: |
+          for u in $URLS; do
+            echo "=== $u"
+            curl -sS -L --max-time 25 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36" -D /tmp/h -o /tmp/b "$u" || { echo "request failed"; continue; }
+            grep -iE '^(HTTP|content-type|location):' /tmp/h | head -5; echo "bytes: $(wc -c < /tmp/b)"
+            if jq -e '.topic_list.topics' /tmp/b >/dev/null 2>&1; then
+              jq -r '.topic_list.topics[] | "\(.created_at[0:16]) cat=\(.category_id) posts=\(.posts_count) | \(.title)"' /tmp/b | head -40
+            else head -c 1500 /tmp/b; echo; fi
+            echo "--- api-like addresses mentioned:"
+            grep -oE '"(https?:)?//[a-z0-9.-]*roblox\.com/[^"]{3,120}"|/api/[A-Za-z0-9/_.-]{3,80}|apis\.roblox\.com/[A-Za-z0-9/_.-]{3,80}' /tmp/b | sort -u | head -40
+            for js in $(grep -oE 'src="[^"]+\.js"' /tmp/b | sed 's/src="//;s/"$//' | head -8); do
+              case $js in http*) full=$js;; //*) full="https:$js";; /*) full="$(echo $u | grep -oE '^https?://[^/]+')$js";; *) continue;; esac
+              curl -sS -L --max-time 20 "$full" -o /tmp/j 2>/dev/null || continue
+              echo "--- in $full:"; grep -oE '(apis\.roblox\.com|talent\.roblox\.com)?/[a-z-]+/v[0-9]+/[A-Za-z0-9/_{}.-]{2,80}' /tmp/j | sort -u | head -25
+            done
+          done

@@ -57,7 +57,7 @@ NAV = """<nav class="nav" id="sitenav" aria-label="Portfolio sections">
       <a href="animation.html">Animation<small>Roblox cinematics, combat, VFX</small></a>
       <a href="ai-video.html">AI Video<small>Ads, product spots, story shorts</small></a>
     </div></details>
-    <a class="btn nav-cta" href="#contact">Free test piece</a>
+    <a class="btn nav-cta" href="#contact">Get a quote</a>
   </nav>"""
 
 

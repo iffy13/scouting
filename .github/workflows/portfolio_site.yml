@@ -44,6 +44,12 @@ jobs:
           path: roblox_scout_state
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
+      - name: Read what Send now sent (so the dashboard shows it before the next sending run)
+        uses: actions/cache/restore@v4
+        with:
+          path: manual_sends
+          key: manual-sends-${{ github.run_id }}
+          restore-keys: manual-sends-
       - name: Dashboard data (encrypted with DASHBOARD_PASSWORD; nothing readable is published)
         env:
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
@@ -55,7 +61,9 @@ jobs:
           pip install -q cryptography
           python dashboard_stats.py || echo "dashboard data skipped"
       - name: Version stamp (lets the check below see whether the live site has this version)
-        run: echo "${GITHUB_SHA::7}-${GITHUB_RUN_ID}" > site/version.txt
+        run: |
+          echo "${GITHUB_SHA::7}-${GITHUB_RUN_ID}" > site/version.txt
+          sed -i "s/__PAGE_BUILD__/${GITHUB_SHA::7}-${GITHUB_RUN_ID}/" site/dashboard.html   # the app compares this with version.txt to update itself
       - name: Push site/ to the gh-pages branch (used when the source is a branch)
         run: |
           rm -rf /tmp/pub && cp -r site /tmp/pub && cd /tmp/pub

@@ -22,6 +22,9 @@ QUERIES = {
         ('site:cults3d.com OR site:myminifactory.com "miniatures" designer store STL', "STL store"),
         ('site:etsy.com/shop "STL" miniatures OR "3D printable" tabletop', "Etsy"),
         ('"tabletop miniatures" "3D printable" brand "contact us" -fiverr', "Brand site"),
+        ('site:kickstarter.com/projects "resin" OR "figures" OR "collectible" miniatures', "Kickstarter"),
+        ('"collectible figures" OR "art toys" OR "designer toys" brand "contact us" -amazon -fiverr', "Brand site"),
+        ('"wargaming" OR "tabletop" "3D printed" terrain OR miniatures shop "contact us" -etsy.com -amazon', "Brand site"),
     ],
     "aivideo": [   # (search, where found, the kind of business, used in the message)
         ('"powered by shopify" "energy drink" OR beverage OR coffee OR tea brand "contact us"', "Shopify", "drinks"),
@@ -45,18 +48,53 @@ QUERIES = {
         ('"online course" OR "coaching program" creator "work with me" "contact" -udemy -coursera', "Coach site", "course"),
         ('event OR festival OR conference "2027" "sponsors" "contact us" -eventbrite -ticketmaster', "Event site", "event"),
         ('site:kickstarter.com/projects product OR gadget OR design "launching soon" -game -"board game"', "Kickstarter", "product launch"),
+        # more buyers (used by the big AI video and 3D scout)
+        ('"powered by shopify" perfume OR fragrance OR "body care" brand "contact us"', "Shopify", "beauty"),
+        ('"powered by shopify" "coffee roasters" OR "specialty coffee" "contact us"', "Shopify", "drinks"),
+        ('"powered by shopify" activewear OR "gym wear" OR yoga brand "contact us"', "Shopify", "fashion"),
+        ('"powered by shopify" "hair extensions" OR wigs OR lashes brand "contact us"', "Shopify", "beauty"),
+        ('"powered by shopify" "craft beer" OR wine OR spirits OR "non-alcoholic" brand "contact us"', "Shopify", "drinks"),
+        ('"powered by shopify" "eco friendly" OR sustainable OR "zero waste" products brand "contact us"', "Shopify", "home"),
+        ('"powered by shopify" "outdoor gear" OR camping OR fishing brand "contact us"', "Shopify", "outdoor"),
+        ('"powered by shopify" bags OR handbags OR sunglasses brand "contact us"', "Shopify", "jewelry and accessories"),
+        ('"powered by shopify" "plant based" OR vegan OR "gluten free" food brand "contact us"', "Shopify", "food"),
+        ('"powered by shopify" "golf" OR "tennis" OR "pickleball" brand "contact us"', "Shopify", "sports"),
+        ('site:myshopify.com "new collection" OR "new arrivals" brand "contact"', "Shopify", "fashion"),
+        ('"medspa" OR "med spa" OR "aesthetics clinic" "book a consultation" "contact us" -yelp -groupon', "Clinic site", "local business"),
+        ('dentist OR "dental clinic" "cosmetic dentistry" "book an appointment" "contact us" -yelp -zocdoc', "Clinic site", "local business"),
+        ('"luxury" OR "boutique" hotel "book direct" "contact us" -booking.com -expedia -tripadvisor', "Hotel site", "hotel"),
+        ('"car dealership" OR "auto detailing" OR "car wrap" "contact us" "get a quote" -yelp -cars.com', "Business site", "local business"),
+        ('"wedding venue" OR "event venue" "book a tour" "contact us" -theknot -weddingwire', "Venue site", "event"),
+        ('"podcast" "new episode" "sponsor" OR "advertise" "contact" -spotify.com -apple.com', "Podcast site", "podcast"),
+        ('"mobile app" startup "seed" OR "pre-seed" "launch" "press" "contact" -crunchbase -linkedin', "Startup site", "app"),
+        ('"DJ" OR producer "new EP" OR "new album" "out now" "bookings" email -spotify.com -soundcloud.com', "Artist site", "music"),
+        ('"crowdfunding" OR "indiegogo" product "pre-order" "contact us" -kickstarter.com', "Startup site", "product launch"),
     ],
     "vtuber": [   # VTubers about to debut or growing, and VTuber agencies (they also come from YouTube)
         ('vtuber "debut" OR "debuting" "business inquiries" OR "business email" -commissions -fiverr -vgen', "Debut page"),
         ('site:linktr.ee vtuber streamer "business" -commission -commissions', "Linktree"),
         ('"vtuber agency" OR "vtuber group" auditions OR talents "contact" -fiverr', "Agency site"),
         ('site:carrd.co vtuber "business inquiries" -commissions', "Carrd"),
+        ('vtuber "model reveal" OR "new model" OR "2.0" debut "business" email -commissions -vgen -fiverr', "Debut page"),
+        ('vtuber "pre-debut" OR "coming soon" twitch OR youtube "business inquiries"', "Debut page"),
+        ('"vtuber" streamer "sponsorships" OR "brand deals" "contact" -commissions -fiverr', "Streamer site"),
+        ('"VRChat" avatar creator OR world OR community "contact" "business" -booth.pm -fiverr', "VRChat site"),
+        ('"vtuber agency" OR "vtuber project" "now auditioning" OR "auditions open" 2026', "Agency site"),
+        ('site:linktr.ee "vtuber" "business inquiries" OR "business email"', "Linktree"),
     ],
     "characters": [   # game studios and indie devs who need game-ready 3D characters
         ('indie game studio "3D" characters "contact us" -fiverr -artstation.com/artist', "Studio site"),
         ('site:kickstarter.com/projects "video game" "3D" characters OR "character models"', "Kickstarter"),
         ('"indie game" studio unity OR unreal "press kit" "3D" contact -fiverr', "Studio site"),
         ('mobile game studio "3D characters" OR "character art" "contact" -fiverr -upwork', "Studio site"),
+        ('indie game "wishlist on steam" "3D" "press" OR "contact" -store.steampowered.com -fiverr', "Studio site"),
+        ('"game studio" "we are hiring" OR "outsourcing" "3D artist" OR "character artist" -linkedin -indeed -artstation', "Studio site"),
+        ('"metaverse" OR "web3 game" OR "NFT game" "3D characters" OR avatars "contact" -opensea -fiverr', "Studio site"),
+        ('"mascot" brand "3D mascot" OR "brand character" "contact us" -fiverr -upwork', "Brand site"),
+        ('"animated series" OR "animation studio" indie "3D" characters "contact" -fiverr -imdb', "Studio site"),
+        ('site:itch.io "3D" game devlog "characters" "contact" OR "email"', "itch.io"),
+        ('"VR game" OR "virtual reality game" studio "3D" "contact us" -fiverr -oculus.com -meta.com', "Studio site"),
+        ('"tabletop RPG" OR "board game" "3D" "characters" OR miniatures publisher "contact" -amazon -fiverr', "Publisher site"),
     ],
     "product": [
         ('site:myshopify.com furniture OR lighting OR "home decor" "add to cart"', "Shopify"),
@@ -64,6 +102,12 @@ QUERIES = {
         ('"wholesale" furniture OR lighting manufacturer catalog "request a quote" -amazon -alibaba', "Manufacturer"),
         ('skincare OR cosmetics brand "our story" "contact us" "powered by shopify"', "Shopify"),
         ('gadget OR "smart home" startup product "pre-order" "contact us" -amazon', "Startup"),
+        ('"product design" startup hardware "prototype" "pre-order" OR "launching" "contact" -amazon -alibaba', "Startup"),
+        ('"powered by shopify" "water bottle" OR tumbler OR "kitchen gadget" brand "contact us"', "Shopify"),
+        ('"powered by shopify" headphones OR speaker OR "phone case" brand "contact us"', "Shopify"),
+        ('"powered by shopify" sneakers OR footwear OR watch brand "new release" "contact us"', "Shopify"),
+        ('furniture OR "lighting" designer brand "new collection" "trade" OR "contact us" -wayfair -amazon -ikea', "Brand site"),
+        ('"packaging" OR "bottle design" beverage startup "launching" "contact us" -alibaba', "Startup"),
     ],
 }
 SKIP_HOSTS = ("fiverr.com", "upwork.com", "freelancer.com", "amazon.", "alibaba", "aliexpress", "wikipedia", "reddit.com",
@@ -150,34 +194,68 @@ ASK = {
 AIV_FOR = {"drinks": "drinks brands", "food": "food brands", "beauty": "beauty brands", "wellness": "wellness brands",
            "fashion": "fashion brands", "jewelry and accessories": "jewelry and accessory brands", "tech": "tech brands",
            "pet": "pet brands", "home": "home brands", "kids": "kids' brands", "restaurant": "restaurants", "real estate": "property listings",
-           "fitness": "coaches and gyms", "app": "apps", "software": "software launches", "music": "artists (music videos and visualizers)",
-           "book": "authors (book trailers)", "course": "course creators", "event": "events", "product launch": "product launches",
+           "fitness": "coaches and gyms", "app": "apps", "software": "software launches", "music": "artists",
+           "book": "authors", "course": "course creators", "event": "events", "product launch": "product launches",
            "holiday shop": "brands", "local business": "local businesses"}
 
 
 # What we offer and ask, per kind of business (products get UGC ads and spots; authors get trailers, and so on)
-AIV_OFFER = {
-    "book": ("We make cinematic AI book trailers for authors, short and made for TikTok, Reels and your book page.",
-             "Is a trailer on your list for the launch?"),
-    "music": ("We make AI music videos and visualizers for artists, without a video shoot.",
-              "Is a video planned for your next release?"),
-    "restaurant": ("We make short AI video ads for restaurants: dishes, offers and the vibe of the place, ready for Reels and TikTok.",
-                   "Would a few short ads be useful for your page?"),
-    "real estate": ("We make AI property videos from listing photos, so each listing gets a tour-style video for Reels and TikTok.",
-                    "Would that help with your current listings?"),
-    "app": ("We make AI promo videos and short ads for apps, ready for the App Store, TikTok and Reels.",
-            "Is a launch or update video on your list?"),
-    "software": ("We make AI promo and explainer videos for software launches.",
-                 "Is a launch video on your list?"),
-    "event": ("We make AI promo videos for events: teasers, speaker and lineup reveals and countdowns.",
-              "Would a teaser be useful for promotion?"),
-    "course": ("We make AI promo videos for courses and coaching programs, ready for ads and your sales page.",
-               "Would a promo video help your next launch?"),
-    "fitness": ("We make AI promo videos for coaches and gyms, for ads, programs and offers.",
-                "Would a few short ads be useful?"),
+AIV_OFFER = {   # plain, personal wording: no ad-speak ("stop the scroll", "UGC", "cinematic"), which pushes email into Promotions
+    "book": ("My team and I make short video trailers for books, using AI, for authors to share on social and their book page.",
+             "Is a trailer something you've thought about for your next release? You can see some of our recent work in the link below."),
+    "music": ("My team and I make music videos and visualizers for independent artists, using AI, without a video shoot.",
+              "Is a video planned for your next single? You can see some of our recent work in the link below."),
+    "restaurant": ("My team and I make short videos for restaurants with AI: dishes, specials and the feel of the place.",
+                   "Would short videos be useful for your page? Our recent work is in the portfolio link below."),
+    "real estate": ("My team and I turn listing photos into short tour-style videos, using AI.",
+                    "Would listing videos be useful for you? You can see some of our recent work in the link below."),
+    "app": ("My team and I make short promo videos for apps, using AI.",
+            "Is a promo video on your list for the app? Our recent work is in the portfolio link below."),
+    "software": ("My team and I make short launch and explainer videos for software, using AI.",
+                 "Is a launch video planned? You can see some of our recent work in the link below."),
+    "event": ("My team and I make short teaser and announcement videos for events, using AI.",
+              "Would a teaser be useful for the next one? Our recent work is in the portfolio link below."),
+    "course": ("My team and I make short promo videos for courses and coaching programs, using AI.",
+               "Would a video help your next launch? You can see some of our recent work in the link below."),
+    "fitness": ("My team and I make short videos for coaches and gyms, using AI.",
+                "Would a few short videos be useful? Our recent work is in the portfolio link below."),
+    "podcast": ("My team and I make short video clips and trailers for podcasts, using AI.",
+                "Would short clips be useful for the show? You can see some of our recent work in the link below."),
+    "hotel": ("My team and I make short videos for hotels, using AI, from the photos you already have.",
+              "Would a few short videos be useful? Our recent work is in the portfolio link below."),
 }
-AIV_DEFAULT = ("We make AI video ads for {what}: UGC-style creator ads and cinematic product spots, without a film shoot.",
-               "Would a few video ads be useful for your next campaign?")
+AIV_DEFAULT = ("My team and I make short product videos for {what}, using AI, without a film shoot.",
+               "Are videos for your products something you're planning? You can see some of our recent work in the link below.")
+
+# What a business's name or address must show before the email names its line of work. The category comes from the search
+# that found the page, and a search can return a page of another kind (a Christmas market for an author search).
+CATEGORY_WORDS = {
+    "book": r"book|author|novel|writer|publish|story|stories|poet",
+    "music": r"music|band|singer|rapper|artist|records|\bdj\b|producer|sound|beats",
+    "restaurant": r"restaurant|cafe|caf\u00e9|bakery|kitchen|grill|pizza|bistro|diner|eatery|catering|food|bar\b",
+    "real estate": r"real ?estate|realty|realtor|homes|properties|property",
+    "app": r"\bapp\b|apps|mobile",
+    "software": r"software|saas|\bai\b|labs|tech|cloud|data|platform",
+    "event": r"event|festival|fest\b|conference|summit|expo|market|fair|gala|party|concert",
+    "course": r"course|academy|coach|coaching|school|learn|training|masterclass",
+    "fitness": r"fitness|gym|coach|training|yoga|pilates|crossfit|strength|athlet",
+    "podcast": r"podcast|show|radio|episode",
+    "hotel": r"hotel|resort|inn\b|lodge|suites|stay|villa|b&b",
+    "local business": r"spa|salon|clinic|dental|dentist|med ?spa|aesthetic|auto|car|detailing|venue|studio|boutique",
+}
+
+
+def category_for(name, url, category):
+    """The category to pitch, checked against the business's name and address: the saved one when they agree,
+    else the first one they do match, else a general pitch."""
+    import re as _re
+    text = f"{name} {url}".lower()
+    if category not in CATEGORY_WORDS or _re.search(CATEGORY_WORDS[category], text):
+        return category
+    for c, w in CATEGORY_WORDS.items():
+        if _re.search(w, text):
+            return c
+    return ""
 
 
 def aiv_pitch(category):

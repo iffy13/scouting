@@ -56,7 +56,7 @@ OFFER_PAGES = [
     (r"\b(3D )?product renders?\b|product animations?", ("3d.html", "product")),
     (r"\bminiatures?\b|\bSTLs?\b", ("3d.html", "minis")),
     (r"\bLuau\b|\bscripting\b|game systems|game development|Roblox development|FiveM|UEFN|Discord bots?|\bplugins?\b|outside dev team|dev team", ("dev.html", "games")),
-    (r"\bcapsule art\b|\bkey art\b|store page|Steam capsule|game trailers?\b", ("steam.html", "trailers")),
+    (r"\bcapsule art\b|\bkey art\b|Steam capsule|game trailers?\b", ("steam.html", "trailers")),
 ]
 
 

@@ -93,7 +93,7 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Steam capsules, library art and trailers | Iffy Studio</title>
-<meta name="description" content="Steam capsule art, library hero, logo and short trailers for indie games, made to Valve's sizes. First piece free.">
+<meta name="description" content="Steam capsule art, library hero, logo and short trailers for indie games, made to Valve's sizes. Fixed quotes.">
 <meta property="og:title" content="Steam art by Iffy Studio">
 <meta property="og:description" content="Capsules, library art and trailers for Steam indie games.">
 <meta property="og:image" content="https://portfolio.iffystudio.site/steam/neon-overdrive/capsule.jpg">
@@ -118,7 +118,7 @@ PAGE = """<!doctype html>
     <a href="thumbnails.html">YouTube</a>
     <a href="animation.html">Animation</a>
   </nav>
-  <a class="btn small" href="#contact">Free test piece</a>
+  <a class="btn small" href="#contact">Get a quote</a>
 </header>
 
 <main class="wrap">
@@ -127,7 +127,7 @@ PAGE = """<!doctype html>
       <p class="eyebrow">For Steam developers</p>
       <h1 id="h1">Your store page gets <span class="hl">one capsule</span> to win the click</h1>
       <p class="lede">Capsules, library art, logos and short trailers for Steam pages, made to Valve's sizes. Below: Steam key art, pack boards, and a full pack with trailer for seven invented games.</p>
-      <div class="ctas"><a class="btn" href="#contact">First piece free</a><a class="btn ghost" href="#neon-overdrive">See the packs</a></div>
+      <div class="ctas"><a class="btn" href="#contact">Get a quote</a><a class="btn ghost" href="#neon-overdrive">See the packs</a></div>
       <div class="facts"><span>Every Steam size</span><span>Transparent logo PNG</span><span>Concept trailer</span><span>Quoted in USD</span></div>
     </div>
     <figure class="hero-shot"><img src="steam/neon-overdrive/capsule.jpg" alt="Main capsule for the concept game Neon Overdrive" width="1232" height="706"></figure>
@@ -166,9 +166,9 @@ PAGE = """<!doctype html>
 
   <section id="contact" aria-labelledby="contact-h">
     <div class="contact">
-      <p class="eyebrow">Free first piece</p>
+      <p class="eyebrow">Get a quote</p>
       <h2 id="contact-h">Send the game, get a capsule back</h2>
-      <p class="lede">Tell me what the game is and where it is in development. I'll make one finished capsule first, yours to keep. If it isn't the fit, no hard feelings.</p>
+      <p class="lede">Tell me what the game is and where it is in development. I'll come back with a fixed quote and a delivery date.</p>
       <div class="mail">
         <code id="addr">samuel@iffystudio.site</code>
         <button class="btn small" id="copy" type="button">Copy email</button>

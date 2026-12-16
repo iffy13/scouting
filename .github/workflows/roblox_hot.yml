@@ -76,6 +76,12 @@ jobs:
           path: roblox_scout_state
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
+      - name: Read what the quick scan already sent you (so it isn't sent twice)
+        uses: actions/cache/restore@v4
+        with:
+          path: fast_state
+          key: jobfast-v1-${{ github.run_id }}
+          restore-keys: jobfast-v1-
       - name: Hot scan
         run: python roblox_scout.py --hot
       - name: Save state (also when something failed, so nobody is alerted twice)

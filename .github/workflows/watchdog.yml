@@ -1,0 +1,29 @@
+name: Sending watchdog
+
+# Every 30 minutes: during sending hours there must be a sending run going (or one that ran recently). If the chain of
+# sending runs has stopped (it did twice on 14 Dec, for 6 hours), this starts it again and tells you on Telegram.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that sending is alive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PAUSED: ${{ vars.ROBLOX_OUTREACH_PAUSED || 'false' }}
+          FROM: ${{ vars.ROBLOX_SEND_FROM_HOUR || '6' }}
+          TO: ${{ vars.ROBLOX_SEND_TO_HOUR || '22' }}
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: bash ci/watchdog.sh

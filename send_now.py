@@ -31,12 +31,35 @@ def load_manual():
         return {}
 
 
+GAP_MIN = float(os.getenv("SEND_NOW_GAP_MIN", "150"))   # seconds between emails in a batch: one at a time, like the
+GAP_MAX = float(os.getenv("SEND_NOW_GAP_MAX", "300"))   # regular sending, so a batch never looks like a blast
+
+
+def wait_turn():
+    """Batches go one after another: wait while an older Send now run is still going (up to 5 hours)."""
+    import time
+    me = int(os.getenv("GITHUB_RUN_ID") or 0)
+    if not me:
+        return
+    for i in range(600):
+        ahead = [r for r in o.gh_runs("send_lead.yml", 30)
+                 if int(r.get("id") or 0) < me and r.get("status") in o.WAITING + ("in_progress",)]
+        if o.test_batch_active():
+            ahead.append({"test": True})   # a test batch is going: Send now waits for it too
+        if not ahead:
+            return
+        if i % 10 == 0:
+            print(f"waiting for {len(ahead)} earlier batch(es) to finish")
+        time.sleep(30)
+
+
 def main():
     args = sys.argv[1:]
     lids = [x.strip().lower() for x in (args[args.index("--lids") + 1] if "--lids" in args else "").split(",") if x.strip()][:20]
     if not lids:
         print("No lead ids given.")
         return 1
+    wait_turn()
     leads, manual = o.load_leads(), load_manual()
     by = {hq_state.lid(l.get("email", "")): l for l in leads}
     from sender.gmail_client import MultiGmailService
@@ -49,6 +72,20 @@ def main():
     boxes = o.sending_boxes(svc, primary)
     cfg = o.box_settings(boxes, primary)
     blocks = hq_state.blocked_sets(hq_state.load())
+    today = o.today_key()   # the sending day runs on Lagos time
+    try:   # a mailbox the bounce guard slowed today sends only a few here too
+        resting = {b for b, d in json.load(open(os.path.join(o.STATE_DIR, "box_pause.json"))).items() if d == today and b != primary}
+    except Exception:
+        resting = set()
+    if resting:
+        print(f"slowed today (bounces): {', '.join(o.mask(b) for b in resting)}")
+    # room left today in each extra mailbox (its warm-up limit minus what it sent today, here and in sending runs):
+    # Send now uses hello@ and the other extra mailboxes first for their lines, so they're used every day
+    caps = o.box_caps(boxes, primary)[0]
+    used = {b: o.sent_by(leads, b, primary) + sum(1 for r in manual.values() for k in ("first", "followup")
+                                                  if (r.get(k) or {}).get("sender") == b and o.day_of((r.get(k) or {}).get("at", "")) == today)
+            for b in boxes}
+    room = {b: (min(caps.get(b, 0), o.BOX_SLOW_DAY) if b in resting else caps.get(b, 0)) - used[b] for b in boxes}
     others = o.claimed(exclude_run=os.getenv("GITHUB_RUN_ID") or "self")   # leads other Send now runs have sent or are sending
     sent, failed = [], []
     for lid in lids:
@@ -77,7 +114,8 @@ def main():
                 continue
             line = o.lead_line(l)
             own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]
-            box = (own or [primary])[0]
+            extra = [b for b in own if b != primary and room.get(b, 0) > 0]
+            box = extra[0] if extra else (primary if primary in own or not own else own[0])
             subject, body = o.compose(l)
             follow = False
         elif status == "sent":
@@ -87,7 +125,7 @@ def main():
             except Exception:
                 age_h = 999
             if age_h < 24:
-                failed.append((name, "first email went out less than a day ago; a follow-up that soon looks pushy"))
+                failed.append((name, "already emailed today; a follow-up is possible from tomorrow"))
                 continue
             box = l.get("sender") or first.get("sender") or primary
             if box not in boxes:
@@ -98,10 +136,10 @@ def main():
         else:
             failed.append((name, f"already {status.replace('_', ' ')}"))
             continue
-        if sent:   # several at once: a short, human-looking pause between emails
+        if sent:   # several at once: one at a time, a few minutes apart
             import random
             import time
-            time.sleep(random.uniform(20, 45))
+            time.sleep(random.uniform(GAP_MIN, GAP_MAX))
         probs = o.lint(subject, body)
         if probs:
             failed.append((name, f"the email didn't pass the spam check ({', '.join(probs)})"))
@@ -113,6 +151,7 @@ def main():
         if not res:
             failed.append((name, f"the mail server refused it ({svc.last_failure or 'unknown'})"))
             continue
+        room[box] = room.get(box, 0) - 1
         stamp = datetime.now(timezone.utc).isoformat()
         rec = manual.setdefault(lid, {})
         if follow:

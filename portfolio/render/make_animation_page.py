@@ -16,9 +16,9 @@ START, END = "<!-- showcase:start -->", "<!-- showcase:end -->"
 
 OLD_NOTE = ("The loops above are three to six seconds. The longer clips below are VFX and combat rig tests on a plain stage, not finished cutscenes with real camera work. "
             "A full 35 to 50 second Short with direction and editing is longer and harder than anything in this portfolio. "
-            "If that's what you need, I'll animate the first 5 to 10 seconds free from your script or reference, before you commit to the rest.")
+            "If that's what you need, send me your script or reference and I'll come back with a fixed quote and a delivery date.")
 NEW_NOTE = ("The loops above are three to six seconds, and the VFX and combat clips below them are tests on a plain stage, not finished cutscenes. "
-            "The showcase at the top of the page is the longer work. If you need a full piece, I'll animate the first 5 to 10 seconds free from your script or reference, before you commit to the rest.")
+            "The showcase at the top of the page is the longer work. If you need a full piece, send me your script or reference and I'll come back with a fixed quote and a delivery date.")
 
 
 def fmt(s):

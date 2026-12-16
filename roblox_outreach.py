@@ -36,7 +36,9 @@ from datetime import datetime, timedelta, timezone
 STATE_DIR = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
 SENDER_NAME = os.getenv("SENDER_NAME", "").strip() or "Samuel"
 FIRST_NAME = SENDER_NAME.split()[0]
-POSTAL_ADDRESS = os.getenv("POSTAL_ADDRESS", "").strip()
+# Off by default (your choice): a street address under the email reads like a mailing list and pushes it into Promotions.
+# Set ADD_POSTAL_ADDRESS=1 to put it back (US anti-spam law asks commercial email to carry one).
+POSTAL_ADDRESS = os.getenv("POSTAL_ADDRESS", "").strip() if os.getenv("ADD_POSTAL_ADDRESS", "0") == "1" else ""
 DAILY_CAP = int(os.getenv("ROBLOX_DAILY_CAP", "100") or 100)
 PER_RUN = int(os.getenv("ROBLOX_PER_RUN", "10") or 10)
 SEND_FROM_HOUR = int(os.getenv("ROBLOX_SEND_FROM_HOUR", "6") or 6)     # UTC: no first emails at night in the countries we write to
@@ -73,8 +75,26 @@ ARGS = sys.argv[1:]
 DRY = "--dry" in ARGS or os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes")
 
 # =========================================================================== the writer
-GENERIC_NAMES = re.compile(r"^(home|homepage|contact( us)?|about( us)?|welcome|index|untitled|official site|"
-                           r"linktree|beacons|carrd|roblox|games?|studio|press kit|presskit)$", re.I)
+GENERIC_NAMES = re.compile(r"^(home|homepage|home page|contact( us| me)?|get in touch|about( us| me)?|welcome|index|untitled|official site|"
+                           r"linktree|beacons|carrd|roblox|games?|studio|press kit|presskit|privacy( policy| notice)?|cookie policy|"
+                           r"terms( of (service|use)| (and|&) conditions)?|refund policy|return policy|returns|shipping( policy| info)?|"
+                           r"faqs?|blog|news|shop( all)?|store|all products|products|collections?|catalog(ue)?|new arrivals|sale|"
+                           r"cart|checkout|log ?in|sign ?in|account|my account|our story|services|menu|events?|team|careers|"
+                           r"page not found|404|not found|search|gallery|portfolio|book now|order online|legal( notice| information)?|imprint|impressum|"
+                           r"disclaimer|accessibility( statement)?|sitemap|contact information|contact details|contact form|"
+                           r"customer (service|care)|help( center)?|support|wholesale|press|media|newsletter|subscribe|thank you)$", re.I)
+
+
+def site_name(lead):
+    """For 3D and AI video emails: the business name, or when the page gave none, its web address as written
+    ("marksfurnituredirect.com" reads like a person typed it; "Marksfurnituredirect" reads like a mail merge)."""
+    name = (lead.get("channel") or "").strip()
+    name = re.split(r"\s+[|\-–—:]\s+", name)[0].strip(" .,'\"")
+    host = re.sub(r"^(https?://)?(www\.)?", "", (lead.get("channel_id") or lead.get("url") or "").lower()).split("/")[0]
+    squashed = " " not in name and len(name) >= 10 and name.lower() == host.split(".")[0].replace("-", "")
+    if name and not squashed and not GENERIC_NAMES.match(name) and 2 <= len(name) <= 40 and not LIST_PAGE.search(name):
+        return name, False
+    return (host, True) if "." in host else ("", True)
 
 
 def clean_name(lead):
@@ -255,7 +275,8 @@ FORUM_OFFER = {
     "MODEL": "I make Roblox characters, accessories and 3D models and could take this on.",
     "DEV": "My team and I do full Roblox development, scripting, maps and complete games, and could take this on.",
 }
-FORUM_ASK = ["Is it still open?", "Still looking?", "Happy to quote once I know what you need."]
+FORUM_ASK = ["If it's still open, I can send you a plan and a quote today.", "Still looking? I can share work close to this and a quote today.",
+             "Happy to send a quote and a short plan as soon as I know what you need."]
 FORUM_ASK_BUILD = ["Which roles are still open?", "Is the role still open, and what's the timeline?", "What's the scope and timeline?"]
 FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
                 "Just checking back in case my note got buried. Still looking for help with this?"]
@@ -288,7 +309,7 @@ def link_for(lead):
     return url(PORTFOLIO, page, anchor, ref if ref and TRACK_LINKS else "")
 
 
-TRACK_LINKS = os.getenv("TRACK_LINKS", "1") != "0"
+TRACK_LINKS = os.getenv("TRACK_LINKS", "0") == "1"   # off: a tracking code in the link looks like marketing mail to Gmail
 
 
 def lead_ref(email):
@@ -504,16 +525,17 @@ GD_NOTE_NO_TRAILER = ["I noticed the page doesn't have a trailer yet.", "It look
 GD_NOTE_SHOTS = ["I noticed the page only has a few screenshots so far.", "The page looks light on screenshots at the moment."]
 GD_OPEN_YT = ["Came across your devlog \"{title}\" today.", "Found your channel through \"{title}\".", "Saw your devlog \"{title}\" earlier today."]
 GD_OPEN_YT0 = ["Came across your game devlog today.", "Found your channel while looking at indie devlogs."]
-GD_OFFER = ["My team and I make Steam capsule and key art, trailers and 3D characters for indie games.",
-            "My team and I do capsule art, trailers and 3D characters for indie games.",
-            "We make Steam capsule art, game trailers and 3D characters for indie developers."]
-GD_ASK = ["Is a trailer or capsule art on your list before launch?", "Is that something you're planning?", "Is any of that on your list?",
-          "Would any of that be useful for the launch?"]
+GD_OFFER = ["Your capsule and trailer are what turn Steam visits into wishlists. My team and I make Steam capsule and key art, trailers and 3D characters for indie games.",
+            "My team and I do capsule art, trailers and 3D characters for indie games, built to stand out in a crowded Steam feed.",
+            "We make Steam capsule art, game trailers and 3D characters for indie developers, made to Valve's sizes and ready for launch."]
+GD_ASK = ["Is new capsule art or a trailer on your list before launch? You can see some of our recent work in the link below.",
+          "Are you planning a trailer or new store art before launch? Our recent work is in the portfolio link below.",
+          "Is the store page something you're still working on before launch? Happy to show more of what we've done."]
 GD_SUBJECTS_KS = ["{game}", "about {game}", "your Kickstarter", "a question about {game}"]
 GD_OPEN_KS = ["Saw {game} on Kickstarter.", "Came across {game} on Kickstarter today.", "Found the {game} campaign while browsing Kickstarter games."]
 GD_NOTE_NO_VIDEO = ["I noticed the campaign page doesn't have a video yet.", "It looks like there's no video on the page yet."]
-GD_OFFER_KS = ["My team and I make game trailers, key art and 3D characters for indie developers.",
-               "We make trailers, key art and 3D characters for indie games."]
+GD_OFFER_KS = ["A sharp trailer and key art can carry a campaign page. My team and I make game trailers, key art and 3D characters for indie developers.",
+               "We make trailers, key art and 3D characters for indie games, the kind that make backers stop and watch."]
 GD_SUBJECTS_RBX = ["{game}", "about {game}", "a question about {game}", "{game} on Roblox"]
 GD_OPEN_RBX = ["Saw {game} on Roblox.", "Came across {game} on Roblox today.", "Found {game} while looking at busy Roblox games."]
 GD_NOTE_ICON = ["In my opinion the icon could do more for it.", "I think the icon is holding it back a bit."]
@@ -581,22 +603,29 @@ TD_OFFER_AIV = ["We make AI video ads for brands: UGC-style creator ads, product
                 "My team and I make AI video ads, creator-style UGC ads and cinematic product spots, ready for TikTok, Reels and Meta."]
 TD_OFFER = {
     "aivideo": TD_OFFER_AIV,
-    "minis": ["My team and I sculpt tabletop miniatures and print-ready STLs, supported and tested for resin.",
-              "We sculpt custom miniatures, heroes, monsters and bases, delivered as print-ready STLs."],
-    "product": ["My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
-                "We make 3D product renders and lifestyle scenes from your CAD files or photos, ready for your store and ads."],
+    # plain wording: no selling lines ("make backers stop scrolling", "premium"), which test emails showed land in Promotions
+    "minis": ["My team and I sculpt tabletop miniatures and print-ready STLs for creators.",
+              "My team and I sculpt miniatures for tabletop creators, ready to print."],
+    "product": ["My team and I make 3D renders and short animations of products, from photos or CAD files.",
+                "My team and I make 3D product renders for small brands, from the photos they already have."],
     "vtuber": ["My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio.",
-               "We make rigged 3D VTuber models, plus mascots and emotes."],
-    "characters": ["My team and I make game-ready 3D characters, modelled, textured and rigged for Unity, Unreal and Roblox.",
-                   "We make 3D characters for games: modelled, textured, rigged and animated, ready to drop into your engine."]
+               "My team and I build 3D models for VTubers, rigged and ready to stream with."],
+    "characters": ["My team and I make 3D characters for indie games, modelled, textured and rigged for Unity, Unreal and Roblox.",
+                   "My team and I make game-ready 3D characters for indie studios."]
 }
 TD_ASK = {
-    "aivideo": ["Would a few video ads be useful for your next campaign?", "Are you running video ads at the moment?"],
-    "minis": ["Are you commissioning sculpts for your next release?", "Is a new set or campaign coming up?"],
-    "product": ["Would renders be useful for your next launch?", "Are there products you haven't been able to shoot yet?"],
-    "vtuber": ["Is a 3D model or a model refresh on your list?", "Have you thought about a 3D model for your channel?"],
-    "characters": ["Are you looking for help with characters for your current game?", "Is character work on your list for the next update?"],
+    "aivideo": ["Are video ads part of your plans for the next few months? You can see some of our recent spots in the link below.",
+                "Would short video ads be useful for your products? Our recent work is in the portfolio link below."],
+    "minis": ["Do you bring in outside sculptors for new releases? You can see some of my recent sculpts in the link below.",
+              "Is your next set already in the works? My recent work is in the portfolio link below."],
+    "product": ["Are new product visuals on your list this season? You can see some of our recent renders in the link below.",
+                "Would 3D renders be useful for your store or ads? Our recent work is in the portfolio link below."],
+    "vtuber": ["Are you planning a new model or an upgrade? You can see some of our recent characters in the link below.",
+               "Is a 3D model something you've been thinking about for the channel? Our recent work is in the portfolio link below."],
+    "characters": ["Do you bring in outside artists for characters? You can see some of our recent models in the link below.",
+                   "Does your game still need characters made? Our recent work is in the portfolio link below."],
 }
+
 TD_OPEN = {
     "aivideo": ["Came across {name} while looking at independent brands.", "Found {name} earlier today."],
     "minis": ["Came across {name} on {where}.", "Found {name} while looking at miniature creators on {where}."],
@@ -606,7 +635,7 @@ TD_OPEN = {
 }
 
 
-HOLIDAY_UNTIL = os.getenv("HOLIDAY_UNTIL", "2027-01-05")
+HOLIDAY_UNTIL = os.getenv("HOLIDAY_UNTIL", "2000-01-01")   # off: seasonal sales lines push email into Promotions
 HOLIDAY_LINE = {
     "aivideo": ["For Christmas and New Year we can turn a holiday promo around in 48 hours.",
                 "If you want something for Christmas or New Year, we can have it ready in 48 hours."],
@@ -624,17 +653,35 @@ def holiday_line(r, kind="aivideo"):
     return " " + r.choice(HOLIDAY_LINE[kind])
 
 
+LIST_PAGE = re.compile(r"\b(authors|writers|brands|restaurants|cafes|bakeries|realtors|agents|coaches|trainers|gyms|clinics|spas|"
+                       r"companies|businesses|shops|stores|startups|apps|artists|musicians|events|festivals|venues|hotels|directory|"
+                       r"listings?|top \d+|top|best \w+|near me|reviews?|services|industry|suppl(?:y|ies)|accessories|products|"
+                       r"manufacturers|suppliers|wholesalers|vendors|ideas|guide|list|ranking)\b|,.*&", re.I)
+
+
+def unclear_business(lead):
+    """An AI video lead found by a search for one kind of business (authors, events...) whose name and address don't
+    show that kind, or any other: a pitch would miss, so it isn't sent (a radio station found by an author search)."""
+    import niche3d
+    name = clean_name(lead) or lead.get("channel", "")
+    if LIST_PAGE.search(name):
+        return True   # "Children's book Authors", "Best Med Spas in Austin": a list or directory, not one business
+    cat = lead.get("category", "")
+    return cat in niche3d.CATEGORY_WORDS and not niche3d.category_for(clean_name(lead) or lead.get("channel", ""), lead.get("url", ""), cat)
+
+
 def compose_3d(lead):
     r = _rng(lead, "3d")
     niche = lead.get("niche") if lead.get("niche") in TD_OFFER else "product"
-    name = clean_name(lead) or "your shop"
+    name, from_site = site_name(lead)
+    name = name or "your shop"
     title = clean_title(lead.get("latest_title", ""))
     if niche == "aivideo":
         import niche3d
-        offer, ask = niche3d.aiv_pitch(lead.get("category"))
+        offer, ask = niche3d.aiv_pitch(niche3d.category_for(name, lead.get("url", ""), lead.get("category", "")))
         opener = r.choice(["Came across {name} earlier today.", "Found {name} while looking around online."]).replace("{name}", name)
-        subject = r.choice([f"{name}", f"Christmas video for {name}", f"video for {name}", "quick question"] if name != "your shop" else ["quick question", "a Christmas video idea"])
-        lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer}{holiday_line(r)} {ask}", "",
+        subject = r.choice([f"{name}", f"about {name}", "quick question"] if name != "your shop" and not from_site else ["quick question", "a quick question"])
+        lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer} {ask}", "",
                  r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
         lines = [l.lstrip("\n") for l in lines]
         if POSTAL_ADDRESS:
@@ -643,8 +690,12 @@ def compose_3d(lead):
     if niche == "vtuber" and not title:
         opener = "Came across your channel today."
     else:
-        opener = r.choice(TD_OPEN[niche]).replace("{name}", name).replace("{where}", lead.get("where") or "the web").replace("{title}", title)
-    subject = r.choice([f"{name}", "quick question", f"about {name}"] if name != "your shop" else ["quick question", "a quick idea"])
+        where = lead.get("where") or ""
+        opener = r.choice(TD_OPEN[niche]).replace("{name}", name).replace("{title}", title)
+        if not where or where.lower().endswith((" site", " page")):   # "Studio site", "Debut page": no platform to name
+            opener = opener.replace(" on {where}", "")
+        opener = opener.replace("{where}", where or "the web")
+    subject = r.choice([f"{name}", "quick question", f"about {name}"] if name != "your shop" and not from_site else ["quick question", "a quick idea"])
     lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", opener + " " + r.choice(TD_OFFER[niche]) + " " + r.choice(TD_ASK[niche]), "",
              r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
@@ -722,6 +773,48 @@ def compose_small(lead):
 
 
 def compose(lead):
+    """(subject, body) for the first email, shaped like a personal note (see personal_shape)."""
+    subject, body = compose_checked(lead)
+    return subject, personal_shape(body)
+
+
+def personal_shape(body):
+    """Gmail sorts mail by how it reads: a pitch, then a "My work:" link line and an opt-out line under the signature is the
+    shape of marketing mail. This puts the link inside the last sentence (or its own short line) and the opt-out before the
+    sign-off, so the email ends with the name, like a note from a person."""
+    blocks = [b for b in body.split("\n\n")]
+    url, optout, out = None, None, []
+    for b in blocks:
+        keep = []
+        for line in b.split("\n"):
+            t = line.strip()
+            if t.startswith("My work: "):
+                url = t[len("My work: "):]
+            elif t in OPT_OUT:
+                optout = t
+            elif POSTAL_ADDRESS and t == POSTAL_ADDRESS:
+                pass
+            else:
+                keep.append(line)
+        if any(x.strip() for x in keep):
+            out.append("\n".join(keep))
+    sig = next((i for i in range(len(out) - 1, -1, -1) if out[i].split("\n")[-1].strip() == FIRST_NAME), None)
+    if sig is None or sig == 0:
+        return body
+    if url:
+        main = out[sig - 1]
+        new = re.sub(r" (?:in|via) the (?:portfolio )?link below\.?", f" here: {url}", main)
+        if new != main:
+            out[sig - 1] = new
+        else:
+            out.insert(sig, f"Some of my recent work: {url}")
+            sig += 1
+    if optout:
+        out.insert(sig, optout)
+    return "\n\n".join(out)
+
+
+def compose_checked(lead):
     """(subject, body) for the first email, with the portfolio link checked against what the email offers: an AI video
     pitch links the AI video page, a VTuber pitch the characters, a development pitch the game dev page, and so on."""
     subject, body = _compose(lead)
@@ -856,6 +949,25 @@ def now():
     return datetime.now(timezone.utc)
 
 
+DAY_SHIFT = int(os.getenv("DAY_SHIFT_HOURS", "1") or 1)   # the sending day runs on Lagos time (UTC+1): it starts at 12 am in Lagos
+
+
+def today_key():
+    """Today's date in Lagos: daily limits and counts reset at midnight Lagos time, not midnight UTC."""
+    return (now() + timedelta(hours=DAY_SHIFT)).date().isoformat()
+
+
+def day_of(stamp):
+    """The Lagos date of a saved UTC time stamp ("2026-12-14T23:30:00+00:00" is 15 Dec in Lagos)."""
+    try:
+        t = datetime.fromisoformat(str(stamp))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return (t + timedelta(hours=DAY_SHIFT)).date().isoformat()
+    except Exception:
+        return str(stamp or "")[:10]
+
+
 def mask(e):
     u, _, d = (e or "").partition("@")
     return (u[:2] + "***@" + d) if d else "***"
@@ -923,9 +1035,85 @@ def box_caps(boxes, primary):
 
 
 def sent_by(leads, box, primary):
-    today = now().date().isoformat()
-    return sum(1 for l in leads if l.get("sender", primary) == box and (l.get("sent_at") or "")[:10] == today) + \
-        sum(1 for l in leads if l.get("sender", primary) == box and (l.get("followup_at") or "")[:10] == today)
+    today = today_key()
+    return sum(1 for l in leads if l.get("sender", primary) == box and l.get("sent_at") and day_of(l["sent_at"]) == today) + \
+        sum(1 for l in leads if l.get("sender", primary) == box and l.get("followup_at") and day_of(l["followup_at"]) == today)
+
+
+def inbox_matches(svc, leads, boxes, days=None):
+    """{id(lead): (status, text)} for leads whose reply or bounce came in the last few days, one inbox read per mailbox."""
+    days = days or int(os.getenv("REPLY_CHECK_DAYS", "4") or 4)
+    out = {}
+    for b in boxes:
+        acc = svc.accounts.get(b) or {}
+        if acc.get("type") != "smtp":
+            continue
+        mine = [l for l in leads if l.get("sender") == b and l.get("status") in ("sent", "followed_up")]
+        if not mine:
+            continue
+        try:
+            from sender import smtp_mailbox
+            t0 = time.time()
+            msgs = smtp_mailbox.inbound_since(acc["cfg"], b, days)
+        except Exception as e:
+            print(f"inbox check failed for {mask(b)}: {type(e).__name__}")
+            continue
+        by_mid = {}
+        for l in mine:
+            for k in ("message_id", "thread_id"):
+                if l.get(k):
+                    by_mid[str(l[k]).strip().strip("<>").lower()] = l
+        by_mail = {(l.get("email") or "").lower(): l for l in mine}
+        for msg in msgs:   # oldest first, so a lead's newest message wins
+            frm = (msg.get("from") or "").lower()
+            addr = (email_utils_addr(frm) or "").lower()
+            ids = re.findall(r"<([^>]+)>", f"{msg.get('in_reply_to', '')} {msg.get('references', '')}".lower())
+            lead = next((by_mid[i] for i in ids if i in by_mid), None)
+            bounce = "mailer-daemon" in frm or "postmaster" in frm
+            if lead is None and bounce:   # bounces quote our Message-ID or the address in their text
+                body = (msg.get("text") or "").lower()
+                lead = next((l for k, l in by_mid.items() if k and k in body), None) or \
+                    next((l for e, l in by_mail.items() if e and e in body), None)
+            if lead is None and not bounce:
+                lead = by_mail.get(addr)
+            if lead is not None:
+                out[id(lead)] = ("bounced", "") if bounce else ("replied", msg.get("text") or "")
+        print(f"inbox check {mask(b)}: {len(msgs)} recent messages, {sum(1 for l in mine if id(l) in out)} replies or bounces, {time.time() - t0:.0f}s")
+    return out
+
+
+def answered_from_mail(svc, leads, boxes):
+    """Replies you answered straight from Gmail: the mailbox's Sent folder has mail to them after their reply.
+    Marks answered_at, so the dashboard Inbox stops showing them as waiting."""
+    waiting = [l for l in leads if l.get("replied_at") and not l.get("answered_at") and l.get("sender") in boxes]
+    if not waiting:
+        return
+    days = int(os.getenv("ANSWER_CHECK_DAYS", "30") or 30)
+    from sender import smtp_mailbox
+    for b in {l["sender"] for l in waiting}:
+        acc = svc.accounts.get(b) or {}
+        if acc.get("type") != "smtp":
+            continue
+        try:
+            sent = smtp_mailbox.sent_since(acc["cfg"], b, days)
+        except Exception as e:
+            print(f"sent-folder check failed for {mask(b)}: {type(e).__name__}")
+            continue
+        last = {}
+        for m in sent:
+            last[m["to"]] = max(last.get(m["to"], ""), m["date"] or "")
+        n = 0
+        for l in waiting:
+            when = last.get((l.get("email") or "").lower(), "")
+            if l["sender"] == b and when and when[:16] >= str(l["replied_at"])[:16]:
+                l["answered_at"] = when
+                n += 1
+        print(f"sent-folder check {mask(b)}: {len(sent)} sent, {n} replies already answered from Gmail")
+
+
+def email_utils_addr(header):
+    import email.utils
+    return email.utils.parseaddr(header or "")[1]
 
 
 def thread_status(svc, mailbox, lead):
@@ -1074,10 +1262,77 @@ def typo_domain(email):
     return any(dist(dom, p) == 1 for p in MAIN_PROVIDERS)
 
 
+ROLE_LOCAL = re.compile(r"^(no-?reply|do-?not-?reply|donotreply|mailer-daemon|postmaster|hostmaster|webmaster|abuse|privacy|"
+                        r"legal|dmca|copyright|unsubscribe|bounces?|returns?|refunds?|billing|invoices?|accounts?payable|"
+                        r"orders?|shipping|careers|jobs|recruit(ing|ment)?|hr|root|admin|test|example|email|user|name|"
+                        r"yourname|your\.?email|firstname|first\.last)$", re.I)
+JUNK_DOMAIN = re.compile(r"(^|\.)(example\.(com|org|net)|domain\.com|email\.com|yourdomain\.\w+|yoursite\.\w+|mysite\.com|"
+                         r"sentry\.io|wixpress\.com|sentry\.wixpress\.com|godaddy\.com|squarespace\.com|shopify\.com|"
+                         r"myshopify\.com|mailchimp\.com|sendgrid\.net|wordpress\.com|wix\.com|weebly\.com|"
+                         r"placeholder\.\w+|test\.com|sample\.com)$", re.I)
+
+
+BIZ_NOISE = re.compile(r"\b(the|inc|llc|ltd|limited|co|corp|company|gmbh|studios?|games?|official|shop|store|team|group|"
+                       r"entertainment|media|interactive|productions?|llp|plc|sa|srl)\b", re.I)
+SECOND_LEVEL = {"co", "com", "org", "net", "ac", "gov", "edu"}
+
+
+def site_root(host):
+    """'shop.brand.co.uk' -> 'brand', 'www.brand.com' -> 'brand' (one company across sub-domains and countries)."""
+    parts = [p for p in re.sub(r"^(https?://)?(www\.)?", "", (host or "").lower()).split("/")[0].split(".") if p]
+    if len(parts) < 2:
+        return ""
+    if len(parts) >= 3 and parts[-2] in SECOND_LEVEL and len(parts[-1]) == 2:
+        return parts[-3]
+    return parts[-2]
+
+
+def business_keys(lead):
+    """Keys that identify the company behind a lead, whatever address or page it was found through."""
+    keys = set()
+    e = (lead.get("email") or "").lower()
+    dom = e.split("@")[-1] if "@" in e else ""
+    hosts = [lead.get("channel_id") or "", lead.get("url") or ""] + ([dom] if dom and dom not in FREE_DOMAINS else [])
+    for h in hosts:
+        if "." in h and not any(p in h for p in ("youtube.", "kickstarter.", "steampowered.", "roblox.", "reddit.", "etsy.",
+                                                 "patreon.", "linktr.ee", "carrd.co", "itch.io", "twitch.", "x.com", "twitter.")):
+            r = site_root(h)
+            if len(r) >= 4:
+                keys.add("site:" + r)
+    name = re.sub(r"[^a-z0-9 ]", " ", BIZ_NOISE.sub(" ", (lead.get("channel") or lead.get("game") or "").lower()))
+    name = re.sub(r"\s+", "", name)
+    if len(name) >= 6 and not GENERIC_NAMES.match(lead.get("channel") or ""):
+        keys.add("name:" + name)
+    return keys
+
+
+def address_problem(email_addr):
+    """Why an address shouldn't be emailed, from the address alone (free, no network), or "".
+    Catches what bounced or wasted emails before: scraped junk, platform addresses, addresses that reach no person."""
+    e = (email_addr or "").strip().lower()
+    if e.count("@") != 1:
+        return "not an email address"
+    local, dom = e.split("@")
+    if re.search(r"\.(png|jpe?g|gif|webp|svg|css|js|ico|pdf)$", dom) or re.search(r"@\d+x\.", e):
+        return "scraped from an image or file name, not an address"
+    if re.fullmatch(r"[0-9a-f]{20,}", local) or "%" in e or "u003" in e or "\\" in e:
+        return "scraped code, not an address"
+    if JUNK_DOMAIN.search(dom):
+        return "a placeholder or website-builder address, not the business"
+    if ROLE_LOCAL.match(local):
+        return "an address that reaches no person (no-reply, billing, legal...)"
+    if len(local) > 40 or ".." in e or local.startswith(".") or local.endswith("."):
+        return "malformed address"
+    return ""
+
+
 def verify_address(lead):
     """(ok, reason). Syntax, disposable domains and a DNS mail check always; MillionVerifier too when its key is
     set, and then only addresses it calls valid are emailed. The verdict is kept on the lead."""
     global _verifier
+    prob = address_problem(lead.get("email", ""))
+    if prob:
+        return False, prob
     if typo_domain(lead.get("email", "")):
         return False, "mistyped provider domain"
     free = (lead.get("email") or "").split("@")[-1].lower() in FREE_DOMAINS
@@ -1112,9 +1367,9 @@ def verify_address(lead):
 
 
 def sent_today(leads):
-    today = now().date().isoformat()
-    return sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today) + \
-        sum(1 for l in leads if (l.get("followup_at") or "")[:10] == today)
+    today = today_key()
+    return sum(1 for l in leads if l.get("sent_at") and day_of(l["sent_at"]) == today) + \
+        sum(1 for l in leads if l.get("followup_at") and day_of(l["followup_at"]) == today)
 
 
 # =========================================================================== domain check
@@ -1247,13 +1502,21 @@ def box_settings(boxes, primary):
     return out
 
 
+def in_window(f, t, hour):
+    """Sending hours in UTC. A window can run past midnight UTC: 23 to 22 is midnight to 11 pm in Lagos."""
+    f, t = int(f), int(t)
+    return f <= hour < t if f < t else (hour >= f or hour < t)
+
+
 def box_open(cfg, hour):
     h = cfg.get("hours") or [SEND_FROM_HOUR, SEND_TO_HOUR]
-    return int(h[0]) <= hour < int(h[1])
+    return in_window(h[0], h[1], hour)
 
 
 BOX_BOUNCE_WINDOW = int(os.getenv("BOX_BOUNCE_WINDOW", "15"))   # last first-emails looked at, per mailbox
-BOX_BOUNCE_MAX = int(os.getenv("BOX_BOUNCE_MAX", "2"))         # bounces in that window that pause a warming mailbox
+MIN_LEAD_SCORE = int(os.getenv("MIN_LEAD_SCORE", "25") or 25)   # waiting leads under this score are held back (job posts never)
+BOX_BOUNCE_MAX = int(os.getenv("BOX_BOUNCE_MAX", "2"))         # bounces in that window that slow a warming mailbox
+BOX_SLOW_DAY = int(os.getenv("BOX_SLOW_DAY", "5"))             # emails a slowed mailbox still sends that day (it never stops: your rule)
 
 
 def guard_boxes(leads, boxes, primary, left):
@@ -1264,18 +1527,21 @@ def guard_boxes(leads, boxes, primary, left):
         paused = json.load(open(path))
     except Exception:
         paused = {}
-    today = now().date().isoformat()
+    today = today_key()
     for b in boxes:
         if b == primary:
             continue
-        mine = sorted((l for l in leads if l.get("sender") == b and l.get("sent_at")), key=lambda l: l["sent_at"])[-BOX_BOUNCE_WINDOW:]
+        rested = paused.get(b, "") if paused.get(b) != today else ""   # after a rest day, only newer emails count:
+        mine = sorted((l for l in leads if l.get("sender") == b and l.get("sent_at") and day_of(l["sent_at"]) > rested),
+                      key=lambda l: l["sent_at"])[-BOX_BOUNCE_WINDOW:]   # a resting mailbox sends nothing, so old bounces would pause it for ever
         bounced = sum(1 for l in mine if l.get("status") == "bounced")
         if bounced >= BOX_BOUNCE_MAX:
-            left[b] = 0
-            print(f"{mask(b)} paused today: {bounced} of its last {len(mine)} emails bounced")
+            done_today = sum(1 for l in leads if l.get("sender") == b and l.get("sent_at") and day_of(l["sent_at"]) == today)
+            left[b] = min(left[b], max(0, BOX_SLOW_DAY - done_today))
+            print(f"{mask(b)} slowed today to {BOX_SLOW_DAY} emails: {bounced} of its last {len(mine)} emails bounced")
             if paused.get(b) != today and not DRY:
-                digest.urgent(f"{b} paused for today: {bounced} of its last {len(mine)} emails bounced. A new mailbox loses its "
-                              "reputation fast, so it rests until tomorrow. Only addresses MillionVerifier confirms are sent from now on.")
+                digest.urgent(f"{b} slowed for today to {BOX_SLOW_DAY} emails: {bounced} of its last {len(mine)} emails bounced. "
+                              "A new mailbox loses its reputation fast, so it sends a few, then starts again with a clean count tomorrow.")
                 paused[b] = today
     if not DRY:
         os.makedirs(STATE_DIR, exist_ok=True)
@@ -1310,6 +1576,39 @@ def merge_manual(leads):
 
 
 _claims = {"at": 0.0, "lids": set()}
+
+
+def gh_runs(workflow, per_page=10):
+    """Recent runs of one of this repo's workflows (empty when the API can't be reached)."""
+    repo, tok = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
+    if not (repo and tok):
+        return []
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/{workflow}/runs?per_page={per_page}",
+                                     headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+        return json.load(urllib.request.urlopen(req, timeout=15)).get("workflow_runs", [])
+    except Exception:
+        return []
+
+
+WAITING = ("queued", "pending", "waiting", "requested")
+
+
+def urgent_waiting():
+    """A scout or job-post scan is waiting for this run to finish (they share one lane): it goes first."""
+    return any(r.get("status") in WAITING for wf in ("roblox_hot.yml", "roblox_scout.yml") for r in gh_runs(wf, 5))
+
+
+def send_now_active():
+    """A Send now batch from the dashboard is sending: this run pauses so the mailbox never sends twice as fast."""
+    return any(r.get("status") in WAITING + ("in_progress",) for r in gh_runs("send_lead.yml", 10)) or test_batch_active()
+
+
+def test_batch_active():
+    """A test batch from the dashboard (Settings, Send a test email) is going: regular sending stops until it ends,
+    so the test inboxes see the mailbox exactly as it is, not mixed with a burst of other mail."""
+    return any(r.get("status") in WAITING + ("in_progress",) for r in gh_runs("test_email.yml", 5))
 
 
 def claimed(exclude_run=None, hours=24 * 14):
@@ -1358,6 +1657,15 @@ def purge_india(leads):
         if not DRY:
             save_leads(leads)
     return gone
+
+
+def focus_niches():
+    """Niches picked in the dashboard (Leads, Coming up next, "Send these first"): their leads go before the others."""
+    import hq_state
+    try:
+        return [str(x) for x in (hq_state.load().get("focus") or {}).get("niches", [])]
+    except Exception:
+        return []
 
 
 def sources_off():
@@ -1481,7 +1789,7 @@ def run():
     try:   # "Send more today" in the dashboard: extra emails on top of the limit, for today only
         import hq_state
         extra = hq_state.load().get("extra") or {}
-        if extra.get("date") == now().date().isoformat():
+        if extra.get("date") == today_key():
             for b, n in (extra.get("boxes") or {}).items():
                 if b in caps and int(n) > 0:
                     caps[b] += int(n)
@@ -1526,10 +1834,16 @@ def run():
             open(flag, "w").write(now().date().isoformat() + str(dom_ok))
     report = {"replied": [], "bounced": 0, "first": [], "followups": 0, "failed": 0}
 
-    # 1. replies and bounces
+    # 1. replies and bounces: own-domain mailboxes read their recent inbox once and match it to the leads;
+    # Gmail-login mailboxes look at each lead's thread (fast through the Gmail API)
+    found = inbox_matches(svc, leads, boxes)
     for l in leads:
         if l.get("status") in ("sent", "followed_up") and l.get("sender") in boxes:
-            st, text = thread_status(svc, l["sender"], l)
+            acc = svc.accounts.get(l["sender"]) or {}
+            if acc.get("type") == "smtp":
+                st, text = found.get(id(l), ("", ""))
+            else:
+                st, text = thread_status(svc, l["sender"], l)
             if st == "bounced":
                 l["status"] = "bounced"
                 report["bounced"] += 1
@@ -1538,6 +1852,7 @@ def run():
                 l["replied_at"] = now().isoformat()
                 l["reply_text"] = (text or "")[:1500]
                 report["replied"].append((l, text))
+    answered_from_mail(svc, leads, boxes)
     if not DRY:
         save_leads(leads)
     for l, text in report["replied"]:
@@ -1627,16 +1942,37 @@ def run():
     try:   # daily inbox placement test (needs the SPAM_TEST_INBOX_JSON secret)
         if (svc.accounts.get(mailbox) or {}).get("type") == "smtp":
             import spam_test
-            spam_test.step(svc, mailbox, leads, now(), SEND_FROM_HOUR <= now().hour < SEND_TO_HOUR, digest.urgent, DRY)
+            spam_test.step(svc, mailbox, leads, now(), in_window(SEND_FROM_HOUR, SEND_TO_HOUR, now().hour), digest.urgent, DRY)
     except Exception as e:
         print(f"spam test skipped ({type(e).__name__}: {e})")
     if budget == 0:
         print("daily cap reached")
 
+    state = {"yield": False}
+
     def gap():
-        # each mailbox still waits MIN_GAP to MAX_GAP minutes between its own emails; with more mailboxes the run moves faster
-        if not DRY:
-            time.sleep(random.uniform(MIN_GAP, MAX_GAP) * 60 / max(1, sum(1 for b in boxes if left[b] > 0)))
+        """Each mailbox waits MIN_GAP to MAX_GAP minutes between its own emails (faster with more mailboxes). While it waits it
+        checks every 30 seconds: an urgent scout or job-post scan makes this run step aside (sending resumes about 10 minutes
+        later), and a Send now batch from the dashboard pauses it until the batch is done."""
+        if DRY:
+            return
+        wait, paused, last_check = random.uniform(MIN_GAP, MAX_GAP) * 60 / max(1, sum(1 for b in boxes if left[b] > 0)), 0, 0
+        while wait > 0:
+            time.sleep(min(30, wait) if wait > 0 else 0)
+            if time.time() - last_check >= 30:
+                last_check = time.time()
+                if urgent_waiting():
+                    print("yielding to an urgent run (scout or job-post scan); sending resumes after it")
+                    state["yield"] = True
+                    return
+                if send_now_active():
+                    paused += 30
+                    if paused > 20 * 60:
+                        print("yielding: a Send now batch is still going; sending resumes after it")
+                        state["yield"] = True
+                        return
+                    continue   # a dashboard batch is sending: don't count down until it's done
+            wait -= 30
 
     def send(l, subject, body, follow, box):
         res = None if DRY else svc.send_email(l["email"], subject, body, from_account_email=box,
@@ -1646,7 +1982,9 @@ def run():
             print(f"--- would send from {mask(box)} to {mask(l['email'])} [{kind_of(l)}/{niche_of(l)}]\nSubject: {subject}\n\n{body}\n")
             return True
         if not res:
+            print(f"NOT sent ({svc.last_failure}): {mask(l['email'])} from {mask(box)}")
             return svc.last_failure  # 'no_capacity' stops the run, 'rejected' skips this lead
+        print(f"sent {'follow-up' if follow else 'first email'} from {mask(box)} to {mask(l['email'])} [{lead_line(l)}]", flush=True)
         stamp = now().isoformat()
         if follow:
             l.update(status="followed_up", followup_at=stamp)
@@ -1655,6 +1993,15 @@ def run():
                      thread_id=res.get("thread_id"), message_id=res.get("message_id"))
         save_leads(leads)
         return True
+
+    if budget and not DRY and urgent_waiting():
+        print("yielding to an urgent run (scout or job-post scan); sending resumes after it")
+        state["yield"] = True
+        budget = 0
+    if budget and not DRY and test_batch_active():
+        print("a test batch is going: sending waits until it ends")
+        state["yield"] = True
+        budget = 0
 
     # 2. follow ups first (they get the best reply rate)
     due = [l for l in leads if l.get("status") == "sent" and l.get("sender") in boxes and not l.get("no_followup") and
@@ -1670,6 +2017,8 @@ def run():
         subject, body = compose_followup(l)
         if first_sent:
             gap()
+        if state["yield"]:
+            break
         out = send(l, subject, body, True, box)
         first_sent = True
         if out is True:
@@ -1698,6 +2047,7 @@ def run():
     # Never the same person twice: not the same address (in any letter case), not another address at the same company
     # (a business domain like @studio.com), and not the same channel, game, server or shop under a different address.
     contacted_mail, contacted_dom, contacted_id = set(), set(), set()
+    contacted_biz = set()   # the same company under another address: brand.com, shop.brand.com, brand.co.uk, "Brand Studios"
     for l in leads:
         if l.get("status") not in (None, "new", "blocked"):
             e = (l.get("email") or "").strip().lower()
@@ -1707,6 +2057,7 @@ def run():
             for k in (l.get("channel_id"), l.get("key")):
                 if k:
                     contacted_id.add(str(k).lower())
+            contacted_biz |= business_keys(l)
     fresh, dupes = [], 0
     for l in leads:
         if l.get("status", "new") != "new":
@@ -1714,7 +2065,8 @@ def run():
         e = (l.get("email") or "").strip().lower()
         dom = e.split("@")[-1]
         ids = {str(k).lower() for k in (l.get("channel_id"), l.get("key")) if k}
-        if e in contacted_mail or (dom not in FREE_DOMAINS and dom in contacted_dom) or ids & contacted_id:
+        biz = business_keys(l)
+        if e in contacted_mail or (dom not in FREE_DOMAINS and dom in contacted_dom) or ids & contacted_id or biz & contacted_biz:
             l["status"], l["skip_reason"] = "duplicate", "already contacted this person or company"
             dupes += 1
             continue
@@ -1722,6 +2074,7 @@ def run():
         if dom not in FREE_DOMAINS:
             contacted_dom.add(dom)
         contacted_id |= ids
+        contacted_biz |= biz
         fresh.append(l)
     if dupes:
         print(f"{dupes} duplicate leads skipped (already contacted)")
@@ -1749,6 +2102,10 @@ def run():
         if l.get("lang") in ("de", "ko") or (l.get("country") or "").upper() in ("DE", "AT", "KR") or e.endswith((".de", ".at", ".kr")):
             l["status"], l["skip_reason"] = "skipped", "email law (Germany, Austria, Korea need prior consent)"
             continue
+        if str(l.get("source", "")).startswith("3d_") and (LIST_PAGE.search(clean_name(l) or l.get("channel", "")) or
+                                                           (l.get("source") == "3d_aivideo" and unclear_business(l))):
+            l["status"], l["skip_reason"] = "skipped", "kind of business unclear (search found a different kind of page)"
+            continue
         if skip_market(l.get("country", ""), f"{l.get('channel', '')} {l.get('latest_title', '')} {l.get('angle', '')}", l.get("email", "")):
             l["status"], l["skip_reason"] = "skipped", "market"
         else:
@@ -1764,12 +2121,31 @@ def run():
         if before - len(fresh):
             print(f"{before - len(fresh)} leads held: their source is switched off in the dashboard")
     PAY_FIRST = {c.strip().upper() for c in os.getenv("PAY_FIRST_COUNTRIES", "US,CA,GB,AU,NZ,IE,DE,NL,SE,NO,DK,FI,CH,AT,BE,FR,SG,AE,JP,KR").split(",") if c.strip()}
-    fresh.sort(key=lambda l: (tier(l), 0 if (l.get("country") or "").upper() in PAY_FIRST else 1, -(l.get("need") or 0), l.get("found", "")))
+    # lead scores (lead_score.py): fit, own address, paying market, activity, freshness and how leads like it replied so far
+    import lead_score
+    learned = lead_score.learn(leads)
+    for l in fresh:
+        l["score"] = lead_score.score(l, learned)
+    held = [l for l in fresh if l["score"] < MIN_LEAD_SCORE and l.get("source") != "forum"]
+    if held:
+        print(f"{len(held)} weak leads held back (score under {MIN_LEAD_SCORE})")
+        fresh = [l for l in fresh if l not in held]
+    fresh.sort(key=lambda l: (tier(l), -l["score"], 0 if (l.get("country") or "").upper() in PAY_FIRST else 1, l.get("found", "")))
+    if not DRY:
+        try:
+            json.dump(learned, open(os.path.join(STATE_DIR, "learned.json"), "w"))
+            flag = os.path.join(STATE_DIR, "learned_week.txt")
+            week = now().strftime("%G-W%V")
+            if now().weekday() == 0 and (open(flag).read() if os.path.exists(flag) else "") != week and learned["emailed"] >= 50:
+                digest.urgent(lead_score.weekly_summary(learned))
+                open(flag, "w").write(week)
+        except Exception as e:
+            print(f"learning note skipped ({type(e).__name__})")
     # Split the day between the games (NICHE_SHARES). When one game has no leads waiting,
     # the other one uses the free places so the daily total is still reached.
-    today = now().date().isoformat()
+    today = today_key()
     share = NICHE_SHARES
-    done = {n: sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today and niche_of(l) == n) for n in share}
+    done = {n: sum(1 for l in leads if l.get("sent_at") and day_of(l["sent_at"]) == today and niche_of(l) == n) for n in share}
     if not unreal_ready():
         held = sum(1 for l in fresh if kind_of(l) == "GAMEDEV")
         fresh = [l for l in fresh if kind_of(l) != "GAMEDEV"]
@@ -1780,11 +2156,17 @@ def run():
         fresh = [l for l in fresh if l not in held3d]
         print(f"3D emails held until the portfolio has 2 pieces per niche ({len(held3d)} waiting)")
     jobs = [l for l in fresh if l.get("source") == "forum"]   # people who posted a paid job: first, whatever the niche
-    queue = {n: [l for l in fresh if niche_of(l) == n and l.get("source") != "forum"] for n in share}
+    focus_set = set(focus_niches())
+    focus = sorted((l for l in fresh if niche_of(l) in focus_set and l.get("source") != "forum"), key=lambda l: (l.get("score", 50), l.get("found", "")), reverse=True)
+    if focus:
+        print(f"{len(focus)} leads in the niches picked to go first ({', '.join(sorted(focus_set))})")
+    queue = {n: [l for l in fresh if niche_of(l) == n and l.get("source") != "forum" and niche_of(l) not in focus_set] for n in share}
 
     def next_lead():
         if jobs:
             return jobs.pop(0)
+        if focus:
+            return focus.pop(0)
         open_ = [n for n in share if queue[n]]
         if not open_:
             return None
@@ -1794,7 +2176,7 @@ def run():
         return queue[pick].pop(0)
 
     yt_cap = round(total_cap * YT_SHARE)
-    yt_done = sum(1 for x in leads if (x.get("sent_at") or "")[:10] == today and kind_of(x) == "YT")
+    yt_done = sum(1 for x in leads if x.get("sent_at") and day_of(x["sent_at"]) == today and kind_of(x) == "YT")
     while budget > 0 and any(v > 0 for v in left.values()):
         l = next_lead()
         if l is None:
@@ -1829,9 +2211,13 @@ def run():
             mine = [b for b in boxes if left[b] > 0 and cfg[b]["overflow"]]   # its mailbox is full or closed: a helper with room
         if not mine:
             continue   # stays in the queue for its own mailbox
-        box = max(mine, key=lambda b: left[b])
+        # every mailbox gets its share: the one with the most of today's limit still unused (as a share), the extra mailbox
+        # first on a tie, so hello@ is used every day instead of samuel@ taking everything it can also do
+        box = max(mine, key=lambda b: (left[b] / max(1, caps.get(b) or left[b] or 1), b != mailbox))
         if first_sent:
             gap()
+        if state["yield"]:
+            break
         out = send(l, subject, body, False, box)
         first_sent = True
         if out is True:
@@ -1851,7 +2237,7 @@ def run():
 
     def peek(k=25):
         """Who the next runs email first, in order (same rules as next_lead, without changing anything)."""
-        d, q, out = dict(done), {n: list(v) for n, v in queue.items()}, list(jobs[:k])
+        d, q, out = dict(done), {n: list(v) for n, v in queue.items()}, (list(jobs) + list(focus))[:k]
         while len(out) < k:
             open_ = [n for n in share if q[n]]
             if not open_:
@@ -1943,7 +2329,7 @@ def selftest_links():
     bad = []
     for i, c in enumerate(cases):
         l = {"email": f"t{i}@example.com", "channel": f"Name{i}", **c}
-        _, b = compose(l)
+        _, b = compose_checked(l)
         m, want = re.search(r"My work: (\S+)", b), offer_page(re.sub(r"My work: \S+", "", b))
         if m and want and want[0] not in m.group(1):
             bad.append(f"{c.get('source')}/{c.get('niche')}: links {m.group(1)} but offers {want[0]}")

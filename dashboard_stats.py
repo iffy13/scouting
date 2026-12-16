@@ -155,11 +155,27 @@ def place(l):
     return (g, COUNTRY_NAMES.get(g, g), True) if g else ("", "", False)
 
 
+def tests_log():
+    """Test emails sent from the dashboard (newest first), to mark where each one landed."""
+    try:
+        t = json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "tests.json")))
+    except Exception:
+        return []
+    return list(reversed(t[-40:]))
+
+
 def inbox(leads):
     """Every reply, newest first, with who they are, where they're from, what we sent and what they said."""
     import hq_state
     import lead_report
     out = []
+    try:   # answers sent from the dashboard (Send reply): those replies count as answered on every device
+        answered = {}
+        for r in json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "replies.json"))).values():
+            if r.get("lid") and r.get("at"):
+                answered[r["lid"]] = max(answered.get(r["lid"], ""), r["at"])
+    except Exception:
+        answered = {}
     for l in sorted((l for l in leads if l.get("status") == "replied" or l.get("replied_at")),
                     key=lambda l: l.get("replied_at") or "", reverse=True)[:200]:
         code, cname, guessed = place(l)
@@ -176,6 +192,7 @@ def inbox(leads):
             "msgid": l.get("message_id") if str(l.get("message_id") or "").startswith("<") else "",
             "subject": l.get("sent_subject", ""), "our_email": (l.get("sent_body") or "")[:3000],
             "their_reply": (l.get("reply_text") or "")[:1500],
+            "answered": (answered.get(hq_state.lid(l.get("email", "")), "") or l.get("answered_at") or "")[:16],
         })
     return out
 
@@ -189,21 +206,80 @@ TODO = [  # your own to-do list, shown on the Overview tab; delete a line once d
 
 
 LEAD_FIELDS = ["lid", "name", "email", "source", "niche", "country", "status", "found", "sent", "followup", "replied",
-               "subject", "url", "reason", "box"]
+               "subject", "url", "reason", "box", "score"]
 
 
 def lead_index(leads, limit=6000):
     """Every lead (newest first) in a compact form for the dashboard's search and history view."""
     import hq_state
     import lead_report
+    import lead_score
+    learned = lead_score.learn(leads)
     rows = []
     for l in sorted(leads, key=lambda l: l.get("found") or "", reverse=True)[:limit]:
         rows.append([hq_state.lid(l.get("email", "")), l.get("channel") or l.get("game") or l.get("name") or "", l.get("email", ""),
                      lead_report.where(l)[0], l.get("niche", ""), place(l)[0], l.get("status", "new"), (l.get("found") or "")[:16],
                      (l.get("sent_at") or "")[:16], (l.get("followup_at") or "")[:16], (l.get("replied_at") or "")[:16],
                      l.get("sent_subject", ""), l.get("url", ""), l.get("skip_reason") or l.get("invalid_reason") or "",
-                     l.get("sender", "")])
+                     l.get("sender", ""), lead_score.score(l, learned) if l.get("status", "new") == "new" else ""])
     return {"fields": LEAD_FIELDS, "rows": rows}
+
+
+def learning(leads):
+    """Reply rates per source, line of work, kind of business and country (lead_score.learn), biggest groups first."""
+    import lead_score
+    import lead_report
+    lr = lead_score.learn(leads)
+    out = {"overall": lr["overall"], "emailed": lr["emailed"], "groups": []}
+    for k, d in lr["groups"].items():
+        if d["sent"] >= 10:
+            kind, val = k.split(":", 1)
+            if kind == "source":   # the friendly name the rest of the dashboard uses ("Roblox studio site", not web_studio)
+                val = (getattr(lead_report, "SOURCE", {}).get(val) or (val,))[0]
+            out["groups"].append([kind, val, d["sent"], d["replied"]])
+    out["groups"].sort(key=lambda r: -r[2])
+    return out
+
+
+def box_days(leads, days=14):
+    """Per mailbox, per day (Lagos), for the last two weeks: first emails sent, bounces among them, replies received."""
+    now = datetime.now(timezone.utc) + timedelta(hours=1)
+    keys = [(now - timedelta(days=i)).date().isoformat() for i in range(days - 1, -1, -1)]
+    out = {}
+    for l in leads:
+        b = l.get("sender")
+        if not b:
+            continue
+        d = out.setdefault(b, {k: [0, 0, 0] for k in keys})
+        if l.get("sent_at"):
+            k = _day(l["sent_at"])
+            if k in d:
+                d[k][0] += 1
+                d[k][1] += l.get("status") == "bounced"
+        if l.get("replied_at"):
+            k = _day(l["replied_at"])
+            if k in d:
+                d[k][2] += 1
+    return {"days": keys, "boxes": {b: [d[k] for k in keys] for b, d in out.items()}}
+
+
+def funnel_by(leads):
+    """Emailed and replied, per line of work and per mailbox (the dashboard adds deal stages and money from HQ)."""
+    import roblox_outreach as o
+    import hq_state
+    line, box, lids = {}, {}, {}
+    for l in leads:
+        if not l.get("sent_at"):
+            continue
+        ln, bx = o.lead_line(l), l.get("sender") or "?"
+        r = bool(l.get("replied_at") or l.get("status") == "replied")
+        for d, k in ((line, ln), (box, bx)):
+            d.setdefault(k, [0, 0])
+            d[k][0] += 1
+            d[k][1] += r
+        if r:   # deals only exist for people who replied
+            lids[hq_state.lid(l.get("email", ""))] = [ln, bx]
+    return {"line": line, "box": box, "lids": lids}
 
 
 def upcoming(leads):
@@ -224,12 +300,23 @@ def upcoming(leads):
             "followups": [r for r in (row(e, d) for e, d in up.get("followups", [])) if r]}
 
 
+def _day(stamp):
+    """Lagos date of a UTC time stamp: the sending day (and its counts) runs on Lagos time."""
+    try:
+        t = datetime.fromisoformat(str(stamp))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return (t + timedelta(hours=1)).date().isoformat()
+    except Exception:
+        return str(stamp or "")[:10]
+
+
 def with_box_counts(health, leads, today):
     """Per-mailbox numbers straight from the leads, so they are current even between sending runs."""
     for m in health.get("mailboxes") or []:
         b = m.get("address")
         mine = [l for l in leads if l.get("sender") == b]
-        m["sent_today"] = sum(1 for l in mine if (l.get("sent_at") or "")[:10] == today) + sum(1 for l in mine if (l.get("followup_at") or "")[:10] == today)
+        m["sent_today"] = sum(1 for l in mine if l.get("sent_at") and _day(l["sent_at"]) == today) + sum(1 for l in mine if l.get("followup_at") and _day(l["followup_at"]) == today)
         m["sent_total"] = sum(1 for l in mine if l.get("sent_at"))
         m["replies"] = sum(1 for l in mine if l.get("status") == "replied")
         m["bounced"] = sum(1 for l in mine if l.get("status") == "bounced")
@@ -241,6 +328,12 @@ def with_box_counts(health, leads, today):
 def build():
     import lead_report
     leads = load("email_leads.json", [])
+    try:   # emails sent with Send now (dashboard) count straight away, before a sending run copies them in
+        import roblox_outreach
+        roblox_outreach.DRY = True        # read only here: nothing is saved
+        roblox_outreach.merge_manual(leads)
+    except Exception as e:
+        print(f"Send now record not merged ({type(e).__name__})")
     now = datetime.now(timezone.utc)
     days = [(now - timedelta(days=i)).date().isoformat() for i in range(20, -1, -1)]
     daily = {d: {"found": 0, "sent": 0, "followups": 0, "replies": 0} for d in days}
@@ -263,7 +356,7 @@ def build():
             table[key]["bounced"] += st == "bounced"
     rows = lambda t: sorted(([k, v["emailed"], v["replied"], v["waiting"], v["bounced"]] for k, v in t.items()), key=lambda r: (-r[1], -r[3]))
     replies = sorted([l for l in leads if l.get("status") == "replied"], key=lambda l: l.get("replied_at", ""), reverse=True)[:20]
-    today = now.date().isoformat()
+    today = (now + timedelta(hours=1)).date().isoformat()   # Lagos day
     try:
         import roblox_outreach
         cap = roblox_outreach.todays_cap()
@@ -273,12 +366,13 @@ def build():
         "generated_at": now.isoformat(),
         "totals": dict(Counter(l.get("status", "new") for l in leads)),
         "leads": len(leads),
-        "today": {"sent": sum(1 for l in leads if (l.get("sent_at") or "")[:10] == today),
-                  "followups": sum(1 for l in leads if (l.get("followup_at") or "")[:10] == today),
-                  "replies": sum(1 for l in leads if (l.get("replied_at") or "")[:10] == today), "cap": cap},
+        "today": {"sent": sum(1 for l in leads if l.get("sent_at") and _day(l["sent_at"]) == today),
+                  "followups": sum(1 for l in leads if l.get("followup_at") and _day(l["followup_at"]) == today),
+                  "replies": sum(1 for l in leads if l.get("replied_at") and _day(l["replied_at"]) == today), "cap": cap},
         "daily": [{"day": d, **v} for d, v in daily.items()],
         "sources": rows(by_src), "niches": rows(by_niche), "countries": rows(by_country)[:15], "languages": rows(by_lang),
         "inbox": inbox(leads),
+        "tests": tests_log(),
         "todo": TODO,
         "replies": [{"name": l.get("channel") or l.get("game") or "", "source": lead_report.where(l)[0], "niche": l.get("niche", ""),
                      "country": l.get("country", ""), "lang": l.get("lang", ""), "replied": (l.get("replied_at") or "")[:10],
@@ -288,6 +382,9 @@ def build():
         "health": with_box_counts(load("health.json", {}), leads, today),
         "portfolio": portfolio(leads),
         "lead_index": lead_index(leads),
+        "learning": learning(leads),
+        "box_days": box_days(leads),
+        "funnel_by": funnel_by(leads),
         "upcoming": upcoming(leads),
         "spamtest": spamtest(),
         "hq": hq(),

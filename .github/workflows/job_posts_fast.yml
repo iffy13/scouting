@@ -1,0 +1,62 @@
+name: Job posts quick scan
+
+# Every 20 minutes: the DevForum hiring board and the hiring subreddits, free sources only, and each fresh buyer post
+# straight to Telegram, so you can answer within minutes. It runs in its own lane with its own memory, so sending never
+# waits for it, and the regular 2-hourly scan still saves those posts' emails without pinging you twice.
+on:
+  schedule:
+    - cron: "3,23,43 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (print only, nothing to Telegram, save nothing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: job-posts-fast
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.SCOUT_TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.SCOUT_TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SCOUT_BOARD_URLS: ${{ vars.SCOUT_BOARD_URLS }}
+      HOT_MAX_AGE_HOURS: "3"
+      ROBLOX_SCOUT_STATE: fast_state
+      MAIN_SEEN: roblox_scout_state/seen.json
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        run: pip install pillow
+      - name: Read what the regular scans already saw (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Read what the quick scan already sent you
+        uses: actions/cache/restore@v4
+        with:
+          path: fast_state
+          key: jobfast-v1-${{ github.run_id }}
+          restore-keys: jobfast-v1-
+      - name: Quick scan
+        run: python roblox_scout.py --fast
+      - name: Remember what was sent
+        if: always() && inputs.dry_run != true
+        uses: actions/cache/save@v4
+        with:
+          path: fast_state
+          key: jobfast-v1-${{ github.run_id }}
