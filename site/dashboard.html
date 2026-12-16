@@ -1880,7 +1880,11 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (/small creator|youtube/.test(src)) return ["animation", "thumbnail"];
     return ["thumbnail", "animation"];
   };
-  const priceCfg = () => HQ.prices || {};
+  // the prices you agreed on 16 Dec, used until you save your own in Controls, Your prices
+  const DEFAULT_PRICES = { items: { thumbnail: { price: 10, days: 2 }, animation: { price: 50, days: 4 }, trailer: { price: 175, days: 7 },
+    storeart: { price: 300, days: 5 }, dev: { price: 120, days: 7 }, character: { price: 200, days: 7 }, vtuber: { price: 450, days: 12 },
+    aivideo: { price: 150, days: 4 }, product3d: { price: 80, days: 3 }, minis: { price: 80, days: 5 } }, methods: "PayPal or Wise", upfront: 50 };
+  const priceCfg = () => (HQ.prices && HQ.prices.items && Object.keys(HQ.prices.items).length) ? HQ.prices : DEFAULT_PRICES;
   function quoteFor(m) {
     const p = priceCfg(), items = (p.items || {}), cur = HQ.currency || "$";
     const rows = SERVICES_FOR(m).map(k => [k, SERVICES.find(s => s[0] === k), items[k] || {}]).filter(([, s, v]) => s && v.price);
