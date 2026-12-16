@@ -1012,7 +1012,7 @@ DAILY_TOPICS = [
     ("tech review", "aivideo", "channel"), ("did you know facts", "aivideo", "channel"), ("scary stories", "aivideo", "channel"),
     ("daily vlog", "creator", "creator"), ("fitness tips", "creator", "creator"), ("cooking recipe", "creator", "creator"),
 ]
-DAILY_PER_RUN = int(os.getenv("DAILY_QUERIES_PER_RUN", "3") or 3)
+DAILY_PER_RUN = int(os.getenv("DAILY_QUERIES_PER_RUN", "6") or 6)   # 100 YouTube units each, 6 runs a day: about 3,600 of the 10,000 daily
 DAILY_MIN_SUBS = int(os.getenv("DAILY_MIN_SUBS", "300") or 300)
 DAILY_MAX_SUBS = int(os.getenv("DAILY_MAX_SUBS", "50000") or 50000)
 DAILY_MIN_30D = int(os.getenv("DAILY_MIN_UPLOADS_30D", "8") or 8)   # of their last 10 uploads, this many in 30 days (about 2 a week or more)
