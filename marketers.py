@@ -58,24 +58,24 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 TAG_RE = re.compile(r"<script.*?</script>|<style.*?</style>|<[^>]+>", re.S | re.I)
 
 # Google searches that surface sellers with a contact address in their bio or store. Rotated a few per run.
-# (The Serper plan refuses site: searches, so the platform's address is searched as a quoted word instead.)
+# (The Serper plan refuses searches for "@gmail.com" with the @, so the address is searched as a plain word.)
 QUERIES = [
-    '"stan.store" "digital marketing" "@gmail.com"', '"stan.store" "digital products" "@gmail.com"',
-    '"stan.store" "course" "@gmail.com" marketing', '"stan.store" "faceless" "@gmail.com"',
-    '"stan.store" "resell rights" "@gmail.com"', '"stan.store" "instagram" "course" "@gmail.com"',
-    '"stan.store" "tiktok" "course" "@gmail.com"', '"stan.store" "affiliate marketing" "@gmail.com"',
-    '"stan.store" "email marketing" "@gmail.com"', '"stan.store" "ugc" "course" "@gmail.com"',
-    '"stan.store" "digital marketing" "@outlook.com" OR "@yahoo.com" OR "@icloud.com"',
-    '"beacons.ai" "digital marketing" "@gmail.com"', '"beacons.ai" "digital products" course "@gmail.com"',
-    '"linktr.ee" "digital marketing" course "@gmail.com"', '"linktr.ee" "digital products" "@gmail.com"',
-    '"tiktok.com" "digital marketing" "@gmail.com"', '"tiktok.com" "digital products" "@gmail.com" course',
-    '"tiktok.com" "faceless marketing" "@gmail.com"', '"instagram.com" "digital marketing" course "@gmail.com"',
-    '"instagram.com" "digital products" "@gmail.com" course', '"gumroad.com" "marketing" course "@gmail.com"',
-    '"payhip.com" "marketing" course "@gmail.com"', '"mykajabi.com" "marketing" course "@gmail.com"',
-    '"thinkific.com" "marketing" course "@gmail.com"', '"teachable.com" "marketing" course "@gmail.com"',
-    '"podia.com" "marketing" course "@gmail.com"', '"systeme.io" "marketing" course "@gmail.com"',
-    '"digital marketing course" "business inquiries" "@gmail.com"',
-    '"faceless digital marketing" course "@gmail.com"', '"master resell rights" course "@gmail.com"',
+    'site:stan.store "digital marketing" gmail.com', 'site:stan.store "digital products" gmail.com',
+    'site:stan.store "course" gmail.com marketing', 'site:stan.store "faceless" gmail.com',
+    'site:stan.store "resell rights" gmail.com', 'site:stan.store "instagram" "course" gmail.com',
+    'site:stan.store "tiktok" "course" gmail.com', 'site:stan.store "affiliate marketing" gmail.com',
+    'site:stan.store "email marketing" gmail.com', 'site:stan.store "ugc" "course" gmail.com',
+    'site:stan.store "digital marketing" outlook.com OR yahoo.com OR icloud.com',
+    'site:beacons.ai "digital marketing" gmail.com', 'site:beacons.ai "digital products" course gmail.com',
+    'site:linktr.ee "digital marketing" course gmail.com', 'site:linktr.ee "digital products" gmail.com',
+    'site:tiktok.com "digital marketing" gmail.com', 'site:tiktok.com "digital products" gmail.com course',
+    'site:tiktok.com "faceless marketing" gmail.com', 'site:instagram.com "digital marketing" course gmail.com',
+    'site:instagram.com "digital products" gmail.com course', 'site:gumroad.com "marketing" course gmail.com',
+    'site:payhip.com "marketing" course gmail.com', 'site:mykajabi.com "marketing" course gmail.com',
+    'site:thinkific.com "marketing" course gmail.com', 'site:teachable.com "marketing" course gmail.com',
+    'site:podia.com "marketing" course gmail.com', 'site:systeme.io "marketing" course gmail.com',
+    '"digital marketing course" "business inquiries" gmail.com',
+    '"faceless digital marketing" course gmail.com', '"master resell rights" course gmail.com',
 ]
 COUNTRIES = ["us", "gb", "ca", "au", "us", "us", "gb", "nz", "ie"]
 
