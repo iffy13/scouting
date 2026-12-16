@@ -796,9 +796,9 @@ def refresh(why):
 
 def probe():
     """Tries a few search styles once each, to see which the Serper plan accepts (about 6 credits)."""
-    tests = [("plain", "digital marketing course stan store", 10), ("quotes", '"digital marketing" course "stan.store"', 10),
-             ("email word", 'digital marketing course stan.store gmail.com', 10), ("at sign", '"@gmail.com" digital marketing course', 10),
-             ("num 20", "digital marketing course stan store", 20), ("site", "site:stan.store digital marketing", 10)]
+    tests = [("site+quote", 'site:stan.store "digital marketing"', 10), ("site+gmail", "site:stan.store digital marketing gmail.com", 10),
+             ("site+gmail word", 'site:stan.store "digital marketing" gmail', 10), ("no site+gmail", '"digital marketing" stan.store gmail.com', 10),
+             ("tiktok bio", 'tiktok "digital marketing" "stan.store" gmail', 10), ("email me", 'site:stan.store "digital marketing" "email me"', 10)]
     for name, q, num in tests:
         try:
             req = urllib.request.Request("https://google.serper.dev/search", data=json.dumps({"q": q, "num": num, "gl": "us"}).encode(),
