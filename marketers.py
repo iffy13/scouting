@@ -153,6 +153,8 @@ def clean_email(e):
     if re.search(r"\.(png|jpe?g|gif|webp|svg)$|example\.|sentry|wixpress|stanmail\.|@(stan\.store|gumroad|beacons|linktr|kajabi|teachable|"
                  r"thinkific|podia|systeme|payhip)", e):
         return ""
+    if re.search(r"@(yourschool|yourdomain|yourcompany|domain|email|example|test|mysite|yoursite)\.", e):
+        return ""   # template placeholders
     if re.match(r"(support|help|noreply|no-reply|privacy|legal|abuse|billing|dmca|team@stan)", e):
         return ""
     return e
@@ -282,7 +284,9 @@ def tidy_course(c):
     something you'd buy, so they become '' and the email says 'your course'."""
     c = re.sub(r"\s+by\s+@?[\w.]*\S*$", "", str(c or "")).strip(" -|:•")
     c = re.sub(r"\s*\((?:free|freebie)[^)]*\)", "", c, flags=re.I).strip()
-    if not c or re.search(r"\bfree\b|freebie|preview|giveaway|^what does|\?$|^(home|links?|shop|store)$", c, re.I) or len(c) < 4:
+    if not c or re.search(r"\bfree\b|freebie|preview|giveaway|^what does|\?$|^(home|links?|shop|store)$|official\s*:|tiktok,\s*instagram|"
+                          r"order form|terms|privacy|refund policy|contact|checkout|linktree|link in bio|my links|sign ?up|log ?in|"
+                          r"thank you|404|not found", c, re.I) or len(c) < 4:
         return ""
     if c.isupper() and len(c) > 6:
         c = " ".join(w if len(w) <= 3 and w in ("UGC", "SMS", "SEO", "AI", "TIK", "MRR", "PLR") else w.capitalize() for w in c.split())
@@ -516,13 +520,28 @@ def make_lead(url, blob, emails, title):
     return finish(src, store, platform, blob, emails, title, html, text, issues, facts)
 
 
+MARKETER_WORDS = NICHE + ("marketing", "marketer", "shopify", "ecommerce", "e-commerce", "amazon", "dropship", "copywriting",
+                          "funnel", "facebook ads", "meta ads", "google ads", "seo", "side hustle", "make money online",
+                          "personal brand", "brand deals", "lead gen", "course creator", "online course", "coaching business",
+                          "sales", "monetiz", "grow your", "content strategy", "social media")
+
+
+def is_marketer(*parts):
+    t = " ".join(str(p or "") for p in parts).lower()
+    return any(w in t for w in MARKETER_WORDS)
+
+
 def finish(url, store, platform, blob, emails, title, html, text, issues, facts):
     if not emails:
         return None
+    if not is_marketer(blob, title, (text or "")[:6000]):
+        return None   # not someone who sells marketing or online-business courses
     email = emails[0]
     nm = re.split(r"\s[|(•@–-]\s?", title or "")[0].strip()
+    course = "" if (platform in LINK_PAGES and store == url) else tidy_course(course_name(html, text, store))
+    nm = re.sub(r"\s*official\s*:.*$", "", nm, flags=re.I).strip()
     lead = {"id": lid(email), "email": email, "name": nm[:60], "first": first_name(nm, handle_of(url)), "handle": handle_of(url),
-            "platform": platform, "profile": url, "store": store, "course": tidy_course(course_name(html, text, store)),
+            "platform": platform, "profile": url, "store": store, "course": course,
             "excerpt": (text or blob)[:2000], "audit": issues, "facts": facts, "found": now().isoformat(), "status": "new"}
     lead.update({"first_email": None})
     msg = compose(lead)
@@ -837,9 +856,14 @@ def repair():
             l["status"], l["skip"] = "skipped", "not the seller's own address"
             n += 1
             continue
-        c = tidy_course(l.get("course"))
-        if c != l.get("course"):
-            l["course"] = c
+        if not is_marketer(l.get("excerpt"), l.get("name"), l.get("course")):
+            l["status"], l["skip"] = "skipped", "not a digital marketer"
+            n += 1
+            continue
+        c = "" if l.get("platform") in LINK_PAGES and l.get("store") == l.get("profile") else tidy_course(l.get("course"))
+        nm = re.sub(r"\s*official\s*:.*$", "", l.get("name") or "", flags=re.I).strip()
+        if c != l.get("course") or nm != (l.get("name") or ""):
+            l["course"], l["name"], l["first"] = c, nm, first_name(nm, l.get("handle"))
             msg = compose(l)
             l["subject"], l["body"], l["messages"], l["by"] = msg["subject"], msg["body"], msg["messages"], msg["by"]
             n += 1
