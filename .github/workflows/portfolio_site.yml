@@ -50,6 +50,18 @@ jobs:
           path: manual_sends
           key: manual-sends-${{ github.run_id }}
           restore-keys: manual-sends-
+      - name: Read the digital-marketer line (Marketers tab)
+        uses: actions/cache/restore@v4
+        with:
+          path: marketers_state
+          key: marketers-v1-${{ github.run_id }}
+          restore-keys: marketers-v1-
+      - name: Read marketer replies sent from the dashboard
+        uses: actions/cache/restore@v4
+        with:
+          path: mk_replies
+          key: mk-replies-${{ github.run_id }}
+          restore-keys: mk-replies-
       - name: Dashboard data (encrypted with DASHBOARD_PASSWORD; nothing readable is published)
         env:
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}

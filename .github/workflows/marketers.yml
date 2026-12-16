@@ -1,0 +1,132 @@
+name: Marketers
+
+# The digital-marketer line (marketers.py): finds course sellers, audits their store, and emails them as a buyer from
+# the Gmail kept for this line. Its own lane: it never waits for the studio's scouting or sending, and they never wait
+# for it. Replies picked in the dashboard go out in a separate lane too, straight away.
+run-name: "${{ inputs.reply && format('Marketer reply: {0}', inputs.reply) || 'Marketers' }}"
+on:
+  schedule:
+    - cron: "7 13-21 * * *"      # every hour from 13:00 to 21:00 UTC (US mornings, UK afternoons)
+    - cron: "37 1,7 * * *"       # reply checks overnight and in the morning
+  workflow_dispatch:
+    inputs:
+      reply:
+        description: "Reply id from the dashboard (the text stays encrypted in HQ_STATE)"
+        type: string
+        required: false
+        default: ""
+      mode:
+        description: "all (default), scout, send, watch"
+        type: string
+        required: false
+        default: "all"
+
+permissions:
+  contents: read
+  actions: write     # starts a dashboard refresh after sending or new replies
+
+env:
+    SENDER_NAME: ${{ secrets.SENDER_NAME }}
+    MAILBOX_MAP_JSON: ${{ secrets.MAILBOX_MAP_JSON }}
+    SMTP_ACCOUNTS_JSON: ${{ secrets.SMTP_ACCOUNTS_JSON }}
+    MAILBOX_2_JSON: ${{ secrets.MAILBOX_2_JSON }}
+    MAILBOX_3_JSON: ${{ secrets.MAILBOX_3_JSON }}
+    MAILBOX_4_JSON: ${{ secrets.MAILBOX_4_JSON }}
+    MAILBOX_5_JSON: ${{ secrets.MAILBOX_5_JSON }}
+    MAILBOX_6_JSON: ${{ secrets.MAILBOX_6_JSON }}
+    HQ_STATE: ${{ vars.HQ_STATE }}
+    DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+    GH_TOKEN: ${{ github.token }}
+    SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+    GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    MILLION_VERIFIER_API_KEY: ${{ secrets.MILLION_VERIFIER_API_KEY }}
+    MARKETERS_BOX: ${{ vars.MARKETERS_BOX || 'admin' }}
+    MK_START: ${{ vars.MK_START || '15' }}
+    MK_STEP: ${{ vars.MK_STEP || '7' }}
+    MK_MAX: ${{ vars.MK_MAX || '80' }}
+
+jobs:
+  run:
+    if: inputs.reply == '' || inputs.reply == null
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    concurrency:
+      group: marketers
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Write mailbox files from secrets
+        run: |
+          printf '%s' "$MAILBOX_MAP_JSON" > mailbox_map.json
+          python autopilot.py --prepare
+      - name: Read the saved sellers
+        uses: actions/cache/restore@v4
+        with:
+          path: marketers_state
+          key: marketers-v1-${{ github.run_id }}
+          restore-keys: marketers-v1-
+      - name: Read replies sent from the dashboard
+        uses: actions/cache/restore@v4
+        with:
+          path: mk_replies
+          key: mk-replies-${{ github.run_id }}
+          restore-keys: mk-replies-
+      - name: Scout, read replies, send today's share
+        run: |
+          M="${{ inputs.mode || 'all' }}"
+          case "$M" in all|scout|send|watch) ;; *) echo "unknown mode"; exit 1;; esac
+          if [ "$M" = "scout" ]; then python marketers.py --scout 40; else python marketers.py --$M; fi
+      - name: Save the sellers
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: marketers_state
+          key: marketers-v1-${{ github.run_id }}
+
+  reply:
+    if: inputs.reply != '' && inputs.reply != null
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: marketers-reply
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Write mailbox files from secrets
+        run: |
+          printf '%s' "$MAILBOX_MAP_JSON" > mailbox_map.json
+          python autopilot.py --prepare
+      - name: Read the saved sellers (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: marketers_state
+          key: marketers-v1-${{ github.run_id }}
+          restore-keys: marketers-v1-
+      - name: Read replies sent before
+        uses: actions/cache/restore@v4
+        with:
+          path: mk_replies
+          key: mk-replies-${{ github.run_id }}
+          restore-keys: mk-replies-
+      - name: Send the reply
+        env:
+          RID: ${{ inputs.reply }}
+        run: |
+          case "$RID" in *[!0-9a-f]*) echo "reply id must be hex"; exit 1;; esac
+          python marketers.py --reply "$RID"
+      - name: Save the reply record
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: mk_replies
+          key: mk-replies-${{ github.run_id }}
