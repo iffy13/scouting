@@ -734,6 +734,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <select id="f-show" aria-label="Show">
           <option value="all">All replies</option><option value="open">Not answered yet</option><option value="done">Answered</option><option value="fu">Follow-up list</option><option value="due">Follow-ups due</option><option value="nomsg">Don't message</option>
         </select>
+        <select id="f-sort" aria-label="Order">
+          <option value="recent">Newest first</option><option value="hot">Hottest first</option>
+        </select>
         <select id="f-stage" aria-label="Deal stage">
           <option value="">Every stage</option><option value="replied">Replied</option><option value="interested">Interested</option>
           <option value="quoted">Quoted</option><option value="paid">Paid</option><option value="lost">Lost</option>
@@ -1466,7 +1469,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const doneSet0 = () => new Set(JSON.parse(local.get("scout-dash-done") || "[]"));
   // answered: ticked on this device, answered from the dashboard (Send reply), or the deal moved past "replied"
   const doneSet = () => { const d = doneSet0(); (INBOX || []).forEach(m => { const st = m.lid && (dealOf(m.lid).stage || "replied");
-    if (m.answered || (st && st !== "replied" && st !== "interested")) d.add(m.email); }); return d; };
+    if (m.answered || !String(m.their_reply || "").trim() || (st && st !== "replied" && st !== "interested")) d.add(m.email); }); return d; };
+  // (no saved reply text = an old reply from before texts were kept: you handled those in Gmail, so they count as answered)
   // how close a reply is to buying, from what it asks: 3 hot (price, payment, yes, wants to chat, timeline), 2 warm, 1 cold, 0 stop
   const HEAT = { price: 3, payment: 3, yes: 3, chat: 3, time: 3, samples: 2, who: 2, later: 1, free: 1, covered: 1, stop: 0 };
   const heatOf = m => { const a = asksOf(m.their_reply); if (a.includes("stop")) return 0; return a.length ? Math.max(...a.map(x => HEAT[x] ?? 2)) : 2; };
@@ -1492,8 +1496,10 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       && (show === "all" || (show === "fu" ? !!fuOf(m.lid) : show === "due" ? !!(fuOf(m.lid) && fuOf(m.lid).due <= todayISO()) : show === "nomsg" ? blockedEmail(m.email) : (show === "done") === done.has(m.email)))
       && (!fs || (dealOf(m.lid).stage || "replied") === fs)
       && (!ASK_FILTER || asksOf(m.their_reply).includes(ASK_FILTER)));
-    // unanswered first, the hottest first among them, then the ones waiting longest; answered ones after, newest first
-    list.sort((a, b) => (done.has(a.email) - done.has(b.email)) || (!done.has(a.email) && (heatOf(b) - heatOf(a) || waitDays(b) - waitDays(a))) || String(b.replied).localeCompare(String(a.replied)));
+    // Newest first (default), or Hottest first: unanswered before answered, the hottest at the top, then the newest
+    const newest = (a, b) => String(b.replied || "").localeCompare(String(a.replied || ""));
+    if ($("f-sort").value === "hot") list.sort((a, b) => (done.has(a.email) - done.has(b.email)) || (!done.has(a.email) && (heatOf(b) - heatOf(a))) || newest(a, b));
+    else list.sort(newest);
     const openList = INBOX.filter(m => !done.has(m.email)), hot = openList.filter(m => heatOf(m) === 3).length, late = openList.filter(m => heatOf(m) > 0 && waitDays(m) >= 1).length;
     $("inbox-sum").innerHTML = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${open} not answered yet`
       + (hot ? ` · <b style="color:var(--bad)">${hot} hot</b>` : "") + (late ? ` · <b style="color:var(--warn)">${late} waiting over a day</b>` : "") : "";
@@ -1527,6 +1533,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     }).join("") || `<p class="muted">${INBOX.length ? "No replies match." : "No replies yet. They show here with the full message as soon as they come in."}</p>`;
   }
   ["q", "f-country", "f-show", "f-stage"].forEach(id => $(id).addEventListener("input", drawInbox));
+  try { $("f-sort").value = local.get("scout-dash-sort") || "recent"; } catch (e) {}
+  $("f-sort").addEventListener("input", () => { local.set("scout-dash-sort", $("f-sort").value); drawInbox(); });
   const OPEN_CARDS = new Set();
   $("inbox").addEventListener("toggle", e => { const c = e.target; if (!c.dataset || !c.dataset.lid) return; c.open ? OPEN_CARDS.add(c.dataset.lid) : OPEN_CARDS.delete(c.dataset.lid); }, true);
   $("inbox").addEventListener("click", e => {
@@ -1873,7 +1881,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const go = t.dataset.today;
     if (go.startsWith("inbox")) {
       show("inbox");
-      $("f-show").value = go === "inbox-fu" ? "due" : "open"; ASK_FILTER = null; drawInbox();
+      $("f-show").value = go === "inbox-fu" ? "due" : "open"; ASK_FILTER = null;
+      if (go === "inbox-hot") $("f-sort").value = "hot";   // the "hot replies" tile opens them hottest first
+      drawInbox();
       return;
     }
     if (go === "attn") { const a = $("attn"); if (a && !a.hidden) { a.open = true; a.scrollIntoView({ behavior: "smooth" }); } return; }
