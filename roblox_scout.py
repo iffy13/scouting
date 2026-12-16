@@ -2307,6 +2307,17 @@ def main_game_sources(seen, now):
     return len(leads)
 
 
+def job_note(lead):
+    """Phone notification for a job post: what they need, tap to open the post."""
+    try:
+        import notify
+        title = re.sub(r"\s*-\s*(Developer Forum|Reddit).*$", "", lead.get("title", "")).strip()
+        notify.push("job", ("New job post: " + title)[:110], (lead.get("summary") or lead.get("snippet") or "")[:300],
+                    url=lead.get("link"), tag="job-" + str(abs(hash(lead.get("link", ""))) % 10**8))
+    except Exception as e:
+        print(f"job notification skipped ({type(e).__name__})")
+
+
 FAST_SEEN = os.getenv("FAST_SEEN", "fast_state/seen.json")   # posts the 20-minute quick scan already sent you
 
 
@@ -2323,7 +2334,7 @@ def main_fast():
     leads, keys = run_hot({**main_seen, **seen})
     for i, lead in enumerate(leads, 1):
         text = "NEW JOB POST (found within minutes). Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
-        print(text) if DRY else digest.urgent(text)
+        print(text) if DRY else (digest.urgent(text, kind="none"), job_note(lead))
     if not DRY:
         for k in keys:
             seen[k] = now
@@ -2346,9 +2357,11 @@ def main_hot():
         if DRY:
             print(text)
         elif has_chat(lead.get("contact")):
-            digest.urgent(text)          # they posted a need and you can chat with them: straight to your phone
+            digest.urgent(text, kind="none")   # they posted a need and you can chat with them: straight to your phone
+            job_note(lead)
         else:
             digest.add("Buyer posts without a Discord or WhatsApp (reply on the post)", text)
+            job_note(lead)
     if not DRY:
         fl = forum_email_leads(leads)
         if fl:

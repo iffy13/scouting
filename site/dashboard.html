@@ -999,6 +999,17 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           <div class="log" id="mb-log"></div>
         </div>
 
+        <div class="card" style="margin-top:14px" id="push-card">
+          <h2>Phone notifications</h2>
+          <p style="margin-top:0">Get a notification on this phone, like WhatsApp or Gmail, when something happens: a reply comes in, sending starts or finishes for the day, a job post appears, or something stops working. Works with the app closed.</p>
+          <div class="switch" style="margin:0 0 10px"><div><b id="push-state">Off on this phone</b><div class="muted" id="push-sub">Tap Turn on, then Allow.</div></div>
+            <button class="btn primary" type="button" id="push-on" style="white-space:nowrap;flex-shrink:0">Turn on</button></div>
+          <div id="push-prefs" class="chips2" style="margin:6px 0 10px"></div>
+          <div class="row"><button class="btn" type="button" id="push-test">Send a test</button><button class="btn" type="button" id="push-off" hidden>Turn off on this phone</button></div>
+          <p class="hint" id="push-log"></p>
+          <p class="hint">On iPhone, add the dashboard to your Home Screen first (Share, Add to Home Screen) and turn notifications on from there.</p>
+        </div>
+
         <div class="card" style="margin-top:14px">
           <h2>Send a test email</h2>
           <p style="margin-top:0">Sends through the real sending system, so it proves a mailbox works end to end. The addresses are saved encrypted and never appear in the public run log.</p>
@@ -1410,6 +1421,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     renderTodo(s.todo || []);
     renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
     renderSpamTest(s.spamtest);
+    if (!render.once) { render.once = true; setTimeout(goHash, 0); }
+    drawPush();
     try { renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
     // portfolio
@@ -2726,6 +2739,66 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const ok = await saveHQ(h => { h.test_results = h.test_results || {}; h.test_results[id] = v; }, `Marked: ${TPLACE[v][0]}`);
     if (ok) drawTests();
   });
+
+  /* ---------- phone notifications (Web Push; the background jobs send them through notify.py) ---------- */
+  const PUSH_KINDS = [["reply", "Replies"], ["sending", "Sending started / done"], ["job", "Job posts"], ["problem", "Problems"], ["scout", "Scouting results"]];
+  const PUSH_DEFAULT = { reply: true, sending: true, job: true, problem: true, scout: false };
+  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const fromB64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+  const pushReg = async () => (await navigator.serviceWorker.getRegistration("dashboard")) || navigator.serviceWorker.register("dashboard-sw.js", { scope: "dashboard" });
+  async function pushMine() { try { const r = await pushReg(); return r && r.pushManager ? await r.pushManager.getSubscription() : null; } catch (e) { return null; } }
+  async function drawPush() {
+    if (!$("push-card")) return;
+    const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    const mine = ok ? await pushMine() : null, saved = ((HQ.push || {}).subs || []), here = mine && saved.some(x => x.endpoint === mine.endpoint);
+    $("push-state").textContent = !ok ? "This browser can't show notifications" : here ? "On for this phone" : Notification.permission === "denied" ? "Blocked in this phone's settings" : "Off on this phone";
+    $("push-sub").textContent = !ok ? "Open the dashboard in Chrome (Android) or add it to the Home Screen (iPhone)." : here ? `${saved.length} ${saved.length === 1 ? "device" : "devices"} get notifications.`
+      : Notification.permission === "denied" ? "Allow notifications for this site in the phone's settings, then tap Turn on." : "Tap Turn on, then Allow.";
+    $("push-on").hidden = !ok || !!here; $("push-off").hidden = !here;
+    const prefs = { ...PUSH_DEFAULT, ...((HQ.push || {}).prefs || {}) };
+    $("push-prefs").innerHTML = PUSH_KINDS.map(([k, l]) => `<button class="btn sm" type="button" data-pk="${k}" aria-pressed="${!!prefs[k]}">${prefs[k] ? "✓ " : ""}${l}</button>`).join("");
+  }
+  $("push-on").addEventListener("click", async () => {
+    const log = $("push-log");
+    if (!token) { log.textContent = "Connect GitHub above first: the settings are saved there."; return; }
+    try {
+      if ((await Notification.requestPermission()) !== "granted") { log.textContent = "Notifications weren't allowed. Allow them for this site in the phone's settings."; drawPush(); return; }
+      let vapid = (HQ.push || {}).vapid;
+      if (!vapid || !vapid.public) {   // the sending keys, made once here; the private half is kept only in your encrypted settings
+        const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+        vapid = { public: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), private: (await crypto.subtle.exportKey("jwk", kp.privateKey)).d };
+      }
+      const reg = await pushReg();
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && b64u(sub.options.applicationServerKey || new ArrayBuffer(0)) !== vapid.public) { await sub.unsubscribe(); sub = null; }
+      sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(vapid.public) });
+      const j = sub.toJSON(), device = /iphone|ipad/i.test(navigator.userAgent) ? "iPhone" : /android/i.test(navigator.userAgent) ? "Android phone" : "Computer";
+      const ok = await saveHQ(h => { h.push = h.push || {}; h.push.vapid = h.push.vapid && h.push.vapid.public ? h.push.vapid : vapid;
+        h.push.subs = (h.push.subs || []).filter(x => x.endpoint !== j.endpoint).concat([{ endpoint: j.endpoint, keys: j.keys, device, at: new Date().toISOString() }]); }, "Notifications on for this phone");
+      log.textContent = ok ? "On. Tap Send a test to check it arrives." : "Couldn't save. Try again.";
+    } catch (e) { log.textContent = `Couldn't turn on: ${e.message}`; }
+    drawPush();
+  });
+  $("push-off").addEventListener("click", async () => {
+    const sub = await pushMine(); const ep = sub && sub.endpoint;
+    try { sub && await sub.unsubscribe(); } catch (e) {}
+    await saveHQ(h => { if (h.push) h.push.subs = (h.push.subs || []).filter(x => x.endpoint !== ep); }, "Notifications off for this phone");
+    drawPush();
+  });
+  $("push-prefs").addEventListener("click", async e => {
+    const b = e.target.closest("[data-pk]"); if (!b) return;
+    const k = b.dataset.pk, on = b.getAttribute("aria-pressed") !== "true";
+    await saveHQ(h => { h.push = h.push || {}; h.push.prefs = { ...PUSH_DEFAULT, ...(h.push.prefs || {}), [k]: on }; }, `${PUSH_KINDS.find(x => x[0] === k)[1]}: ${on ? "on" : "off"}`);
+    drawPush();
+  });
+  $("push-test").addEventListener("click", async () => {
+    if (!token) { $("push-log").textContent = "Connect GitHub above first."; return; }
+    try { await gh(`/actions/workflows/notify_test.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH }) });
+      $("push-log").textContent = "Test sent. It arrives in about a minute."; } catch (e) { $("push-log").textContent = `Didn't start: ${e.message}`; }
+  });
+  // a notification opens the dashboard on the right tab (#inbox, #leads, #health...)
+  const goHash = () => { const t = location.hash.slice(1); if (["overview", "inbox", "leads", "portfolio", "upload", "health", "controls"].includes(t)) show(t); };
+  window.addEventListener("hashchange", goHash);
 
   /* ---------- quick reply editor (Controls) ---------- */
   let EDIT_TPLS = null, tplDirty = false;

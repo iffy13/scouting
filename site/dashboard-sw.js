@@ -1,6 +1,6 @@
 // Scouting HQ app: opens instantly and works offline with the last data it saw.
 // The data file stays encrypted in the cache, exactly as it is on the server.
-const SHELL = "hq-shell-v35", DATA = "hq-data-v1", FONTS = "hq-fonts-v1";   // bump SHELL when the page changes a lot
+const SHELL = "hq-shell-v37", DATA = "hq-data-v1", FONTS = "hq-fonts-v1";   // bump SHELL when the page changes a lot
 const SHELL_FILES = ["dashboard.html", "dashboard.webmanifest", "dash/icon-192.png", "dash/icon-512.png", "dash/apple-180.png", "dash/favicon-64.png"];
 
 self.addEventListener("install", e => {
@@ -45,4 +45,24 @@ self.addEventListener("fetch", e => {
       return hit || fresh;
     }));
   }
+});
+
+// Phone notifications (Web Push): replies, sending, job posts and problems, sent by the background jobs (notify.py).
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: "Scouting HQ", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Scouting HQ", {
+    body: d.body || "", tag: d.tag || d.kind || "hq", renotify: true,
+    icon: "dash/icon-192.png", badge: "dash/favicon-64.png", data: { url: d.url || "dashboard.html" },
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "dashboard.html", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    const same = url.split("#")[0];
+    const open = list.find(c => c.url.split("#")[0] === same);
+    if (open) { open.focus(); return open.navigate ? open.navigate(url) : null; }   // the dashboard is open: bring it up on the right tab
+    return self.clients.openWindow(url);                                              // a job post opens the post itself
+  }));
 });

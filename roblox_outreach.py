@@ -1856,7 +1856,14 @@ def run():
     if not DRY:
         save_leads(leads)
     for l, text in report["replied"]:
-        digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l))
+        digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l), kind="none")
+        try:
+            import notify
+            who = l.get("channel") or l.get("game") or l["email"].split("@")[0]
+            notify.push("reply", f"New reply from {who}", re.sub(r"\s+", " ", (text or "").strip())[:300] or "Open the Inbox to read it.",
+                        tag="reply-" + hashlib.sha1(l["email"].encode()).hexdigest()[:8])
+        except Exception as e:
+            print(f"reply notification skipped ({type(e).__name__})")
         if l.get("latest_video_id") and os.getenv("GEMINI_API_KEY") and os.getenv("AI_SAMPLES") == "1" and not DRY:   # AI-made samples are OFF by default: buyers said they look AI
             try:  # finished samples, made by the image model, straight to Telegram
                 from thumb_maker import make_samples
@@ -2292,6 +2299,34 @@ def run():
         digest.add("Outreach run", "\n".join(lines))
         digest.bump(emails_sent=len(report["first"]), followups=report["followups"],
                     replies=len(report["replied"]), bounces=report["bounced"])
+        sending_notes(leads, boxes, caps, report)
+
+
+def sending_notes(leads, boxes, caps, report):
+    """Phone notifications about sending, at most once each a day (Lagos): the day's sending has started, and
+    every mailbox has reached its limit for today."""
+    try:
+        import notify
+        path = os.path.join(STATE_DIR, "notify_day.json")
+        try:
+            seen = json.load(open(path))
+        except Exception:
+            seen = {}
+        day, changed = today_key(), False
+        per = {b: sent_by(leads, b, boxes[0]) for b in boxes}
+        total = sum(per.values())
+        if (report["first"] or report["followups"]) and seen.get("started") != day:
+            notify.push("sending", "Sending has started for today",
+                        f"{total} email{'s' if total != 1 else ''} out so far. They go one every few minutes until the limit or 11 pm.")
+            seen["started"], changed = day, True
+        if all(per[b] >= caps.get(b, 0) for b in boxes) and total and seen.get("done") != day:
+            notify.push("sending", f"Done for today: {total} emails sent",
+                        " · ".join(f"{b.split('@')[0]}@ {per[b]}" for b in boxes) + ". Sending starts again tomorrow.")
+            seen["done"], changed = day, True
+        if changed:
+            json.dump(seen, open(path, "w"))
+    except Exception as e:
+        print(f"sending notification skipped ({type(e).__name__})")
 
 
 def preview(n):
