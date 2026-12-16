@@ -383,6 +383,54 @@
    "pg": "animation",
    "ti": "Shadow ability test",
    "w": "2026-12-16T06:14:34.915342+00:00"
+  },
+  {
+   "n": "RDT_20261202_175050.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-16-rdt_20261202_175050.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "animation",
+   "ti": "Fight scene in Roblox Studio",
+   "w": "2026-12-16T08:06:25.762654+00:00"
+  },
+  {
+   "n": "RDT_20261202_174909.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-16-rdt_20261202_174909.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "animation",
+   "ti": "Animation editor session",
+   "w": "2026-12-16T08:06:34.031305+00:00"
+  },
+  {
+   "n": "1001286530.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-16-1001286530.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "animation",
+   "ti": "Character animation test",
+   "w": "2026-12-16T08:06:35.227773+00:00"
+  },
+  {
+   "n": "1001286532.mp4",
+   "s": 0,
+   "d": null,
+   "c": "",
+   "st": "inbox/2026-12-16-1001286532.mp4",
+   "note": "",
+   "s2": "added",
+   "pg": "animation",
+   "ti": "Animation timeline in Blender",
+   "w": "2026-12-16T08:06:37.135950+00:00"
   }
  ]
 }

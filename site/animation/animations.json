@@ -88,6 +88,17 @@
   "poster": "animation/lightning-attack-vfx.jpg"
  },
  {
+  "slug": "studio-fight-scene",
+  "title": "Fight scene in Roblox Studio",
+  "caption": "A two-character fight scene playing in Roblox Studio, filmed from the screen while it was being edited.",
+  "group": "showcase",
+  "seconds": 32,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/studio-fight-scene.mp4",
+  "poster": "animation/studio-fight-scene.jpg"
+ },
+ {
   "slug": "rig-in-blender",
   "title": "Rig in Blender",
   "caption": "The character rig in Blender, posed and keyed. A look at the process.",
@@ -152,5 +163,38 @@
   "audio": true,
   "mp4": "animation/shadow-ability-test.mp4",
   "poster": "animation/shadow-ability-test.jpg"
+ },
+ {
+  "slug": "animation-editor-session",
+  "title": "Animation editor session",
+  "caption": "Keyframing a two-character fight in the Roblox animation editor, then playing it back. No sound.",
+  "group": "process",
+  "seconds": 62,
+  "vertical": false,
+  "audio": false,
+  "mp4": "animation/animation-editor-session.mp4",
+  "poster": "animation/animation-editor-session.jpg"
+ },
+ {
+  "slug": "character-animation-test",
+  "title": "Character animation test",
+  "caption": "A short action pose test on a plain Roblox stage.",
+  "group": "process",
+  "seconds": 6,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/character-animation-test.mp4",
+  "poster": "animation/character-animation-test.jpg"
+ },
+ {
+  "slug": "blender-animation-timeline",
+  "title": "Animation timeline in Blender",
+  "caption": "A character rig and its keyframe timeline open in Blender.",
+  "group": "process",
+  "seconds": 5,
+  "vertical": false,
+  "audio": true,
+  "mp4": "animation/blender-animation-timeline.mp4",
+  "poster": "animation/blender-animation-timeline.jpg"
  }
 ]
