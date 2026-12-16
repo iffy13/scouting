@@ -618,7 +618,7 @@ def send_share(force=False):
     if not (HOURS[0] <= hour < HOURS[1]) and not force:
         print(f"outside sending hours ({HOURS[0]}:00-{HOURS[1]}:00 UTC); {done} of {cap} sent today")
         return 0
-    runs_left = max(1, HOURS[1] - hour)
+    runs_left = max(1, (HOURS[1] - hour) // 2)   # GitHub skips some hourly runs, so each run takes a double share
     share = cap - done if force else -(-(cap - done) // runs_left)
     share = max(0, min(share, cap - done))
     print(f"today: {done} of {cap} sent (day {(datetime.fromisoformat(today()) - datetime.fromisoformat(start)).days + 1}); sending {share} now")
