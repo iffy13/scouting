@@ -1,0 +1,51 @@
+{
+  "currency": "USD",
+  "symbol": "$",
+  "intro_note": "Prices are in US dollars. Buy more of one thing and the price per piece drops. Order three or more different things and you get a discount on top.",
+  "mix_discount": [
+    { "min_services": 3, "percent": 10 },
+    { "min_services": 5, "percent": 15 }
+  ],
+  "custom": {
+    "rate": 15,
+    "unit": "hour",
+    "hint": "Something not on the list? Describe it and the hours you think it needs. I confirm the real price before any work starts."
+  },
+  "groups": [
+    { "id": "art", "name": "YouTube and game art" },
+    { "id": "video", "name": "Animation and video" },
+    { "id": "three", "name": "3D" },
+    { "id": "dev", "name": "Game development" },
+    { "id": "combo", "name": "Ready-made combos" }
+  ],
+  "services": [
+    { "id": "thumb", "group": "art", "name": "YouTube thumbnail", "desc": "Roblox, Minecraft or any game channel. 1280 x 720, two rounds of changes.",
+      "unit": "thumbnail", "tiers": [ { "qty": 1, "unit": 10 }, { "qty": 5, "unit": 8 }, { "qty": 10, "unit": 7 } ] },
+    { "id": "yt-banner", "group": "art", "name": "YouTube channel banner", "desc": "Sized for every screen, matched to your channel colours.",
+      "unit": "banner", "tiers": [ { "qty": 1, "unit": 15 }, { "qty": 2, "unit": 13 } ] },
+    { "id": "roblox-icon", "group": "art", "name": "Roblox game icon and thumbnail set", "desc": "Icon plus thumbnail made to read small in the charts.",
+      "unit": "set", "tiers": [ { "qty": 1, "unit": 15 }, { "qty": 3, "unit": 13 }, { "qty": 5, "unit": 12 } ] },
+    { "id": "mc-banner", "group": "art", "name": "Minecraft server banner and key art", "desc": "Listing image, Discord banner and trailer cover from one piece.",
+      "unit": "piece", "tiers": [ { "qty": 1, "unit": 20 }, { "qty": 3, "unit": 17 } ] },
+    { "id": "steam-capsule", "group": "art", "name": "Steam capsule set", "desc": "Main, header, small and library capsules to Valve's sizes.",
+      "unit": "set", "tiers": [ { "qty": 1, "unit": 80 }, { "qty": 3, "unit": 70 } ] },
+
+    { "id": "anim", "group": "video", "name": "Roblox animation, 5 seconds", "desc": "Combat, VFX or a cinematic moment. Priced per 5 seconds of finished animation.",
+      "unit": "5 s clip", "tiers": [ { "qty": 1, "unit": 25 }, { "qty": 4, "unit": 22 }, { "qty": 8, "unit": 20 } ] },
+    { "id": "aivideo", "group": "video", "name": "AI video ad, 15 seconds", "desc": "Written, generated and edited, with sound, for Reels, TikTok or Shorts.",
+      "unit": "ad", "tiers": [ { "qty": 1, "unit": 60 }, { "qty": 3, "unit": 50 } ] },
+
+    { "id": "render", "group": "three", "name": "Product render", "desc": "A studio-style hero shot plus a square crop for listings.",
+      "unit": "render", "tiers": [ { "qty": 1, "unit": 30 }, { "qty": 3, "unit": 26 }, { "qty": 5, "unit": 24 } ] },
+    { "id": "character", "group": "three", "name": "Stylised 3D character", "desc": "Modelled and textured, with a full-length render and a close-up.",
+      "unit": "character", "tiers": [ { "qty": 1, "unit": 120 }, { "qty": 2, "unit": 105 } ] },
+
+    { "id": "rbx-system", "group": "dev", "name": "Roblox game system", "desc": "One working system such as a shop, inventory, combat or quest, with the source code yours.",
+      "unit": "system", "tiers": [ { "qty": 1, "unit": 60 }, { "qty": 3, "unit": 52 }, { "qty": 5, "unit": 48 } ] },
+
+    { "id": "combo-channel", "group": "combo", "name": "Channel starter", "desc": "5 YouTube thumbnails and a channel banner.",
+      "unit": "combo", "includes": { "thumb": 5, "yt-banner": 1 }, "tiers": [ { "qty": 1, "unit": 50 } ] },
+    { "id": "combo-roblox", "group": "combo", "name": "Roblox launch kit", "desc": "A game icon and thumbnail set plus 3 YouTube thumbnails to promote it.",
+      "unit": "kit", "includes": { "roblox-icon": 1, "thumb": 3 }, "tiers": [ { "qty": 1, "unit": 38 } ] }
+  ]
+}

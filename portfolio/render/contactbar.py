@@ -12,7 +12,7 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "site")
-PAGES = ["index", "games", "minecraft", "steam", "3d", "characters", "ai-video", "thumbnails", "animation", "gaming"]
+PAGES = ["index", "games", "minecraft", "steam", "3d", "characters", "prices", "ai-video", "thumbnails", "animation", "gaming"]
 
 BAR = '''
 <aside class="contactbar wrap" aria-label="Contact">
@@ -25,7 +25,7 @@ BAR = '''
 
 
 TOPICS = {"index": "Game art", "games": "Roblox art", "minecraft": "Minecraft art", "steam": "Steam art or trailer", "thumbnails": "YouTube thumbnails",
-          "animation": "Roblox animation", "3d": "3D renders or models", "characters": "3D characters", "ai-video": "AI video", "gaming": "Fortnite / Valorant thumbnails"}
+          "animation": "Roblox animation", "3d": "3D renders or models", "characters": "3D characters", "prices": "A quote", "ai-video": "AI video", "gaming": "Fortnite / Valorant thumbnails"}
 
 BRIEF_TOP = '  <a class="cb-brief btn small" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief</a>\n'
 BRIEF_ROW = '      <p class="brief-row"><a class="btn" data-brief data-topic="{topic}" href="mailto:samuel@iffystudio.site">Send a brief by email</a><span class="small-note">Opens your email app with the questions already filled in.</span></p>\n'
@@ -64,9 +64,13 @@ NAV = """<nav class="nav" id="sitenav" aria-label="Portfolio sections">
 MENU_BTN = '  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sitenav" aria-label="Open menu"><span></span><span></span><span></span></button>\n'
 
 
+LINK_IN_MENU = False   # True puts a "Prices" link in the menu of every page (run contactbar.py afterwards)
+
+
 def set_nav(s):
     """The site menu is defined once, here: four items (Game dev and three groups), so rebuilding any page keeps it short and the same everywhere."""
-    new, n = re.subn(r'<nav class="nav"[^>]*>.*?</nav>', lambda m: NAV, s, count=1, flags=re.S)
+    nav = NAV.replace('    <a class="btn nav-cta"', '    <a href="prices.html">Prices</a>\n    <a class="btn nav-cta"') if LINK_IN_MENU else NAV
+    new, n = re.subn(r'<nav class="nav"[^>]*>.*?</nav>', lambda m: nav, s, count=1, flags=re.S)
     if not n:
         return s
     if 'class="menu-btn"' not in new:   # the Menu button that opens the full-screen list on phones
