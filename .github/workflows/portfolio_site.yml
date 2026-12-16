@@ -116,6 +116,10 @@ jobs:
           if [ -n "$DASHBOARD_PASSWORD" ]; then printf %s "$DASHBOARD_PASSWORD" | npx --yes wrangler@3 pages secret put DASHBOARD_PASSWORD --project-name iffy-portfolio; fi
           # wrangler.toml switches on Workers AI (functions/api/ai.js reads uploaded samples) and the view counter store
           # (functions/api/hit.js). If Cloudflare refuses the counter store, deploy with AI only; if it refuses that too, plain.
+          # the view counter's store lives in the site's own Cloudflare account: find it, or create it the first time
+          kvid=$(npx --yes wrangler@3 kv namespace list 2>/dev/null | python3 -c "import json,sys; print(next((n['id'] for n in json.load(sys.stdin) if n['title'] in ('iffy-portfolio-views', 'VIEWS')), ''))" 2>/dev/null || true)
+          if [ -z "$kvid" ]; then kvid=$(npx --yes wrangler@3 kv namespace create iffy-portfolio-views 2>&1 | grep -oE '[0-9a-f]{32}' | head -1 || true); fi
+          if [ -n "$kvid" ]; then sed -i "s/VIEWS_KV_ID/$kvid/" wrangler.toml; echo "view counter store ready"; else echo "::warning::couldn't find or create the view counter store (the Cloudflare key may lack Workers KV permission)"; fi
           deploy() { npx --yes wrangler@3 pages deploy site --project-name iffy-portfolio --branch main --commit-dirty=true; }
           deploy || { echo "::warning::deploy with the view counter failed: deploying without it"; python3 - <<'PY'
           import re; p = "wrangler.toml"; s = open(p).read(); open(p, "w").write(re.sub(r"\n# Portfolio view counter.*", "\n", s, flags=re.S))

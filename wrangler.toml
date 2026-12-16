@@ -10,4 +10,4 @@ binding = "AI"
 # Portfolio view counter (functions/api/hit.js and views.js): one small record per day, kept about a year.
 [[kv_namespaces]]
 binding = "VIEWS"
-id = "efdb8843dcd44af7b4190341ab356ce2"
+id = "VIEWS_KV_ID"   # filled in by the deploy step (the store is created in the site's own Cloudflare account)
