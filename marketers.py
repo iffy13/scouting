@@ -917,6 +917,15 @@ def main():
             changed += scout(limit=max(20, cap * 2 - waiting + 10), budget=16)
     if "--send" in a or "--all" in a:
         changed += send_share(force="--now" in a)
+        try:   # tells the workflow whether to start another run later today (GitHub skips many scheduled runs)
+            leads, meta = load("leads.json", []), load("meta.json", {})
+            cap, _ = cap_today(meta)
+            more = not PAUSED and sent_today(leads) < cap and not health(leads, dict(meta))
+            out = os.getenv("GITHUB_OUTPUT")
+            if out:
+                open(out, "a").write(f"more={'true' if more else 'false'}\n")
+        except Exception as e:
+            print(f"next-run check skipped ({type(e).__name__})")
     if changed:
         refresh("marketers")
     return 0
