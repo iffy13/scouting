@@ -341,8 +341,16 @@ def with_box_counts(health, leads, today):
         roster = json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "mailboxes.json")))
     except Exception:
         roster = {}
+    keep = os.getenv("MARKETERS_BOX", "admin").strip().lower()   # kept for the digital-marketer line, not studio sending
+    if keep and health.get("mailboxes"):
+        for m in [m for m in health["mailboxes"] if str(m.get("address", "")).split("@")[0].lower() == keep]:
+            health["marketers_box"] = m.get("address")
+            health["mailboxes"].remove(m)
     have = {m.get("address") for m in health.get("mailboxes") or []}
     for addr, r in (roster.get("boxes") or {}).items():
+        if keep and addr.split("@")[0] == keep:
+            health["marketers_box"] = addr
+            continue
         if addr not in have and r.get("ok", True):
             health.setdefault("mailboxes", []).append({"address": addr, "main": False, "cap": r.get("cap") or 10, "base_cap": r.get("cap") or 10,
                                                       "settings": {}, "login": r.get("login", addr), "host": r.get("host", ""),
@@ -357,6 +365,29 @@ def with_box_counts(health, leads, today):
     if health.get("mailboxes"):
         health["sent_today"] = sum(m.get("sent_today") or 0 for m in health["mailboxes"])
     return health
+
+
+def marketers():
+    """The digital-marketer line (marketers.py): today's count against its limit, and every seller with the audit, the
+    first email, the ready replies and the conversation."""
+    try:
+        import marketers as mk
+    except Exception:
+        return {}
+    leads, meta = mk.load("leads.json", []), mk.load("meta.json", {})
+    if not leads:
+        return {}
+    mk.merge_replies(leads)
+    cap, start = mk.cap_today(meta)
+    keep = ("id", "email", "name", "first", "handle", "platform", "profile", "store", "course", "audit", "status", "found",
+            "sent_at", "followup_at", "replied_at", "bounced_at", "skip", "subject", "body", "messages", "thread", "used", "by")
+    rows = [{k: l.get(k) for k in keep if l.get(k) not in (None, "", [])} for l in leads]
+    rows.sort(key=lambda r: (r.get("replied_at") or "", r.get("sent_at") or "", r.get("found") or ""), reverse=True)
+    t = mk.today()
+    return {"cap": cap, "start": start, "step": mk.STEP, "sent_today": mk.sent_today(leads), "hours": mk.HOURS,
+            "health": mk.health(leads, dict(meta)), "box": mk.BOX,
+            "totals": {k: sum(1 for l in leads if l.get("status") == k) for k in ("new", "sent", "replied", "bounced", "skipped")},
+            "found_today": sum(1 for l in leads if mk.day_of(l.get("found")) == t), "leads": rows[:400]}
 
 
 def build():
@@ -419,6 +450,7 @@ def build():
         "learning": learning(leads),
         "box_days": box_days(leads),
         "activity": activity(leads),
+        "marketers": marketers(),
         "funnel_by": funnel_by(leads),
         "upcoming": upcoming(leads),
         "spamtest": spamtest(),

@@ -1127,6 +1127,9 @@ def sending_boxes(svc, primary):
     for a, acc in svc.accounts.items():
         if a == primary or acc.get("type") != "smtp" or a.split("@")[-1].lower() != dom or a.lower() in off:
             continue
+        if reserved_box(a):
+            print(f"{mask(a)} is kept for the digital-marketer line: no studio emails from it")
+            continue
         if login(a) in logins:
             print(f"{mask(a)} logs in through the same account as another mailbox: not used as an extra sender")
             continue
@@ -1609,9 +1612,16 @@ def lead_line(l):
 
 # What a new mailbox sends until you change it in the dashboard (Controls, Mailboxes), by the part before the @.
 BOX_DEFAULT_LINES = {
-    "admin": ["youtube", "art"],          # small gaming creators who post often, game art and trailers
-    "info": ["aivideo", "3d_other"],      # AI video, miniatures and product renders
+    "info": ["aivideo", "3d_other", "art"],   # AI video, miniatures and product renders, game art and trailers
 }
+
+# The mailbox kept for the digital-marketer line (buying courses, store audits): its Gmail account sends only that, so the
+# studio never sends from it. By the part before the @; set MARKETERS_BOX to "" to give it back to the studio.
+MARKETERS_BOX = os.getenv("MARKETERS_BOX", "admin").strip().lower()
+
+
+def reserved_box(addr):
+    return bool(MARKETERS_BOX) and str(addr or "").split("@")[0].lower() == MARKETERS_BOX
 
 
 def box_settings(boxes, primary):

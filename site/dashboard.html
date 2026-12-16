@@ -134,6 +134,28 @@ svg rect.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: 
 .sheet { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; justify-items: center; background: rgba(0, 0, 0, .55); animation: fade .25s both; }
 .sheet .card { width: min(440px, 100%); border-radius: 24px 24px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); animation: up .4s cubic-bezier(.2, .9, .3, 1) both; }
 @media (min-width: 721px) { .sheet { align-items: center; } .sheet .card { border-radius: 24px; } }
+.mk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.mk-stats div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.mk-stats b { display: block; font-size: 22px; line-height: 1.1; }
+.mk-stats span { font-size: 12px; color: var(--mute); }
+.mk-card { border: 1px solid var(--line); border-radius: 16px; margin-bottom: 10px; background: var(--panel-2); }
+.mk-card > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; gap: 3px; }
+.mk-card > summary::-webkit-details-marker { display: none; }
+.mk-card .mk-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-weight: 600; overflow-wrap: anywhere; }
+.mk-card .mk-sub { font-size: 12.5px; color: var(--mute); overflow-wrap: anywhere; }
+.mk-body { padding: 0 14px 14px; display: grid; gap: 12px; }
+.mk-body h4 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+.mk-issue { border-left: 3px solid var(--warn); padding: 4px 0 4px 10px; margin-bottom: 8px; font-size: 13.5px; }
+.mk-issue b { display: block; }
+.mk-issue small { display: block; color: var(--mute); margin-top: 2px; }
+.mk-mail { white-space: pre-wrap; font-size: 13.5px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; overflow-wrap: anywhere; }
+.mk-msg { font-size: 13.5px; padding: 8px 10px; border-radius: 12px; margin-bottom: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mk-msg.them { background: var(--tint-info); }
+.mk-msg.me { background: var(--panel); border: 1px solid var(--line); }
+.mk-msg small { display: block; color: var(--mute); font-size: 11px; margin-bottom: 2px; }
+.mk-pick { display: flex; gap: 6px; flex-wrap: wrap; }
+.mk-pick button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.mk-body textarea { width: 100%; min-height: 150px; box-sizing: border-box; font: inherit; font-size: 14px; }
 .fromlist { display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
 .fromopt { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 14px; cursor: pointer; }
 .fromopt:has(input:checked) { border-color: var(--accent, #5eead4); }
@@ -685,6 +707,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     <nav class="tabs" role="tablist"><span class="tab-ink" aria-hidden="true"></span>
       <button role="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="tl">Home</span><span class="badge" id="alert-count" hidden></span></button>
       <button role="tab" data-tab="inbox" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="tl">Inbox</span><span class="badge" id="inbox-count" hidden style="background:var(--good)"></span></button>
+      <button role="tab" data-tab="market" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="tl">Market</span><span class="badge" id="mk-badge" hidden></span></button>
       <button role="tab" data-tab="leads" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="tl">Leads</span></button>
       <button role="tab" data-tab="portfolio" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tl">Portfolio</span></button>
       <button role="tab" data-tab="upload" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span class="tl">Upload</span></button>
@@ -744,6 +767,21 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     </section>
 
     <!-- LEADS -->
+    <section data-panel="market" hidden>
+      <div class="card">
+        <div class="chart-head"><h2 style="margin:0">Digital marketers</h2><span class="muted" id="mk-at"></span></div>
+        <p class="muted" style="margin:4px 0 12px">Course sellers you email as a buyer from <b id="mk-box">the buyer Gmail</b>. Each one's store is audited and the replies are ready before the first email goes out. The first email only asks about buying the course.</p>
+        <div class="mk-stats" id="mk-stats"></div>
+        <p class="hint" id="mk-health"></p>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" data-mkrun="scout">Scout more now</button><button class="btn" type="button" data-mkrun="send">Send today's next emails now</button><button class="btn" type="button" data-mkrun="watch">Check replies now</button></div>
+        <div class="log" id="mk-log"></div>
+      </div>
+      <div class="card">
+        <div class="seg" id="mk-seg" role="group" aria-label="Show"><button type="button" data-f="replied" aria-pressed="true">Replied</button><button type="button" data-f="sent" aria-pressed="false">Emailed</button><button type="button" data-f="new" aria-pressed="false">Ready</button><button type="button" data-f="all" aria-pressed="false">All</button></div>
+        <div id="mk-list" style="margin-top:12px"></div>
+      </div>
+    </section>
+
     <section data-panel="inbox" hidden>
       <div class="inbox-tools">
         <input id="q" type="text" placeholder="Search name, email or words in a reply" aria-label="Search replies">
@@ -1474,7 +1512,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
     drawPrices(); drawMbx(); drawScout();
     drawPush();
-    try { renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
+    try { renderMarket(); renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
     // portfolio
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
@@ -2453,7 +2491,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (!$("mb-list") || (MB_DIRTY && !force)) return;
     const boxes = (DATA.health || {}).mailboxes || [], hrs = (DATA.health || {}).send_hours || [6, 22];
     $("mb-card").hidden = !boxes.length;
-    $("mb-list").innerHTML = boxes.map((m, i) => {
+    const mk = (DATA.health || {}).marketers_box;
+    $("mb-list").innerHTML = (mk ? `<p class="muted" style="margin:0 0 12px">${esc(mk)} is kept for digital-marketer scouting, so it sends no studio emails. Its game art work moved to info@; YouTubers go from the main mailbox.</p>` : "") + boxes.map((m, i) => {
       const set = boxSet(m), own = !!set.hours, hh = set.hours || hrs;
       const capVal = set.cap != null ? set.cap : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100);
       return `<div class="mbedit" data-addr="${esc(m.address)}" data-main="${m.main ? 1 : 0}">
@@ -2931,6 +2970,96 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   });
 
   // Review and publish (publish.js) can switch a held pitch back on when its sample is published
+  /* ---------- digital marketers (marketers.py): buyer emails, store audits, ready replies ---------- */
+  let MK_F = "replied"; try { MK_F = localStorage.getItem("hq-mk-f") || "replied"; } catch (e) {}
+  const MK_OPEN = new Set();
+  const MK_KINDS = [["buy", "I'll buy it"], ["issue", "Bring up the issues"], ["fix", "How it's fixed"], ["expert", "Introduce your expert"]];
+  const MK_STAGES = [["bought", "Bought"], ["raised", "Issue raised"], ["referred", "Referred"], ["signed", "Signed up"], ["paid", "Commission paid"]];
+  const mkPlat = p => ({ "stan.store": "Stan Store", "gumroad.com": "Gumroad", "beacons.ai": "Beacons", "linktr.ee": "Linktree", "tiktok.com": "TikTok", "instagram.com": "Instagram", "payhip.com": "Payhip", "mykajabi.com": "Kajabi", "kajabi.com": "Kajabi", "teachable.com": "Teachable", "thinkific.com": "Thinkific", "podia.com": "Podia", "systeme.io": "Systeme.io" })[p] || p || "";
+  const mkStatus = l => ({ new: ["Ready", "var(--mute)"], sent: ["Emailed", "var(--accent)"], replied: ["Replied", "var(--good)"], bounced: ["Bounced", "var(--bad)"], skipped: ["Skipped", "var(--faint)"] })[l.status] || [l.status, "var(--mute)"];
+  function renderMarket() {
+    const M = DATA.marketers || {}, list = $("mk-list"); if (!list) return;
+    const leads = M.leads || [], T = M.totals || {};
+    $("mk-box").textContent = M.box ? `the ${M.box}@ Gmail` : "the buyer Gmail";
+    $("mk-at").textContent = DATA.generated_at ? `data ${ago(DATA.generated_at)}` : "";
+    const open = leads.filter(l => l.status === "replied" && !((HQ.mk_done || {})[l.id])).length;
+    const b = $("mk-badge"); if (b) { b.hidden = !open; b.textContent = open; }
+    if (!leads.length) { $("mk-stats").innerHTML = ""; $("mk-health").textContent = ""; list.innerHTML = `<p class="muted">No sellers yet. The first scouting run fills this in (it runs every hour from 2 pm to 10 pm Lagos time), or tap Scout more now.</p>`; return; }
+    const st = [[`${fmt(M.sent_today)}<small style="font-size:13px;color:var(--mute)"> / ${fmt(M.cap)}</small>`, "emailed today"], [fmt(M.cap + (M.step || 7)), "tomorrow's limit"], [fmt(T.new), "ready to email"], [fmt(T.sent), "waiting for a reply"], [fmt(T.replied), "replied"], [fmt(T.bounced), "bounced"], [fmt(M.found_today), "found today"]];
+    $("mk-stats").innerHTML = st.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+    $("mk-health").textContent = M.health ? `Paused: ${M.health}.` : `Healthy. Starts at ${M.cap === 15 ? 15 : "15 on day one"}, then 7 more a day. Sending ${(M.hours || [13, 22]).map(h => `${(h + 1) % 24}:00`).join(" to ")} Lagos time (daytime in the US and UK). Stops for the day after 2 bounces.`;
+    document.querySelectorAll("#mk-seg [data-f]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.f === MK_F)));
+    const rows = leads.filter(l => MK_F === "all" || l.status === MK_F || (MK_F === "sent" && l.status === "sent"));
+    if (!rows.length) { list.innerHTML = `<p class="muted">${MK_F === "replied" ? "No replies yet. When a seller answers, they show here with your ready messages." : "Nothing here."}</p>`; return; }
+    list.innerHTML = rows.slice(0, 150).map(l => {
+      const [sl, sc] = mkStatus(l), stage = (HQ.mk_stage || {})[l.id];
+      const when = l.replied_at ? `replied ${ago(l.replied_at)}` : l.sent_at ? `emailed ${ago(l.sent_at)}` : `found ${ago(l.found)}`;
+      return `<details class="mk-card" data-mk="${esc(l.id)}"${MK_OPEN.has(l.id) ? " open" : ""}>
+        <summary><div class="mk-top">${esc(l.name || l.handle || l.email)} <span class="pill" style="background:none;color:${sc};border:1px solid currentColor">${esc(sl)}</span>${stage ? ` <span class="pill">${esc((MK_STAGES.find(x => x[0] === stage) || [0, stage])[1])}</span>` : ""}</div>
+          <div class="mk-sub">${esc(l.course || "course")} · ${esc(mkPlat(l.platform))} · ${esc(when)}${(l.audit || []).length ? ` · ${(l.audit || []).length} issue${l.audit.length > 1 ? "s" : ""} found` : ""}</div></summary>
+        <div class="mk-body">${MK_OPEN.has(l.id) ? mkBody(l) : ""}</div></details>`;
+    }).join("") + (rows.length > 150 ? `<p class="muted">Showing 150 of ${rows.length}.</p>` : "");
+  }
+  function mkBody(l) {
+    const links = [l.store && `<a href="${esc(l.store)}" target="_blank" rel="noopener">Their store</a>`, l.profile && l.profile !== l.store && `<a href="${esc(l.profile)}" target="_blank" rel="noopener">Where we found them</a>`].filter(Boolean).join(" · ");
+    const audit = (l.audit || []).length ? l.audit.map(i => `<div class="mk-issue"><b>${esc(i.title)}</b>${esc(i.saw)}<small>Why it costs sales: ${esc(i.why)}</small><small>Fix: ${esc(i.fix)}</small></div>`).join("") : `<p class="muted" style="margin:0">Nothing clear to point at from the page alone. Have a look while you buy.</p>`;
+    const thread = (l.thread || []).map(m => `<div class="mk-msg ${m.from === "them" ? "them" : "me"}"><small>${m.from === "them" ? esc(l.first || "They") : "You"} · ${esc(ago(m.at))}</small>${esc(m.text)}</div>`).join("");
+    const used = new Set(l.used || []);
+    const canReply = l.status === "replied" || (l.thread || []).some(m => m.from === "them");
+    return `<div class="mk-sub">${esc(l.email)}${links ? " · " + links : ""}</div>
+      <div><h4>What's costing them sales</h4>${audit}</div>
+      <div><h4>${l.sent_at ? "First email (sent)" : "First email (goes out next)"}</h4><div class="mk-mail"><b>${esc(l.subject || "")}</b>\n\n${esc(l.body || "")}</div></div>
+      ${thread ? `<div><h4>Conversation</h4>${thread}</div>` : ""}
+      ${canReply ? `<div><h4>Reply with</h4><div class="mk-pick">${MK_KINDS.map(([k, n]) => `<button class="btn sm" type="button" data-mkpick="${k}" aria-pressed="false">${esc(n)}${used.has(k) ? " ✓" : ""}</button>`).join("")}</div>
+        <textarea class="mk-text" placeholder="Pick a ready message above, or write your own" style="margin-top:8px"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn primary" type="button" data-mksend="1">Send reply</button><span class="muted mk-st" style="font-size:13px"></span></div></div>` : `<p class="muted" style="margin:0">Ready replies appear here once they answer.</p>`}
+      <div><h4>Where it stands</h4><div class="mk-pick">${MK_STAGES.map(([k, n]) => `<button class="btn sm" type="button" data-mkstage="${k}" aria-pressed="${(HQ.mk_stage || {})[l.id] === k}">${esc(n)}</button>`).join("")}</div></div>`;
+  }
+  $("mk-seg").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; MK_F = b.dataset.f; try { localStorage.setItem("hq-mk-f", MK_F); } catch (x) {} renderMarket(); });
+  $("mk-list").addEventListener("toggle", e => {
+    const d = e.target.closest && e.target.closest("[data-mk]"); if (!d || e.target !== d) return;
+    if (d.open) { MK_OPEN.add(d.dataset.mk); const l = ((DATA.marketers || {}).leads || []).find(x => x.id === d.dataset.mk); if (l) d.querySelector(".mk-body").innerHTML = mkBody(l); }
+    else MK_OPEN.delete(d.dataset.mk);
+  }, true);
+  $("mk-list").addEventListener("click", async e => {
+    const card = e.target.closest("[data-mk]"); if (!card) return;
+    const l = ((DATA.marketers || {}).leads || []).find(x => x.id === card.dataset.mk); if (!l) return;
+    const pick = e.target.closest("[data-mkpick]");
+    if (pick) { card.querySelectorAll("[data-mkpick]").forEach(b => b.setAttribute("aria-pressed", String(b === pick))); card.querySelector(".mk-text").value = (l.messages || {})[pick.dataset.mkpick] || ""; card.querySelector(".mk-text").dataset.kind = pick.dataset.mkpick; card.querySelector(".mk-text").focus(); return; }
+    const stg = e.target.closest("[data-mkstage]");
+    if (stg) { const v = (HQ.mk_stage || {})[l.id] === stg.dataset.mkstage ? null : stg.dataset.mkstage;
+      await saveHQ(h => { h.mk_stage = h.mk_stage || {}; if (v) h.mk_stage[l.id] = v; else delete h.mk_stage[l.id]; }, v ? "Saved" : "Cleared"); renderMarket(); return; }
+    const send = e.target.closest("[data-mksend]"); if (!send) return;
+    const ta = card.querySelector(".mk-text"), text = (ta.value || "").trim(), st = card.querySelector(".mk-st");
+    if (!hasGH()) { toast("Connect GitHub in Controls first", "warn"); return; }
+    if (text.length < 5) { toast("Pick a message or write one first", "warn"); return; }
+    if (/\[[A-Z][A-Z0-9 ,'\/-]{2,}\]/.test(text)) { toast("Fill in the [BRACKETS] first", "warn"); ta.focus(); return; }
+    const id = rid(), t0 = Date.now(); send.disabled = true; st.textContent = "Saving…";
+    const ok = await saveHQ(h => { const o = h.mk_outbox || {}; Object.keys(o).forEach(k => { if (Date.now() - new Date(o[k].at) > 3 * 864e5) delete o[k]; }); o[id] = { lid: l.id, text, kind: ta.dataset.kind || "", at: new Date().toISOString() }; h.mk_outbox = o; });
+    if (!ok) { send.disabled = false; st.textContent = ""; return; }
+    try { await gh(`/actions/workflows/marketers.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { reply: id } }) }); }
+    catch (x) { send.disabled = false; st.textContent = `Not sent: ${x.message}`; return; }
+    st.textContent = "Sending…";
+    for (let i = 0; i < 90; i++) {
+      await sleep(4000);
+      try {
+        const r = await gh(`/actions/workflows/marketers.yml/runs?per_page=10`), run = ((await r.json()).workflow_runs || []).find(x => String(x.display_title || "").includes(id) && new Date(x.created_at) >= t0 - 90e3);
+        if (!run || run.status !== "completed") continue;
+        if (run.conclusion === "success") { st.textContent = "Sent ✓"; toast("Reply sent"); (l.thread = l.thread || []).push({ from: "me", at: new Date().toISOString(), text }); (l.used = l.used || []).push(ta.dataset.kind || ""); ta.value = ""; const b = card.querySelector(".mk-body"); if (b) b.innerHTML = mkBody(l); }
+        else { st.textContent = "Not sent. Check the notification for why."; send.disabled = false; }
+        return;
+      } catch (x) {}
+    }
+    st.textContent = "Still going. Check back in a minute."; send.disabled = false;
+  });
+  document.querySelectorAll("[data-mkrun]").forEach(b => b.addEventListener("click", async () => {
+    if (!hasGH()) { toast("Connect GitHub in Controls first", "warn"); return; }
+    const mode = b.dataset.mkrun, log = $("mk-log");
+    try { await gh(`/actions/workflows/marketers.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { mode } }) });
+      log.className = "log ok"; log.textContent = { scout: "Scouting started. New sellers show here in about 10 minutes.", send: "Sending started. Emails go out a few minutes apart, within today's limit.", watch: "Checking replies now. New ones show here in a few minutes." }[mode];
+    } catch (e) { log.className = "log bad"; log.textContent = `Didn't start: ${e.message}`; }
+  }));
+
   window.__hqPass = () => PW;   // publish.js asks Cloudflare AI with it (kept in memory, never stored by publish.js)
   window.__hqUnlock = {
     options: () => HOLDABLE.filter(([k]) => (Array.isArray(HQ.holds) ? HQ.holds : HOLD_DEFAULT).includes(k)),
@@ -3038,7 +3167,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       $("push-log").textContent = "Test sent. It arrives in about a minute."; } catch (e) { $("push-log").textContent = `Didn't start: ${e.message}`; }
   });
   // a notification opens the dashboard on the right tab (#inbox, #leads, #health...)
-  const goHash = () => { const t = location.hash.slice(1); if (["overview", "inbox", "leads", "portfolio", "upload", "health", "controls"].includes(t)) show(t); };
+  const goHash = () => { const t = location.hash.slice(1); if (["overview", "inbox", "market", "leads", "portfolio", "upload", "health", "controls"].includes(t)) show(t); };
   window.addEventListener("hashchange", goHash);
 
   /* ---------- quick reply editor (Controls) ---------- */
