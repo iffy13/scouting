@@ -150,7 +150,7 @@ def clean_email(e):
     e = (e or "").strip(".,;:()[]<>'\"").lower()
     if not re.fullmatch(r"[a-z0-9][a-z0-9._%+\-]*@[a-z0-9\-]+(\.[a-z0-9\-]+)*\.[a-z]{2,}", e):
         return ""
-    if re.search(r"\.(png|jpe?g|gif|webp|svg)$|example\.|sentry|wixpress|@(stan\.store|gumroad|beacons|linktr|kajabi|teachable|"
+    if re.search(r"\.(png|jpe?g|gif|webp|svg)$|example\.|sentry|wixpress|stanmail\.|@(stan\.store|gumroad|beacons|linktr|kajabi|teachable|"
                  r"thinkific|podia|systeme|payhip)", e):
         return ""
     if re.match(r"(support|help|noreply|no-reply|privacy|legal|abuse|billing|dmca|team@stan)", e):
@@ -275,6 +275,18 @@ def course_name(html, text, url):
                 return t
     m = re.search(r"([A-Z][\w’'& ]{3,60}(?:Course|Academy|Masterclass|Blueprint|Bundle|Program|Guide|Playbook|Bootcamp))", text or "")
     return m.group(1).strip() if m else ""
+
+
+def tidy_course(c):
+    """'Resell Rights Bundle 2.0 by @findyourmore' -> 'Resell Rights Bundle 2.0'. Free items and teaser titles aren't
+    something you'd buy, so they become '' and the email says 'your course'."""
+    c = re.sub(r"\s+by\s+@?[\w.]*\S*$", "", str(c or "")).strip(" -|:•")
+    c = re.sub(r"\s*\((?:free|freebie)[^)]*\)", "", c, flags=re.I).strip()
+    if not c or re.search(r"\bfree\b|freebie|preview|giveaway|^what does|\?$|^(home|links?|shop|store)$", c, re.I) or len(c) < 4:
+        return ""
+    if c.isupper() and len(c) > 6:
+        c = " ".join(w if len(w) <= 3 and w in ("UGC", "SMS", "SEO", "AI", "TIK", "MRR", "PLR") else w.capitalize() for w in c.split())
+    return c[:70]
 
 
 def first_name(name, handle):
@@ -510,7 +522,7 @@ def finish(url, store, platform, blob, emails, title, html, text, issues, facts)
     email = emails[0]
     nm = re.split(r"\s[|(•@–-]\s?", title or "")[0].strip()
     lead = {"id": lid(email), "email": email, "name": nm[:60], "first": first_name(nm, handle_of(url)), "handle": handle_of(url),
-            "platform": platform, "profile": url, "store": store, "course": course_name(html, text, store)[:80],
+            "platform": platform, "profile": url, "store": store, "course": tidy_course(course_name(html, text, store)),
             "excerpt": (text or blob)[:2000], "audit": issues, "facts": facts, "found": now().isoformat(), "status": "new"}
     lead.update({"first_email": None})
     msg = compose(lead)
@@ -810,8 +822,31 @@ def probe():
             print(f"probe {name}: HTTP {e.code} {e.read().decode('utf-8', 'ignore')[:120]}")
 
 
+def repair():
+    """Brings sellers saved by an earlier version up to date before they're emailed (names, system addresses)."""
+    leads, n = load("leads.json", []), 0
+    for l in leads:
+        if l.get("status") != "new":
+            continue
+        if not clean_email(l.get("email")):
+            l["status"], l["skip"] = "skipped", "not the seller's own address"
+            n += 1
+            continue
+        c = tidy_course(l.get("course"))
+        if c != l.get("course"):
+            l["course"] = c
+            msg = compose(l)
+            l["subject"], l["body"], l["messages"], l["by"] = msg["subject"], msg["body"], msg["messages"], msg["by"]
+            n += 1
+    if n:
+        save("leads.json", leads)
+        print(f"updated {n} saved sellers")
+
+
 def main():
     a = sys.argv[1:]
+    if "--reply" not in a and "--probe" not in a:
+        repair()
     if "--probe" in a:
         probe()
         return 0
