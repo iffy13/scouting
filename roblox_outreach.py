@@ -1591,6 +1591,13 @@ def lead_line(l):
     return "other"
 
 
+# What a new mailbox sends until you change it in the dashboard (Controls, Mailboxes), by the part before the @.
+BOX_DEFAULT_LINES = {
+    "admin": ["youtube", "art"],          # small gaming creators who post often, game art and trailers
+    "info": ["aivideo", "3d_other"],      # AI video, miniatures and product renders
+}
+
+
 def box_settings(boxes, primary):
     """Per-mailbox settings saved in the dashboard (encrypted HQ_STATE, key "mailboxes"), with sensible defaults:
     the first extra mailbox takes game development and 3D characters, the main one takes the rest and helps out."""
@@ -1599,8 +1606,9 @@ def box_settings(boxes, primary):
     extras = [b for b in boxes if b != primary]
     out = {}
     for b in boxes:
+        named = BOX_DEFAULT_LINES.get(b.split("@")[0].lower())
         d = {"on": True, "cap": None, "hours": None, "overflow": b == primary,
-             "lines": (["gamedev", "3d_chars"] if extras and b == extras[0] else
+             "lines": (list(named) if named and b != primary else ["gamedev", "3d_chars"] if extras and b == extras[0] else
                        [x for x in LINES if not (extras and x in ("gamedev", "3d_chars"))] if b == primary else list(LINES))}
         got = saved.get(b) or saved.get(b.lower()) or {}
         d.update({k: v for k, v in got.items() if k in d and v is not None})
