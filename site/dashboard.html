@@ -180,6 +180,7 @@ svg rect.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: 
 .card.foldable.folded > :not(.fold-head) { display: none !important; }
 .card.foldable.folded { padding-top: 14px; padding-bottom: 14px; }
 .card.foldable.folded > .fold-head h2, .card.foldable.folded > h2.fold-head { margin: 0 !important; }
+.wd-h { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
 .tile-sub { display: block; margin-top: 3px; font-size: 11px; line-height: 1.35; color: var(--mute); }
 .fromlist { display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
 .fromopt { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 14px; cursor: pointer; }
@@ -812,6 +813,11 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
             <div class="field"><label for="mk-max">Most a day</label><input id="mk-max" type="number" min="5" max="150"><small>Above 100 a day from one Gmail raises spam risk.</small></div>
             <div class="field"><label>Sending hours (Lagos time)</label><div class="row" style="flex-wrap:nowrap"><input id="mk-from" type="number" min="0" max="23"><span class="muted">to</span><input id="mk-to" type="number" min="1" max="24"></div><small>Default 14:00 to 23:00: daytime in the US and UK.</small></div>
           </div>
+          <div class="switch" style="margin-top:14px"><div><b>Use my own buyer email</b><div class="muted">Placeholders: {name} their first name, {course} the course, {where} Stan Store, Gumroad page…, {question} a question about the course, {me} your name.</div></div>
+            <label class="toggle"><input type="checkbox" id="mk-w-on" aria-label="Use my own buyer email"><i></i></label></div>
+          <div class="field" style="margin-top:10px"><label for="mk-w-subj">Subject</label><input id="mk-w-subj" type="text" maxlength="90" placeholder="question about {course}"></div>
+          <div class="field"><label for="mk-w-body">First email</label><textarea id="mk-w-body" rows="7" placeholder="Hi {name},&#10;&#10;I came across your {course} on your {where} and I'd like to add it to my collection.&#10;&#10;{question}&#10;&#10;{me}"></textarea>
+            <small id="mk-w-now"></small></div>
           <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="mk-save">Save</button></div>
           <div class="log" id="mk-set-log"></div>
         </details>
@@ -1156,6 +1162,23 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           </div>
           <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="price-save">Save prices</button></div>
           <div class="log" id="price-log"></div>
+          </details>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <details class="fold" id="wd-fold"><summary><h2>Email wording</h2><span class="muted" id="wd-count"></span></summary>
+          <p style="margin-top:0">See what each line of work sends now, and replace it with your own words. Placeholders are filled in for each lead. Tap one to insert it:</p>
+          <div class="mk-pick" id="wd-ph"><button class="btn sm" type="button" data-ph="{name}">{name} their name</button><button class="btn sm" type="button" data-ph="{thing}">{thing} their game, channel or business</button><button class="btn sm" type="button" data-ph="{link}">{link} the right portfolio page</button><button class="btn sm" type="button" data-ph="{me}">{me} your name</button></div>
+          <div class="field" style="margin-top:12px"><label for="wd-line">Line of work</label><select id="wd-line"></select></div>
+          <div id="wd-now"></div>
+          <div class="switch" style="margin-top:12px"><div><b>Use my wording for this line</b><div class="muted">Off: the built-in emails above keep going out (each one worded a little differently).</div></div>
+            <label class="toggle"><input type="checkbox" id="wd-on" aria-label="Use my wording"><i></i></label></div>
+          <div class="field" style="margin-top:10px"><label for="wd-subj">Subject</label><input id="wd-subj" type="text" maxlength="90" placeholder="quick question about {thing}"></div>
+          <div class="field"><label for="wd-body">First email</label><textarea id="wd-body" rows="8" placeholder="Hi {name},&#10;&#10;...&#10;&#10;Here's some of my recent work: {link}&#10;&#10;{me}"></textarea></div>
+          <div class="field"><label for="wd-fu">Follow-up (sent a few days later, in the same thread)</label><textarea id="wd-fu" rows="5" placeholder="Hi {name}, just checking back on my note..."></textarea></div>
+          <p class="hint" id="wd-warn"></p>
+          <div class="row"><button class="btn" type="button" id="wd-copy">Start from what goes out now</button><button class="btn primary" type="button" id="wd-save">Save</button></div>
+          <div class="log" id="wd-log"></div>
+          <div id="wd-prev"></div>
           </details>
         </div>
         <div class="card" style="margin-top:14px">
@@ -1615,7 +1638,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
     drawPrices(); drawMbx(); drawScout();
     drawPush();
-    try { syncMore(); renderMarket(); drawMkSet(); renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
+    try { syncMore(); renderMarket(); drawMkSet(); drawWording($("wd-fold") && $("wd-fold").open); renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
     // portfolio
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
@@ -3074,6 +3097,57 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   });
 
   // Review and publish (publish.js) can switch a held pitch back on when its sample is published
+  /* ---------- email wording (Controls): see what each line sends, and replace it with your own words ---------- */
+  let WD_LINE = "";
+  const WD_SAMPLE = { name: "Pixel Plays", thing: "Pixel Plays", link: "https://portfolio.iffystudio.site/games.html", me: "Samuel" };
+  function drawWording(keep) {
+    const sel = $("wd-line"); if (!sel) return;
+    const W = HQ.wording || {}, D = DATA.wording || {};
+    const lines = Object.keys(LINE_NAME);
+    if (!WD_LINE) WD_LINE = lines.find(k => D[k]) || lines[0];
+    sel.innerHTML = lines.map(k => `<option value="${k}"${k === WD_LINE ? " selected" : ""}>${esc(LINE_NAME[k][0])}${(W[k] || {}).on ? " · your wording" : ""}</option>`).join("");
+    const mine = lines.filter(k => (W[k] || {}).on).length;
+    $("wd-count").textContent = mine ? `${mine} line${mine > 1 ? "s" : ""} in your words` : "built-in wording";
+    const d = D[WD_LINE] || {};
+    $("wd-now").innerHTML = d.body ? `<h4 class="wd-h">What goes out now (an example${d.who ? ", to " + esc(d.who) : ""})</h4><div class="mk-mail"><b>${esc(d.subject || "")}</b>\n\n${esc(d.body)}</div>` +
+      (d.followup ? `<h4 class="wd-h">Its follow-up</h4><div class="mk-mail">${esc(d.followup)}</div>` : "") : `<p class="muted">No waiting lead in this line right now to show an example.</p>`;
+    if (!keep) { const w = W[WD_LINE] || {}; $("wd-on").checked = !!w.on; $("wd-subj").value = w.subject || ""; $("wd-body").value = w.body || ""; $("wd-fu").value = w.followup || ""; }
+    wdPreview();
+  }
+  function wdPreview() {
+    const fill = t => String(t || "").replace(/\{(name|thing|link|me)\}/g, (_, k) => WD_SAMPLE[k]);
+    const b = $("wd-body").value.trim(), f = $("wd-fu").value.trim(), warn = [];
+    if (b && !/\{link\}/.test(b)) warn.push("The first email has no {link}, so it won't show your work.");
+    if (/\bfree\b|on me\b|no charge/i.test(b + " " + f)) warn.push("It mentions free work. Your rule is no free work.");
+    if (/\[[A-Z][A-Z0-9 ,'\/-]{2,}\]/.test(b + f)) warn.push("Fill in the [BRACKETS].");
+    if (/https?:\/\//.test(b)) warn.push("Use {link} instead of typing a link, so each lead gets the right page and the dashboard can see who opened it.");
+    $("wd-warn").textContent = warn.join(" ");
+    $("wd-prev").innerHTML = b ? `<h4 class="wd-h">Your email, filled in for an example lead</h4><div class="mk-mail"><b>${esc(fill($("wd-subj").value) || "(subject stays as built-in)")}</b>\n\n${esc(fill(b))}</div>` : "";
+  }
+  $("wd-line").addEventListener("change", e => { WD_LINE = e.target.value; drawWording(); });
+  ["wd-body", "wd-fu", "wd-subj"].forEach(id => $(id).addEventListener("input", wdPreview));
+  let WD_FOCUS = "wd-body";
+  ["wd-body", "wd-fu", "wd-subj"].forEach(id => $(id).addEventListener("focus", () => { WD_FOCUS = id; }));
+  $("wd-ph").addEventListener("click", e => { const b = e.target.closest("[data-ph]"); if (!b) return; const t = $(WD_FOCUS), p = b.dataset.ph, a = t.selectionStart ?? t.value.length;
+    t.value = t.value.slice(0, a) + p + t.value.slice(t.selectionEnd ?? a); t.focus(); t.selectionStart = t.selectionEnd = a + p.length; wdPreview(); });
+  $("wd-copy").addEventListener("click", () => {
+    const d = (DATA.wording || {})[WD_LINE] || {}; if (!d.body) { toast("No example in this line yet", "warn"); return; }
+    const gen = t => { let x = String(t || ""); if (d.who) x = x.split(d.who).join("{thing}"); return x.replace(/https?:\/\/\S+/g, "{link}").replace(/^(Hi|Hey|Hello) [^,\n]+,/m, "$1 {name},").replace(/\n(Samuel|Cheers,?\nSamuel)$/, m => m.replace("Samuel", "{me}")); };
+    $("wd-subj").value = gen(d.subject); $("wd-body").value = gen(d.body); if (d.followup) $("wd-fu").value = gen(d.followup).replace(/^Re: .*\n/, "");
+    $("wd-on").checked = true; wdPreview(); toast("Copied. Change what you like, then Save.");
+  });
+  $("wd-save").addEventListener("click", async () => {
+    const v = { on: $("wd-on").checked, subject: $("wd-subj").value.trim(), body: $("wd-body").value.trim(), followup: $("wd-fu").value.trim() }, log = $("wd-log");
+    if (v.on && v.body.length < 30) { log.className = "log bad"; log.textContent = "Write the first email (at least a couple of lines), or switch off 'Use my wording'."; return; }
+    if (v.on && /\[[A-Z][A-Z0-9 ,'\/-]{2,}\]/.test(v.body + v.followup)) { log.className = "log bad"; log.textContent = "Fill in the [BRACKETS] first."; return; }
+    if (v.on && !/\{link\}/.test(v.body) && !confirm("Your first email has no {link}, so it won't show your work. Save anyway?")) return;
+    log.className = "log"; log.textContent = "Saving…";
+    const ok = await saveHQ(h => { h.wording = { ...(h.wording || {}), [WD_LINE]: v }; }, "Wording saved");
+    log.className = ok ? "log ok" : "log bad";
+    log.textContent = ok ? (v.on ? `Saved. ${LINE_NAME[WD_LINE][0]} emails use your wording from the next email that goes out (within about 5 minutes).` : "Saved. This line uses the built-in wording.") : "Not saved.";
+    if (ok) drawWording(true);
+  });
+
   /* ---------- digital marketers (marketers.py): buyer emails, store audits, ready replies ---------- */
   let MK_F = "replied"; try { MK_F = localStorage.getItem("hq-mk-f") || "replied"; } catch (e) {}
   const MK_OPEN = new Set();
@@ -3163,11 +3237,17 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     $("mk-on").checked = !(c.paused ?? M.paused);
     $("mk-first").value = c.start ?? M.first ?? 15; $("mk-step").value = c.step ?? M.step ?? 7; $("mk-max").value = c.max ?? M.max ?? 80;
     $("mk-from").value = (+hrs[0] + 1) % 24; $("mk-to").value = ((+hrs[1] + 1) % 24) || 24;
+    const w = c.wording || {};
+    $("mk-w-on").checked = !!w.on; $("mk-w-subj").value = w.subject || ""; $("mk-w-body").value = w.body || "";
+    $("mk-w-now").textContent = M.sample ? `What goes out now, for example: "${M.sample.subject}". ${String(M.sample.body || "").replace(/\s+/g, " ").slice(0, 220)}…` : "";
   }
   $("mk-set").addEventListener("input", () => { $("mk-set").dataset.dirty = "1"; });
   $("mk-save").addEventListener("click", async () => {
     const n = id => parseInt($(id).value, 10), f = n("mk-from"), t = n("mk-to"), log = $("mk-set-log");
-    const v = { paused: !$("mk-on").checked, start: n("mk-first"), step: n("mk-step"), max: n("mk-max"), hours: [(f + 23) % 24, ((t + 23) % 24) || 24] };
+    const v = { paused: !$("mk-on").checked, start: n("mk-first"), step: n("mk-step"), max: n("mk-max"), hours: [(f + 23) % 24, ((t + 23) % 24) || 24],
+      wording: { on: $("mk-w-on").checked, subject: $("mk-w-subj").value.trim(), body: $("mk-w-body").value.trim() } };
+    if (v.wording.on && v.wording.body.length < 20) { log.className = "log bad"; log.textContent = "Write your buyer email first (or switch off 'Use my own buyer email')."; return; }
+    if (v.wording.on && /\b(audit|problem|issue|fix|sales)\b/i.test(v.wording.body) && !confirm("Your buyer email mentions problems or sales. The first email is meant to be only about buying the course. Save anyway?")) return;
     if (!(v.start >= 1 && v.start <= 50 && v.step >= 0 && v.step <= 20 && v.max >= 5 && v.max <= 150 && f >= 0 && f <= 23 && t >= 1 && t <= 24 && f < t)) { log.className = "log bad"; log.textContent = "Check the numbers: first day 1 to 50, more each day 0 to 20, most a day 5 to 150, hours like 14 to 23 (start before end)."; return; }
     if (v.max > 100 && !confirm("Over 100 a day from one Gmail raises the chance of landing in spam. Save anyway?")) return;
     log.className = "log"; log.textContent = "Saving…";

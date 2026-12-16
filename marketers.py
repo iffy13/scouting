@@ -352,6 +352,15 @@ def compose(lead):
                    f"them, so no pressure at all."),
     }
     out = {"subject": subj, "body": first, "messages": msgs, "by": "template"}
+    w = WORDING or {}
+    if w.get("on") and str(w.get("body") or "").strip():   # your own buyer email from the dashboard (Market, Settings)
+        vals = {"name": name or "there", "course": course or "course", "where": where, "question": q[:1].upper() + q[1:], "me": ME}
+        fill = lambda t: re.sub(r"\{(name|course|where|question|me)\}", lambda x: vals[x.group(1)], str(t))
+        out["body"] = fill(w["body"]).replace("\r", "").strip()
+        if str(w.get("subject") or "").strip():
+            out["subject"] = fill(w["subject"]).strip()[:90]
+        out["by"] = "yours"
+        return out
     if GEMINI_KEY and not DRY:
         ai = gemini_messages(lead, out)
         if ai:
@@ -860,6 +869,13 @@ def repair():
             l["status"], l["skip"] = "skipped", "not a digital marketer"
             n += 1
             continue
+        sig = json.dumps(WORDING, sort_keys=True) if WORDING.get("on") else ""
+        if sig != l.get("wording_sig", ""):
+            l["wording_sig"] = sig
+            l["course"] = l.get("course") or ""
+            msg = compose(l)
+            l["subject"], l["body"], l["messages"], l["by"] = msg["subject"], msg["body"], msg["messages"], msg["by"]
+            n += 1
         c = "" if l.get("platform") in LINK_PAGES and l.get("store") == l.get("profile") else tidy_course(l.get("course"))
         nm = re.sub(r"\s*official\s*:.*$", "", l.get("name") or "", flags=re.I).strip()
         if c != l.get("course") or nm != (l.get("name") or ""):
@@ -873,11 +889,12 @@ def repair():
 
 
 PAUSED = False
+WORDING = {}
 
 
 def settings():
     """Settings saved in the dashboard (Market tab, Settings), kept encrypted in HQ_STATE under "marketers"."""
-    global START, STEP, MAX, HOURS, PAUSED
+    global START, STEP, MAX, HOURS, PAUSED, WORDING
     try:
         import hq_state
         c = hq_state.load().get("marketers") or {}
@@ -889,6 +906,7 @@ def settings():
     if isinstance(c.get("hours"), list) and len(c["hours"]) == 2:
         HOURS = [int(c["hours"][0]), int(c["hours"][1])]
     PAUSED = bool(c.get("paused"))
+    WORDING = c.get("wording") or {}
     return c
 
 

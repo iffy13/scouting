@@ -366,6 +366,36 @@ def with_box_counts(health, leads, today):
     return health
 
 
+def wording_samples(leads):
+    """For Controls, Email wording: a real example per line of work of what goes out now (built-in wording, before your
+    own), plus its follow-up, so you can see what you're replacing."""
+    try:
+        import roblox_outreach as o
+    except Exception:
+        return {}
+    o.DRY = True
+    out, keep = {}, dict(o._WORDING)
+    o._WORDING["off"] = True   # show the built-in emails
+    try:
+        for line in o.LINES:
+            first = next((l for l in leads if l.get("status", "new") == "new" and not o.lang_of(l) and o.lead_line(l) == line), None)
+            sent = next((l for l in reversed(leads) if l.get("status") == "sent" and l.get("sent_subject") and not o.lang_of(l) and o.lead_line(l) == line), None)
+            row = {}
+            try:
+                if first:
+                    row["subject"], row["body"] = o.compose(first)
+                    row["who"] = o.clean_name(first)
+                if sent:
+                    row["fu_subject"], row["followup"] = o.compose_followup(sent)
+            except Exception as e:
+                row["error"] = type(e).__name__
+            if row:
+                out[line] = row
+    finally:
+        o._WORDING.clear(); o._WORDING.update(keep)
+    return out
+
+
 def marketers():
     """The digital-marketer line (marketers.py): today's count against its limit, and every seller with the audit, the
     first email, the ready replies and the conversation."""
@@ -382,7 +412,9 @@ def marketers():
     rows = [{k: l.get(k) for k in keep if l.get(k) not in (None, "", [])} for l in leads]
     rows.sort(key=lambda r: (r.get("replied_at") or "", r.get("sent_at") or "", r.get("found") or ""), reverse=True)
     t = mk.today()
-    return {"cap": cap, "start": start, "step": mk.STEP, "first": mk.START, "max": mk.MAX, "paused": mk.PAUSED,
+    sample = next((l for l in leads if l.get("status") == "new" and l.get("by") != "yours"), None)
+    return {"sample": {"subject": sample.get("subject"), "body": sample.get("body")} if sample else None,
+            "cap": cap, "start": start, "step": mk.STEP, "first": mk.START, "max": mk.MAX, "paused": mk.PAUSED,
             "sent_today": mk.sent_today(leads), "hours": mk.HOURS,
             "health": mk.health(leads, dict(meta)), "box": mk.BOX,
             "totals": {k: sum(1 for l in leads if l.get("status") == k) for k in ("new", "sent", "replied", "bounced", "skipped")},
@@ -453,6 +485,7 @@ def build():
         "box_days": box_days(leads),
         "activity": activity(leads),
         "marketers": marketers(),
+        "wording": wording_samples(leads),
         "funnel_by": funnel_by(leads),
         "upcoming": upcoming(leads),
         "spamtest": spamtest(),

@@ -836,9 +836,52 @@ def compose_small(lead):
 
 
 def compose(lead):
-    """(subject, body) for the first email, shaped like a personal note (see personal_shape)."""
+    """(subject, body) for the first email, shaped like a personal note (see personal_shape). Your own wording from the
+    dashboard (Controls, Email wording) replaces it for that line of work when switched on."""
     subject, body = compose_checked(lead)
-    return subject, personal_shape(body)
+    body = personal_shape(body)
+    mine = custom_wording(lead, "body", subject, body)
+    return mine or (subject, body)
+
+
+# ---- Your own wording, saved in the dashboard (Controls, Email wording; encrypted HQ_STATE under "wording"):
+# {"<line>": {"on": true, "subject": "...", "body": "...", "followup": "..."}}. Placeholders: {name} (their name, or
+# "there"), {thing} (their game, channel or business), {link} (the right portfolio page for this pitch), {me} (your name).
+_WORDING = {"at": 0.0, "v": {}, "off": False}
+WORDING_OPT_OUT = re.compile(r"won'?t (email|write|follow|message)|reply (no|stop)|not (relevant|for you)|let me know and i", re.I)
+
+
+def wording():
+    if _WORDING["off"]:
+        return {}
+    if time.time() - _WORDING["at"] > 300:
+        try:
+            import hq_state
+            _WORDING["v"] = hq_state.load().get("wording") or {}
+        except Exception:
+            _WORDING["v"] = {}
+        _WORDING["at"] = time.time()
+    return _WORDING["v"]
+
+
+def custom_wording(lead, part, subject, built):
+    """(subject, body) in your own words for this lead's line of work, or None to keep the built-in email."""
+    if lang_of(lead):
+        return None   # emails in other languages stay as written
+    w = wording().get(lead_line(lead)) or {}
+    text = str(w.get(part) or "").strip()
+    if not w.get("on") or not text:
+        return None
+    m = re.search(r"https?://\S+", built or "")
+    name = clean_name(lead)
+    vals = {"name": name or "there", "thing": name or (lead.get("game") or "your project"),
+            "link": m.group(0).rstrip(".,)") if m else PORTFOLIO, "me": FIRST_NAME}
+    fill = lambda t: re.sub(r"\{(name|thing|link|me)\}", lambda x: vals[x.group(1)], t)
+    body = fill(text).replace("\r", "")
+    if not WORDING_OPT_OUT.search(body):
+        body += "\n\n" + OPT_OUT[_rng(lead).randrange(len(OPT_OUT))]   # every email keeps a way to say no
+    subj = fill(str(w.get("subject") or "").strip()) if part == "body" and str(w.get("subject") or "").strip() else subject
+    return subj, body
 
 
 def personal_shape(body):
@@ -973,7 +1016,13 @@ def second_sample(lead):
 
 
 def compose_followup(lead):
-    """The follow-up email, with a second sample the first email didn't show (see SECOND_SAMPLE)."""
+    """The follow-up email, with a second sample the first email didn't show (see SECOND_SAMPLE), or your own follow-up
+    wording from the dashboard for that line of work."""
+    subject, text = _compose_followup_built(lead)
+    return custom_wording(lead, "followup", subject, text) or (subject, text)
+
+
+def _compose_followup_built(lead):
     subject, text = _compose_followup(lead)
     if lang_of(lead):
         return subject, text   # follow-ups in other languages stay as written
