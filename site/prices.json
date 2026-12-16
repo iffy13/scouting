@@ -13,7 +13,7 @@
     }
   ],
   "custom": {
-    "rate": 20,
+    "rate": 25,
     "unit": "hour",
     "hint": "Something not on the list? Describe it and the hours you think it needs. I confirm the real price before any work starts."
   },
@@ -140,21 +140,21 @@
     {
       "id": "anim",
       "group": "video",
-      "name": "Roblox animation (one move)",
-      "desc": "One character animation such as a combat move, emote or ability, ready to drop into your game.",
+      "name": "Roblox combat animation (one move)",
+      "desc": "One hand-keyed attack, ability, dodge or emote, timed to fit your combat system and ready to drop into your game.",
       "unit": "animation",
       "tiers": [
         {
           "qty": 1,
-          "unit": 15
+          "unit": 50
         },
         {
           "qty": 5,
-          "unit": 13
+          "unit": 45
         },
         {
           "qty": 10,
-          "unit": 12
+          "unit": 40
         }
       ]
     },
@@ -162,20 +162,37 @@
       "id": "cinematic",
       "group": "video",
       "name": "Roblox cinematic, per second",
-      "desc": "Camera work, effects and sound for a trailer or Short. Most clips run 15 to 60 seconds, so 30 seconds is 30 on the counter.",
+      "desc": "Directed camera work, character animation, effects and sound for a trailer or Short. A 30 second piece means 30 on the counter.",
       "unit": "second",
       "tiers": [
         {
           "qty": 1,
-          "unit": 10
+          "unit": 20
         },
         {
           "qty": 15,
-          "unit": 9
+          "unit": 18
         },
         {
           "qty": 30,
-          "unit": 8
+          "unit": 16
+        }
+      ]
+    },
+    {
+      "id": "vfx",
+      "group": "video",
+      "name": "Roblox VFX effect",
+      "desc": "One combat or ability effect such as a slash trail, lightning strike or energy burst, built to play in your game.",
+      "unit": "effect",
+      "tiers": [
+        {
+          "qty": 1,
+          "unit": 40
+        },
+        {
+          "qty": 5,
+          "unit": 35
         }
       ]
     },
@@ -235,23 +252,23 @@
       ]
     },
     {
-      "id": "rbx-system",
+      "id": "rbx-script-hour",
       "group": "dev",
-      "name": "Roblox game system",
-      "desc": "One working system such as a shop, inventory, combat or quest. Source code is yours. Bigger systems are quoted by the hour.",
-      "unit": "system",
+      "name": "Roblox scripting, per hour",
+      "desc": "Systems, combat, shops, data saving and fixes. I scope the job first, then give a fixed quote built from the hours. Source code is yours.",
+      "unit": "hour",
       "tiers": [
         {
           "qty": 1,
-          "unit": 80
+          "unit": 25
         },
         {
-          "qty": 3,
-          "unit": 70
+          "qty": 10,
+          "unit": 22
         },
         {
-          "qty": 5,
-          "unit": 65
+          "qty": 25,
+          "unit": 20
         }
       ]
     },
