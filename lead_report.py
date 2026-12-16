@@ -17,6 +17,7 @@ import digest
 
 STATE = os.getenv("ROBLOX_SCOUT_STATE", "roblox_scout_state")
 SOURCE = {   # source -> (where it came from, which tool found it)
+    "youtube_daily": ("Small creator, posts often", "YouTube API"),
     "youtube_api": ("YouTube search", "YouTube Data API (free)"),
     "youtube_comments": ("YouTube comment sections", "YouTube Data API (free)"),
     "youtube_search": ("YouTube pages found by Google", "Serper"),

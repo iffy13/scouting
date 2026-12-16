@@ -972,7 +972,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
             <div class="field">
               <label for="v-skip">Don't email these countries</label>
               <input id="v-skip" type="text" placeholder="IN">
-              <small>Two-letter codes, comma separated, for example <code>PK,BD</code>. India is always skipped, and so are Germany, Austria and Korea (consent laws).</small>
+              <small>Two-letter codes, comma separated, for example <code>PK,BD</code>. Low-paying markets are always skipped: India, Pakistan, Bangladesh, Nepal, Sri Lanka, Philippines, Indonesia, Egypt, Vietnam, Myanmar, Cambodia, Afghanistan, Nigeria, Ghana, Kenya, Ethiopia, Uganda, Tanzania, Algeria, Morocco and Tunisia. So are Germany, Austria and Korea (consent laws).</small>
             </div>
           </div>
           <div class="field" style="margin-top:14px" id="box-field" hidden>
@@ -1301,7 +1301,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     requestAnimationFrame(() => requestAnimationFrame(() => $("funnel").querySelectorAll(".fb i").forEach(i => { i.style.width = i.dataset.w + "%"; })));
   }
   const PALETTE = ["#8b7bff", "#22d3ee", "#34d399", "#fbbf24", "#f472b6", "#94a3b8"];
-  const NICHE_LABEL = { characters: "3D characters", fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant", minis: "3D minis", product: "Product renders", vtuber: "VTuber", aivideo: "AI video" };
+  const NICHE_LABEL = { characters: "3D characters", fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant", minis: "3D minis", product: "Product renders", vtuber: "VTuber", aivideo: "AI video", gaming: "Gaming" };
   function renderDonut(rows) {
     let items = rows.filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
     if (items.length > 6) { const rest = items.slice(5); items = items.slice(0, 5).concat([["Other", rest.reduce((a, r) => a + r[1], 0), rest.reduce((a, r) => a + r[2], 0)]]); }
