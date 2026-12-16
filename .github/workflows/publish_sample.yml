@@ -1,0 +1,55 @@
+name: Publish a sample
+
+# Started from the dashboard (Upload, Review and publish): puts one uploaded sample on the portfolio. The SPEC input says
+# which upload, which page and section, and the title and caption (see publish_sample.py). Then the site is republished.
+on:
+  workflow_dispatch:
+    inputs:
+      spec:
+        description: "What to publish (JSON, filled in by the dashboard)"
+        type: string
+        required: true
+
+permissions:
+  contents: write    # commits the sample to the site
+  actions: write     # republishes the site afterwards
+
+concurrency:
+  group: publish-sample      # one at a time, so two publishes never edit samples.json together
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SPEC: ${{ inputs.spec }}
+      HQ_STATE: ${{ vars.HQ_STATE }}
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          pip install -q pillow pywebpush cryptography
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Read the inbox
+        run: git fetch --no-tags --depth=1 origin inbox:refs/remotes/origin/inbox
+      - name: Publish
+        id: pub
+        run: python publish_sample.py
+      - name: Save to the site
+        run: |
+          git config user.name "Iffy Studio bot"
+          git config user.email "bot@iffystudio.site"
+          git add site/samples site/work site/samples.json site/works.json 2>/dev/null || true
+          git commit -qm "Portfolio: ${{ steps.pub.outputs.title }} (${{ steps.pub.outputs.where }}), published from the dashboard"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+      - name: Republish the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run portfolio_site.yml --repo "${{ github.repository }}" --ref main

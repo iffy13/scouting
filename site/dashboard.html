@@ -840,7 +840,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       <div class="card" id="ul-card">
         <div class="ul-head">
           <div><h2>Upload samples</h2>
-            <p class="muted" style="margin:-6px 0 0">Drop big videos, renders and images here, up to 100 MB each. Then tell Claude <b>"check the inbox"</b>.</p></div>
+            <p class="muted" style="margin:-6px 0 0">Drop big videos, renders and images here, up to 100 MB each. Each one is read and filled in for you: check it and tap <b>Publish</b>, and it goes on your portfolio.</p></div>
           <button class="btn sm" id="ul-refresh" type="button">Refresh</button>
         </div>
         <div id="ul-need" class="ul-need" hidden>Add your GitHub key first (Controls tab). It needs <b>Contents: Read and write</b> permission.</div>
@@ -2892,6 +2892,12 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     drawScout();
   });
 
+  // Review and publish (publish.js) can switch a held pitch back on when its sample is published
+  window.__hqUnlock = {
+    options: () => HOLDABLE.filter(([k]) => (Array.isArray(HQ.holds) ? HQ.holds : HOLD_DEFAULT).includes(k)),
+    release: key => saveHQ(h => { h.holds = (Array.isArray(h.holds) ? h.holds : HOLD_DEFAULT).filter(x => x !== key); }, "Pitch switched back on").then(() => drawScout()),
+  };
+
   /* ---------- sending mailboxes added from the dashboard (saved encrypted in HQ.mailbox_logins) ---------- */
   function drawMbx() {
     if (!$("mbx-list")) return;
@@ -3368,6 +3374,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       }
       if (note) await sendRetry(i, `${dir}/${i.name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${i.file.name}`, () => {});
       i.state = "ok"; i.sent = i.file.size; draw(i); drawAll();
+      try { document.dispatchEvent(new CustomEvent("ul-saved", { detail: { file: i.file, name: i.name, src: `${i.dir}/${i.name}`, note: i.note, cat: i.cat, el: i.el } })); } catch (e) {}   // Review and publish (publish.js)
       await record({ n: i.file.name, s: i.file.size, d: new Date().toISOString(), c: i.cat, st: `${i.dir}/${i.name}`, note: i.note || "" });
     }
     let pausedAll = false;
@@ -3577,5 +3584,6 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   }
 })();
 </script>
+<script src="publish.js" defer></script>
 </body>
 </html>
