@@ -15,7 +15,7 @@ Live at **https://portfolio.iffystudio.site/** after a push to `main` (the Portf
 
 All pages share `style.css` and `app.js`. The Discord handle lives in `config.js`; leave it empty and the contact block hides the Discord line.
 
-Prices are deliberately not published. Every page offers one free first piece instead.
+Prices are not shown on the portfolio pages; every page offers one free first piece instead. `prices.html` is a price calculator built from `site/prices.json` by `portfolio/render/make_prices_page.py`. It is not in the menu and is marked noindex until you flip `LINK_IN_MENU` in `contactbar.py` and `PUBLIC` in `make_prices_page.py`.
 
 ## Add a new thumbnail (works from your phone)
 1. On GitHub open the `site/work` folder, tap **Add file -> Upload files**, pick the image, tap **Commit changes**.
