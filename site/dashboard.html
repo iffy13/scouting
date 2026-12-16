@@ -134,6 +134,13 @@ svg rect.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: 
 .sheet { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; justify-items: center; background: rgba(0, 0, 0, .55); animation: fade .25s both; }
 .sheet .card { width: min(440px, 100%); border-radius: 24px 24px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); animation: up .4s cubic-bezier(.2, .9, .3, 1) both; }
 @media (min-width: 721px) { .sheet { align-items: center; } .sheet .card { border-radius: 24px; } }
+.fromlist { display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
+.fromopt { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 14px; cursor: pointer; }
+.fromopt:has(input:checked) { border-color: var(--accent, #5eead4); }
+.fromopt input { margin-top: 3px; }
+.fromopt b { display: block; overflow-wrap: anywhere; font-weight: 600; }
+.fromopt small { display: block; color: var(--mute); margin-top: 2px; }
+.fromopt small.warnc { color: var(--warn); }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 .sheet ol { margin: 10px 0 16px; padding-left: 20px; } .sheet li { margin-bottom: 8px; }
 @media (display-mode: standalone) { .wrap { padding-top: calc(20px + env(safe-area-inset-top)); } }
@@ -1985,6 +1992,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       [hot.length ? "bad" : "good", hot.length, hot.length === 1 ? "hot reply to answer" : "hot replies to answer", "inbox-hot"],
       [late.length ? "warn" : "good", late.length, "waiting over a day", "inbox-open"],
       [fus ? "warn" : "good", fus, fus === 1 ? "follow-up due" : "follow-ups due", "inbox-fu"],
+      ["", fmt(boxes.reduce((a, m) => a + (m.sent_today || 0), 0) || ((DATA.today || {}).sent || 0) + ((DATA.today || {}).followups || 0)), "emailed today in total (Send now included)", "health"],
       ...boxes.map(m => [m.sent_today >= (m.base_cap ?? m.cap) ? "good" : "", `${fmt(m.sent_today || 0)}<small style="font-size:14px;color:var(--mute)"> / ${fmt(m.base_cap ?? m.cap)}</small>`, `sent from ${esc(m.address.split("@")[0])}@ today`, "health"]),
       [jobs ? "good" : "", jobs, jobs === 1 ? "job post found today" : "job posts found today", "leads"],
       ...(problems ? [["bad", problems, problems === 1 ? "problem to look at" : "problems to look at", "attn"]] : []),
@@ -2449,7 +2457,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       const set = boxSet(m), own = !!set.hours, hh = set.hours || hrs;
       const capVal = set.cap != null ? set.cap : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100);
       return `<div class="mbedit" data-addr="${esc(m.address)}" data-main="${m.main ? 1 : 0}">
-        <div class="switch" style="margin:0"><div><b style="overflow-wrap:anywhere">${esc(m.address)}</b><div class="muted">${m.main ? "Main mailbox" : `Warming up: ${m.cap} a day today`}</div></div>
+        <div class="switch" style="margin:0"><div><b style="overflow-wrap:anywhere">${esc(m.address)}</b><div class="muted">${m.main ? "Main mailbox" : m.new ? "Just connected: starts warming up on the next sending run (10 on day one)" : `Warming up: ${m.cap} a day today`}</div></div>
           <label class="toggle"><input type="checkbox" data-k="on"${set.on ? " checked" : ""} aria-label="${esc(m.address)} sending"><i></i></label></div>
         <div class="form-grid" style="margin-top:12px">
           <div class="field"><label>Most emails a day</label><input type="number" data-k="cap" min="${m.main ? 0 : 5}" max="${m.main ? 200 : 100}" step="1" value="${capVal}">
@@ -2599,16 +2607,16 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const sendLabel = (lid, l) => SENDING[lid] === "wait" ? `Waiting (${WAIT_AHEAD[lid] || 1} ahead)` : ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
   const sendBtn = l => canSend(l) || SENDING[l.lid] ? `<button class="btn sm sendbtn${SENDING[l.lid] === "done" ? " done" : SENDING[l.lid] && SENDING[l.lid] !== "fail" ? " busy" : ""}" type="button" data-send="${esc(l.lid)}">${sendLabel(l.lid, l)}</button>` : "";
   function paintSend(lid) { document.querySelectorAll(`[data-send="${CSS.escape(lid)}"]`).forEach(b => { const l = LEAD_BY.get(lid); b.textContent = sendLabel(lid, l); b.classList.toggle("busy", SENDING[lid] === "start" || SENDING[lid] === "run" || SENDING[lid] === "wait"); b.classList.toggle("done", SENDING[lid] === "done"); }); }
-  async function sendNow(which) {
+  async function sendNow(which, box) {
     if (!token) { toast("Connect GitHub in Controls first, then Send works", "warn"); show("controls"); return; }
     const lids = (Array.isArray(which) ? which : [which]).slice(0, 20), lid = lids[0], many = lids.length > 1;
     const l = LEAD_BY.get(lid) || {}, name = many ? `${lids.length} leads` : (l.name || l.email || "this lead"), t0 = Date.now();
     const mark = st => lids.forEach(x => { SENDING[x] = st; paintSend(x); });
     mark("start");
     try {
-      await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { lids: lids.join(",") } }) });
+      await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: box ? { lids: lids.join(","), box } : { lids: lids.join(",") } }) });
     } catch (e) { mark("fail"); toast(`Not sent: ${e.message}`, "bad"); return; }
-    toast(many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending pauses meanwhile.` : `Sending to ${name}…`);
+    toast((many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending pauses meanwhile.` : `Sending to ${name}…`) + (box ? ` From ${box}@.` : ""));
     for (let i = 0; i < (many ? 1500 : 450); i++) {   // a batch can take a while: one email every few minutes, maybe behind another batch
       await sleep(4000);
       try {
@@ -2683,10 +2691,40 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     }
   });
   document.addEventListener("click", e => { if (e.target.closest(".pick")) e.stopPropagation(); }, true);
+  // Send selected: pick the mailbox they go from (or let it choose the best one for each lead)
+  const boxRoom = m => Math.max(0, (m.cap || 0) - (m.sent_today || 0));
+  let LAST_FROM = ""; try { LAST_FROM = localStorage.getItem("hq-send-from") || ""; } catch (e) {}
+  function pickFrom(lids) {
+    const boxes = ((DATA.health || {}).mailboxes || []).filter(m => (boxSet(m).on !== false));
+    const firsts = lids.filter(x => (LEAD_BY.get(x) || {}).status === "new").length, fus = lids.length - firsts;
+    const sh = document.createElement("div"); sh.className = "sheet";
+    const opt = (v, label, sub, warn) => `<label class="fromopt"><input type="radio" name="sf" value="${esc(v)}"${v === LAST_FROM ? " checked" : ""}><span><b>${esc(label)}</b><small${warn ? ' class="warnc"' : ""}>${esc(sub)}</small></span></label>`;
+    sh.innerHTML = `<div class="card wide" role="dialog" aria-label="Send from">
+      <h3 style="margin:0 0 4px">Send ${lids.length} email${lids.length > 1 ? "s" : ""} from</h3>
+      <p class="muted" style="margin:0 0 10px">${firsts} first email${firsts === 1 ? "" : "s"}${fus ? `, ${fus} follow-up${fus === 1 ? "" : "s"} (follow-ups always go from the mailbox that wrote first, in the same thread)` : ""}. They count in today's total.</p>
+      <div class="fromlist">${opt("", "Best mailbox for each lead", "Matches each lead's line of work and each mailbox's room left today")}
+      ${boxes.map(m => { const key = m.address.split("@")[0], left = m.new ? null : boxRoom(m);
+        return opt(key, m.address, m.new ? "Just connected: warming up starts today (10 a day)" : `${left} of ${m.cap} left today${m.main ? " · main mailbox" : " · warming up"}`, left !== null && left < firsts); }).join("")}</div>
+      <p class="hint" id="sf-warn"></p>
+      <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-x="go">Send</button><button class="btn" type="button" data-x="close">Cancel</button></div></div>`;
+    if (!sh.querySelector("input:checked")) sh.querySelector("input").checked = true;
+    const warn = () => { const v = (sh.querySelector("input:checked") || {}).value || "", m = boxes.find(b => b.address.split("@")[0] === v);
+      sh.querySelector("#sf-warn").textContent = m && !m.main && (m.new ? 10 : boxRoom(m)) < firsts ? "That's more than this warming-up mailbox has left today. Sending over its limit can hurt its reputation; the best-mailbox option spreads them out." : ""; };
+    sh.addEventListener("change", warn);
+    sh.addEventListener("click", e => {
+      const x = e.target.closest("[data-x]"); if (e.target !== sh && !x) return;
+      if (x && x.dataset.x === "go") {
+        const v = (sh.querySelector("input:checked") || {}).value || ""; LAST_FROM = v; try { localStorage.setItem("hq-send-from", v); } catch (e) {}
+        PICKED.clear(); paintPicked(); if ($("pick-all")) $("pick-all").checked = false;
+        sendNow(lids, v);
+      }
+      sh.remove();
+    });
+    document.body.appendChild(sh); warn();
+  }
   ["send-picked", "send-picked-2"].forEach(id => $(id).addEventListener("click", () => {
     const lids = [...PICKED]; if (!lids.length) return;
-    PICKED.clear(); paintPicked(); if ($("pick-all")) $("pick-all").checked = false;
-    sendNow(lids);
+    pickFrom(lids);
   }));
 
   const rid = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -2893,6 +2931,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   });
 
   // Review and publish (publish.js) can switch a held pitch back on when its sample is published
+  window.__hqPass = () => PW;   // publish.js asks Cloudflare AI with it (kept in memory, never stored by publish.js)
   window.__hqUnlock = {
     options: () => HOLDABLE.filter(([k]) => (Array.isArray(HQ.holds) ? HQ.holds : HOLD_DEFAULT).includes(k)),
     release: key => saveHQ(h => { h.holds = (Array.isArray(h.holds) ? h.holds : HOLD_DEFAULT).filter(x => x !== key); }, "Pitch switched back on").then(() => drawScout()),

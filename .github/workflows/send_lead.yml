@@ -11,6 +11,11 @@ on:
         description: "Lead ids, comma separated"
         type: string
         required: true
+      box:
+        description: "Send the first emails from this mailbox (the part before the @, e.g. admin). Empty: the best one for each lead"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -23,6 +28,7 @@ jobs:
     timeout-minutes: 340       # a batch of 20 at a few minutes apart, plus waiting for an earlier batch
     env:
       LIDS: ${{ inputs.lids }}
+      SEND_BOX: ${{ inputs.box }}
       SENDER_NAME: ${{ secrets.SENDER_NAME }}
       POSTAL_ADDRESS: ${{ secrets.POSTAL_ADDRESS }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

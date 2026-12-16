@@ -336,6 +336,17 @@ def _day(stamp):
 
 def with_box_counts(health, leads, today):
     """Per-mailbox numbers straight from the leads, so they are current even between sending runs."""
+    # mailboxes connected since the last sending run (seen by Send now or the login check) show straight away
+    try:
+        roster = json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "mailboxes.json")))
+    except Exception:
+        roster = {}
+    have = {m.get("address") for m in health.get("mailboxes") or []}
+    for addr, r in (roster.get("boxes") or {}).items():
+        if addr not in have and r.get("ok", True):
+            health.setdefault("mailboxes", []).append({"address": addr, "main": False, "cap": r.get("cap") or 10, "base_cap": r.get("cap") or 10,
+                                                      "settings": {}, "login": r.get("login", addr), "host": r.get("host", ""),
+                                                      "since": r.get("since", ""), "new": True})
     for m in health.get("mailboxes") or []:
         b = m.get("address")
         mine = [l for l in leads if l.get("sender") == b]
@@ -358,11 +369,11 @@ def build():
     except Exception as e:
         print(f"Send now record not merged ({type(e).__name__})")
     now = datetime.now(timezone.utc)
-    days = [(now - timedelta(days=i)).date().isoformat() for i in range(20, -1, -1)]
+    days = [(now + timedelta(hours=1) - timedelta(days=i)).date().isoformat() for i in range(20, -1, -1)]   # Lagos days
     daily = {d: {"found": 0, "sent": 0, "followups": 0, "replies": 0} for d in days}
     for l in leads:
         for field, key in (("found", "found"), ("sent_at", "sent"), ("followup_at", "followups"), ("replied_at", "replies")):
-            d = (l.get(field) or "")[:10]
+            d = _day(l.get(field)) if l.get(field) else ""
             if d in daily:
                 daily[d][key] += 1
     emailed = lambda l: l.get("status") in ("sent", "followed_up", "replied", "bounced")

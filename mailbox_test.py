@@ -42,12 +42,18 @@ def check():
         elif i == 2:
             print("MAILBOX_2_JSON: not found. It must be a Repository secret (Settings, Secrets and variables, Actions, Secrets tab), named exactly MAILBOX_2_JSON.")
     from sender import smtp_mailbox
-    lines = []
+    lines, seen = [], {}
     for addr, cfg in smtp_mailbox.load_accounts().items():
         err = smtp_mailbox.test_login(cfg, addr)
         who = f"{mask(addr)} (login {mask(cfg.get('user', addr))}, {cfg.get('host')})"
         print(f"{who}: {'logs in OK' if not err else err}")
         lines.append(f"{addr}: {'connected, login OK' if not err else 'NOT connected: ' + err}")
+        seen[addr] = {"login": cfg.get("user", addr), "host": cfg.get("host", ""), "ok": not err}
+    try:   # the dashboard lists newly connected mailboxes straight away
+        import roster
+        roster.save(seen)
+    except Exception as e:
+        print(f"mailbox list not saved ({type(e).__name__})")
     bad = [l for l in lines if "NOT connected" in l]
     digest.urgent("Mailbox check:\n" + ("\n".join(lines) or "No own-domain mailboxes found."), kind="none")
     try:

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Send now: emails the leads you pressed Send on in the dashboard, straight away, without waiting for the queue.
 
-  python send_now.py --lids 1a2b3c4d5e,6f7a8b9c0d
+  python send_now.py --lids 1a2b3c4d5e,6f7a8b9c0d [--box admin]
+
+--box picks the mailbox the first emails go from (its address, or just the part before the @). Without it, the best
+mailbox for each lead's line of work is used. Follow-ups always go from the mailbox that wrote first, in the same thread.
 
 A lead id is the first 10 characters of the SHA-1 of the lead's email (never the email itself, so it can sit in the run's
 title and logs). A waiting lead gets its first email; a lead already emailed once gets its follow-up, in the same thread,
@@ -59,6 +62,7 @@ def main():
     if not lids:
         print("No lead ids given.")
         return 1
+    want = (args[args.index("--box") + 1] if "--box" in args and args.index("--box") + 1 < len(args) else os.getenv("SEND_BOX", "")).strip().lower()
     wait_turn()
     leads, manual = o.load_leads(), load_manual()
     by = {hq_state.lid(l.get("email", "")): l for l in leads}
@@ -71,6 +75,25 @@ def main():
         return 1
     boxes = o.sending_boxes(svc, primary)
     cfg = o.box_settings(boxes, primary)
+    try:   # the dashboard lists every connected mailbox straight away
+        import roster
+        roster.save({b: {"login": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b),
+                         "host": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("host", "")} for b in boxes})
+    except Exception as e:
+        print(f"mailbox list not saved ({type(e).__name__})")
+    chosen = None
+    if want:
+        chosen = next((b for b in boxes if b == want or b.split("@")[0] == want.split("@")[0]), None)
+        if not chosen:
+            print(f"the chosen mailbox ({want.split('@')[0]}@) isn't connected")
+            digest.urgent(f"Send now: the mailbox you picked ({want.split('@')[0]}@) isn't connected, so nothing was sent.", kind="none")
+            try:
+                import notify
+                notify.push("problem", "Send now: not sent", f"The mailbox you picked ({want.split('@')[0]}@) isn't connected.", urgent=True)
+            except Exception:
+                pass
+            return 1
+        print(f"first emails go from the mailbox you picked: {o.mask(chosen)}")
     blocks = hq_state.blocked_sets(hq_state.load())
     today = o.today_key()   # the sending day runs on Lagos time
     try:   # a mailbox the bounce guard slowed today sends only a few here too
@@ -116,6 +139,8 @@ def main():
             own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]
             extra = [b for b in own if b != primary and room.get(b, 0) > 0]
             box = extra[0] if extra else (primary if primary in own or not own else own[0])
+            if chosen:
+                box = chosen   # you picked the mailbox in the dashboard
             subject, body = o.compose(l)
             follow = False
         elif status == "sent":
@@ -163,6 +188,8 @@ def main():
         json.dump(manual, open(MANUAL, "w"))
         sent.append((name, l["email"], box, follow))
         print(f"sent {'follow-up' if follow else 'first email'} to {o.mask(l['email'])} from {o.mask(box)}")
+    if chosen and room.get(chosen, 1) < 0 and chosen != primary:
+        print(f"{o.mask(chosen)} went {-room[chosen]} over its warm-up limit for today")
     lines = []
     if sent:
         lines.append("SENT NOW: " + "; ".join(f"{n} <{e}> ({'follow-up' if f else 'first email'} from {b})" for n, e, b, f in sent))

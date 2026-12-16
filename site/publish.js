@@ -51,7 +51,7 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function local(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ""; v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { return ""; } }
   function api(path, opts) {
-    var token = local("scout-dash-gh"), pw = local("scout-dash-pw");
+    var token = local("scout-dash-gh"), pw = (window.__hqPass && window.__hqPass()) || local("scout-dash-pw");
     var url = token ? "https://api.github.com/repos/" + REPO + path : "/api/gh" + path;
     var h = { Accept: "application/vnd.github+json", "Content-Type": "application/json" };
     if (token) h.Authorization = "Bearer " + token; else h["X-Dash-Pass"] = pw;
@@ -107,7 +107,23 @@
   }
 
   // optional: a free Gemini key on this device lets the AI look at the frames and fill everything in
+  // Cloudflare Workers AI (on this site, /api/ai) reads the frames first; a Gemini key saved on this device is the backup
+  var AI_BY = "";
   function aiFill(d, info, g) {
+    if (!info.frames.length) return Promise.resolve(null);
+    var list = T.map(function (t) { return t[0] + ": " + t[3]; }).join("\n");
+    var prompt = "You help publish a portfolio sample for Iffy Studio (game development, animation, 3D, AI video). Look at the frames" +
+      (info.kind === "video" ? " from a " + fmtDur(info.d) + " video" : " of an image") + ". File name: " + d.name + ". The owner's note: " + (d.note || "none") +
+      ". Pick where it belongs from this list (use the key):\n" + list + "\nReply with JSON only: {\"key\": \"...\", \"title\": \"2-5 words, what it is\", " +
+      "\"meta\": \"very short label like '15 s · Concept ad' or 'Game-ready'\", \"caption\": \"one plain sentence describing what is shown, no hype, no claims you can't see\"}";
+    var ok = function (o) { if (!o || typeof o !== "object") return null; if (!T.some(function (t) { return t[0] === o.key; })) o.key = g.key; o.title = String(o.title || g.title).slice(0, 60); o.meta = String(o.meta || "").slice(0, 40); o.caption = String(o.caption || "").slice(0, 280); return o; };
+    var pw = (window.__hqPass && window.__hqPass()) || local("scout-dash-pw");
+    var cf = pw ? fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json", "X-Dash-Pass": pw }, body: JSON.stringify({ prompt: prompt, frames: info.frames }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var o = j && ok(j.result); if (o) AI_BY = "Cloudflare AI"; return o; }).catch(function () { return null; })
+      : Promise.resolve(null);
+    return cf.then(function (o) { return o || geminiFill(d, info, g).then(function (x) { if (x) AI_BY = "Gemini"; return x; }); });
+  }
+  function geminiFill(d, info, g) {
     var key = local("scout-gemini-key"); if (!key || !info.frames.length) return Promise.resolve(null);
     var list = T.map(function (t) { return t[0] + ": " + t[3]; }).join("\n");
     var prompt = "You help publish a portfolio sample for Iffy Studio (game development, animation, 3D, AI video). Look at the frames" +
@@ -139,8 +155,7 @@
       if (info.kind === "other") { box.querySelector(".st").textContent = "This kind of file can't go on the portfolio page directly (videos and images only). It stays in the inbox for Claude."; return; }
       var g = guess(d, info);
       aiFill(d, info, g).then(function (ai) {
-        var v = ai || g, used = ai ? "Filled in by AI from the frames. Check it, then publish." : "Filled in from the file, its name and your note. Check it, then publish." +
-          (local("scout-gemini-key") ? "" : " (Add a free Gemini key below and the AI fills it in from what's actually in the video.)");
+        var v = ai || g, used = ai ? "Filled in by " + (AI_BY || "AI") + " from what's in the " + (info.kind === "video" ? "video" : "image") + ". Check it, then publish." : "Filled in from the file, its name and your note (the AI couldn't look at it this time). Check it, then publish.";
         var opts = T.filter(function (t) { return !(t[7] && info.kind !== "image"); }).map(function (t) { return "<option value=\"" + t[0] + "\"" + (t[0] === v.key ? " selected" : "") + ">" + esc(t[3]) + "</option>"; }).join("");
         box.innerHTML = "<h4>Review and publish: " + esc(d.name.replace(/^\d{4}-\d{2}-\d{2}-/, "")) + "</h4>" +
           (info.frames.length ? "<div class=\"fr\">" + info.frames.map(function (f) { return "<img src=\"" + f + "\" alt=\"\">"; }).join("") + "</div>" : "") +
@@ -152,7 +167,7 @@
           "<label style=\"display:flex;gap:8px;align-items:center\"><input type=\"checkbox\" data-f=\"first\" checked style=\"width:auto\"> Show it first in its section</label>" +
           (window.__hqUnlock ? "<label>This sample is for a pitch on hold (optional)<select data-f=\"unlock\"><option value=\"\">No</option>" + window.__hqUnlock.options().map(function (o) { return "<option value=\"" + esc(o[0]) + "\">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>" : "") +
           "<div class=\"row\"><button class=\"btn primary\" type=\"button\" data-a=\"pub\">Publish to my portfolio</button><button class=\"btn\" type=\"button\" data-a=\"skip\">Not now</button></div>" +
-          "<details><summary class=\"st\" style=\"cursor:pointer\">AI filling (free Gemini key)</summary><p class=\"st\">Get a free key at aistudio.google.com (Get API key). It's kept on this device only.</p>" +
+          "<details><summary class=\"st\" style=\"cursor:pointer\">Backup AI (optional Gemini key)</summary><p class=\"st\">Cloudflare AI reads your samples already. A free Gemini key (aistudio.google.com, Get API key) is only used if Cloudflare can't. It's kept on this device only.</p>" +
           "<div class=\"row\"><input data-f=\"gkey\" type=\"password\" placeholder=\"Gemini API key\" style=\"flex:1\"><button class=\"btn sm\" type=\"button\" data-a=\"gsave\">Save</button></div></details>" +
           "<div class=\"st\" data-f=\"status\"></div>";
         box.addEventListener("click", function (e) {
