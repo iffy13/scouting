@@ -6,3 +6,8 @@ compatibility_date = "2025-01-01"
 
 [ai]
 binding = "AI"
+
+# Portfolio view counter (functions/api/hit.js and views.js): one small record per day, kept about a year.
+[[kv_namespaces]]
+binding = "VIEWS"
+id = "efdb8843dcd44af7b4190341ab356ce2"

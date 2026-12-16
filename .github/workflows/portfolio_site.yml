@@ -114,9 +114,13 @@ jobs:
           # The secure link (functions/api/gh) needs two secrets on the Cloudflare project. They are copied from GitHub secrets on every deploy.
           if [ -n "$DASH_GH_TOKEN" ]; then printf %s "$DASH_GH_TOKEN" | npx --yes wrangler@3 pages secret put GH_TOKEN --project-name iffy-portfolio; else echo "DASH_GH_TOKEN is not set: the dashboard secure link stays off"; fi
           if [ -n "$DASHBOARD_PASSWORD" ]; then printf %s "$DASHBOARD_PASSWORD" | npx --yes wrangler@3 pages secret put DASHBOARD_PASSWORD --project-name iffy-portfolio; fi
-          # wrangler.toml switches on Workers AI (functions/api/ai.js reads uploaded samples). If Cloudflare refuses it, deploy without it.
-          npx --yes wrangler@3 pages deploy site --project-name iffy-portfolio --branch main --commit-dirty=true \
-            || { echo "::warning::deploy with the AI binding failed: deploying without it"; mv wrangler.toml wrangler.toml.off; npx --yes wrangler@3 pages deploy site --project-name iffy-portfolio --branch main --commit-dirty=true; }
+          # wrangler.toml switches on Workers AI (functions/api/ai.js reads uploaded samples) and the view counter store
+          # (functions/api/hit.js). If Cloudflare refuses the counter store, deploy with AI only; if it refuses that too, plain.
+          deploy() { npx --yes wrangler@3 pages deploy site --project-name iffy-portfolio --branch main --commit-dirty=true; }
+          deploy || { echo "::warning::deploy with the view counter failed: deploying without it"; python3 - <<'PY'
+          import re; p = "wrangler.toml"; s = open(p).read(); open(p, "w").write(re.sub(r"\n# Portfolio view counter.*", "\n", s, flags=re.S))
+          PY
+          deploy; } || { echo "::warning::deploy with the AI binding failed: deploying without it"; mv wrangler.toml wrangler.toml.off; deploy; }
       - name: Check portfolio.iffystudio.site is serving this version
         # Fails the run (red) when the domain is behind, so a stale site can never look like a success.
         run: |

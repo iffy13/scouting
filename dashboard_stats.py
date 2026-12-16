@@ -44,30 +44,33 @@ def gc_get(path):
     return json.load(urllib.request.urlopen(req, timeout=25))
 
 
+def views_get(days=30):
+    """Portfolio views counted on the site itself (functions/api/views.js), read with the dashboard password."""
+    site = os.getenv("PORTFOLIO_URL", "https://portfolio.iffystudio.site").rstrip("/")
+    req = urllib.request.Request(f"{site}/api/views?days={days}", headers={"X-Dash-Pass": os.getenv("DASHBOARD_PASSWORD", ""),
+                                                                          "User-Agent": "dashboard-build"})
+    return json.load(urllib.request.urlopen(req, timeout=25))
+
+
 def portfolio(leads):
-    """Page views from GoatCounter, and which leads opened your samples (matched by the r= code in their link)."""
-    if not (os.getenv("GOATCOUNTER_CODE") and os.getenv("GOATCOUNTER_TOKEN")):
+    """Page views counted on the portfolio site itself, and which leads opened your samples (the r= code in their link)."""
+    if not os.getenv("DASHBOARD_PASSWORD"):
         return {"configured": False}
     import hashlib
-    now = datetime.now(timezone.utc)
-    q = f"start={(now - timedelta(days=30)).date().isoformat()}&end={now.date().isoformat()}"
     out = {"configured": True, "error": ""}
     try:
-        total = gc_get(f"stats/total?{q}")
-        out["views_30d"] = total.get("total", 0)
-        out["daily"] = [{"day": s.get("day"), "views": s.get("daily", 0)} for s in total.get("stats", [])][-21:]
+        v = views_get(30)
     except Exception as e:
-        out["error"] = f"totals: {type(e).__name__}"
+        return {"configured": True, "error": f"views: {type(e).__name__}", "views_30d": 0, "daily": [], "pages": [], "opened_by": [],
+                "leads_opened": 0, "countries": [], "referrers": []}
+    out["views_30d"] = v.get("total", 0)
+    out["daily"] = (v.get("daily") or [])[-21:]
     pages, opened = Counter(), Counter()
-    try:
-        for h in gc_get(f"stats/hits?{q}&limit=200").get("hits", []):
-            path, n = h.get("path", ""), int(h.get("count", 0) or 0)
-            page, _, ref = path.partition("?r=")
-            pages[page or "/"] += n
-            if ref:
-                opened[(ref[:7], page)] += n
-    except Exception as e:
-        out["error"] += f" pages: {type(e).__name__}"
+    for page, n in v.get("pages") or []:
+        pages[page] += n
+    for key, n in v.get("opened") or []:
+        ref, _, page = key.partition("|")
+        opened[(ref, page)] += n
     by_ref = {hashlib.sha1((l.get("email") or "").strip().lower().encode()).hexdigest()[:7]: l for l in leads if l.get("email")}
     import lead_report
     rows = []
@@ -79,12 +82,8 @@ def portfolio(leads):
     out["pages"] = pages.most_common(12)
     out["opened_by"] = rows[:40]
     out["leads_opened"] = len({r["name"] for r in rows})
-    for name, key in (("countries", "stats/locations"), ("referrers", "stats/toprefs")):
-        try:
-            out[name] = [[s.get("name") or s.get("id") or "?", s.get("count", 0)] for s in gc_get(f"{key}?{q}&limit=10").get("stats", [])]
-        except Exception as e:
-            out[name] = []
-            out["error"] += f" {name}: {type(e).__name__}"
+    out["countries"] = [[c or "?", n] for c, n in (v.get("countries") or [])[:10]]
+    out["referrers"] = [[r, n] for r, n in (v.get("refs") or [])[:10]]
     return out
 
 
@@ -128,7 +127,7 @@ def alerts(stats, health, now):
         a.append(["low", "Set up the daily spam test", "Make a fresh Gmail with an app password and add it as the SPAM_TEST_INBOX_JSON secret. See Health."])
     port = stats.get("portfolio") or {}
     if port.get("configured") is False:
-        a.append(["low", "Portfolio views are not set up yet", "Create a free GoatCounter site, put its code in site/config.js, and add GOATCOUNTER_CODE and GOATCOUNTER_TOKEN secrets."])
+        a.append(["low", "Portfolio views can't be read", "The dashboard build couldn't read the view counter on the portfolio site."])
     return a
 
 

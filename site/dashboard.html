@@ -897,14 +897,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     <!-- PORTFOLIO -->
     <section data-panel="portfolio" hidden>
       <div id="port-off" class="card" hidden>
-        <h3>Portfolio tracking isn't switched on yet</h3>
-        <p class="muted">Every email already carries a private code in its sample link, so once this is on you'll see which leads opened your samples.</p>
-        <ol class="steps">
-          <li>Make a free account at <a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com</a>. The site code you choose (for example <code>iffystudio</code>) becomes <code>iffystudio.goatcounter.com</code>.</li>
-          <li>In GoatCounter, open Settings, API, create a token with "Read statistics".</li>
-          <li>In GitHub, Settings, Secrets and variables, Actions, add the secrets <code>GOATCOUNTER_CODE</code> (the site code) and <code>GOATCOUNTER_TOKEN</code> (the token).</li>
-          <li>Tell Claude the site code so it goes into the portfolio pages.</li>
-        </ol>
+        <h3>Portfolio views</h3>
+        <p class="muted">Views are counted on your own site (no GoatCounter needed). They show here after the next dashboard refresh.</p>
       </div>
       <div id="port-on" hidden>
         <div class="grid kpis" id="port-kpis"></div>
