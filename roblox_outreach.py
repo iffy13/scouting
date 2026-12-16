@@ -259,6 +259,10 @@ OFFER = ["I make Roblox thumbnails and edits for channels around your size.",
 THUMB_OPEN = ["Came across \"{title}\" today. In my opinion the thumbnail doesn't show off the video as well as it could.",
               "Found your channel through \"{title}\". The thumbnail could do more for it, I think.",
               "Ran into \"{title}\" earlier today. I think the thumbnail is holding that video back a bit."]
+ANIM_CREATOR_OFFER = [   # gaming creators who post often (your idea, 16 Dec): animation helps them build the channel
+    "I make animated intros, VS intros and short animated clips for gaming channels, the kind that make a channel recognisable from the first second.",
+    "My team and I make animated intros, VS intros and short animated clips for gaming channels that post a lot, so every video opens with something people remember.",
+]
 THUMB_OFFER = ["I make Roblox thumbnails, and I have a few ideas for that one.",
                "I make Roblox thumbnails and could show you what I'd change."]
 FORUM_SUBJECTS = ["your post", "about your post", "saw your post", "quick question about your post"]
@@ -295,6 +299,43 @@ def gaming_ready():
     return sum(1 for w in works if (w.get("game") or "").lower() in ("fortnite", "valorant", "gaming")) >= 3
 
 
+# Pitches with no matching sample in the portfolio yet (checked 16 Dec): those leads wait, still saved, until you add the
+# sample and the name comes off this list. Override with the HOLD_PITCHES variable (comma separated, "none" to hold nothing).
+HOLD_PITCHES = {x.strip() for x in (os.getenv("HOLD_PITCHES") or
+                "fivem,uefn,discord,mc_server,edu,real estate,app,software,course,fitness,podcast,hotel,local business,book,event").split(",")
+                if x.strip() and x.strip().lower() != "none"}
+
+
+def held_pitch(lead):
+    """The reason a lead waits for a sample (its line of work, or its kind of business for AI video), or ""."""
+    n = (lead.get("niche") or "").lower()
+    if n in HOLD_PITCHES:
+        return n
+    if (lead.get("source") == "mc_server_list" or kind_of(lead) == "SERVER") and "mc_server" in HOLD_PITCHES:
+        return "mc_server"
+    if kind_of(lead) == "EDU" and "edu" in HOLD_PITCHES:
+        return "edu"
+    if n == "aivideo":
+        c = pitch_category(lead)
+        if c in HOLD_PITCHES:
+            return c
+    return ""
+
+
+def pitch_category(lead):
+    """The kind of business the email pitches (AI video): the saved one only when the name and address confirm it,
+    exactly as the email decides, so the link shows the same thing the email talks about."""
+    cat = lead.get("category", "")
+    if lead.get("niche") != "aivideo" or not cat:
+        return cat
+    try:
+        import niche3d
+        name = site_name(lead)[0] if str(lead.get("source", "")).startswith("3d_") else (clean_name(lead) or "")
+        return niche3d.category_for(name, lead.get("url", ""), cat)
+    except Exception:
+        return cat
+
+
 def link_for(lead):
     """The portfolio page, and the spot on it, that matches what this email offers: animation work for an animation request, the game
     development page for a development pitch, the 3D models for a model request (see portfolio_pages.py)."""
@@ -304,7 +345,8 @@ def link_for(lead):
     post_type = lead.get("post_type")
     if lead.get("source") == "forum" and post_type in ("", None):
         post_type = "DEV"          # a forum lead with no clear request is a development pitch
-    page, anchor = page_for(niche=lead.get("niche") or "roblox", post_type=post_type, kind=kind_of(lead), source=lead.get("source"), gaming_ready=gaming_ready())
+    page, anchor = page_for(niche=lead.get("niche") or "roblox", post_type=post_type, kind=kind_of(lead), source=lead.get("source"),
+                            gaming_ready=gaming_ready(), category=pitch_category(lead))
     ref = lead_ref(lead.get("email", ""))
     return url(PORTFOLIO, page, anchor, ref if ref and TRACK_LINKS else "")
 
@@ -765,6 +807,9 @@ def compose_small(lead):
     offer = r.choice(OFFER_T) if title and r.random() < 0.7 else r.choice(OFFER)
     if title and lead.get("thumb_weak"):  # their own latest thumbnails scored plain: say so, and offer to redo one
         opener, offer = r.choice(THUMB_OPEN), r.choice(THUMB_OFFER)
+    from portfolio_pages import ANIM_CREATOR_NICHES
+    if lead.get("source") == "youtube_daily" and (lead.get("niche") or "") in ANIM_CREATOR_NICHES:
+        offer = r.choice(ANIM_CREATOR_OFFER)   # regular posters building a channel: animation makes it recognisable
     lines = [_fill(r.choice(["Hey {name},", "Hi {name},", "Yo {name},", "Hey,"]), name), "", opener + " " + offer + " " + r.choice(ASK)]
     lines += ["", r.choice(["Cheers,", "Thanks,", ""]) + ("\n" if True else "") + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
@@ -2114,11 +2159,15 @@ def run():
         from roblox_scout import skip_market
     except Exception:
         skip_market = lambda c, t="", e="": False
-    kept = []
+    kept, held_no_sample = [], {}
     for l in fresh:
         e = (l.get("email") or "").lower()
         if l.get("lang") in ("de", "ko") or (l.get("country") or "").upper() in ("DE", "AT", "KR") or e.endswith((".de", ".at", ".kr")):
             l["status"], l["skip_reason"] = "skipped", "email law (Germany, Austria, Korea need prior consent)"
+            continue
+        why = held_pitch(l)
+        if why and l.get("source") != "forum":   # people who posted a job asked for it themselves: never held
+            held_no_sample[why] = held_no_sample.get(why, 0) + 1
             continue
         if str(l.get("source", "")).startswith("3d_") and (LIST_PAGE.search(clean_name(l) or l.get("channel", "")) or
                                                            (l.get("source") == "3d_aivideo" and unclear_business(l))):
@@ -2128,8 +2177,10 @@ def run():
             l["status"], l["skip_reason"] = "skipped", "market"
         else:
             kept.append(l)
+    if held_no_sample:   # they stay waiting and go out once the portfolio has a matching sample (remove them from HOLD_PITCHES)
+        print("held until the portfolio has a matching sample: " + ", ".join(f"{k} {v}" for k, v in sorted(held_no_sample.items(), key=lambda x: -x[1])))
     if len(kept) < len(fresh):
-        print(f"{len(fresh) - len(kept)} leads skipped by market")
+        print(f"{len(fresh) - len(kept)} leads skipped by market or held")
     fresh = kept
     off = sources_off()
     if off:

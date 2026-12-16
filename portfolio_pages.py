@@ -16,14 +16,23 @@ import re
 import sys
 
 GAMING = ("fortnite", "valorant", "gaming")
+# AI video: the section of ai-video.html closest to what each kind of business sells
+AIV_SECTION = {"drinks": "drinks", "food": "drinks", "restaurant": "drinks", "holiday shop": "drinks",
+               "tech": "spots", "product launch": "spots", "app": "spots", "software": "spots",
+               "music": "vertical", "book": "stories", "channel": "cinematic", "event": "cinematic", "hotel": "cinematic"}
+# Small creators who post very regularly and make game videos get the animation pitch (intros, VS intros, short clips)
+ANIM_CREATOR_NICHES = ("gaming", "roblox", "minecraft", "fortnite", "valorant")
 
 
-def page_for(niche="roblox", post_type=None, kind=None, source=None, gaming_ready=False):
-    """Returns (page, anchor). niche = the game or topic, post_type = what a forum poster asked for, kind = the lead type, source = where it was found."""
+def page_for(niche="roblox", post_type=None, kind=None, source=None, gaming_ready=False, category=""):
+    """Returns (page, anchor). niche = the game or topic, post_type = what a forum poster asked for, kind = the lead type, source = where it was found,
+    category = the kind of business (AI video leads)."""
     niche = (niche or "roblox").lower()
     # the line of work decides first: AI video, VTubers and characters, 3D products and minis, then development
     if niche == "aivideo":
-        return "ai-video.html", ""
+        return "ai-video.html", AIV_SECTION.get(category or "", "ugc")
+    if source == "youtube_daily" and niche in ANIM_CREATOR_NICHES:
+        return "animation.html", "videos"
     if niche in ("vtuber", "characters"):
         return "characters.html", "models"
     if niche in ("minis", "product"):
@@ -57,6 +66,7 @@ OFFER_PAGES = [
     (r"\bminiatures?\b|\bSTLs?\b", ("3d.html", "minis")),
     (r"\bLuau\b|\bscripting\b|game systems|game development|Roblox development|FiveM|UEFN|Discord bots?|\bplugins?\b|outside dev team|dev team", ("dev.html", "games")),
     (r"\bcapsule art\b|\bkey art\b|Steam capsule|game trailers?\b", ("steam.html", "trailers")),
+    (r"animated intros?, VS intros?|animated clips for gaming", ("animation.html", "videos")),
 ]
 
 
@@ -82,7 +92,14 @@ def _selftest():
         (dict(niche="roblox", post_type="BUILD"), ("dev.html", "games")),
         (dict(niche="roblox", post_type="DEV"), ("dev.html", "games")),
         (dict(niche="roblox", post_type="MODEL"), ("characters.html", "models")),
-        (dict(niche="aivideo", kind="THREED", source="3d_aivideo"), ("ai-video.html", "")),
+        (dict(niche="aivideo", kind="THREED", source="3d_aivideo"), ("ai-video.html", "ugc")),
+        (dict(niche="aivideo", category="drinks"), ("ai-video.html", "drinks")),
+        (dict(niche="aivideo", category="music"), ("ai-video.html", "vertical")),
+        (dict(niche="aivideo", category="book"), ("ai-video.html", "stories")),
+        (dict(niche="aivideo", category="channel", source="youtube_daily"), ("ai-video.html", "cinematic")),
+        (dict(niche="aivideo", category="tech"), ("ai-video.html", "spots")),
+        (dict(niche="gaming", source="youtube_daily"), ("animation.html", "videos")),
+        (dict(niche="roblox", source="youtube_daily"), ("animation.html", "videos")),
         (dict(niche="characters", kind="THREED"), ("characters.html", "models")),
         (dict(niche="vtuber", post_type="DEV"), ("characters.html", "models")),
         (dict(niche="roblox", kind="STUDIO"), ("dev.html", "games")),
@@ -94,7 +111,7 @@ def _selftest():
         (dict(niche="product"), ("3d.html", "product")),
         (dict(niche="unreal"), ("steam.html", "trailers")),
         (dict(niche="roblox", source="steam"), ("steam.html", "trailers")),
-        (dict(niche="aivideo"), ("ai-video.html", "")),
+        (dict(niche="aivideo"), ("ai-video.html", "ugc")),
         (dict(niche="roblox", kind="UGC"), ("animation.html", "videos")),
         (dict(niche="roblox", kind="EDU"), ("animation.html", "videos")),
         (dict(niche="fortnite", gaming_ready=True), ("gaming.html", "")),
