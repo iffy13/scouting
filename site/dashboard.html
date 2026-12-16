@@ -482,6 +482,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .learnrow .bar { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; } .learnrow .bar i { display: block; height: 100%; background: var(--good); }
 .btn.icon-x { width: 34px; padding-left: 0; padding-right: 0; justify-content: center; color: var(--mute); }
 .btn.icon-x:hover { color: var(--bad); border-color: var(--bad); }
+.price-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 70px; gap: 8px; align-items: end; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.price-row b { font-size: 14px; } .price-row small { display: block; color: var(--mute); font-size: 12px; }
+.price-row input { margin: 0; }
 .score { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; }
 details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; }
 details.fold > summary::-webkit-details-marker { display: none; }
@@ -1032,6 +1035,18 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         </div>
 
         <div class="card" style="margin-top:14px">
+          <details class="fold" id="price-fold"><summary><h2>Your prices</h2><span class="muted" id="price-count"></span></summary>
+          <p style="margin-top:0">When someone asks "how much?", the Inbox writes the quote for you from these: the services that fit them, your starting price, how long it takes and how you get paid. Leave a price empty to leave that service out.</p>
+          <div id="price-list"></div>
+          <div class="form-grid" style="margin-top:10px">
+            <div class="field"><label for="pay-methods">How clients pay you</label><input id="pay-methods" type="text" placeholder="PayPal, Wise or bank transfer"></div>
+            <div class="field"><label for="pay-upfront">Paid up front (%)</label><input id="pay-upfront" type="number" min="0" max="100" step="5" placeholder="50"></div>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="price-save">Save prices</button></div>
+          <div class="log" id="price-log"></div>
+          </details>
+        </div>
+        <div class="card" style="margin-top:14px">
           <details class="fold" id="tpl-fold"><summary><h2>Quick replies</h2><span class="muted" id="tpl-count"></span></summary>
           <p style="margin-top:0">Ready answers you can drop into a reply from any Inbox card. Use <code>{first}</code> for their first name, <code>{name}</code> for their channel or studio, <code>{niche}</code> and <code>{portfolio}</code>. Fill in anything in [brackets] once, here.</p>
           <div id="tpl-list"></div>
@@ -1422,6 +1437,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
     renderSpamTest(s.spamtest);
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
+    drawPrices();
     drawPush();
     try { renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
@@ -1560,7 +1576,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       if (stage === "paid" && !dealOf(lid).price) setTimeout(() => { const pr = card.querySelector(".price"); pr && pr.focus(); toast("Add the price so it counts in your revenue", "warn"); }, 200);
     }
     if (tp) {
-      const ta = card.querySelector(".qr-text"), text = fillTpl((tpls()[+tp.dataset.tpl] || {}).text || "", m);
+      const tpl = tpls()[+tp.dataset.tpl] || {}, ta = card.querySelector(".qr-text");
+      const text = tpl.cat === "price" && quoteFor(m) ? quoteFor(m) : fillTpl(tpl.text || "", m);
       ta.value = text; card.querySelector(".qr-warn").hidden = !/\[[^\]]+\]/.test(text);
       ta.style.height = "auto"; ta.style.height = Math.min(420, ta.scrollHeight + 4) + "px";
     }
@@ -1695,7 +1712,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const FREE_MAIL = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|icloud|me|mac|aol|proton|protonmail|pm|gmx|mail|yandex|qq|163|zoho)\./i;
   const DEFAULT_TPLS = [   // cat = what the reply answers; the Inbox suggests the matching one
     { cat: "price", name: "Prices", text: "Hi {first},\n\nThanks for asking. It depends on the scope, but to give you an idea:\n- [SERVICE 1]: from [PRICE]\n- [SERVICE 2]: from [PRICE]\n- Bigger projects: a fixed quote, paid in milestones\n\nTell me what you need and your deadline, and I'll send an exact quote today.\n\nSamuel" },
-    { cat: "samples", name: "More work", text: "Hi {first},\n\nHere's the work closest to what you're doing: {page}\n\nHappy to share more, or do a short sample for your project so you can judge the quality first.\n\nSamuel" },
+    { cat: "samples", name: "More work", text: "Hi {first},\n\nHere's the work closest to what you're doing: {page}\n\nHappy to share more of what we've made, or talk through what you have in mind.\n\nSamuel" },
     { cat: "yes", name: "Let's get started", text: "Hi {first},\n\nGreat! To give you an exact quote I just need:\n1. What you want made (references help)\n2. Your deadline\n3. Your budget range\n\nI'll come back with a price and a timeline, usually the same day.\n\nSamuel" },
     { cat: "time", name: "Timeline", text: "Hi {first},\n\nMost jobs like this take [DAYS] days. Bigger projects are split into milestones, with something you can see or test at each one. I can usually start within [START] days.\n\nWhat's your deadline?\n\nSamuel" },
     { cat: "payment", name: "How payment works", text: "Hi {first},\n\nI work in milestones: [PERCENT]% to start, the rest when you're happy with the result. I accept [PAYMENT METHODS]. You see progress at every step, so there are no surprises.\n\nSamuel" },
@@ -1843,11 +1860,64 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const gmailBase = m => m.from_box ? `https://mail.google.com/mail/u/${encodeURIComponent(m.from_box)}/` : "https://mail.google.com/mail/";
   const pageFor = m => ({ vtuber: "characters.html", characters: "characters.html", minis: "3d.html", product: "3d.html", unreal: "steam.html",
     aivideo: "ai-video.html", minecraft: "minecraft.html" })[m.niche] || "dev.html";
+  /* ---------- your prices, and quotes written from them ---------- */
+  const SERVICES = [   // key, name, what the price is for, default delivery days
+    ["thumbnail", "Thumbnails", "per thumbnail", 2], ["animation", "Animation", "per clip, like an intro, combat or VFX", 4],
+    ["trailer", "Game trailer", "per trailer", 7], ["storeart", "Steam store-art set", "capsules, hero and logo", 5],
+    ["dev", "Game development", "per system or feature", 7], ["character", "3D character", "modelled, textured and rigged", 7],
+    ["vtuber", "VTuber model", "rigged, ready to stream", 10], ["aivideo", "AI video ad", "per 15-30 s video", 4],
+    ["product3d", "3D product render", "per product, 3 angles", 3], ["minis", "Miniature sculpt", "per print-ready model", 5],
+  ];
+  const SERVICES_FOR = m => {   // what fits this person, most likely first
+    const n = m.niche || "", src = String(m.source || "").toLowerCase();
+    if (n === "aivideo") return ["aivideo"];
+    if (n === "vtuber") return ["vtuber", "character"];
+    if (n === "characters") return ["character", "animation"];
+    if (n === "minis") return ["minis"];
+    if (n === "product") return ["product3d", "aivideo"];
+    if (n === "unreal" || /steam|kickstarter/.test(src)) return ["trailer", "storeart"];
+    if (["fivem", "uefn", "discord"].includes(n) || /studio|agency|hiring|forum|game/.test(src)) return ["dev", "animation"];
+    if (/small creator|youtube/.test(src)) return ["animation", "thumbnail"];
+    return ["thumbnail", "animation"];
+  };
+  const priceCfg = () => HQ.prices || {};
+  function quoteFor(m) {
+    const p = priceCfg(), items = (p.items || {}), cur = HQ.currency || "$";
+    const rows = SERVICES_FOR(m).map(k => [k, SERVICES.find(s => s[0] === k), items[k] || {}]).filter(([, s, v]) => s && v.price);
+    if (!rows.length) return "";
+    const first = (String(m.name || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim().split(/\s+/)[0]) || "there";
+    const lines = rows.map(([, s, v]) => `- ${s[1]}, ${s[2]}: from ${cur}${v.price}, ready in about ${v.days || s[3]} days`);
+    const up = Number(p.upfront), pay = (p.methods || "").trim();
+    return `Hi ${first},\n\nThanks for asking. To give you an idea:\n${lines.join("\n")}\n\n`
+      + (up ? `Payment is ${up}% to start and the rest when you're happy with it${pay ? `, by ${pay}` : ""}.` : pay ? `I take payment by ${pay}.` : "")
+      + `\n\nTell me what you need and your deadline, and I'll send an exact quote today. Some of our work is here: ${PORTFOLIO_URL}/${pageFor(m)}\n\nSamuel`;
+  }
+  function drawPrices() {
+    if (!$("price-list")) return;
+    const items = priceCfg().items || {}, cur = HQ.currency || "$";
+    $("price-list").innerHTML = SERVICES.map(([k, name, unit, days]) => `<div class="price-row" data-svc="${k}"><div><b>${esc(name)}</b><small>${esc(unit)}</small></div>
+      <label class="field" style="margin:0"><small>From (${esc(cur)})</small><input type="number" min="0" step="5" data-p="price" value="${esc(items[k] && items[k].price || "")}" placeholder="–"></label>
+      <label class="field" style="margin:0"><small>Days</small><input type="number" min="1" max="90" data-p="days" value="${esc(items[k] && items[k].days || "")}" placeholder="${days}"></label></div>`).join("");
+    $("pay-methods").value = priceCfg().methods || ""; $("pay-upfront").value = priceCfg().upfront ?? "";
+    const n = Object.values(items).filter(v => v && v.price).length;
+    $("price-count").textContent = n ? `${n} priced` : "not set";
+  }
+  $("price-save").addEventListener("click", async () => {
+    const items = {};
+    document.querySelectorAll("#price-list [data-svc]").forEach(r => { const pr = parseFloat(r.querySelector('[data-p="price"]').value), d = parseInt(r.querySelector('[data-p="days"]').value, 10);
+      if (pr > 0) items[r.dataset.svc] = { price: pr, ...(d > 0 ? { days: d } : {}) }; });
+    const up = parseInt($("pay-upfront").value, 10);
+    const ok = await saveHQ(h => { h.prices = { items, methods: $("pay-methods").value.trim(), upfront: up >= 0 && up <= 100 ? up : null }; }, "Prices saved");
+    $("price-log").className = ok ? "log ok" : "log bad"; $("price-log").textContent = ok ? `Saved. "How much?" replies now get a quote with these.` : "Couldn't save. Try again.";
+    drawPrices(); drawInbox();
+  });
+
   // a ready draft: the quick reply that matches what they asked, with their name and the right portfolio page filled in
   function draftFor(m, asks, order) {
     if (!order.length || asks.includes("stop") || doneSet().has(m.email)) return "";
     const best = order[0][0];
     if (!(best.cat && asks.includes(best.cat))) return "";
+    if (best.cat === "price" && quoteFor(m)) return esc(quoteFor(m));   // a real quote from your price list
     return esc(fillTpl(best.text || "", m));
   }
   function qrHTML(m) {
@@ -1859,7 +1929,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       ${asks.includes("later") ? `<div class="stopnote" style="--sc:var(--accent)">They said later. <button class="btn sm" type="button" data-fu="edit">🔔 Follow up later</button></div>` : ""}
       <div class="tpls">${order.map(([t, i]) => `<button class="btn sm${t.cat && asks.includes(t.cat) ? " suggest" : ""}" type="button" data-tpl="${i}">${t.cat && asks.includes(t.cat) ? "✦ " : ""}${esc(t.name || "Reply " + (i + 1))}</button>`).join("")}</div>
       <textarea class="qr-text" placeholder="Pick a quick reply above, or write your own" aria-label="Reply text">${draftFor(m, asks, order)}</textarea>
-      ${draftFor(m, asks, order) ? `<p class="hint">✦ Draft ready from your "${esc(order[0][0].name)}" reply. Check it, then Send.</p>` : ""}
+      ${draftFor(m, asks, order) ? `<p class="hint">✦ ${order[0][0].cat === "price" && quoteFor(m) ? "Quote written from your prices" : `Draft ready from your "${esc(order[0][0].name)}" reply`}. Check it, then Send.</p>`
+        : asks.includes("price") && !quoteFor(m) ? `<p class="hint">Add your prices in Controls, Your prices, and price questions get a ready quote.</p>` : ""}
       <p class="hint qr-warn" hidden>Some [brackets] still need filling in. Edit them once in Controls, Quick replies.</p>
       ${m.lang && m.lang !== "English" ? `<p class="hint">They wrote in ${esc(m.lang)}. Translate your reply before sending (paste it to Claude).</p>` : ""}
       <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-sendreply="1">Send reply</button>
