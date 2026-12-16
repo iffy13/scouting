@@ -171,7 +171,20 @@ def main():
     for n, why in failed:
         print(f"not sent: {why}")
     if lines:
-        digest.urgent("\n".join(lines))
+        digest.urgent("\n".join(lines), kind="none")
+    # phone notification: this Send now batch is done, with how many went out and from which mailbox
+    try:
+        import notify
+        total = len(sent) + len(failed)
+        boxes = {}
+        for _, _, b, _ in sent:
+            boxes[b.split("@")[0] + "@"] = boxes.get(b.split("@")[0] + "@", 0) + 1
+        title = f"Send now done: {len(sent)} of {total} sent" if total > 1 else ("Send now done: sent" if sent else "Send now: not sent")
+        body = (" · ".join(f"{k} {v}" for k, v in boxes.items()) + (". " if boxes else "")) + \
+            (f"{len(failed)} not sent: " + "; ".join(f"{n}: {why}" for n, why in failed[:3]) + ("…" if len(failed) > 3 else "") if failed else "All went out.")
+        notify.push("sending", title, body, tag="sendnow-" + os.getenv("GITHUB_RUN_ID", "local"), urgent=True)
+    except Exception as e:
+        print(f"send-now notification skipped ({type(e).__name__})")
     return 0 if sent and not failed else (2 if sent else 1)   # 2: some sent, some not (Telegram lists which)
 
 
