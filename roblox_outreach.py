@@ -1262,10 +1262,43 @@ def typo_domain(email):
     return any(dist(dom, p) == 1 for p in MAIN_PROVIDERS)
 
 
+ROLE_LOCAL = re.compile(r"^(no-?reply|do-?not-?reply|donotreply|mailer-daemon|postmaster|hostmaster|webmaster|abuse|privacy|"
+                        r"legal|dmca|copyright|unsubscribe|bounces?|returns?|refunds?|billing|invoices?|accounts?payable|"
+                        r"orders?|shipping|careers|jobs|recruit(ing|ment)?|hr|root|admin|test|example|email|user|name|"
+                        r"yourname|your\.?email|firstname|first\.last)$", re.I)
+JUNK_DOMAIN = re.compile(r"(^|\.)(example\.(com|org|net)|domain\.com|email\.com|yourdomain\.\w+|yoursite\.\w+|mysite\.com|"
+                         r"sentry\.io|wixpress\.com|sentry\.wixpress\.com|godaddy\.com|squarespace\.com|shopify\.com|"
+                         r"myshopify\.com|mailchimp\.com|sendgrid\.net|wordpress\.com|wix\.com|weebly\.com|"
+                         r"placeholder\.\w+|test\.com|sample\.com)$", re.I)
+
+
+def address_problem(email_addr):
+    """Why an address shouldn't be emailed, from the address alone (free, no network), or "".
+    Catches what bounced or wasted emails before: scraped junk, platform addresses, addresses that reach no person."""
+    e = (email_addr or "").strip().lower()
+    if e.count("@") != 1:
+        return "not an email address"
+    local, dom = e.split("@")
+    if re.search(r"\.(png|jpe?g|gif|webp|svg|css|js|ico|pdf)$", dom) or re.search(r"@\d+x\.", e):
+        return "scraped from an image or file name, not an address"
+    if re.fullmatch(r"[0-9a-f]{20,}", local) or "%" in e or "u003" in e or "\\" in e:
+        return "scraped code, not an address"
+    if JUNK_DOMAIN.search(dom):
+        return "a placeholder or website-builder address, not the business"
+    if ROLE_LOCAL.match(local):
+        return "an address that reaches no person (no-reply, billing, legal...)"
+    if len(local) > 40 or ".." in e or local.startswith(".") or local.endswith("."):
+        return "malformed address"
+    return ""
+
+
 def verify_address(lead):
     """(ok, reason). Syntax, disposable domains and a DNS mail check always; MillionVerifier too when its key is
     set, and then only addresses it calls valid are emailed. The verdict is kept on the lead."""
     global _verifier
+    prob = address_problem(lead.get("email", ""))
+    if prob:
+        return False, prob
     if typo_domain(lead.get("email", "")):
         return False, "mistyped provider domain"
     free = (lead.get("email") or "").split("@")[-1].lower() in FREE_DOMAINS

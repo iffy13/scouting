@@ -1237,6 +1237,12 @@ def usable_email(email, site_host=""):
     e = (email or "").strip().lower()
     if not STRICT_EMAIL.match(e) or ROLE_SKIP.match(e) or BAD_EMAIL.search(e):
         return False
+    try:   # the same free checks the sending run makes: scraped junk, placeholders, addresses that reach no person
+        from roblox_outreach import address_problem
+        if address_problem(e):
+            return False
+    except Exception:
+        pass
     domain = e.split("@", 1)[1]
     if domain in FREE_MAIL:
         return True
