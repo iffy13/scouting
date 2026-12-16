@@ -74,6 +74,7 @@ def main():
   }});
 }})();
 </script>
+<script src="publish.js" defer></script>
 </body>
 </html>
 '''

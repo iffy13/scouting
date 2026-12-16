@@ -241,6 +241,29 @@ def learning(leads):
     return out
 
 
+def activity(leads):
+    """Everything that happened today (Lagos day), newest first: first emails and follow-ups (which mailbox, who),
+    replies, bounces, and how many leads were scouted from each source."""
+    import lead_report
+    now = datetime.now(timezone.utc) + timedelta(hours=1)
+    today = now.date().isoformat()
+    ev, scouted = [], {}
+    for l in leads:
+        who = l.get("channel") or l.get("game") or l.get("name") or (l.get("email") or "").split("@")[0]
+        src = lead_report.where(l)[0]
+        for field, kind in (("sent_at", "sent"), ("followup_at", "followup"), ("replied_at", "reply")):
+            t = l.get(field)
+            if t and _day(t) == today:
+                if kind == "sent" and l.get("status") == "bounced":
+                    kind = "bounced"
+                ev.append([str(t)[:19], kind, (l.get("sender") or "").split("@")[0], who[:60], src, l.get("niche", "")])
+        if str(l.get("found") or "")[:10] == today:
+            scouted[src] = scouted.get(src, 0) + 1
+    ev.sort(key=lambda e: e[0], reverse=True)
+    return {"day": today, "events": ev[:400], "scouted": sorted(scouted.items(), key=lambda x: -x[1]),
+            "counts": {k: sum(1 for e in ev if e[1] == k) for k in ("sent", "followup", "reply", "bounced")}}
+
+
 def box_days(leads, days=14):
     """Per mailbox, per day (Lagos), for the last two weeks: first emails sent, bounces among them, replies received."""
     now = datetime.now(timezone.utc) + timedelta(hours=1)
@@ -313,6 +336,17 @@ def _day(stamp):
 
 def with_box_counts(health, leads, today):
     """Per-mailbox numbers straight from the leads, so they are current even between sending runs."""
+    # mailboxes connected since the last sending run (seen by Send now or the login check) show straight away
+    try:
+        roster = json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "mailboxes.json")))
+    except Exception:
+        roster = {}
+    have = {m.get("address") for m in health.get("mailboxes") or []}
+    for addr, r in (roster.get("boxes") or {}).items():
+        if addr not in have and r.get("ok", True):
+            health.setdefault("mailboxes", []).append({"address": addr, "main": False, "cap": r.get("cap") or 10, "base_cap": r.get("cap") or 10,
+                                                      "settings": {}, "login": r.get("login", addr), "host": r.get("host", ""),
+                                                      "since": r.get("since", ""), "new": True})
     for m in health.get("mailboxes") or []:
         b = m.get("address")
         mine = [l for l in leads if l.get("sender") == b]
@@ -335,11 +369,11 @@ def build():
     except Exception as e:
         print(f"Send now record not merged ({type(e).__name__})")
     now = datetime.now(timezone.utc)
-    days = [(now - timedelta(days=i)).date().isoformat() for i in range(20, -1, -1)]
+    days = [(now + timedelta(hours=1) - timedelta(days=i)).date().isoformat() for i in range(20, -1, -1)]   # Lagos days
     daily = {d: {"found": 0, "sent": 0, "followups": 0, "replies": 0} for d in days}
     for l in leads:
         for field, key in (("found", "found"), ("sent_at", "sent"), ("followup_at", "followups"), ("replied_at", "replies")):
-            d = (l.get(field) or "")[:10]
+            d = _day(l.get(field)) if l.get(field) else ""
             if d in daily:
                 daily[d][key] += 1
     emailed = lambda l: l.get("status") in ("sent", "followed_up", "replied", "bounced")
@@ -384,6 +418,7 @@ def build():
         "lead_index": lead_index(leads),
         "learning": learning(leads),
         "box_days": box_days(leads),
+        "activity": activity(leads),
         "funnel_by": funnel_by(leads),
         "upcoming": upcoming(leads),
         "spamtest": spamtest(),

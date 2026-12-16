@@ -49,7 +49,7 @@ def kind_of(text):
     return "other"
 
 
-def push(kind, title, body="", url=None, tag=None):
+def push(kind, title, body="", url=None, tag=None, urgent=None):
     """Sends one notification to every phone that turned them on. Returns how many it reached."""
     cfg = _cfg()
     subs, vapid = cfg.get("subs") or [], cfg.get("vapid") or {}
@@ -72,7 +72,7 @@ def push(kind, title, body="", url=None, tag=None):
             # without it, the push service may hold it for minutes and deliver it in a batch
             webpush({"endpoint": s["endpoint"], "keys": s["keys"]}, payload, vapid_private_key=key,
                     vapid_claims={"sub": "mailto:notifications@iffystudio.site"}, ttl=6 * 3600, timeout=15,
-                    headers={"Urgency": "normal" if kind in ("sending", "scout") else "high"})
+                    headers={"Urgency": "high" if urgent or (urgent is None and kind not in ("sending", "scout")) else "normal"})
             sent += 1
         except WebPushException as e:
             code = getattr(getattr(e, "response", None), "status_code", None)

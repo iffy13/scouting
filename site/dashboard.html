@@ -134,6 +134,13 @@ svg rect.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: 
 .sheet { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; justify-items: center; background: rgba(0, 0, 0, .55); animation: fade .25s both; }
 .sheet .card { width: min(440px, 100%); border-radius: 24px 24px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); animation: up .4s cubic-bezier(.2, .9, .3, 1) both; }
 @media (min-width: 721px) { .sheet { align-items: center; } .sheet .card { border-radius: 24px; } }
+.fromlist { display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
+.fromopt { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 14px; cursor: pointer; }
+.fromopt:has(input:checked) { border-color: var(--accent, #5eead4); }
+.fromopt input { margin-top: 3px; }
+.fromopt b { display: block; overflow-wrap: anywhere; font-weight: 600; }
+.fromopt small { display: block; color: var(--mute); margin-top: 2px; }
+.fromopt small.warnc { color: var(--warn); }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 .sheet ol { margin: 10px 0 16px; padding-left: 20px; } .sheet li { margin-bottom: 8px; }
 @media (display-mode: standalone) { .wrap { padding-top: calc(20px + env(safe-area-inset-top)); } }
@@ -454,6 +461,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .bigres { display: flex; gap: 14px; align-items: center; }
 .bigres .badge2 { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; flex: none; background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); }
 .bigres b { font: 700 20px/1.2 "Space Grotesk", sans-serif; }
+.act-row { display: grid; grid-template-columns: 64px 16px minmax(0, 1fr); gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.act-row .t { color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; } .act-row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-row .n small { display: block; color: var(--mute); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.act-row .b { color: var(--mute); font-size: 12px; }
 .today { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .today > button, .today > div { text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; color: var(--ink); font: inherit; cursor: pointer;
   display: flex; flex-direction: column; gap: 2px; min-height: 0; transition: transform .15s, border-color .15s; }
@@ -482,6 +493,9 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .learnrow .bar { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; } .learnrow .bar i { display: block; height: 100%; background: var(--good); }
 .btn.icon-x { width: 34px; padding-left: 0; padding-right: 0; justify-content: center; color: var(--mute); }
 .btn.icon-x:hover { color: var(--bad); border-color: var(--bad); }
+.price-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 70px; gap: 8px; align-items: end; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.price-row b { font-size: 14px; } .price-row small { display: block; color: var(--mute); font-size: 12px; }
+.price-row input { margin: 0; }
 .score { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; }
 details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; }
 details.fold > summary::-webkit-details-marker { display: none; }
@@ -684,6 +698,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <div class="card b12" id="today-card"><div class="chart-head"><h2>Today</h2><span class="muted" id="today-at"></span></div>
           <div class="today" id="today"></div>
           <div class="jobs" id="jobs"></div></div>
+        <details class="card b12 fold" id="act-card"><summary><h2>Today's activity</h2><span class="muted" id="act-sum"></span></summary>
+          <div id="act-scouted" class="chips" style="margin:4px 0 10px"></div>
+          <div id="act-list"></div></details>
         <details class="card attn b12" id="attn" hidden><summary id="attn-sum"></summary><div id="alerts"></div></details>
         <div class="card hero b8">
           <div class="ring" id="ring"></div>
@@ -830,7 +847,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       <div class="card" id="ul-card">
         <div class="ul-head">
           <div><h2>Upload samples</h2>
-            <p class="muted" style="margin:-6px 0 0">Drop big videos, renders and images here, up to 100 MB each. Then tell Claude <b>"check the inbox"</b>.</p></div>
+            <p class="muted" style="margin:-6px 0 0">Drop big videos, renders and images here, up to 100 MB each. Each one is read and filled in for you: check it and tap <b>Publish</b>, and it goes on your portfolio.</p></div>
           <button class="btn sm" id="ul-refresh" type="button">Refresh</button>
         </div>
         <div id="ul-need" class="ul-need" hidden>Add your GitHub key first (Controls tab). It needs <b>Contents: Read and write</b> permission.</div>
@@ -895,18 +912,19 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <p class="muted" style="margin-bottom:0">New mailboxes warm up by themselves: 10 emails on day one, 3 more each day, up to their limit. Follow-ups always come from the mailbox that wrote first. Change what each mailbox does in Controls, Mailboxes.</p>
       </div>
       <div class="card" style="margin-top:14px">
-        <details><summary class="linkbtn" style="cursor:pointer;font-size:15px">Add another sending mailbox</summary>
-        <p style="margin-top:10px">Each mailbox must be a real account with its own login on your domain. Extra addresses that forward to your Gmail share its limit, so they add nothing, and the system leaves them out.</p>
-        <ol class="steps">
-          <li>Create the mailbox with a provider that gives SMTP access and DKIM on your domain. Cheapest: <b>Zoho Mail Lite</b> (about $1 per mailbox a month). Or Google Workspace (about $7 per mailbox a month). Check current prices on their sites.</li>
-          <li>Moving your domain's mail to that provider replaces the Cloudflare forwarding. Move samuel@ there too, so all replies land in one place. Send Claude the setup screen before changing DNS.</li>
-          <li>Turn on DKIM in the provider and add its TXT record in Cloudflare.</li>
-          <li>Create an app password for the mailbox (in its security settings).</li>
-          <li>In GitHub, Settings, Secrets and variables, Actions, add a secret named <code>MAILBOX_2_JSON</code> (then <code>MAILBOX_3_JSON</code> and so on, up to 6) with:<br>
-            <code>{"email": "hello@iffystudio.site", "provider": "zoho", "password": "the app password"}</code><br>
-            <span class="muted">provider is <code>zoho</code>, <code>zoho_eu</code> or <code>google</code>.</span></li>
-          <li>It shows up above after the next sending run, and starts at 10 emails a day.</li>
-        </ol></details>
+        <details id="mbx-add"><summary class="linkbtn" style="cursor:pointer;font-size:15px">Add a sending mailbox</summary>
+        <p style="margin-top:10px">For an address on your domain that sends through a Gmail (Send mail as) or through Zoho. First set up the address in Gmail or Zoho and create an app password there. The password is saved encrypted with your dashboard password and is only used by the sending runs.</p>
+        <div class="form-grid">
+          <div class="field"><label for="mbx-email">Address</label><input id="mbx-email" type="email" placeholder="sales@iffystudio.site" autocomplete="off"></div>
+          <div class="field"><label for="mbx-provider">Sends through</label><select id="mbx-provider"><option value="google">Gmail (Send mail as)</option><option value="zoho">Zoho Mail</option><option value="zoho_eu">Zoho Mail (EU)</option></select></div>
+          <div class="field"><label for="mbx-user">Login (the Gmail or Zoho address it sends from)</label><input id="mbx-user" type="email" placeholder="yourname@gmail.com" autocomplete="off"></div>
+          <div class="field"><label for="mbx-pass">App password</label><input id="mbx-pass" type="password" placeholder="16 letters" autocomplete="new-password"></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="mbx-save">Add mailbox</button></div>
+        <div id="mbx-list" style="margin-top:12px"></div>
+        <p class="hint">It starts on the next sending run at 10 emails a day and warms up by itself. Give it lines of work above. Replies reach the Inbox once the address forwards to its Gmail (Cloudflare, Email Routing).</p>
+        </details>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" id="mbx-check">Check all mailbox logins</button><span class="hint" id="mbx-check-log"></span></div>
       </div>
     </section>
 
@@ -999,6 +1017,26 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           <div class="log" id="mb-log"></div>
         </div>
 
+        <div class="card" style="margin-top:14px" id="scout-card">
+          <details class="fold"><summary><h2>Scouting</h2><span class="muted" id="scout-sum"></span></summary>
+          <h3 style="margin:4px 0 6px">Small creators who post often</h3>
+          <div class="switch" style="margin:0 0 8px"><div><b>Find small creators</b><div class="muted">YouTube channels that upload very regularly, any niche, each pitched what fits them.</div></div>
+            <label class="toggle"><input type="checkbox" id="sc-daily-on"><i></i></label></div>
+          <div class="form-grid">
+            <div class="field"><label for="sc-min">Fewest subscribers</label><input id="sc-min" type="number" min="0" step="100" placeholder="300"></div>
+            <div class="field"><label for="sc-max">Most subscribers</label><input id="sc-max" type="number" min="1000" step="1000" placeholder="50000"></div>
+            <div class="field"><label for="sc-30d">Posts often: of their last 10 videos, this many in the last 30 days</label><input id="sc-30d" type="number" min="1" max="10" placeholder="8"></div>
+          </div>
+          <h3 style="margin:14px 0 6px">Countries that are never emailed</h3>
+          <div class="field"><input id="sc-lowpay" type="text" placeholder="IN, PK, BD"><small>Two-letter codes, comma separated. Germany, Austria and Korea are always skipped too (consent laws).</small></div>
+          <h3 style="margin:14px 0 6px">Pitches on hold</h3>
+          <p class="hint" style="margin:0 0 6px">Tap to switch between sending (✓) and on hold. Held pitches have no matching sample on your portfolio yet. Their leads stay saved and go out once you switch them off hold (after adding the sample). Job posts are never held.</p>
+          <div class="chips2" id="sc-holds"></div>
+          <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="sc-save">Save scouting</button></div>
+          <div class="log" id="sc-log"></div>
+          </details>
+        </div>
+
         <div class="card" style="margin-top:14px" id="push-card">
           <h2>Phone notifications</h2>
           <p style="margin-top:0">Get a notification on this phone, like WhatsApp or Gmail, when something happens: a reply comes in, sending starts or finishes for the day, a job post appears, or something stops working. Works with the app closed.</p>
@@ -1031,6 +1069,18 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           <div id="t-hist"></div>
         </div>
 
+        <div class="card" style="margin-top:14px">
+          <details class="fold" id="price-fold"><summary><h2>Your prices</h2><span class="muted" id="price-count"></span></summary>
+          <p style="margin-top:0">When someone asks "how much?", the Inbox writes the quote for you from these: the services that fit them, your starting price, how long it takes and how you get paid. Leave a price empty to leave that service out.</p>
+          <div id="price-list"></div>
+          <div class="form-grid" style="margin-top:10px">
+            <div class="field"><label for="pay-methods">How clients pay you</label><input id="pay-methods" type="text" placeholder="PayPal, Wise or bank transfer"></div>
+            <div class="field"><label for="pay-upfront">Paid up front (%)</label><input id="pay-upfront" type="number" min="0" max="100" step="5" placeholder="50"></div>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="price-save">Save prices</button></div>
+          <div class="log" id="price-log"></div>
+          </details>
+        </div>
         <div class="card" style="margin-top:14px">
           <details class="fold" id="tpl-fold"><summary><h2>Quick replies</h2><span class="muted" id="tpl-count"></span></summary>
           <p style="margin-top:0">Ready answers you can drop into a reply from any Inbox card. Use <code>{first}</code> for their first name, <code>{name}</code> for their channel or studio, <code>{niche}</code> and <code>{portfolio}</code>. Fill in anything in [brackets] once, here.</p>
@@ -1422,8 +1472,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
     renderSpamTest(s.spamtest);
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
+    drawPrices(); drawMbx(); drawScout();
     drawPush();
-    try { renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
+    try { renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
     // portfolio
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
@@ -1560,7 +1611,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       if (stage === "paid" && !dealOf(lid).price) setTimeout(() => { const pr = card.querySelector(".price"); pr && pr.focus(); toast("Add the price so it counts in your revenue", "warn"); }, 200);
     }
     if (tp) {
-      const ta = card.querySelector(".qr-text"), text = fillTpl((tpls()[+tp.dataset.tpl] || {}).text || "", m);
+      const tpl = tpls()[+tp.dataset.tpl] || {}, ta = card.querySelector(".qr-text");
+      const text = tpl.cat === "price" && quoteFor(m) ? quoteFor(m) : fillTpl(tpl.text || "", m);
       ta.value = text; card.querySelector(".qr-warn").hidden = !/\[[^\]]+\]/.test(text);
       ta.style.height = "auto"; ta.style.height = Math.min(420, ta.scrollHeight + 4) + "px";
     }
@@ -1695,7 +1747,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const FREE_MAIL = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|icloud|me|mac|aol|proton|protonmail|pm|gmx|mail|yandex|qq|163|zoho)\./i;
   const DEFAULT_TPLS = [   // cat = what the reply answers; the Inbox suggests the matching one
     { cat: "price", name: "Prices", text: "Hi {first},\n\nThanks for asking. It depends on the scope, but to give you an idea:\n- [SERVICE 1]: from [PRICE]\n- [SERVICE 2]: from [PRICE]\n- Bigger projects: a fixed quote, paid in milestones\n\nTell me what you need and your deadline, and I'll send an exact quote today.\n\nSamuel" },
-    { cat: "samples", name: "More work", text: "Hi {first},\n\nHere's the work closest to what you're doing: {page}\n\nHappy to share more, or do a short sample for your project so you can judge the quality first.\n\nSamuel" },
+    { cat: "samples", name: "More work", text: "Hi {first},\n\nHere's the work closest to what you're doing: {page}\n\nHappy to share more of what we've made, or talk through what you have in mind.\n\nSamuel" },
     { cat: "yes", name: "Let's get started", text: "Hi {first},\n\nGreat! To give you an exact quote I just need:\n1. What you want made (references help)\n2. Your deadline\n3. Your budget range\n\nI'll come back with a price and a timeline, usually the same day.\n\nSamuel" },
     { cat: "time", name: "Timeline", text: "Hi {first},\n\nMost jobs like this take [DAYS] days. Bigger projects are split into milestones, with something you can see or test at each one. I can usually start within [START] days.\n\nWhat's your deadline?\n\nSamuel" },
     { cat: "payment", name: "How payment works", text: "Hi {first},\n\nI work in milestones: [PERCENT]% to start, the rest when you're happy with the result. I accept [PAYMENT METHODS]. You see progress at every step, so there are no surprises.\n\nSamuel" },
@@ -1843,11 +1895,68 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const gmailBase = m => m.from_box ? `https://mail.google.com/mail/u/${encodeURIComponent(m.from_box)}/` : "https://mail.google.com/mail/";
   const pageFor = m => ({ vtuber: "characters.html", characters: "characters.html", minis: "3d.html", product: "3d.html", unreal: "steam.html",
     aivideo: "ai-video.html", minecraft: "minecraft.html" })[m.niche] || "dev.html";
+  /* ---------- your prices, and quotes written from them ---------- */
+  const SERVICES = [   // key, name, what the price is for, default delivery days
+    ["thumbnail", "Thumbnails", "per thumbnail", 2], ["animation", "Animation", "per 30-second clip: an intro, combat or VFX", 4],
+    ["trailer", "Game trailer", "per trailer", 7], ["storeart", "Steam store-art set", "capsules, hero and logo", 5],
+    ["dev", "Game development", "per system or feature", 7], ["character", "3D character", "modelled, textured and rigged", 7],
+    ["vtuber", "VTuber model", "rigged, ready to stream", 10], ["aivideo", "AI video ad", "per 15-30 s video", 4],
+    ["product3d", "3D product render", "per product, 3 angles", 3], ["minis", "Miniature sculpt", "per print-ready model", 5],
+  ];
+  const SERVICES_FOR = m => {   // what fits this person, most likely first
+    const n = m.niche || "", src = String(m.source || "").toLowerCase();
+    if (n === "aivideo") return ["aivideo"];
+    if (n === "vtuber") return ["vtuber", "character"];
+    if (n === "characters") return ["character", "animation"];
+    if (n === "minis") return ["minis"];
+    if (n === "product") return ["product3d", "aivideo"];
+    if (n === "unreal" || /steam|kickstarter/.test(src)) return ["trailer", "storeart"];
+    if (["fivem", "uefn", "discord"].includes(n) || /studio|agency|hiring|forum|game/.test(src)) return ["dev", "animation"];
+    if (/small creator|youtube/.test(src)) return ["animation", "thumbnail"];
+    return ["thumbnail", "animation"];
+  };
+  // the prices you agreed on 16 Dec, used until you save your own in Controls, Your prices
+  const DEFAULT_PRICES = { items: { thumbnail: { price: 10, days: 2 }, animation: { price: 50, days: 4 }, trailer: { price: 175, days: 7 },
+    storeart: { price: 300, days: 5 }, dev: { price: 120, days: 7 }, character: { price: 200, days: 7 }, vtuber: { price: 450, days: 12 },
+    aivideo: { price: 150, days: 4 }, product3d: { price: 80, days: 3 }, minis: { price: 80, days: 5 } }, methods: "PayPal or Wise", upfront: 50 };
+  const priceCfg = () => (HQ.prices && HQ.prices.items && Object.keys(HQ.prices.items).length) ? HQ.prices : DEFAULT_PRICES;
+  function quoteFor(m) {
+    const p = priceCfg(), items = (p.items || {}), cur = HQ.currency || "$";
+    const rows = SERVICES_FOR(m).map(k => [k, SERVICES.find(s => s[0] === k), items[k] || {}]).filter(([, s, v]) => s && v.price);
+    if (!rows.length) return "";
+    const first = (String(m.name || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim().split(/\s+/)[0]) || "there";
+    const lines = rows.map(([, s, v]) => `- ${s[1]}, ${s[2]}: from ${cur}${v.price}, ready in about ${v.days || s[3]} days`);
+    const up = Number(p.upfront), pay = (p.methods || "").trim();
+    return `Hi ${first},\n\nThanks for asking. To give you an idea:\n${lines.join("\n")}\n\n`
+      + (up ? `Payment is ${up}% to start and the rest when you're happy with it${pay ? `, by ${pay}` : ""}.` : pay ? `I take payment by ${pay}.` : "")
+      + `\n\nTell me what you need and your deadline, and I'll send an exact quote today. Some of our work is here: ${PORTFOLIO_URL}/${pageFor(m)}\n\nSamuel`;
+  }
+  function drawPrices() {
+    if (!$("price-list")) return;
+    const items = priceCfg().items || {}, cur = HQ.currency || "$";
+    $("price-list").innerHTML = SERVICES.map(([k, name, unit, days]) => `<div class="price-row" data-svc="${k}"><div><b>${esc(name)}</b><small>${esc(unit)}</small></div>
+      <label class="field" style="margin:0"><small>From (${esc(cur)})</small><input type="number" min="0" step="5" data-p="price" value="${esc(items[k] && items[k].price || "")}" placeholder="–"></label>
+      <label class="field" style="margin:0"><small>Days</small><input type="number" min="1" max="90" data-p="days" value="${esc(items[k] && items[k].days || "")}" placeholder="${days}"></label></div>`).join("");
+    $("pay-methods").value = priceCfg().methods || ""; $("pay-upfront").value = priceCfg().upfront ?? "";
+    const n = Object.values(items).filter(v => v && v.price).length;
+    $("price-count").textContent = n ? `${n} priced` : "not set";
+  }
+  $("price-save").addEventListener("click", async () => {
+    const items = {};
+    document.querySelectorAll("#price-list [data-svc]").forEach(r => { const pr = parseFloat(r.querySelector('[data-p="price"]').value), d = parseInt(r.querySelector('[data-p="days"]').value, 10);
+      if (pr > 0) items[r.dataset.svc] = { price: pr, ...(d > 0 ? { days: d } : {}) }; });
+    const up = parseInt($("pay-upfront").value, 10);
+    const ok = await saveHQ(h => { h.prices = { items, methods: $("pay-methods").value.trim(), upfront: up >= 0 && up <= 100 ? up : null }; }, "Prices saved");
+    $("price-log").className = ok ? "log ok" : "log bad"; $("price-log").textContent = ok ? `Saved. "How much?" replies now get a quote with these.` : "Couldn't save. Try again.";
+    drawPrices(); drawInbox();
+  });
+
   // a ready draft: the quick reply that matches what they asked, with their name and the right portfolio page filled in
   function draftFor(m, asks, order) {
     if (!order.length || asks.includes("stop") || doneSet().has(m.email)) return "";
     const best = order[0][0];
     if (!(best.cat && asks.includes(best.cat))) return "";
+    if (best.cat === "price" && quoteFor(m)) return esc(quoteFor(m));   // a real quote from your price list
     return esc(fillTpl(best.text || "", m));
   }
   function qrHTML(m) {
@@ -1859,7 +1968,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       ${asks.includes("later") ? `<div class="stopnote" style="--sc:var(--accent)">They said later. <button class="btn sm" type="button" data-fu="edit">🔔 Follow up later</button></div>` : ""}
       <div class="tpls">${order.map(([t, i]) => `<button class="btn sm${t.cat && asks.includes(t.cat) ? " suggest" : ""}" type="button" data-tpl="${i}">${t.cat && asks.includes(t.cat) ? "✦ " : ""}${esc(t.name || "Reply " + (i + 1))}</button>`).join("")}</div>
       <textarea class="qr-text" placeholder="Pick a quick reply above, or write your own" aria-label="Reply text">${draftFor(m, asks, order)}</textarea>
-      ${draftFor(m, asks, order) ? `<p class="hint">✦ Draft ready from your "${esc(order[0][0].name)}" reply. Check it, then Send.</p>` : ""}
+      ${draftFor(m, asks, order) ? `<p class="hint">✦ ${order[0][0].cat === "price" && quoteFor(m) ? "Quote written from your prices" : `Draft ready from your "${esc(order[0][0].name)}" reply`}. Check it, then Send.</p>`
+        : asks.includes("price") && !quoteFor(m) ? `<p class="hint">Add your prices in Controls, Your prices, and price questions get a ready quote.</p>` : ""}
       <p class="hint qr-warn" hidden>Some [brackets] still need filling in. Edit them once in Controls, Quick replies.</p>
       ${m.lang && m.lang !== "English" ? `<p class="hint">They wrote in ${esc(m.lang)}. Translate your reply before sending (paste it to Claude).</p>` : ""}
       <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-sendreply="1">Send reply</button>
@@ -1882,6 +1992,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       [hot.length ? "bad" : "good", hot.length, hot.length === 1 ? "hot reply to answer" : "hot replies to answer", "inbox-hot"],
       [late.length ? "warn" : "good", late.length, "waiting over a day", "inbox-open"],
       [fus ? "warn" : "good", fus, fus === 1 ? "follow-up due" : "follow-ups due", "inbox-fu"],
+      ["", fmt(boxes.reduce((a, m) => a + (m.sent_today || 0), 0) || ((DATA.today || {}).sent || 0) + ((DATA.today || {}).followups || 0)), "emailed today in total (Send now included)", "health"],
       ...boxes.map(m => [m.sent_today >= (m.base_cap ?? m.cap) ? "good" : "", `${fmt(m.sent_today || 0)}<small style="font-size:14px;color:var(--mute)"> / ${fmt(m.base_cap ?? m.cap)}</small>`, `sent from ${esc(m.address.split("@")[0])}@ today`, "health"]),
       [jobs ? "good" : "", jobs, jobs === 1 ? "job post found today" : "job posts found today", "leads"],
       ...(problems ? [["bad", problems, problems === 1 ? "problem to look at" : "problems to look at", "attn"]] : []),
@@ -1902,6 +2013,24 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (go === "attn") { const a = $("attn"); if (a && !a.hidden) { a.open = true; a.scrollIntoView({ behavior: "smooth" }); } return; }
     show(go);
   });
+
+  /* ---------- today's activity: every email sent, reply, bounce, and leads scouted (from the dashboard data) ---------- */
+  let ACT_ALL = false;
+  function renderActivity() {
+    const a = DATA.activity; if (!$("act-card")) return;
+    if (!a) { $("act-sum").textContent = "after the next refresh"; return; }
+    const c = a.counts || {}, sc = (a.scouted || []).reduce((t, x) => t + x[1], 0);
+    $("act-sum").textContent = `${fmt(c.sent || 0)} first emails · ${fmt(c.followup || 0)} follow-ups · ${fmt(c.reply || 0)} replies · ${fmt(sc)} scouted`;
+    $("act-scouted").innerHTML = (a.scouted || []).length ? `<span class="muted" style="font-size:12px">Scouted today:</span> ` + a.scouted.map(([s, n]) => `<span class="chip">${esc(stripTool(s).split(" (")[0])} <b>${n}</b></span>`).join("") : "";
+    const ICON = { sent: ["✉", "var(--accent)", "first email"], followup: ["↩", "var(--warn)", "follow-up"], reply: ["★", "var(--good)", "replied"], bounced: ["✕", "var(--bad)", "bounced"] };
+    const ev = a.events || [], show = ACT_ALL ? ev : ev.slice(0, 25);
+    const t = iso => new Date(iso + (/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? "" : "Z")).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    $("act-list").innerHTML = ev.length ? show.map(e => { const [ic, col, lab] = ICON[e[1]] || ["·", "var(--mute)", e[1]];
+        return `<div class="act-row"><span class="t">${t(e[0])}</span><span style="color:${col}" title="${lab}">${ic}</span><span class="n">${esc(e[3])}<small>${lab}${e[2] ? (e[1] === "reply" ? " to " : " from ") + esc(e[2]) + "@" : ""} · ${esc(stripTool(e[4]).split(" (")[0])}</small></span></div>`; }).join("")
+        + (ev.length > 25 && !ACT_ALL ? `<button class="btn sm" type="button" id="act-more" style="margin-top:8px">Show all ${fmt(ev.length)}</button>` : "")
+      : `<p class="muted">Nothing sent yet today${DATA.generated_at ? ` (data ${ago(DATA.generated_at)})` : ""}.</p>`;
+  }
+  $("act-list").addEventListener("click", e => { if (e.target.id === "act-more") { ACT_ALL = true; renderActivity(); } });
 
   /* ---------- live status of the background jobs (GitHub, when connected) ---------- */
   let JOBSTATE = { at: 0, stopped: false };
@@ -2328,7 +2457,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       const set = boxSet(m), own = !!set.hours, hh = set.hours || hrs;
       const capVal = set.cap != null ? set.cap : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100);
       return `<div class="mbedit" data-addr="${esc(m.address)}" data-main="${m.main ? 1 : 0}">
-        <div class="switch" style="margin:0"><div><b style="overflow-wrap:anywhere">${esc(m.address)}</b><div class="muted">${m.main ? "Main mailbox" : `Warming up: ${m.cap} a day today`}</div></div>
+        <div class="switch" style="margin:0"><div><b style="overflow-wrap:anywhere">${esc(m.address)}</b><div class="muted">${m.main ? "Main mailbox" : m.new ? "Just connected: starts warming up on the next sending run (10 on day one)" : `Warming up: ${m.cap} a day today`}</div></div>
           <label class="toggle"><input type="checkbox" data-k="on"${set.on ? " checked" : ""} aria-label="${esc(m.address)} sending"><i></i></label></div>
         <div class="form-grid" style="margin-top:12px">
           <div class="field"><label>Most emails a day</label><input type="number" data-k="cap" min="${m.main ? 0 : 5}" max="${m.main ? 200 : 100}" step="1" value="${capVal}">
@@ -2478,16 +2607,16 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const sendLabel = (lid, l) => SENDING[lid] === "wait" ? `Waiting (${WAIT_AHEAD[lid] || 1} ahead)` : ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
   const sendBtn = l => canSend(l) || SENDING[l.lid] ? `<button class="btn sm sendbtn${SENDING[l.lid] === "done" ? " done" : SENDING[l.lid] && SENDING[l.lid] !== "fail" ? " busy" : ""}" type="button" data-send="${esc(l.lid)}">${sendLabel(l.lid, l)}</button>` : "";
   function paintSend(lid) { document.querySelectorAll(`[data-send="${CSS.escape(lid)}"]`).forEach(b => { const l = LEAD_BY.get(lid); b.textContent = sendLabel(lid, l); b.classList.toggle("busy", SENDING[lid] === "start" || SENDING[lid] === "run" || SENDING[lid] === "wait"); b.classList.toggle("done", SENDING[lid] === "done"); }); }
-  async function sendNow(which) {
+  async function sendNow(which, box) {
     if (!token) { toast("Connect GitHub in Controls first, then Send works", "warn"); show("controls"); return; }
     const lids = (Array.isArray(which) ? which : [which]).slice(0, 20), lid = lids[0], many = lids.length > 1;
     const l = LEAD_BY.get(lid) || {}, name = many ? `${lids.length} leads` : (l.name || l.email || "this lead"), t0 = Date.now();
     const mark = st => lids.forEach(x => { SENDING[x] = st; paintSend(x); });
     mark("start");
     try {
-      await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { lids: lids.join(",") } }) });
+      await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: box ? { lids: lids.join(","), box } : { lids: lids.join(",") } }) });
     } catch (e) { mark("fail"); toast(`Not sent: ${e.message}`, "bad"); return; }
-    toast(many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending pauses meanwhile.` : `Sending to ${name}…`);
+    toast((many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending pauses meanwhile.` : `Sending to ${name}…`) + (box ? ` From ${box}@.` : ""));
     for (let i = 0; i < (many ? 1500 : 450); i++) {   // a batch can take a while: one email every few minutes, maybe behind another batch
       await sleep(4000);
       try {
@@ -2562,10 +2691,40 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     }
   });
   document.addEventListener("click", e => { if (e.target.closest(".pick")) e.stopPropagation(); }, true);
+  // Send selected: pick the mailbox they go from (or let it choose the best one for each lead)
+  const boxRoom = m => Math.max(0, (m.cap || 0) - (m.sent_today || 0));
+  let LAST_FROM = ""; try { LAST_FROM = localStorage.getItem("hq-send-from") || ""; } catch (e) {}
+  function pickFrom(lids) {
+    const boxes = ((DATA.health || {}).mailboxes || []).filter(m => (boxSet(m).on !== false));
+    const firsts = lids.filter(x => (LEAD_BY.get(x) || {}).status === "new").length, fus = lids.length - firsts;
+    const sh = document.createElement("div"); sh.className = "sheet";
+    const opt = (v, label, sub, warn) => `<label class="fromopt"><input type="radio" name="sf" value="${esc(v)}"${v === LAST_FROM ? " checked" : ""}><span><b>${esc(label)}</b><small${warn ? ' class="warnc"' : ""}>${esc(sub)}</small></span></label>`;
+    sh.innerHTML = `<div class="card wide" role="dialog" aria-label="Send from">
+      <h3 style="margin:0 0 4px">Send ${lids.length} email${lids.length > 1 ? "s" : ""} from</h3>
+      <p class="muted" style="margin:0 0 10px">${firsts} first email${firsts === 1 ? "" : "s"}${fus ? `, ${fus} follow-up${fus === 1 ? "" : "s"} (follow-ups always go from the mailbox that wrote first, in the same thread)` : ""}. They count in today's total.</p>
+      <div class="fromlist">${opt("", "Best mailbox for each lead", "Matches each lead's line of work and each mailbox's room left today")}
+      ${boxes.map(m => { const key = m.address.split("@")[0], left = m.new ? null : boxRoom(m);
+        return opt(key, m.address, m.new ? "Just connected: warming up starts today (10 a day)" : `${left} of ${m.cap} left today${m.main ? " · main mailbox" : " · warming up"}`, left !== null && left < firsts); }).join("")}</div>
+      <p class="hint" id="sf-warn"></p>
+      <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-x="go">Send</button><button class="btn" type="button" data-x="close">Cancel</button></div></div>`;
+    if (!sh.querySelector("input:checked")) sh.querySelector("input").checked = true;
+    const warn = () => { const v = (sh.querySelector("input:checked") || {}).value || "", m = boxes.find(b => b.address.split("@")[0] === v);
+      sh.querySelector("#sf-warn").textContent = m && !m.main && (m.new ? 10 : boxRoom(m)) < firsts ? "That's more than this warming-up mailbox has left today. Sending over its limit can hurt its reputation; the best-mailbox option spreads them out." : ""; };
+    sh.addEventListener("change", warn);
+    sh.addEventListener("click", e => {
+      const x = e.target.closest("[data-x]"); if (e.target !== sh && !x) return;
+      if (x && x.dataset.x === "go") {
+        const v = (sh.querySelector("input:checked") || {}).value || ""; LAST_FROM = v; try { localStorage.setItem("hq-send-from", v); } catch (e) {}
+        PICKED.clear(); paintPicked(); if ($("pick-all")) $("pick-all").checked = false;
+        sendNow(lids, v);
+      }
+      sh.remove();
+    });
+    document.body.appendChild(sh); warn();
+  }
   ["send-picked", "send-picked-2"].forEach(id => $(id).addEventListener("click", () => {
     const lids = [...PICKED]; if (!lids.length) return;
-    PICKED.clear(); paintPicked(); if ($("pick-all")) $("pick-all").checked = false;
-    sendNow(lids);
+    pickFrom(lids);
   }));
 
   const rid = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -2739,6 +2898,88 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const ok = await saveHQ(h => { h.test_results = h.test_results || {}; h.test_results[id] = v; }, `Marked: ${TPLACE[v][0]}`);
     if (ok) drawTests();
   });
+
+  /* ---------- scouting settings and pitches on hold (HQ.scout, HQ.holds; read by the scout and the sending runs) ---------- */
+  const LOWPAY_DEFAULT = "IN,PK,BD,NP,LK,PH,ID,EG,VN,MM,KH,AF,NG,GH,KE,ET,UG,TZ,DZ,MA,TN";
+  const HOLDABLE = [["fivem", "FiveM development"], ["uefn", "Fortnite UEFN"], ["discord", "Discord bots"], ["mc_server", "Minecraft servers"], ["edu", "Roblox class promos"],
+    ["book", "AI video: book trailers"], ["real estate", "AI video: real estate"], ["app", "AI video: apps"], ["software", "AI video: software"], ["course", "AI video: courses"],
+    ["fitness", "AI video: fitness"], ["podcast", "AI video: podcasts"], ["hotel", "AI video: hotels"], ["local business", "AI video: local businesses"], ["event", "AI video: events"],
+    ["channel", "AI video: faceless channels"], ["vtuber", "VTuber models"], ["minis", "Miniatures"]];
+  const HOLD_DEFAULT = ["fivem", "uefn", "discord", "mc_server", "edu", "book", "real estate", "app", "software", "course", "fitness", "podcast", "hotel", "local business", "event"];
+  let SC_HOLDS = null;
+  function drawScout() {
+    if (!$("scout-card")) return;
+    const sc = HQ.scout || {}, d = sc.daily || {};
+    $("sc-daily-on").checked = d.on !== false;
+    $("sc-min").value = d.min_subs || ""; $("sc-max").value = d.max_subs || ""; $("sc-30d").value = d.min_30d || "";
+    $("sc-lowpay").value = (Array.isArray(sc.low_pay) ? sc.low_pay.join(",") : LOWPAY_DEFAULT).replace(/,/g, ", ");
+    SC_HOLDS = new Set(Array.isArray(HQ.holds) ? HQ.holds : HOLD_DEFAULT);
+    drawHolds();
+    $("scout-sum").textContent = `${SC_HOLDS.size} on hold · small creators ${d.on === false ? "off" : "on"}`;
+  }
+  // pressed (bright) = being sent; dimmed "on hold" = waiting for a sample
+  function drawHolds() { $("sc-holds").innerHTML = HOLDABLE.map(([k, l]) => `<button class="btn sm" type="button" data-hold="${esc(k)}" aria-pressed="${!SC_HOLDS.has(k)}" style="${SC_HOLDS.has(k) ? "opacity:.65" : ""}">${SC_HOLDS.has(k) ? "" : "✓ "}${esc(l)}${SC_HOLDS.has(k) ? " · on hold" : ""}</button>`).join(""); }
+  $("sc-holds").addEventListener("click", e => { const b = e.target.closest("[data-hold]"); if (!b) return; const k = b.dataset.hold; SC_HOLDS.has(k) ? SC_HOLDS.delete(k) : SC_HOLDS.add(k); drawHolds(); });
+  $("sc-save").addEventListener("click", async () => {
+    const codes = $("sc-lowpay").value.toUpperCase().split(/[\s,]+/).filter(Boolean);
+    if (codes.some(c => !/^[A-Z]{2}$/.test(c))) { $("sc-log").className = "log bad"; $("sc-log").textContent = "Country codes are two letters, like PK or BD."; return; }
+    const n = v => { const x = parseInt(v, 10); return x > 0 ? x : null; };
+    const daily = { on: $("sc-daily-on").checked, min_subs: n($("sc-min").value), max_subs: n($("sc-max").value), min_30d: n($("sc-30d").value) };
+    const ok = await saveHQ(h => { h.scout = { ...(h.scout || {}), daily, low_pay: codes }; h.holds = [...SC_HOLDS]; }, "Scouting saved");
+    $("sc-log").className = ok ? "log ok" : "log bad"; $("sc-log").textContent = ok ? "Saved. The next scout and sending runs use it." : "Couldn't save. Try again.";
+    drawScout();
+  });
+
+  // Review and publish (publish.js) can switch a held pitch back on when its sample is published
+  window.__hqPass = () => PW;   // publish.js asks Cloudflare AI with it (kept in memory, never stored by publish.js)
+  window.__hqUnlock = {
+    options: () => HOLDABLE.filter(([k]) => (Array.isArray(HQ.holds) ? HQ.holds : HOLD_DEFAULT).includes(k)),
+    release: key => saveHQ(h => { h.holds = (Array.isArray(h.holds) ? h.holds : HOLD_DEFAULT).filter(x => x !== key); }, "Pitch switched back on").then(() => drawScout()),
+  };
+
+  /* ---------- sending mailboxes added from the dashboard (saved encrypted in HQ.mailbox_logins) ---------- */
+  function drawMbx() {
+    if (!$("mbx-list")) return;
+    const ml = HQ.mailbox_logins || {};
+    $("mbx-list").innerHTML = Object.keys(ml).length ? Object.entries(ml).map(([a, c]) => `<div class="srow"><b>${esc(a)}</b>
+      <button class="btn sm danger" type="button" data-mbx-del="${esc(a)}">Remove</button>
+      <span class="muted">via ${esc(c.user || a)} · ${esc(c.provider === "google" ? "Gmail" : "Zoho")} · added ${esc(day(c.at || ""))}</span></div>`).join("")
+      : `<p class="muted" style="margin:0">Mailboxes added here are listed here. Older ones set up in GitHub keep working too.</p>`;
+  }
+  $("mbx-save").addEventListener("click", async () => {
+    const email = $("mbx-email").value.trim().toLowerCase(), user = $("mbx-user").value.trim().toLowerCase(), pass = $("mbx-pass").value.replace(/\s+/g, ""), provider = $("mbx-provider").value;
+    const dom = ((DATA.health || {}).mailbox || "").split("@")[1] || "iffystudio.site";
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) { toast("Enter the full address, like sales@" + dom, "warn"); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(user)) { toast("Enter the Gmail or Zoho address it sends from", "warn"); return; }
+    if (pass.length < 8) { toast("Paste the app password (16 letters for Gmail)", "warn"); return; }
+    const ok = await saveHQ(h => { h.mailbox_logins = { ...(h.mailbox_logins || {}), [email]: { provider, user, password: pass, at: new Date().toISOString() } };
+      h.mailboxes = h.mailboxes || {}; }, `${email} added`);
+    if (ok) { $("mbx-pass").value = ""; $("mbx-email").value = ""; $("mbx-user").value = ""; drawMbx(); runMbxCheck(); }
+  });
+  $("mbx-list").addEventListener("click", async e => {
+    const b = e.target.closest("[data-mbx-del]"); if (!b) return;
+    if (!confirm(`Remove ${b.dataset.mbxDel}? It stops sending; emails it already sent keep their follow-ups only if another mailbox can't take them.`)) return;
+    await saveHQ(h => { const m = { ...(h.mailbox_logins || {}) }; delete m[b.dataset.mbxDel]; h.mailbox_logins = m; }, "Mailbox removed");
+    drawMbx();
+  });
+  async function runMbxCheck() {
+    const log = $("mbx-check-log");
+    if (!token) { log.textContent = "Connect GitHub above first."; return; }
+    log.textContent = "Checking every mailbox's login (sends nothing)…";
+    const t0 = Date.now();
+    try {
+      await gh(`/actions/workflows/test_email.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { check: true } }) });
+      for (let i = 0; i < 60; i++) {
+        await sleep(5000);
+        const r = await gh(`/actions/workflows/test_email.yml/runs?per_page=3`), run = ((await r.json()).workflow_runs || []).find(x => new Date(x.created_at) >= t0 - 60e3);
+        if (!run || run.status !== "completed") continue;
+        log.textContent = run.conclusion === "success" ? "✓ Every mailbox logs in." : "A mailbox doesn't log in. The notification (and Telegram) says which: usually a mistyped app password.";
+        return;
+      }
+      log.textContent = "Still checking. The result comes as a notification.";
+    } catch (e) { log.textContent = `Didn't start: ${e.message}`; }
+  }
+  $("mbx-check").addEventListener("click", runMbxCheck);
 
   /* ---------- phone notifications (Web Push; the background jobs send them through notify.py) ---------- */
   const PUSH_KINDS = [["reply", "Replies"], ["sending", "Sending started / done"], ["job", "Job posts"], ["problem", "Problems"], ["scout", "Scouting results"]];
@@ -3172,6 +3413,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       }
       if (note) await sendRetry(i, `${dir}/${i.name}.note.txt`, btoa(unescape(encodeURIComponent(note))), `Inbox note for ${i.file.name}`, () => {});
       i.state = "ok"; i.sent = i.file.size; draw(i); drawAll();
+      try { document.dispatchEvent(new CustomEvent("ul-saved", { detail: { file: i.file, name: i.name, src: `${i.dir}/${i.name}`, note: i.note, cat: i.cat, el: i.el } })); } catch (e) {}   // Review and publish (publish.js)
       await record({ n: i.file.name, s: i.file.size, d: new Date().toISOString(), c: i.cat, st: `${i.dir}/${i.name}`, note: i.note || "" });
     }
     let pausedAll = false;
@@ -3381,5 +3623,6 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   }
 })();
 </script>
+<script src="publish.js" defer></script>
 </body>
 </html>

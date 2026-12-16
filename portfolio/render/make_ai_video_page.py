@@ -162,6 +162,7 @@ PAGE = """<!doctype html>
 <dialog id="viewer"><img id="viewerImg" alt=""><video id="viewerVid" muted loop playsinline controls hidden></video><button type="button" id="close">Close</button></dialog>
 <script src="config.js"></script>
 <script src="app.js" defer></script>
+<script src="samples.js" defer></script>
 </body>
 </html>
 """

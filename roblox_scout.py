@@ -826,6 +826,18 @@ CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "0"))   # Discord-only channels did n
 # default India). Channels that do not set a country are judged by language, script and wording instead.
 # Low-paying markets, always skipped (your rule, 16 Dec: "people with better currencies"). Add more in the dashboard.
 LOW_PAY = {c.strip().upper() for c in os.getenv("LOW_PAY_COUNTRIES", "IN,PK,BD,NP,LK,PH,ID,EG,VN,MM,KH,AF,NG,GH,KE,ET,UG,TZ,DZ,MA,TN").split(",") if c.strip()}
+def scout_settings():
+    """Scouting settings saved in the dashboard (Controls, Scouting): HQ_STATE key "scout". Empty when not saved."""
+    try:
+        import hq_state
+        return hq_state.load().get("scout") or {}
+    except Exception:
+        return {}
+
+
+_SC = scout_settings()
+if isinstance(_SC.get("low_pay"), list):
+    LOW_PAY = {str(c).strip().upper() for c in _SC["low_pay"] if str(c).strip()}
 SKIP_COUNTRIES = {c.strip().upper() for c in os.getenv("SKIP_COUNTRIES", "IN").split(",") if c.strip() and c.strip().upper() != "NONE"} | LOW_PAY
 LOW_PAY_HINTS = re.compile(r"[\u0600-\u06FF\u0D80-\u0DFF]|\b(pakistan|pakistani|urdu|lahore|karachi|islamabad|bangladesh|bangla|dhaka|"
                            r"nepal|nepali|kathmandu|sri lanka|sinhala|pinoy|tagalog|filipino|philippines|manila|indonesia|bahasa|jakarta|"
@@ -1013,9 +1025,11 @@ DAILY_TOPICS = [
     ("daily vlog", "creator", "creator"), ("fitness tips", "creator", "creator"), ("cooking recipe", "creator", "creator"),
 ]
 DAILY_PER_RUN = int(os.getenv("DAILY_QUERIES_PER_RUN", "6") or 6)   # 100 YouTube units each, 6 runs a day: about 3,600 of the 10,000 daily
-DAILY_MIN_SUBS = int(os.getenv("DAILY_MIN_SUBS", "300") or 300)
-DAILY_MAX_SUBS = int(os.getenv("DAILY_MAX_SUBS", "50000") or 50000)
-DAILY_MIN_30D = int(os.getenv("DAILY_MIN_UPLOADS_30D", "8") or 8)   # of their last 10 uploads, this many in 30 days (about 2 a week or more)
+_D = _SC.get("daily") or {}   # the dashboard's settings win over the defaults
+DAILY_ON = _D.get("on", True) is not False
+DAILY_MIN_SUBS = int(_D.get("min_subs") or os.getenv("DAILY_MIN_SUBS", "300") or 300)
+DAILY_MAX_SUBS = int(_D.get("max_subs") or os.getenv("DAILY_MAX_SUBS", "50000") or 50000)
+DAILY_MIN_30D = int(_D.get("min_30d") or os.getenv("DAILY_MIN_UPLOADS_30D", "8") or 8)   # of their last 10 uploads, this many in 30 days (about 2 a week or more)
 
 
 def daily_creator_leads(seen):
@@ -2081,7 +2095,7 @@ def run_emails(seen):
             more, more_chk = youtube_serper_leads(seen, niche)
             got, chk = got + more, chk + more_chk
         leads, checked = leads + got, checked + chk
-    if YOUTUBE_KEY and os.getenv("DAILY_CREATORS", "1") != "0":
+    if YOUTUBE_KEY and os.getenv("DAILY_CREATORS", "1") != "0" and DAILY_ON:
         try:
             more, more_chk = daily_creator_leads(seen)
             leads, checked = leads + more, checked + more_chk

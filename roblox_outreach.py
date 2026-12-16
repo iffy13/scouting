@@ -259,6 +259,10 @@ OFFER = ["I make Roblox thumbnails and edits for channels around your size.",
 THUMB_OPEN = ["Came across \"{title}\" today. In my opinion the thumbnail doesn't show off the video as well as it could.",
               "Found your channel through \"{title}\". The thumbnail could do more for it, I think.",
               "Ran into \"{title}\" earlier today. I think the thumbnail is holding that video back a bit."]
+ANIM_CREATOR_OFFER = [   # gaming creators who post often (your idea, 16 Dec): animation helps them build the channel
+    "I make animated intros, VS intros and short animated clips for gaming channels, the kind that make a channel recognisable from the first second.",
+    "My team and I make animated intros, VS intros and short animated clips for gaming channels that post a lot, so every video opens with something people remember.",
+]
 THUMB_OFFER = ["I make Roblox thumbnails, and I have a few ideas for that one.",
                "I make Roblox thumbnails and could show you what I'd change."]
 FORUM_SUBJECTS = ["your post", "about your post", "saw your post", "quick question about your post"]
@@ -295,6 +299,59 @@ def gaming_ready():
     return sum(1 for w in works if (w.get("game") or "").lower() in ("fortnite", "valorant", "gaming")) >= 3
 
 
+# Pitches with no matching sample in the portfolio yet (checked 16 Dec): those leads wait, still saved, until you add the
+# sample and the name comes off this list. Override with the HOLD_PITCHES variable (comma separated, "none" to hold nothing).
+HOLD_PITCHES = {x.strip() for x in (os.getenv("HOLD_PITCHES") or
+                "fivem,uefn,discord,mc_server,edu,real estate,app,software,course,fitness,podcast,hotel,local business,book,event").split(",")
+                if x.strip() and x.strip().lower() != "none"}
+
+
+_holds = {}
+
+
+def holds():
+    """Pitches on hold: the dashboard's list (Controls, Scouting, Pitches on hold) when saved, else HOLD_PITCHES."""
+    if "v" not in _holds:
+        try:
+            import hq_state
+            h = hq_state.load().get("holds")
+            _holds["v"] = {str(x) for x in h} if isinstance(h, list) else HOLD_PITCHES
+        except Exception:
+            _holds["v"] = HOLD_PITCHES
+    return _holds["v"]
+
+
+def held_pitch(lead):
+    """The reason a lead waits for a sample (its line of work, or its kind of business for AI video), or ""."""
+    HOLD_PITCHES = holds()
+    n = (lead.get("niche") or "").lower()
+    if n in HOLD_PITCHES:
+        return n
+    if (lead.get("source") == "mc_server_list" or kind_of(lead) == "SERVER") and "mc_server" in HOLD_PITCHES:
+        return "mc_server"
+    if kind_of(lead) == "EDU" and "edu" in HOLD_PITCHES:
+        return "edu"
+    if n == "aivideo":
+        c = pitch_category(lead)
+        if c in HOLD_PITCHES:
+            return c
+    return ""
+
+
+def pitch_category(lead):
+    """The kind of business the email pitches (AI video): the saved one only when the name and address confirm it,
+    exactly as the email decides, so the link shows the same thing the email talks about."""
+    cat = lead.get("category", "")
+    if lead.get("niche") != "aivideo" or not cat:
+        return cat
+    try:
+        import niche3d
+        name = site_name(lead)[0] if str(lead.get("source", "")).startswith("3d_") else (clean_name(lead) or "")
+        return niche3d.category_for(name, lead.get("url", ""), cat)
+    except Exception:
+        return cat
+
+
 def link_for(lead):
     """The portfolio page, and the spot on it, that matches what this email offers: animation work for an animation request, the game
     development page for a development pitch, the 3D models for a model request (see portfolio_pages.py)."""
@@ -304,7 +361,8 @@ def link_for(lead):
     post_type = lead.get("post_type")
     if lead.get("source") == "forum" and post_type in ("", None):
         post_type = "DEV"          # a forum lead with no clear request is a development pitch
-    page, anchor = page_for(niche=lead.get("niche") or "roblox", post_type=post_type, kind=kind_of(lead), source=lead.get("source"), gaming_ready=gaming_ready())
+    page, anchor = page_for(niche=lead.get("niche") or "roblox", post_type=post_type, kind=kind_of(lead), source=lead.get("source"),
+                            gaming_ready=gaming_ready(), category=pitch_category(lead))
     ref = lead_ref(lead.get("email", ""))
     return url(PORTFOLIO, page, anchor, ref if ref and TRACK_LINKS else "")
 
@@ -765,6 +823,9 @@ def compose_small(lead):
     offer = r.choice(OFFER_T) if title and r.random() < 0.7 else r.choice(OFFER)
     if title and lead.get("thumb_weak"):  # their own latest thumbnails scored plain: say so, and offer to redo one
         opener, offer = r.choice(THUMB_OPEN), r.choice(THUMB_OFFER)
+    from portfolio_pages import ANIM_CREATOR_NICHES
+    if lead.get("source") == "youtube_daily" and (lead.get("niche") or "") in ANIM_CREATOR_NICHES:
+        offer = r.choice(ANIM_CREATOR_OFFER)   # regular posters building a channel: animation makes it recognisable
     lines = [_fill(r.choice(["Hey {name},", "Hi {name},", "Yo {name},", "Hey,"]), name), "", opener + " " + offer + " " + r.choice(ASK)]
     lines += ["", r.choice(["Cheers,", "Thanks,", ""]) + ("\n" if True else "") + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
     lines = [l.lstrip("\n") for l in lines]
@@ -871,11 +932,71 @@ def _compose(lead):
     return for_niche(subject, lead), for_niche("\n".join(lines), lead)
 
 
+# Follow-ups show something new: a second sample, different from the one in the first email, with one line about it.
+#   first link (page#section) -> (second page, section, the line in the follow-up)
+SECOND_SAMPLE = {
+    "ai-video.html#drinks": ("ai-video.html", "ugc", "Here are a few creator-style food ads we made too (ice cream, nachos, a yogurt bowl), the kind that run on TikTok and Reels:"),
+    "ai-video.html#ugc": ("ai-video.html", "spots", "Here's a short product reveal we made for an energy drink, in case a cleaner style suits you better:"),
+    "ai-video.html#spots": ("ai-video.html", "ugc", "Here are some creator-style ads too, with a presenter and the product in hand:"),
+    "ai-video.html#vertical": ("ai-video.html", "cinematic", "Here are a few cinematic scenes we made as well, for a bigger look:"),
+    "ai-video.html#cinematic": ("ai-video.html", "stories", "Here are a couple of short animated stories we made too, scripted and cut end to end:"),
+    "ai-video.html#stories": ("ai-video.html", "cinematic", "Here are some longer cinematic scenes we made as well:"),
+    "steam.html#trailers": ("steam.html", "neon-overdrive", "Here's a full store-art set we made too: capsules, library hero, logo and a 16-second trailer:"),
+    "characters.html#models": ("characters.html", "rigged2d", "Here are a few rigged 2D models we made too, moving and ready to stream with:"),
+    "3d.html#product": ("3d.html", "realistic", "Here are some ray-traced renders as well, one bottle in three colourways among them:"),
+    "3d.html#minis": ("3d.html", "environment", "Here's an asset kit and a stylised town we built too:"),
+    "dev.html#games": ("dev.html", "more", "Here are six more projects we've built, from an open-world prototype to a racing game:"),
+    "animation.html#showcase": ("animation.html", "videos", "Here are a few finished clips too, start to finish:"),
+    "animation.html#videos": ("animation.html", "showcase", "Here's more of our combat, VFX and cinematic animation:"),
+    "games.html#work": ("thumbnails.html", "process", "Here's how one of our thumbnails is built, step by step:"),
+    "minecraft.html#work": ("minecraft.html", "builds", "Here are a few build videos we made for Shorts and Reels too:"),
+    "thumbnails.html#work": ("thumbnails.html", "process", "Here's how one of our thumbnails is built, step by step:"),
+}
+VTUBER_SECOND = ("characters.html", "rigged2d", "Here are a few rigged models we made too, moving and ready to stream with:")
+GAME_CHAR_SECOND = ("animation.html", "showcase", "Here are some of our characters animated as well: combat, rig tests and VFX:")
+
+
+def second_sample(lead):
+    """(line, link) for the follow-up: a sample the first email didn't show. None when there is nothing new to show."""
+    from portfolio_pages import url
+    link = link_for(lead)
+    first = link.split("/")[-1].split("#")[0].split("?")[0]
+    anchor = link.split("#")[1] if "#" in link else ""
+    key = first + ("#" + anchor if anchor else "")
+    pick = SECOND_SAMPLE.get(key)
+    if key == "characters.html#models" and lead.get("niche") not in ("vtuber",):
+        pick = GAME_CHAR_SECOND
+    if not pick:
+        return None
+    page, sec, line = pick
+    return line, url(PORTFOLIO, page, sec)
+
+
 def compose_followup(lead):
+    """The follow-up email, with a second sample the first email didn't show (see SECOND_SAMPLE)."""
+    subject, text = _compose_followup(lead)
+    if lang_of(lead):
+        return subject, text   # follow-ups in other languages stay as written
+    try:
+        extra = second_sample(lead)
+    except Exception:
+        extra = None
+    if not extra:
+        return subject, text
+    blocks = text.split("\n\n")
+    sig = next((i for i in range(len(blocks) - 1, -1, -1) if blocks[i].split("\n")[-1].strip() == FIRST_NAME), None)
+    if sig is None:
+        return subject, text
+    blocks.insert(sig, f"{extra[0]} {extra[1]}")
+    return subject, "\n\n".join(blocks)
+
+
+def _compose_followup(lead):
     if kind_of(lead) == "THREED":
         r = _rng(lead, "followup-3d")
+        what = {"aivideo": "video", "vtuber": "a new model", "characters": "character work", "minis": "new sculpts", "product": "product visuals"}.get(lead.get("niche"), "3D work")
         text = r.choice(["Following up on my note in case it got buried. Happy to send a quote if you have something coming up.",
-                         "Just checking back on my message. If 3D work is on your list this month, I'd be glad to help."])
+                         f"Just checking back on my message. If {what} is on your list this month, I'd be glad to help."])
         text += "\n\n" + r.choice(["Cheers,", "Thanks,"]) + "\n" + FIRST_NAME + "\n\n" + r.choice(OPT_OUT) + (("\n" + POSTAL_ADDRESS) if POSTAL_ADDRESS else "")
         subj = lead.get("sent_subject") or "quick question"
         return ("Re: " + subj) if not subj.lower().startswith("re:") else subj, text
@@ -1486,6 +1607,13 @@ def lead_line(l):
     return "other"
 
 
+# What a new mailbox sends until you change it in the dashboard (Controls, Mailboxes), by the part before the @.
+BOX_DEFAULT_LINES = {
+    "admin": ["youtube", "art"],          # small gaming creators who post often, game art and trailers
+    "info": ["aivideo", "3d_other"],      # AI video, miniatures and product renders
+}
+
+
 def box_settings(boxes, primary):
     """Per-mailbox settings saved in the dashboard (encrypted HQ_STATE, key "mailboxes"), with sensible defaults:
     the first extra mailbox takes game development and 3D characters, the main one takes the rest and helps out."""
@@ -1494,8 +1622,9 @@ def box_settings(boxes, primary):
     extras = [b for b in boxes if b != primary]
     out = {}
     for b in boxes:
+        named = BOX_DEFAULT_LINES.get(b.split("@")[0].lower())
         d = {"on": True, "cap": None, "hours": None, "overflow": b == primary,
-             "lines": (["gamedev", "3d_chars"] if extras and b == extras[0] else
+             "lines": (list(named) if named and b != primary else ["gamedev", "3d_chars"] if extras and b == extras[0] else
                        [x for x in LINES if not (extras and x in ("gamedev", "3d_chars"))] if b == primary else list(LINES))}
         got = saved.get(b) or saved.get(b.lower()) or {}
         d.update({k: v for k, v in got.items() if k in d and v is not None})
@@ -1740,8 +1869,9 @@ def dashboard_followups(svc, leads, boxes, left):
     return sent
 
 
-def refresh_dashboard():
-    """New replies: rebuild the dashboard now instead of waiting up to 3 hours."""
+def refresh_dashboard(why="new replies"):
+    """Rebuild the dashboard data now (new replies, a finished Send now batch, or a sending run that sent emails)
+    instead of waiting for the 6-hourly refresh."""
     repo, tok = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN", "")
     if not (repo and tok):
         return
@@ -1751,7 +1881,7 @@ def refresh_dashboard():
                                      data=json.dumps({"ref": "main"}).encode(), method="POST",
                                      headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
         urllib.request.urlopen(req, timeout=20)
-        print("dashboard refresh started (new replies)")
+        print(f"dashboard refresh started ({why})")
     except Exception as e:
         print(f"dashboard refresh not started ({type(e).__name__})")
 
@@ -2114,11 +2244,15 @@ def run():
         from roblox_scout import skip_market
     except Exception:
         skip_market = lambda c, t="", e="": False
-    kept = []
+    kept, held_no_sample = [], {}
     for l in fresh:
         e = (l.get("email") or "").lower()
         if l.get("lang") in ("de", "ko") or (l.get("country") or "").upper() in ("DE", "AT", "KR") or e.endswith((".de", ".at", ".kr")):
             l["status"], l["skip_reason"] = "skipped", "email law (Germany, Austria, Korea need prior consent)"
+            continue
+        why = held_pitch(l)
+        if why and l.get("source") != "forum":   # people who posted a job asked for it themselves: never held
+            held_no_sample[why] = held_no_sample.get(why, 0) + 1
             continue
         if str(l.get("source", "")).startswith("3d_") and (LIST_PAGE.search(clean_name(l) or l.get("channel", "")) or
                                                            (l.get("source") == "3d_aivideo" and unclear_business(l))):
@@ -2128,8 +2262,10 @@ def run():
             l["status"], l["skip_reason"] = "skipped", "market"
         else:
             kept.append(l)
+    if held_no_sample:   # they stay waiting and go out once the portfolio has a matching sample (remove them from HOLD_PITCHES)
+        print("held until the portfolio has a matching sample: " + ", ".join(f"{k} {v}" for k, v in sorted(held_no_sample.items(), key=lambda x: -x[1])))
     if len(kept) < len(fresh):
-        print(f"{len(fresh) - len(kept)} leads skipped by market")
+        print(f"{len(fresh) - len(kept)} leads skipped by market or held")
     fresh = kept
     off = sources_off()
     if off:
@@ -2320,6 +2456,15 @@ def run():
         digest.bump(emails_sent=len(report["first"]), followups=report["followups"],
                     replies=len(report["replied"]), bounces=report["bounced"])
         sending_notes(leads, boxes, caps, report)
+        if report["first"] or report["followups"]:   # keep the dashboard's Today and Activity current, at most every 30 minutes
+            flag = os.path.join(STATE_DIR, "last_refresh.txt")
+            try:
+                last = float(open(flag).read())
+            except Exception:
+                last = 0
+            if time.time() - last > 1800:
+                refresh_dashboard("emails sent")
+                open(flag, "w").write(str(time.time()))
 
 
 def sending_notes(leads, boxes, caps, report):

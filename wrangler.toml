@@ -1,0 +1,8 @@
+# Cloudflare Pages settings for the portfolio site (deployed by .github/workflows/portfolio_site.yml with wrangler pages deploy).
+# The AI binding lets functions/api/ai.js use Workers AI on this Cloudflare account to read uploaded samples.
+name = "iffy-portfolio"
+pages_build_output_dir = "site"
+compatibility_date = "2025-01-01"
+
+[ai]
+binding = "AI"
