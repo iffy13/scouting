@@ -65,9 +65,16 @@ def _load_stats():
         return {}
 
 
-def urgent(text, buttons=None):
-    """Sends straight to Telegram. Use only for things that need action now.
+def urgent(text, buttons=None, kind=None):
+    """Sends straight to Telegram, and as a phone notification from the dashboard app when that is turned on
+    (notify.py; kind = reply, sending, job, problem, scout or other, guessed from the words when not given).
     buttons: optional [(label, url), ...] shown as tap-to-open buttons under the message."""
+    try:
+        if kind != "none":   # "none": the caller sends its own, better-worded notification
+            import notify
+            notify.from_text(text, kind)
+    except Exception as e:
+        print(f"phone notification skipped ({type(e).__name__})")
     if not (TG_TOKEN and TG_CHAT):
         print("(urgent, no Telegram) " + text)
         return

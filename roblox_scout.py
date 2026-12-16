@@ -824,7 +824,13 @@ CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "0"))   # Discord-only channels did n
 
 # Markets: leave out the countries where your replies have not turned into paid work (SKIP_COUNTRIES, ISO codes,
 # default India). Channels that do not set a country are judged by language, script and wording instead.
-SKIP_COUNTRIES = {c.strip().upper() for c in os.getenv("SKIP_COUNTRIES", "IN").split(",") if c.strip() and c.strip().upper() != "NONE"} | {"IN"}   # India always skipped
+# Low-paying markets, always skipped (your rule, 16 Dec: "people with better currencies"). Add more in the dashboard.
+LOW_PAY = {c.strip().upper() for c in os.getenv("LOW_PAY_COUNTRIES", "IN,PK,BD,NP,LK,PH,ID,EG,VN,MM,KH,AF,NG,GH,KE,ET,UG,TZ,DZ,MA,TN").split(",") if c.strip()}
+SKIP_COUNTRIES = {c.strip().upper() for c in os.getenv("SKIP_COUNTRIES", "IN").split(",") if c.strip() and c.strip().upper() != "NONE"} | LOW_PAY
+LOW_PAY_HINTS = re.compile(r"[\u0600-\u06FF\u0D80-\u0DFF]|\b(pakistan|pakistani|urdu|lahore|karachi|islamabad|bangladesh|bangla|dhaka|"
+                           r"nepal|nepali|kathmandu|sri lanka|sinhala|pinoy|tagalog|filipino|philippines|manila|indonesia|bahasa|jakarta|"
+                           r"egypt|egyptian|cairo|vietnam|tiếng việt|naija|lagos|nigeria|ghana|accra|kenya|nairobi)\b", re.I)
+LOW_PAY_TLDS = (".pk", ".bd", ".np", ".lk", ".ph", ".id", ".eg", ".vn", ".ng", ".gh", ".ke")
 INDIA_HINTS = re.compile(r"[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F]|"
                          r"\b(hindi|india|indian|bharat|desi|tamil|telugu|bengali|marathi|kannada|malayalam|punjabi)\b", re.I)
 
@@ -860,6 +866,8 @@ def skip_market(country, text="", email=""):
         return True
     if "IN" in SKIP_COUNTRIES and (INDIA_HINTS.search(text or "") or (email or "").lower().endswith((".in", ".co.in"))):
         return True
+    if not country and (LOW_PAY_HINTS.search(text or "") or (email or "").lower().endswith(LOW_PAY_TLDS)):
+        return True   # no country set: judged by script, place names and the email's country domain
     return False
 
 
@@ -943,6 +951,15 @@ def add_latest_video(lead):
     lead["latest_views"] = stats.get(ids[0], 0)
     lead["avg_views"] = sum(stats.values()) // max(1, len(stats))
     lead["last_upload"] = lead.get("last_upload") or (items[0]["contentDetails"].get("videoPublishedAt") or "")[:10]
+    now_ = datetime.now(timezone.utc)
+    dates = []
+    for it in items:
+        try:
+            dates.append(datetime.fromisoformat((it["contentDetails"].get("videoPublishedAt") or "").replace("Z", "+00:00")))
+        except Exception:
+            pass
+    lead["uploads_7d"] = sum(1 for d in dates if now_ - d <= timedelta(days=7))
+    lead["uploads_30d"] = sum(1 for d in dates if now_ - d <= timedelta(days=30))   # of the last 10 uploads
     try:
         signals.add_signals(lead, items)
     except Exception as e:
@@ -981,6 +998,69 @@ def youtube_api_leads(seen, niche="roblox", lang="en"):
             last_upload.setdefault(cid, it["snippet"].get("publishedAt", ""))
     print(f"YouTube {niche} ({lang}): {len(channels)} new channels to check")
     return check_channels(channels, last_upload, niche, "youtube_api", seen, lang=lang)
+
+
+# Small creators who post very regularly (your ask, 16 Dec): any niche, matched to what you sell them.
+#   (search, niche used for the email and portfolio page, category)
+DAILY_TOPICS = [
+    ("roblox", "roblox", "gaming"), ("minecraft", "minecraft", "gaming"), ("fortnite", "fortnite", "gaming"),
+    ("gta 5 roleplay", "gaming", "gaming"), ("gaming shorts", "gaming", "gaming"), ("let's play", "gaming", "gaming"),
+    ("horror game", "gaming", "gaming"), ("indie game devlog", "unreal", "gaming"),
+    ("vtuber stream", "vtuber", "vtuber"), ("vtuber shorts", "vtuber", "vtuber"), ("pngtuber", "vtuber", "vtuber"), ("small streamer highlights", "vtuber", "vtuber"),
+    ("reddit stories", "aivideo", "channel"), ("true crime", "aivideo", "channel"), ("history explained", "aivideo", "channel"),
+    ("personal finance tips", "aivideo", "channel"), ("motivation", "aivideo", "channel"), ("ai news", "aivideo", "channel"),
+    ("tech review", "aivideo", "channel"), ("did you know facts", "aivideo", "channel"), ("scary stories", "aivideo", "channel"),
+    ("daily vlog", "creator", "creator"), ("fitness tips", "creator", "creator"), ("cooking recipe", "creator", "creator"),
+]
+DAILY_PER_RUN = int(os.getenv("DAILY_QUERIES_PER_RUN", "6") or 6)   # 100 YouTube units each, 6 runs a day: about 3,600 of the 10,000 daily
+DAILY_MIN_SUBS = int(os.getenv("DAILY_MIN_SUBS", "300") or 300)
+DAILY_MAX_SUBS = int(os.getenv("DAILY_MAX_SUBS", "50000") or 50000)
+DAILY_MIN_30D = int(os.getenv("DAILY_MIN_UPLOADS_30D", "8") or 8)   # of their last 10 uploads, this many in 30 days (about 2 a week or more)
+
+
+def daily_creator_leads(seen):
+    """Small channels (300 to 50,000 subscribers) that upload very regularly, in strong-paying markets, with a business
+    email. Searches the newest uploads (last 2 days) so only active channels come up, then checks how often they post."""
+    global YT_MIN_SUBS, YT_MAX_SUBS
+    after = (datetime.now(timezone.utc) - timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    k = _slot(len(DAILY_TOPICS), DAILY_PER_RUN)
+    picks = (DAILY_TOPICS[k:] + DAILY_TOPICS[:k])[:DAILY_PER_RUN]
+    leads, checked = [], []
+    saved = (YT_MIN_SUBS, YT_MAX_SUBS)
+    YT_MIN_SUBS, YT_MAX_SUBS = DAILY_MIN_SUBS, DAILY_MAX_SUBS
+    try:
+        for q, niche, cat in picks:
+            params = {"part": "snippet", "q": q, "type": "video", "order": "date", "publishedAfter": after,
+                      "maxResults": 50, "relevanceLanguage": "en", "regionCode": PAY_REGIONS[_slot(len(PAY_REGIONS), 1) % len(PAY_REGIONS)]}
+            try:
+                data = yt_get("search", params)
+            except urllib.error.HTTPError as e:
+                print(f"YouTube daily-creator search failed (HTTP {e.code}) for {q}")
+                if e.code in (400, 403):
+                    break
+                continue
+            cids, last = [], {}
+            for it in data.get("items", []):
+                cid = it["snippet"]["channelId"]
+                if f"yt:{cid}" not in seen and cid not in cids:
+                    cids.append(cid)
+                    last[cid] = it["snippet"].get("publishedAt", "")
+            got, chk = check_channels(cids, last, niche if niche != "creator" else "gaming", "youtube_daily", seen)
+            checked += chk
+            kept = 0
+            for l in got:
+                if (l.get("uploads_30d") or 0) < DAILY_MIN_30D:
+                    continue   # posts now and then: not the regular poster you want
+                if l.get("lang", "en") != "en":
+                    continue
+                l["niche"], l["category"] = niche if niche != "creator" else "gaming", cat
+                l["angle"] = f"Small {cat} channel posting {l.get('uploads_7d', 0)} times this week"
+                leads.append(l)
+                kept += 1
+            print(f"daily creators ({q}): {len(cids)} channels, {len(got)} small with an email, {kept} post very regularly")
+    finally:
+        YT_MIN_SUBS, YT_MAX_SUBS = saved
+    return leads, checked
 
 
 def youtube_comment_leads(seen, niche="roblox"):
@@ -2001,6 +2081,12 @@ def run_emails(seen):
             more, more_chk = youtube_serper_leads(seen, niche)
             got, chk = got + more, chk + more_chk
         leads, checked = leads + got, checked + chk
+    if YOUTUBE_KEY and os.getenv("DAILY_CREATORS", "1") != "0":
+        try:
+            more, more_chk = daily_creator_leads(seen)
+            leads, checked = leads + more, checked + more_chk
+        except Exception as e:
+            print(f"daily creator scout failed ({type(e).__name__})")
     if os.getenv("STEAM_SCOUT", "1") != "0":
         try:
             more, more_chk = steam_leads(seen)
@@ -2307,6 +2393,17 @@ def main_game_sources(seen, now):
     return len(leads)
 
 
+def job_note(lead):
+    """Phone notification for a job post: what they need, tap to open the post."""
+    try:
+        import notify
+        title = re.sub(r"\s*-\s*(Developer Forum|Reddit).*$", "", lead.get("title", "")).strip()
+        notify.push("job", ("New job post: " + title)[:110], (lead.get("summary") or lead.get("snippet") or "")[:300],
+                    url=lead.get("link"), tag="job-" + str(abs(hash(lead.get("link", ""))) % 10**8))
+    except Exception as e:
+        print(f"job notification skipped ({type(e).__name__})")
+
+
 FAST_SEEN = os.getenv("FAST_SEEN", "fast_state/seen.json")   # posts the 20-minute quick scan already sent you
 
 
@@ -2323,7 +2420,7 @@ def main_fast():
     leads, keys = run_hot({**main_seen, **seen})
     for i, lead in enumerate(leads, 1):
         text = "NEW JOB POST (found within minutes). Reply fast, the first good reply usually wins.\n\n" + format_post(i, lead)
-        print(text) if DRY else digest.urgent(text)
+        print(text) if DRY else (digest.urgent(text, kind="none"), job_note(lead))
     if not DRY:
         for k in keys:
             seen[k] = now
@@ -2346,9 +2443,11 @@ def main_hot():
         if DRY:
             print(text)
         elif has_chat(lead.get("contact")):
-            digest.urgent(text)          # they posted a need and you can chat with them: straight to your phone
+            digest.urgent(text, kind="none")   # they posted a need and you can chat with them: straight to your phone
+            job_note(lead)
         else:
             digest.add("Buyer posts without a Discord or WhatsApp (reply on the post)", text)
+            job_note(lead)
     if not DRY:
         fl = forum_email_leads(leads)
         if fl:

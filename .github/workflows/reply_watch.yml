@@ -1,0 +1,71 @@
+name: Quick reply check
+
+# Every 10 minutes: reads each sending mailbox's newest mail and tells you (phone notification and Telegram) the moment a
+# lead replies, instead of waiting for the next sending run. Its own lane: it never pauses sending, and it changes nothing
+# in the saved leads (the sending run records the reply and doesn't notify you twice).
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reply-watch
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SENDER_NAME: ${{ secrets.SENDER_NAME }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      MAILBOX_MAP_JSON: ${{ secrets.MAILBOX_MAP_JSON }}
+      SMTP_ACCOUNTS_JSON: ${{ secrets.SMTP_ACCOUNTS_JSON }}
+      MAILBOX_2_JSON: ${{ secrets.MAILBOX_2_JSON }}
+      MAILBOX_3_JSON: ${{ secrets.MAILBOX_3_JSON }}
+      MAILBOX_4_JSON: ${{ secrets.MAILBOX_4_JSON }}
+      MAILBOX_5_JSON: ${{ secrets.MAILBOX_5_JSON }}
+      MAILBOX_6_JSON: ${{ secrets.MAILBOX_6_JSON }}
+      ACCOUNT_WHATSAPP_JSON: ${{ secrets.ACCOUNT_WHATSAPP_JSON }}
+      ACCOUNT_RECEPTIONIST_JSON: ${{ secrets.ACCOUNT_RECEPTIONIST_JSON }}
+      ACCOUNT_BOOKS_JSON: ${{ secrets.ACCOUNT_BOOKS_JSON }}
+      DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
+      HQ_STATE: ${{ vars.HQ_STATE }}
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+      ROBLOX_MAILBOX: ${{ vars.ROBLOX_MAILBOX }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install packages
+        run: pip install -r requirements.txt
+      - name: Write mailbox files from secrets
+        run: |
+          printf '%s' "$MAILBOX_MAP_JSON" > mailbox_map.json
+          python autopilot.py --prepare
+      - name: Read the saved leads (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Read which replies were already sent to you
+        uses: actions/cache/restore@v4
+        with:
+          path: reply_watch
+          key: replywatch-v1-${{ github.run_id }}
+          restore-keys: replywatch-v1-
+      - name: Check for replies
+        run: python reply_watch.py
+      - name: Remember what was sent
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: reply_watch
+          key: replywatch-v1-${{ github.run_id }}

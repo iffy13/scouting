@@ -196,7 +196,7 @@ AIV_FOR = {"drinks": "drinks brands", "food": "food brands", "beauty": "beauty b
            "pet": "pet brands", "home": "home brands", "kids": "kids' brands", "restaurant": "restaurants", "real estate": "property listings",
            "fitness": "coaches and gyms", "app": "apps", "software": "software launches", "music": "artists",
            "book": "authors", "course": "course creators", "event": "events", "product launch": "product launches",
-           "holiday shop": "brands", "local business": "local businesses"}
+           "holiday shop": "brands", "local business": "local businesses", "channel": "YouTube channels"}
 
 
 # What we offer and ask, per kind of business (products get UGC ads and spots; authors get trailers, and so on)
@@ -221,6 +221,8 @@ AIV_OFFER = {   # plain, personal wording: no ad-speak ("stop the scroll", "UGC"
                 "Would a few short videos be useful? Our recent work is in the portfolio link below."),
     "podcast": ("My team and I make short video clips and trailers for podcasts, using AI.",
                 "Would short clips be useful for the show? You can see some of our recent work in the link below."),
+    "channel": ("My team and I make AI visuals for faceless YouTube channels: b-roll, animated scenes and Shorts, so you can keep posting every day without filming.",
+                "Would extra visuals or Shorts help your daily uploads? You can see some of our recent work in the link below."),
     "hotel": ("My team and I make short videos for hotels, using AI, from the photos you already have.",
               "Would a few short videos be useful? Our recent work is in the portfolio link below."),
 }

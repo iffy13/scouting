@@ -33,13 +33,15 @@ jobs:
       ROBLOX_SCOUT_STATE: fast_state
       MAIN_SEEN: roblox_scout_state/seen.json
       DRY_RUN: ${{ inputs.dry_run }}
+      HQ_STATE: ${{ vars.HQ_STATE }}                         # phone notifications (notify.py) read their settings here
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install packages
-        run: pip install pillow
+        run: pip install pillow pywebpush cryptography
       - name: Read what the regular scans already saw (read only)
         uses: actions/cache/restore@v4
         with:

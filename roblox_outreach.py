@@ -116,8 +116,8 @@ def niche_of(lead):
 
 def kind_of(lead):
     src = lead.get("source", "")
-    if src.startswith("3d_") or (src.startswith("youtube") and lead.get("niche") == "vtuber"):
-        return "THREED"
+    if src.startswith("3d_") or (src.startswith("youtube") and lead.get("niche") in ("vtuber", "aivideo")):
+        return "THREED"   # VTubers get the 3D model pitch, faceless and story channels the AI video pitch
     if src in ("steam", "kickstarter", "roblox_game") or (src.startswith("youtube") and lead.get("niche") == "unreal"):
         return "GAMEDEV"
     if src.startswith("youtube"):
@@ -680,6 +680,8 @@ def compose_3d(lead):
         import niche3d
         offer, ask = niche3d.aiv_pitch(niche3d.category_for(name, lead.get("url", ""), lead.get("category", "")))
         opener = r.choice(["Came across {name} earlier today.", "Found {name} while looking around online."]).replace("{name}", name)
+        if str(lead.get("source", "")).startswith("youtube"):   # a channel: mention their newest video, like the other YouTube emails
+            opener = r.choice([f'Came across your video "{title}" today.', f'Watched your latest upload, "{title}".']) if title else "Came across your channel today."
         subject = r.choice([f"{name}", f"about {name}", "quick question"] if name != "your shop" and not from_site else ["quick question", "a quick question"])
         lines = [r.choice(["Hi,", "Hey,", "Hi there,"]), "", f"{opener} {offer} {ask}", "",
                  r.choice(["Cheers,", "Thanks,", ""]) + "\n" + FIRST_NAME, f"My work: {link_for(lead)}", "", r.choice(OPT_OUT)]
@@ -1514,6 +1516,7 @@ def box_open(cfg, hour):
 
 
 BOX_BOUNCE_WINDOW = int(os.getenv("BOX_BOUNCE_WINDOW", "15"))   # last first-emails looked at, per mailbox
+DAILY_SHARE = float(os.getenv("DAILY_SHARE", "25") or 25) / 100   # % of each day's emails for small regular-posting creators
 MIN_LEAD_SCORE = int(os.getenv("MIN_LEAD_SCORE", "25") or 25)   # waiting leads under this score are held back (job posts never)
 BOX_BOUNCE_MAX = int(os.getenv("BOX_BOUNCE_MAX", "2"))         # bounces in that window that slow a warming mailbox
 BOX_SLOW_DAY = int(os.getenv("BOX_SLOW_DAY", "5"))             # emails a slowed mailbox still sends that day (it never stops: your rule)
@@ -1855,8 +1858,21 @@ def run():
     answered_from_mail(svc, leads, boxes)
     if not DRY:
         save_leads(leads)
+    try:   # replies the 10-minute reply check (reply_watch.py) already sent you
+        quick = json.load(open(os.path.join(os.getenv("REPLY_WATCH_DIR", "reply_watch"), "notified.json")))
+    except Exception:
+        quick = {}
     for l, text in report["replied"]:
-        digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l))
+        if hashlib.sha1((l.get("email") or "").lower().encode()).hexdigest()[:12] in quick:
+            continue
+        digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l), kind="none")
+        try:
+            import notify
+            who = l.get("channel") or l.get("game") or l["email"].split("@")[0]
+            notify.push("reply", f"New reply from {who}", re.sub(r"\s+", " ", (text or "").strip())[:300] or "Open the Inbox to read it.",
+                        tag="reply-" + hashlib.sha1(l["email"].encode()).hexdigest()[:8])
+        except Exception as e:
+            print(f"reply notification skipped ({type(e).__name__})")
         if l.get("latest_video_id") and os.getenv("GEMINI_API_KEY") and os.getenv("AI_SAMPLES") == "1" and not DRY:   # AI-made samples are OFF by default: buyers said they look AI
             try:  # finished samples, made by the image model, straight to Telegram
                 from thumb_maker import make_samples
@@ -2086,6 +2102,8 @@ def run():
             return -2  # someone who posted that they need this: first in the queue
         if kind_of(l) in ("GAMEDEV", "THREED"):
             return -1
+        if l.get("source") == "youtube_daily":
+            return 0   # small creators who post very regularly: right after studios and game developers
         if kind_of(l) == "YT":
             return 3 if isinstance(subs, int) and subs >= 1000 else 4
         if not isinstance(subs, int):
@@ -2160,6 +2178,9 @@ def run():
     focus = sorted((l for l in fresh if niche_of(l) in focus_set and l.get("source") != "forum"), key=lambda l: (l.get("score", 50), l.get("found", "")), reverse=True)
     if focus:
         print(f"{len(focus)} leads in the niches picked to go first ({', '.join(sorted(focus_set))})")
+    for n in {niche_of(l) for l in fresh} - set(share):   # a niche with no slot in the day's split (e.g. "gaming") still gets a small one
+        share = {**share, n: 0.05}
+        done[n] = sum(1 for l in leads if l.get("sent_at") and day_of(l["sent_at"]) == today and niche_of(l) == n)
     queue = {n: [l for l in fresh if niche_of(l) == n and l.get("source") != "forum" and niche_of(l) not in focus_set] for n in share}
 
     def next_lead():
@@ -2176,14 +2197,20 @@ def run():
         return queue[pick].pop(0)
 
     yt_cap = round(total_cap * YT_SHARE)
+    daily_cap = round(total_cap * DAILY_SHARE)   # small creators who post very regularly: their own share, not the paused YouTuber one
+    daily_done = sum(1 for x in leads if x.get("sent_at") and day_of(x["sent_at"]) == today and x.get("source") == "youtube_daily")
     yt_done = sum(1 for x in leads if x.get("sent_at") and day_of(x["sent_at"]) == today and kind_of(x) == "YT")
     while budget > 0 and any(v > 0 for v in left.values()):
         l = next_lead()
         if l is None:
             break
-        if kind_of(l) == "YT" and yt_done >= yt_cap:
+        if l.get("source") == "youtube_daily":
+            if daily_done >= daily_cap:
+                continue   # enough small-creator emails today (DAILY_SHARE)
+            daily_done += 1
+        elif kind_of(l) == "YT" and yt_done >= yt_cap:
             continue   # enough YouTuber (thumbnail and editing) emails today; game development leads get the rest
-        if kind_of(l) == "YT":
+        elif kind_of(l) == "YT":
             yt_done += 1
         ok, why = verify_address(l)
         if ok is None:
@@ -2292,6 +2319,34 @@ def run():
         digest.add("Outreach run", "\n".join(lines))
         digest.bump(emails_sent=len(report["first"]), followups=report["followups"],
                     replies=len(report["replied"]), bounces=report["bounced"])
+        sending_notes(leads, boxes, caps, report)
+
+
+def sending_notes(leads, boxes, caps, report):
+    """Phone notifications about sending, at most once each a day (Lagos): the day's sending has started, and
+    every mailbox has reached its limit for today."""
+    try:
+        import notify
+        path = os.path.join(STATE_DIR, "notify_day.json")
+        try:
+            seen = json.load(open(path))
+        except Exception:
+            seen = {}
+        day, changed = today_key(), False
+        per = {b: sent_by(leads, b, boxes[0]) for b in boxes}
+        total = sum(per.values())
+        if (report["first"] or report["followups"]) and seen.get("started") != day:
+            notify.push("sending", "Sending has started for today",
+                        f"{total} email{'s' if total != 1 else ''} out so far. They go one every few minutes until the limit or 11 pm.")
+            seen["started"], changed = day, True
+        if all(per[b] >= caps.get(b, 0) for b in boxes) and total and seen.get("done") != day:
+            notify.push("sending", f"Done for today: {total} emails sent",
+                        " · ".join(f"{b.split('@')[0]}@ {per[b]}" for b in boxes) + ". Sending starts again tomorrow.")
+            seen["done"], changed = day, True
+        if changed:
+            json.dump(seen, open(path, "w"))
+    except Exception as e:
+        print(f"sending notification skipped ({type(e).__name__})")
 
 
 def preview(n):

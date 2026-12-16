@@ -61,6 +61,8 @@ def score(l, learned=None):
         s += 30
     elif src in ("steam", "kickstarter", "roblox_game") or src.startswith("3d_") or niche in ("vtuber", "unreal", "characters"):
         s += 10
+    elif src == "youtube_daily":   # small creators posting very regularly: active, growing, likely to buy
+        s += 5 + (5 if (l.get("uploads_7d") or 0) >= 5 else 0)
     elif src.startswith("youtube"):
         s -= 15
     # the business's own address beats a free mailbox, a named person beats info@

@@ -26,4 +26,8 @@ jobs:
           TO: ${{ vars.ROBLOX_SEND_TO_HOUR || '22' }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: bash ci/watchdog.sh
+          HQ_STATE: ${{ vars.HQ_STATE }}
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+        run: |
+          pip install -q pywebpush cryptography >/dev/null 2>&1 || true
+          bash ci/watchdog.sh

@@ -63,13 +63,15 @@ jobs:
       SCOUT_BOARD_URLS: ${{ vars.SCOUT_BOARD_URLS }}
       HOT_MAX_AGE_HOURS: ${{ vars.HOT_MAX_AGE_HOURS || '8' }}
       DRY_RUN: ${{ inputs.dry_run }}
+      HQ_STATE: ${{ vars.HQ_STATE }}                         # phone notifications (notify.py) read their settings here
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install packages
-        run: pip install pillow
+        run: pip install pillow pywebpush cryptography
       - name: Restore what was already seen
         uses: actions/cache/restore@v4
         with:
