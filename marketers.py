@@ -22,6 +22,7 @@ import random
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -413,6 +414,16 @@ def scout(limit=40, budget=8):
         gl = COUNTRIES[(i0 + n) % len(COUNTRIES)]
         try:
             res = serper(q, gl)
+        except urllib.error.HTTPError as e:
+            body = ""
+            try:
+                body = e.read().decode("utf-8", "ignore")[:160]
+            except Exception:
+                pass
+            print(f"search failed (HTTP {e.code}: {body})")
+            if e.code in (401, 403) or "credit" in body.lower():
+                break   # no credits or a bad key: stop searching this run
+            continue
         except Exception as e:
             print(f"search failed ({type(e).__name__})")
             continue
