@@ -1514,6 +1514,7 @@ def box_open(cfg, hour):
 
 
 BOX_BOUNCE_WINDOW = int(os.getenv("BOX_BOUNCE_WINDOW", "15"))   # last first-emails looked at, per mailbox
+MIN_LEAD_SCORE = int(os.getenv("MIN_LEAD_SCORE", "25") or 25)   # waiting leads under this score are held back (job posts never)
 BOX_BOUNCE_MAX = int(os.getenv("BOX_BOUNCE_MAX", "2"))         # bounces in that window that slow a warming mailbox
 BOX_SLOW_DAY = int(os.getenv("BOX_SLOW_DAY", "5"))             # emails a slowed mailbox still sends that day (it never stops: your rule)
 
@@ -2120,7 +2121,26 @@ def run():
         if before - len(fresh):
             print(f"{before - len(fresh)} leads held: their source is switched off in the dashboard")
     PAY_FIRST = {c.strip().upper() for c in os.getenv("PAY_FIRST_COUNTRIES", "US,CA,GB,AU,NZ,IE,DE,NL,SE,NO,DK,FI,CH,AT,BE,FR,SG,AE,JP,KR").split(",") if c.strip()}
-    fresh.sort(key=lambda l: (tier(l), 0 if (l.get("country") or "").upper() in PAY_FIRST else 1, -(l.get("need") or 0), l.get("found", "")))
+    # lead scores (lead_score.py): fit, own address, paying market, activity, freshness and how leads like it replied so far
+    import lead_score
+    learned = lead_score.learn(leads)
+    for l in fresh:
+        l["score"] = lead_score.score(l, learned)
+    held = [l for l in fresh if l["score"] < MIN_LEAD_SCORE and l.get("source") != "forum"]
+    if held:
+        print(f"{len(held)} weak leads held back (score under {MIN_LEAD_SCORE})")
+        fresh = [l for l in fresh if l not in held]
+    fresh.sort(key=lambda l: (tier(l), -l["score"], 0 if (l.get("country") or "").upper() in PAY_FIRST else 1, l.get("found", "")))
+    if not DRY:
+        try:
+            json.dump(learned, open(os.path.join(STATE_DIR, "learned.json"), "w"))
+            flag = os.path.join(STATE_DIR, "learned_week.txt")
+            week = now().strftime("%G-W%V")
+            if now().weekday() == 0 and (open(flag).read() if os.path.exists(flag) else "") != week and learned["emailed"] >= 50:
+                digest.urgent(lead_score.weekly_summary(learned))
+                open(flag, "w").write(week)
+        except Exception as e:
+            print(f"learning note skipped ({type(e).__name__})")
     # Split the day between the games (NICHE_SHARES). When one game has no leads waiting,
     # the other one uses the free places so the daily total is still reached.
     today = today_key()
@@ -2137,7 +2157,7 @@ def run():
         print(f"3D emails held until the portfolio has 2 pieces per niche ({len(held3d)} waiting)")
     jobs = [l for l in fresh if l.get("source") == "forum"]   # people who posted a paid job: first, whatever the niche
     focus_set = set(focus_niches())
-    focus = sorted((l for l in fresh if niche_of(l) in focus_set and l.get("source") != "forum"), key=lambda l: l.get("found", ""), reverse=True)
+    focus = sorted((l for l in fresh if niche_of(l) in focus_set and l.get("source") != "forum"), key=lambda l: (l.get("score", 50), l.get("found", "")), reverse=True)
     if focus:
         print(f"{len(focus)} leads in the niches picked to go first ({', '.join(sorted(focus_set))})")
     queue = {n: [l for l in fresh if niche_of(l) == n and l.get("source") != "forum" and niche_of(l) not in focus_set] for n in share}
