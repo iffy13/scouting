@@ -206,21 +206,80 @@ TODO = [  # your own to-do list, shown on the Overview tab; delete a line once d
 
 
 LEAD_FIELDS = ["lid", "name", "email", "source", "niche", "country", "status", "found", "sent", "followup", "replied",
-               "subject", "url", "reason", "box"]
+               "subject", "url", "reason", "box", "score"]
 
 
 def lead_index(leads, limit=6000):
     """Every lead (newest first) in a compact form for the dashboard's search and history view."""
     import hq_state
     import lead_report
+    import lead_score
+    learned = lead_score.learn(leads)
     rows = []
     for l in sorted(leads, key=lambda l: l.get("found") or "", reverse=True)[:limit]:
         rows.append([hq_state.lid(l.get("email", "")), l.get("channel") or l.get("game") or l.get("name") or "", l.get("email", ""),
                      lead_report.where(l)[0], l.get("niche", ""), place(l)[0], l.get("status", "new"), (l.get("found") or "")[:16],
                      (l.get("sent_at") or "")[:16], (l.get("followup_at") or "")[:16], (l.get("replied_at") or "")[:16],
                      l.get("sent_subject", ""), l.get("url", ""), l.get("skip_reason") or l.get("invalid_reason") or "",
-                     l.get("sender", "")])
+                     l.get("sender", ""), lead_score.score(l, learned) if l.get("status", "new") == "new" else ""])
     return {"fields": LEAD_FIELDS, "rows": rows}
+
+
+def learning(leads):
+    """Reply rates per source, line of work, kind of business and country (lead_score.learn), biggest groups first."""
+    import lead_score
+    import lead_report
+    lr = lead_score.learn(leads)
+    out = {"overall": lr["overall"], "emailed": lr["emailed"], "groups": []}
+    for k, d in lr["groups"].items():
+        if d["sent"] >= 10:
+            kind, val = k.split(":", 1)
+            if kind == "source":   # the friendly name the rest of the dashboard uses ("Roblox studio site", not web_studio)
+                val = (getattr(lead_report, "SOURCE", {}).get(val) or (val,))[0]
+            out["groups"].append([kind, val, d["sent"], d["replied"]])
+    out["groups"].sort(key=lambda r: -r[2])
+    return out
+
+
+def box_days(leads, days=14):
+    """Per mailbox, per day (Lagos), for the last two weeks: first emails sent, bounces among them, replies received."""
+    now = datetime.now(timezone.utc) + timedelta(hours=1)
+    keys = [(now - timedelta(days=i)).date().isoformat() for i in range(days - 1, -1, -1)]
+    out = {}
+    for l in leads:
+        b = l.get("sender")
+        if not b:
+            continue
+        d = out.setdefault(b, {k: [0, 0, 0] for k in keys})
+        if l.get("sent_at"):
+            k = _day(l["sent_at"])
+            if k in d:
+                d[k][0] += 1
+                d[k][1] += l.get("status") == "bounced"
+        if l.get("replied_at"):
+            k = _day(l["replied_at"])
+            if k in d:
+                d[k][2] += 1
+    return {"days": keys, "boxes": {b: [d[k] for k in keys] for b, d in out.items()}}
+
+
+def funnel_by(leads):
+    """Emailed and replied, per line of work and per mailbox (the dashboard adds deal stages and money from HQ)."""
+    import roblox_outreach as o
+    import hq_state
+    line, box, lids = {}, {}, {}
+    for l in leads:
+        if not l.get("sent_at"):
+            continue
+        ln, bx = o.lead_line(l), l.get("sender") or "?"
+        r = bool(l.get("replied_at") or l.get("status") == "replied")
+        for d, k in ((line, ln), (box, bx)):
+            d.setdefault(k, [0, 0])
+            d[k][0] += 1
+            d[k][1] += r
+        if r:   # deals only exist for people who replied
+            lids[hq_state.lid(l.get("email", ""))] = [ln, bx]
+    return {"line": line, "box": box, "lids": lids}
 
 
 def upcoming(leads):
@@ -323,6 +382,9 @@ def build():
         "health": with_box_counts(load("health.json", {}), leads, today),
         "portfolio": portfolio(leads),
         "lead_index": lead_index(leads),
+        "learning": learning(leads),
+        "box_days": box_days(leads),
+        "funnel_by": funnel_by(leads),
         "upcoming": upcoming(leads),
         "spamtest": spamtest(),
         "hq": hq(),
