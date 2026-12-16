@@ -1855,7 +1855,13 @@ def run():
     answered_from_mail(svc, leads, boxes)
     if not DRY:
         save_leads(leads)
+    try:   # replies the 10-minute reply check (reply_watch.py) already sent you
+        quick = json.load(open(os.path.join(os.getenv("REPLY_WATCH_DIR", "reply_watch"), "notified.json")))
+    except Exception:
+        quick = {}
     for l, text in report["replied"]:
+        if hashlib.sha1((l.get("email") or "").lower().encode()).hexdigest()[:12] in quick:
+            continue
         digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l), kind="none")
         try:
             import notify

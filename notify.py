@@ -68,8 +68,11 @@ def push(kind, title, body="", url=None, tag=None):
     sent = 0
     for s in subs:
         try:
+            # "Urgency: high" makes Android deliver it at once even when the phone is idle or saving battery;
+            # without it, the push service may hold it for minutes and deliver it in a batch
             webpush({"endpoint": s["endpoint"], "keys": s["keys"]}, payload, vapid_private_key=key,
-                    vapid_claims={"sub": "mailto:notifications@iffystudio.site"}, ttl=6 * 3600, timeout=15)
+                    vapid_claims={"sub": "mailto:notifications@iffystudio.site"}, ttl=6 * 3600, timeout=15,
+                    headers={"Urgency": "normal" if kind in ("sending", "scout") else "high"})
             sent += 1
         except WebPushException as e:
             code = getattr(getattr(e, "response", None), "status_code", None)

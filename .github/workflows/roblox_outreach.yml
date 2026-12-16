@@ -130,6 +130,12 @@ jobs:
           path: roblox_scout_state
           key: roblox-scout-v2-${{ github.run_id }}
           restore-keys: roblox-scout-v2-
+      - name: Read which replies the quick reply check already sent you
+        uses: actions/cache/restore@v4
+        with:
+          path: reply_watch
+          key: replywatch-v1-${{ github.run_id }}
+          restore-keys: replywatch-v1-
       - name: Read what Send now (dashboard) sent
         uses: actions/cache/restore@v4
         with:
