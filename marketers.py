@@ -60,22 +60,22 @@ TAG_RE = re.compile(r"<script.*?</script>|<style.*?</style>|<[^>]+>", re.S | re.
 # Google searches that surface sellers with a contact address in their bio or store. Rotated a few per run.
 # (The Serper plan refuses searches for "@gmail.com" with the @, so the address is searched as a plain word.)
 QUERIES = [
-    'site:stan.store "digital marketing" gmail.com', 'site:stan.store "digital products" gmail.com',
-    'site:stan.store "course" gmail.com marketing', 'site:stan.store "faceless" gmail.com',
-    'site:stan.store "resell rights" gmail.com', 'site:stan.store "instagram" "course" gmail.com',
-    'site:stan.store "tiktok" "course" gmail.com', 'site:stan.store "affiliate marketing" gmail.com',
-    'site:stan.store "email marketing" gmail.com', 'site:stan.store "ugc" "course" gmail.com',
-    'site:stan.store "digital marketing" outlook.com OR yahoo.com OR icloud.com',
-    'site:beacons.ai "digital marketing" gmail.com', 'site:beacons.ai "digital products" course gmail.com',
-    'site:linktr.ee "digital marketing" course gmail.com', 'site:linktr.ee "digital products" gmail.com',
-    'site:tiktok.com "digital marketing" gmail.com', 'site:tiktok.com "digital products" gmail.com course',
-    'site:tiktok.com "faceless marketing" gmail.com', 'site:instagram.com "digital marketing" course gmail.com',
-    'site:instagram.com "digital products" gmail.com course', 'site:gumroad.com "marketing" course gmail.com',
-    'site:payhip.com "marketing" course gmail.com', 'site:mykajabi.com "marketing" course gmail.com',
-    'site:thinkific.com "marketing" course gmail.com', 'site:teachable.com "marketing" course gmail.com',
-    'site:podia.com "marketing" course gmail.com', 'site:systeme.io "marketing" course gmail.com',
-    '"digital marketing course" "business inquiries" gmail.com',
-    '"faceless digital marketing" course gmail.com', '"master resell rights" course gmail.com',
+    'site:stan.store "digital marketing" gmail', 'site:stan.store "digital products" gmail',
+    'site:stan.store "course" gmail marketing', 'site:stan.store "faceless" gmail',
+    'site:stan.store "resell rights" gmail', 'site:stan.store "instagram" "course" gmail',
+    'site:stan.store "tiktok" "course" gmail', 'site:stan.store "affiliate marketing" gmail',
+    'site:stan.store "email marketing" gmail', 'site:stan.store "ugc" "course" gmail',
+    'site:stan.store "digital marketing" outlook OR yahoo OR icloud',
+    'site:beacons.ai "digital marketing" gmail', 'site:beacons.ai "digital products" course gmail',
+    'site:linktr.ee "digital marketing" course gmail', 'site:linktr.ee "digital products" gmail',
+    'site:tiktok.com "digital marketing" gmail', 'site:tiktok.com "digital products" gmail course',
+    'site:tiktok.com "faceless marketing" gmail', 'site:instagram.com "digital marketing" course gmail',
+    'site:instagram.com "digital products" gmail course', 'site:gumroad.com "marketing" course gmail',
+    'site:payhip.com "marketing" course gmail', 'site:mykajabi.com "marketing" course gmail',
+    'site:thinkific.com "marketing" course gmail', 'site:teachable.com "marketing" course gmail',
+    'site:podia.com "marketing" course gmail', 'site:systeme.io "marketing" course gmail',
+    '"digital marketing course" "business inquiries" gmail',
+    '"faceless digital marketing" course gmail', '"master resell rights" course gmail',
 ]
 COUNTRIES = ["us"]   # the Serper plan refuses other Google countries; US results are mostly US, UK, Canada and Australia sellers
 

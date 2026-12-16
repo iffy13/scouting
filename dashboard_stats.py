@@ -375,8 +375,6 @@ def marketers():
     except Exception:
         return {}
     leads, meta = mk.load("leads.json", []), mk.load("meta.json", {})
-    if not leads:
-        return {}
     mk.merge_replies(leads)
     cap, start = mk.cap_today(meta)
     keep = ("id", "email", "name", "first", "handle", "platform", "profile", "store", "course", "audit", "status", "found",
