@@ -916,11 +916,71 @@ def _compose(lead):
     return for_niche(subject, lead), for_niche("\n".join(lines), lead)
 
 
+# Follow-ups show something new: a second sample, different from the one in the first email, with one line about it.
+#   first link (page#section) -> (second page, section, the line in the follow-up)
+SECOND_SAMPLE = {
+    "ai-video.html#drinks": ("ai-video.html", "ugc", "Here are a few creator-style food ads we made too (ice cream, nachos, a yogurt bowl), the kind that run on TikTok and Reels:"),
+    "ai-video.html#ugc": ("ai-video.html", "spots", "Here's a short product reveal we made for an energy drink, in case a cleaner style suits you better:"),
+    "ai-video.html#spots": ("ai-video.html", "ugc", "Here are some creator-style ads too, with a presenter and the product in hand:"),
+    "ai-video.html#vertical": ("ai-video.html", "cinematic", "Here are a few cinematic scenes we made as well, for a bigger look:"),
+    "ai-video.html#cinematic": ("ai-video.html", "stories", "Here are a couple of short animated stories we made too, scripted and cut end to end:"),
+    "ai-video.html#stories": ("ai-video.html", "cinematic", "Here are some longer cinematic scenes we made as well:"),
+    "steam.html#trailers": ("steam.html", "neon-overdrive", "Here's a full store-art set we made too: capsules, library hero, logo and a 16-second trailer:"),
+    "characters.html#models": ("characters.html", "rigged2d", "Here are a few rigged 2D models we made too, moving and ready to stream with:"),
+    "3d.html#product": ("3d.html", "realistic", "Here are some ray-traced renders as well, one bottle in three colourways among them:"),
+    "3d.html#minis": ("3d.html", "environment", "Here's an asset kit and a stylised town we built too:"),
+    "dev.html#games": ("dev.html", "more", "Here are six more projects we've built, from an open-world prototype to a racing game:"),
+    "animation.html#showcase": ("animation.html", "videos", "Here are a few finished clips too, start to finish:"),
+    "animation.html#videos": ("animation.html", "showcase", "Here's more of our combat, VFX and cinematic animation:"),
+    "games.html#work": ("thumbnails.html", "process", "Here's how one of our thumbnails is built, step by step:"),
+    "minecraft.html#work": ("minecraft.html", "builds", "Here are a few build videos we made for Shorts and Reels too:"),
+    "thumbnails.html#work": ("thumbnails.html", "process", "Here's how one of our thumbnails is built, step by step:"),
+}
+VTUBER_SECOND = ("characters.html", "rigged2d", "Here are a few rigged models we made too, moving and ready to stream with:")
+GAME_CHAR_SECOND = ("animation.html", "showcase", "Here are some of our characters animated as well: combat, rig tests and VFX:")
+
+
+def second_sample(lead):
+    """(line, link) for the follow-up: a sample the first email didn't show. None when there is nothing new to show."""
+    from portfolio_pages import url
+    link = link_for(lead)
+    first = link.split("/")[-1].split("#")[0].split("?")[0]
+    anchor = link.split("#")[1] if "#" in link else ""
+    key = first + ("#" + anchor if anchor else "")
+    pick = SECOND_SAMPLE.get(key)
+    if key == "characters.html#models" and lead.get("niche") not in ("vtuber",):
+        pick = GAME_CHAR_SECOND
+    if not pick:
+        return None
+    page, sec, line = pick
+    return line, url(PORTFOLIO, page, sec)
+
+
 def compose_followup(lead):
+    """The follow-up email, with a second sample the first email didn't show (see SECOND_SAMPLE)."""
+    subject, text = _compose_followup(lead)
+    if lang_of(lead):
+        return subject, text   # follow-ups in other languages stay as written
+    try:
+        extra = second_sample(lead)
+    except Exception:
+        extra = None
+    if not extra:
+        return subject, text
+    blocks = text.split("\n\n")
+    sig = next((i for i in range(len(blocks) - 1, -1, -1) if blocks[i].split("\n")[-1].strip() == FIRST_NAME), None)
+    if sig is None:
+        return subject, text
+    blocks.insert(sig, f"{extra[0]} {extra[1]}")
+    return subject, "\n\n".join(blocks)
+
+
+def _compose_followup(lead):
     if kind_of(lead) == "THREED":
         r = _rng(lead, "followup-3d")
+        what = {"aivideo": "video", "vtuber": "a new model", "characters": "character work", "minis": "new sculpts", "product": "product visuals"}.get(lead.get("niche"), "3D work")
         text = r.choice(["Following up on my note in case it got buried. Happy to send a quote if you have something coming up.",
-                         "Just checking back on my message. If 3D work is on your list this month, I'd be glad to help."])
+                         f"Just checking back on my message. If {what} is on your list this month, I'd be glad to help."])
         text += "\n\n" + r.choice(["Cheers,", "Thanks,"]) + "\n" + FIRST_NAME + "\n\n" + r.choice(OPT_OUT) + (("\n" + POSTAL_ADDRESS) if POSTAL_ADDRESS else "")
         subj = lead.get("sent_subject") or "quick question"
         return ("Re: " + subj) if not subj.lower().startswith("re:") else subj, text
