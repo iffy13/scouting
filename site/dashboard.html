@@ -1546,6 +1546,30 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
 
   let DATA = {};
   function render(s) {
+    // Never carry yesterday's daily counters into a new Lagos day if the encrypted
+    // dashboard snapshot has not refreshed yet. Historical daily rows are preserved.
+    const lagosDate = value => {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(value);
+      const part = k => parts.find(p => p.type === k).value;
+      return part("year") + "-" + part("month") + "-" + part("day");
+    };
+    const lagosToday = lagosDate(new Date());
+    const snapshotDay = (s.today && s.today.day) || (s.generated_at ? lagosDate(new Date(s.generated_at)) : "");
+    if (snapshotDay && snapshotDay !== lagosToday) {
+      const zeroDay = { day: lagosToday, found: 0, sent: 0, followups: 0, replies: 0 };
+      s = {
+        ...s,
+        today: { ...(s.today || {}), day: lagosToday, sent: 0, followups: 0, replies: 0 },
+        daily: [...(s.daily || []).filter(d => d.day !== lagosToday), zeroDay].slice(-21),
+        health: { ...(s.health || {}), sent_today: 0,
+          mailboxes: ((s.health || {}).mailboxes || []).map(m => ({ ...m, sent_today: 0 })) },
+        marketers: s.marketers ? { ...s.marketers, sent_today: 0 } : s.marketers,
+        activity: { ...(s.activity || {}), day: lagosToday, events: [], scouted: [],
+          counts: { sent: 0, followup: 0, reply: 0, bounced: 0 } }
+      };
+    }
     DATA = s;
     const t = s.totals || {}, emailed = (t.sent || 0) + (t.followed_up || 0) + (t.replied || 0) + (t.bounced || 0);
     const rate = emailed ? (100 * (t.replied || 0) / emailed).toFixed(1) : "0";

@@ -1194,7 +1194,8 @@ def box_caps(boxes, primary):
         seen = json.load(open(path))
     except Exception:
         seen = {}
-    today = now().date()
+    # Warm-up advances on the same Lagos calendar day used by daily send limits.
+    today = datetime.fromisoformat(today_key())
     caps = {}
     for b in boxes:
         if b == primary:
