@@ -465,7 +465,7 @@ def build():
         "generated_at": now.isoformat(),
         "totals": dict(Counter(l.get("status", "new") for l in leads)),
         "leads": len(leads),
-        "today": {"sent": sum(1 for l in leads if l.get("sent_at") and _day(l["sent_at"]) == today),
+        "today": {"day": today, "sent": sum(1 for l in leads if l.get("sent_at") and _day(l["sent_at"]) == today),
                   "followups": sum(1 for l in leads if l.get("followup_at") and _day(l["followup_at"]) == today),
                   "replies": sum(1 for l in leads if l.get("replied_at") and _day(l["replied_at"]) == today), "cap": cap},
         "daily": [{"day": d, **v} for d, v in daily.items()],
