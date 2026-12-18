@@ -2157,13 +2157,19 @@ def run():
     state = {"yield": False}
 
     def gap():
-        """Each mailbox waits MIN_GAP to MAX_GAP minutes between its own emails, and the mailboxes take turns in between
-        (with 3 mailboxes sending, one email goes out every MIN_GAP/3 to MAX_GAP/3 minutes, each from the mailbox with the
-        most of its own daily limit left). Scouting and Send now batches run alongside; only a deliverability test batch
-        pauses it."""
+        """Adapt the gap to the remaining daily target and time left in today's sending window."""
         if DRY:
             return
-        wait, paused, last_check = random.uniform(MIN_GAP, MAX_GAP) * 60 / max(1, sum(1 for b in boxes if left[b] > 0)), 0, 0
+        current = now()
+        window_end = current.replace(hour=SEND_TO_HOUR, minute=0, second=0, microsecond=0)
+        if window_end <= current:
+            window_end += timedelta(days=1)
+        seconds_left = max(60, (window_end - current).total_seconds())
+        sends_left = max(1, total_cap - sent_today(leads))
+        # Aim to use about 80% of the available window, leaving a buffer for pauses and slow sends.
+        target = (seconds_left / sends_left) * 0.8
+        target = min(MAX_GAP * 60, max(60, target))
+        wait, paused, last_check = random.uniform(target * 0.9, target * 1.1), 0, 0
         while wait > 0:
             time.sleep(min(30, wait) if wait > 0 else 0)
             if time.time() - last_check >= 30:
