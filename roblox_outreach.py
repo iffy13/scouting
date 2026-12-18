@@ -2155,31 +2155,38 @@ def run():
         print("daily cap reached")
 
     state = {"yield": False}
+    mailbox_cooldowns = {}
 
-    def gap():
-        """Each mailbox waits MIN_GAP to MAX_GAP minutes between its own emails, and the mailboxes take turns in between
-        (with 3 mailboxes sending, one email goes out every MIN_GAP/3 to MAX_GAP/3 minutes, each from the mailbox with the
-        most of its own daily limit left). Scouting and Send now batches run alongside; only a deliverability test batch
-        pauses it."""
+    def mailbox_ready(box):
+        """Each mailbox has its own cooldown, derived from its own last successful send."""
         if DRY:
-            return
-        wait, paused, last_check = random.uniform(MIN_GAP, MAX_GAP) * 60 / max(1, sum(1 for b in boxes if left[b] > 0)), 0, 0
-        while wait > 0:
-            time.sleep(min(30, wait) if wait > 0 else 0)
-            if time.time() - last_check >= 30:
-                last_check = time.time()
-                if urgent_waiting():
-                    print("yielding to an urgent run (scout or job-post scan); sending resumes after it")
-                    state["yield"] = True
-                    return
-                if test_batch_active():   # Send now batches run alongside; only a deliverability test pauses sending
-                    paused += 30
-                    if paused > 20 * 60:
-                        print("yielding: a test batch is still going; sending resumes after it")
-                        state["yield"] = True
-                        return
-                    continue   # a test batch is sending: don't count down until it's done
-            wait -= 30
+            return True
+        stamps = [l.get("sent_at") for l in leads if l.get("sender") == box and l.get("sent_at")]
+        stamps += [l.get("followup_at") for l in leads if l.get("sender") == box and l.get("followup_at")]
+        last_stamp = max(stamps) if stamps else ""
+        if not last_stamp:
+            return True
+        cached = mailbox_cooldowns.get(box)
+        if cached and cached[0] == last_stamp:
+            return now() >= cached[1]
+        try:
+            last_sent = datetime.fromisoformat(last_stamp)
+            if last_sent.tzinfo is None:
+                last_sent = last_sent.replace(tzinfo=timezone.utc)
+        except Exception:
+            return True
+        current = now()
+        window_end = current.replace(hour=SEND_TO_HOUR, minute=0, second=0, microsecond=0)
+        if window_end <= current:
+            window_end += timedelta(days=1)
+        seconds_left = max(60.0, (window_end - current).total_seconds())
+        remaining = max(1, left.get(box, 0))
+        # Pace this mailbox against its own remaining limit and today's remaining sending window.
+        target_gap = (seconds_left / remaining) * 0.8
+        target_gap = min(MAX_GAP * 60, max(60.0, target_gap))
+        deadline = last_sent + timedelta(seconds=random.uniform(target_gap * 0.9, target_gap * 1.1))
+        mailbox_cooldowns[box] = (last_stamp, deadline)
+        return current >= deadline
 
     def send(l, subject, body, follow, box):
         res = None if DRY else svc.send_email(l["email"], subject, body, from_account_email=box,
@@ -2213,7 +2220,6 @@ def run():
     # 2. follow ups first (they get the best reply rate)
     due = [l for l in leads if l.get("status") == "sent" and l.get("sender") in boxes and not l.get("no_followup") and
            l.get("sent_at") and now() - datetime.fromisoformat(l["sent_at"]) >= timedelta(days=FOLLOWUP_DAYS)]
-    first_sent = False
     for l in due[:max(0, budget // 3)]:
         box = l["sender"]   # a follow-up always comes from the mailbox that wrote first
         if left[box] <= 0:
@@ -2222,12 +2228,11 @@ def run():
         if hq_state.lid(l["email"]) in claimed(hours=6):
             continue   # being sent from the dashboard right now
         subject, body = compose_followup(l)
-        if first_sent:
-            gap()
+        if not mailbox_ready(box):
+            continue
         if state["yield"]:
             break
         out = send(l, subject, body, True, box)
-        first_sent = True
         if out is True:
             report["followups"] += 1
             budget -= 1
@@ -2435,15 +2440,19 @@ def run():
             mine = [b for b in boxes if left[b] > 0 and cfg[b]["overflow"]]   # its mailbox is full or closed: a helper with room
         if not mine:
             continue   # stays in the queue for its own mailbox
-        # every mailbox gets its share: the one with the most of today's limit still unused (as a share), the extra mailbox
-        # first on a tie, so hello@ is used every day instead of samuel@ taking everything it can also do
-        box = max(mine, key=lambda b: (left[b] / max(1, caps.get(b) or left[b] or 1), b != mailbox))
-        if first_sent:
-            gap()
+        # A mailbox in its own cooldown is skipped; another eligible mailbox can take this lead if its existing
+        # line/overflow rules allow it. Among ready mailboxes, preserve the existing daily-share selection.
+        ready_mine = [b for b in mine if mailbox_ready(b)]
+        if not ready_mine:
+            # If the assigned sender is cooling down, let another active mailbox with capacity take the lead.
+            ready_mine = [b for b in boxes if b not in mine and left[b] > 0 and cfg[b]["on"] and
+                          box_open(cfg[b], now().hour) and mailbox_ready(b)]
+        if not ready_mine:
+            continue
+        box = max(ready_mine, key=lambda b: (left[b] / max(1, caps.get(b) or left[b] or 1), b != mailbox))
         if state["yield"]:
             break
         out = send(l, subject, body, False, box)
-        first_sent = True
         if out is True:
             report["first"].append(l)
             budget -= 1
