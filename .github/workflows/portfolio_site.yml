@@ -10,7 +10,6 @@ on:
     paths: ["site/**", "functions/**", ".github/workflows/portfolio_site.yml"]
   workflow_dispatch:
   schedule:
-    - cron: "0 23 * * *"      # midnight in Lagos (UTC+1): reset the daily dashboard view
     - cron: "17 */6 * * *"   # refresh the encrypted dashboard data every 6 hours (each refresh is one deploy)
 
 permissions:
