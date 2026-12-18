@@ -2444,6 +2444,10 @@ def run():
         # line/overflow rules allow it. Among ready mailboxes, preserve the existing daily-share selection.
         ready_mine = [b for b in mine if mailbox_ready(b)]
         if not ready_mine:
+            # If the assigned sender is cooling down, let another active mailbox with capacity take the lead.
+            ready_mine = [b for b in boxes if b not in mine and left[b] > 0 and cfg[b]["on"] and
+                          box_open(cfg[b], now().hour) and mailbox_ready(b)]
+        if not ready_mine:
             continue
         box = max(ready_mine, key=lambda b: (left[b] / max(1, caps.get(b) or left[b] or 1), b != mailbox))
         if state["yield"]:
