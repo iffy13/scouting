@@ -1,0 +1,34 @@
+[
+ {
+  "slug": "unextinction",
+  "title": "UNEXTINCTION",
+  "caption": "Dinosaur survival game. Trailer by Iffy Studio.",
+  "seconds": 48,
+  "mp4": "steam/trailers/unextinction.mp4",
+  "poster": "steam/trailers/unextinction.jpg"
+ },
+ {
+  "slug": "toilet-empire-story",
+  "title": "Toilet Empire Story",
+  "caption": "Pixel-art business sim. Trailer by Iffy Studio.",
+  "seconds": 175,
+  "mp4": "steam/trailers/toilet-empire-story.mp4",
+  "poster": "steam/trailers/toilet-empire-story.jpg"
+ },
+ {
+  "slug": "the-last-cover",
+  "title": "The Last Cover",
+  "caption": "Survival action game. Trailer by Iffy Studio.",
+  "seconds": 34,
+  "mp4": "steam/trailers/the-last-cover.mp4",
+  "poster": "steam/trailers/the-last-cover.jpg"
+ },
+ {
+  "slug": "traks",
+  "title": "TRAKS",
+  "caption": "Racing track-builder game. Trailer by Iffy Studio.",
+  "seconds": 56,
+  "mp4": "steam/trailers/traks.mp4",
+  "poster": "steam/trailers/traks.jpg"
+ }
+]
