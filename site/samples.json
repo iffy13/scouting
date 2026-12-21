@@ -1,1 +1,15 @@
-[]
+[
+ {
+  "id": "quadruped-rig-animation-202612210637",
+  "title": "quadruped rig animation",
+  "at": "2026-12-21T06:37+00:00",
+  "type": "video",
+  "src": "samples/quadruped-rig-animation-202612210637.mp4",
+  "poster": "samples/quadruped-rig-animation-202612210637.jpg",
+  "page": "animation.html",
+  "section": "showcase",
+  "meta": "2:04",
+  "caption": "Animation by Iffy Studio.",
+  "first": true
+ }
+]
