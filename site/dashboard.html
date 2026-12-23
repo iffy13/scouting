@@ -712,7 +712,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         </button>
       </div>
       <p class="caps" id="caps" hidden>Caps Lock is on</p>
-      <label class="check"><input id="remember" type="checkbox" checked> Keep me signed in on this device</label>
+      <label class="check"><input id="remember" type="checkbox"> Keep me signed in until I close this tab</label>
       <button class="btn primary" type="submit" id="unlock">Open</button>
       <div class="err" id="err" role="alert"></div>
     </form>
@@ -1279,6 +1279,15 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
     set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} },
   };
+  /* the password and any GitHub key live in session storage only (gone when the tab closes), never in localStorage;
+     clear copies saved by older versions so they don't linger on the device */
+  const session = {
+    get(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } },
+    set(k, v) { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} },
+  };
+  local.set("scout-dash-pw", ""); local.set("scout-dash-gh", "");
+  /* lead-supplied links may only be http/https, so a scraped javascript:/data: URL can't run in the dashboard origin */
+  const safeUrl = u => { try { const x = new URL(String(u || ""), location.href); return x.protocol === "http:" || x.protocol === "https:" ? x.href : ""; } catch (e) { return ""; } };
 
   /* ---------- tabs ---------- */
   const tabs = [...document.querySelectorAll("[data-tab]")];
@@ -1652,7 +1661,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       ].map(tile).join("");
       bars($("port-chart"), p.daily || [], [{ name: "views", color: "var(--accent)", get: d => d.views }], "Portfolio views per day");
       $("opened").innerHTML = `<tr><th>Lead</th><th>Page</th><th>From</th><th>Status</th><th class="n">Views</th></tr>` + ((p.opened_by || []).map(r =>
-        `<tr><td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name || "Lead")}</a>` : esc(r.name || "Lead")}<div class="muted">${esc(r.niche)}${r.country ? " · " + esc(r.country) : ""}</div></td>
+        `<tr><td>${safeUrl(r.url) ? `<a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.name || "Lead")}</a>` : esc(r.name || "Lead")}<div class="muted">${esc(r.niche)}${r.country ? " · " + esc(r.country) : ""}</div></td>
          <td>${esc(r.page)}</td><td>${esc(r.source)}</td><td>${esc(String(r.status).replace("_", " "))}</td><td class="n">${fmt(r.views)}</td></tr>`).join("")
         || `<tr><td colspan="5" class="muted">No lead has opened a sample link yet. Links with codes go out from now on.</td></tr>`);
       simple($("pages"), pages, "Page", "Views");
@@ -1752,7 +1761,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           ${m.lid ? dealHTML(m) + qrHTML(m) : ""}
           <div class="row">
             <button class="btn primary" type="button" data-reply="1">Reply</button>
-            ${m.url ? `<a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
+            ${safeUrl(m.url) ? `<a class="btn" href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
             <button class="btn" type="button" data-done="${esc(m.email)}">${isDone ? "Mark not answered" : "Mark answered"}</button>
           </div>
           <div class="nextstep" data-lid="${esc(m.lid || "")}">${nextStepHTML(m.lid, m.email)}</div>
@@ -1841,7 +1850,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       const kind = e.kind || "network";
       btn.disabled = false; btn.textContent = "Open";
       if (kind === "badpw") {
-        local.set("scout-dash-pw", "");   // the only case where the saved password is wrong
+        session.set("scout-dash-pw", "");   // the only case where the saved password is wrong
         if (auto) { $("pw").value = ""; $("err").textContent = "Your dashboard password changed. Type the new one."; return; }
         const g = $("gate"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
       }
@@ -1852,7 +1861,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       }
       return;
     }
-    PW = pw; local.set("scout-dash-pw", remember ? pw : "");
+    PW = pw; session.set("scout-dash-pw", remember ? pw : "");
     if (!auto) saveCredential(pw);
     await probeProxy();                                                    /* the secure link to GitHub, if the site has it */
     if (viaProxy && $("ctl").hidden) connect();
@@ -1889,7 +1898,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   document.addEventListener("visibilitychange", quietRefresh);
   setInterval(quietRefresh, 60e3);
   function lockApp(msg) {
-    PW = ""; local.set("scout-dash-pw", "");
+    PW = ""; session.set("scout-dash-pw", "");
     $("app").hidden = true; $("gate").hidden = false; $("gate").classList.remove("out");
     $("pw").value = ""; $("err").className = "err info"; $("err").textContent = msg || "Locked.";
     setTimeout(() => $("pw").focus(), 50);
@@ -2374,7 +2383,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       <ul class="tline">${steps.map(([t, title, sub, c]) => `<li style="--sc:${c}"><b>${title}</b>${t ? ` <span class="muted">${esc(day(t))}</span>` : ""}${sub ? `<small>${sub}</small>` : ""}</li>`).join("")}</ul>${pend}
       <div class="row">
         ${inInbox ? `<button class="btn primary" type="button" data-x="inbox">Open reply</button>` : ""}
-        ${l.url ? `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
+        ${safeUrl(l.url) ? `<a class="btn" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
         ${sendBtn(l).replace("btn sm sendbtn", "btn primary sendbtn")}
         ${["sent", "followed_up", "replied"].includes(l.status) && !blockedEmail(l.email) ? `<button class="btn" type="button" data-x="fu">🔔 ${fuOf(lid) ? "Change follow-up" : "Follow up later"}</button>` : ""}
         <button class="btn ${blockedEmail(l.email) ? "" : "danger"}" type="button" data-x="block">${blockedEmail(l.email) ? "Unblock" : "⛔ Don't email again"}</button>
@@ -3179,7 +3188,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     }).join("") + (rows.length > 150 ? `<p class="muted">Showing 150 of ${rows.length}.</p>` : "");
   }
   function mkBody(l) {
-    const links = [l.store && `<a href="${esc(l.store)}" target="_blank" rel="noopener">Their store</a>`, l.profile && l.profile !== l.store && `<a href="${esc(l.profile)}" target="_blank" rel="noopener">Where we found them</a>`].filter(Boolean).join(" · ");
+    const links = [safeUrl(l.store) && `<a href="${esc(safeUrl(l.store))}" target="_blank" rel="noopener">Their store</a>`, safeUrl(l.profile) && l.profile !== l.store && `<a href="${esc(safeUrl(l.profile))}" target="_blank" rel="noopener">Where we found them</a>`].filter(Boolean).join(" · ");
     const audit = (l.audit || []).length ? l.audit.map(i => `<div class="mk-issue"><b>${esc(i.title)}</b>${esc(i.saw)}<small>Why it costs sales: ${esc(i.why)}</small><small>Fix: ${esc(i.fix)}</small></div>`).join("") : `<p class="muted" style="margin:0">Nothing clear to point at from the page alone. Have a look while you buy.</p>`;
     const thread = (l.thread || []).map(m => `<div class="mk-msg ${m.from === "them" ? "them" : "me"}"><small>${m.from === "them" ? esc(l.first || "They") : "You"} · ${esc(ago(m.at))}</small>${esc(m.text)}</div>`).join("");
     const used = new Set(l.used || []);
@@ -3452,7 +3461,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   $("form").addEventListener("submit", e => { e.preventDefault(); open($("pw").value, $("remember").checked); });
 
   /* ---------- controls (GitHub API, with the user's own token) ---------- */
-  let token = local.get("scout-dash-gh"), current = {};
+  let token = session.get("scout-dash-gh"), current = {};
   async function gh(path, opts = {}) {
     let res;
     try {
@@ -3518,14 +3527,14 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       if (PW) loadHQ(); else renderTplEditor();
     } catch (e) {
       $("tok-log").className = "log bad"; $("tok-log").textContent = `Couldn't connect: ${e.message}.`;
-      token = ""; local.set("scout-dash-gh", "");
+      token = ""; session.set("scout-dash-gh", "");
     }
   }
   $("tok-form").addEventListener("submit", e => {
     e.preventDefault(); token = $("tok").value.trim(); $("tok").value = "";
-    if (token) { local.set("scout-dash-gh", token); connect(); }
+    if (token) { session.set("scout-dash-gh", token); connect(); }
   });
-  $("tok-forget").addEventListener("click", () => { token = ""; local.set("scout-dash-gh", ""); $("ctl").hidden = true; $("ctl-auth").hidden = false; });
+  $("tok-forget").addEventListener("click", () => { token = ""; session.set("scout-dash-gh", ""); $("ctl").hidden = true; $("ctl-auth").hidden = false; });
   $("v-on").addEventListener("change", () => { $("send-state").textContent = $("v-on").checked ? "Sending is on" : "Sending is paused"; });
   ["v-from", "v-to"].forEach(id => $(id).addEventListener("input", lagos));
   $("reload").addEventListener("click", () => fill(current));
@@ -3948,7 +3957,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   })();
 
   if (token) connect();
-  const saved = local.get("scout-dash-pw");
+  const saved = session.get("scout-dash-pw");
   if (saved) { $("remember").checked = true; $("pw").value = saved; open(saved, true, true); }
   else if (window.PasswordCredential && navigator.credentials) {
     navigator.credentials.get({ password: true, mediation: "silent" }).then(c => { if (c && c.password && !PW) { $("pw").value = c.password; open(c.password, $("remember").checked, true); } }).catch(() => {});
