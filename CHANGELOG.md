@@ -4,6 +4,11 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.4.1 — 2026-12-24
+- Discord handle corrected to @iffy_studio everywhere (drafts, AI prompt,
+  profile defaults, site copy elements, page generators); was wrongly @iffy.
+  Regression test asserts no bare @iffy remains.
+
 ## 1.4.0 — 2026-12-24
 - Cross-track opt-outs: an opt-out heard by any track (general, studio/Roblox,
   marketers) suppresses that email and domain on every send path (first emails,
