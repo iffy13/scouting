@@ -382,6 +382,13 @@ async def send_blocker(lead: Dict[str, Any], verifier) -> Tuple[Optional[str], s
     if not clean:
         return email_blocker_reason(lead.get("country"), emails[0]) or "no usable email", emails[0]
     emails = clean
+    import suppression
+    _sets = suppression.load_sets()
+    if suppression.is_suppressed("", _sets) or _norm_suppressed_domain(lead.get("domain"), _sets):
+        return "opted out (shared suppression)", emails[0]
+    emails = [e for e in emails if not suppression.is_suppressed(e, _sets)]
+    if not emails:
+        return "opted out (shared suppression)", ""
     with get_connection() as conn:
         if is_domain_blacklisted(lead.get("domain"), conn):
             return "on the blacklist", emails[0]
@@ -587,6 +594,11 @@ def reply_text(raw: str) -> str:
     return "\n".join(keep).strip()
 
 
+def _norm_suppressed_domain(domain, sets):
+    d = (domain or "").strip().lower().lstrip("@").removeprefix("www.")
+    return bool(d) and d in sets[1]
+
+
 def classify_reply(raw: str) -> str:
     """'auto', 'optout', 'positive' or 'other' for the new text of an inbound reply."""
     text = reply_text(raw)
@@ -751,6 +763,12 @@ def check_replies_once() -> Dict[str, int]:
                 for e in set(lead_emails + ([addr] if kind == "optout" and addr and addr != box.lower() else [])):
                     add_to_blacklist(e, "bounce" if kind == "bounce" else "opted out by reply", conn)
             if kind == "optout":
+                try:
+                    import suppression
+                    for e in lead_emails + ([addr] if addr else []):
+                        suppression.record(e, r["domain"])
+                except Exception:
+                    pass
                 # the whole business, for both services: the website domain and any company email domain
                 blacklist_domain(r["domain"], "opted out by reply", conn)
                 for e in lead_emails + ([addr] if addr else []):
