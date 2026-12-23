@@ -11,7 +11,7 @@ import argparse
 import asyncio
 from seen import known_domain
 import random
-from lead_filter import clean_emails, service_junk_reason
+from lead_filter import clean_emails, platform_reason, service_junk_reason, wrong_country_reason
 import csv
 import json
 import logging
@@ -330,6 +330,12 @@ async def _scout_service(service_id: str, countries: List[str], keywords: List[s
                     break
                 domain, website = lead.get("domain"), lead.get("website")
                 if not domain or not website or domain in seen or not is_valid_prospect_domain(domain, website) or service_junk_reason(svc.id, lead.get("name"), domain, website):
+                    continue
+                # Every source, not just Maps: the country saved is the one searched, so a foreign
+                # country-code domain or a delivery-platform page means this lead is not really there.
+                why = platform_reason(website) or wrong_country_reason(ctry, domain, website)
+                if why:
+                    logger.info(f"  skip {domain}: {why}")
                     continue
                 seen.add(domain)
                 maps_pts, maps_ev, maps_junk = maps_fit(lead, svc.id)

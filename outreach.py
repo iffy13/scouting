@@ -36,6 +36,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from config import SENDER_NAME
 from safety import mask_email, mask_text
 from db import add_to_blacklist, blacklist_domain, get_connection, is_domain_blacklisted, is_email_blacklisted
+from lead_filter import email_blocker_reason, lead_blocker_reason, normalize_country
 from scout import CAREFUL_REGIONS, init_scout_tables
 import tg
 from services import SERVICES, get_service, load_mailbox_map, validate_mailbox_map
@@ -353,11 +354,24 @@ async def send_blocker(lead: Dict[str, Any], verifier) -> Tuple[Optional[str], s
     Shared by outreach.py send and send_paced.py so both apply exactly the same rules."""
     from seen import already_emailed
     emails = json.loads(lead.get("emails_json") or "[]")
-    if lead.get("country") in CAREFUL_REGIONS:
+    # Normalised, so "Spain"/"UK" stored as a name is caught the same as "ES"/"GB".
+    careful = {normalize_country(c) for c in CAREFUL_REGIONS}
+    if lead.get("country") in CAREFUL_REGIONS or normalize_country(lead.get("country")) in careful:
         return "regulated region, use contact form or LinkedIn", ""
     if not emails:
         return "no email found", ""
     emails = [e.lower() for e in emails]
+    # Last gate for leads saved before the scrape-time checks: a platform "website", a foreign
+    # country-code domain (a Spanish .es business saved as Mexico), or any junk verdict never sends.
+    # This runs before the blacklist/site/verifier checks so a blocked lead costs no network calls.
+    why = lead_blocker_reason(lead)
+    if why:
+        return why, emails[0]
+    # One wrong-country/platform address does not kill the lead if another address is clean.
+    clean = [e for e in emails if not email_blocker_reason(lead.get("country"), e)]
+    if not clean:
+        return email_blocker_reason(lead.get("country"), emails[0]) or "no usable email", emails[0]
+    emails = clean
     with get_connection() as conn:
         if is_domain_blacklisted(lead.get("domain"), conn):
             return "on the blacklist", emails[0]

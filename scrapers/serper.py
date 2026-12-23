@@ -12,6 +12,7 @@ import aiohttp
 from scrapers.base import BaseScraper
 from scrapers.direct_web import COUNTRY_NAMES
 from offers.cleaner import clean_business_name, is_valid_prospect_domain
+from lead_filter import platform_reason, wrong_country_reason
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +62,8 @@ class SerperScraper(BaseScraper):
         local_kw = localize.search_keyword(keyword, ctry)
         connector = localize.CONNECTOR.get(localize.language_for(ctry), "in")
         country_name = COUNTRY_NAMES.get(ctry, country)
-        q = f"{local_kw} {connector} {city}" if city else f"{local_kw} {connector} {country_name}"
+        # Always name the country: "restaurante en León" alone returns León, Spain for a Mexico search.
+        q = f"{local_kw} {connector} {city}, {country_name}" if city else f"{local_kw} {connector} {country_name}"
         payload: Dict[str, Any] = {"q": q, "gl": "gb" if ctry == "UK" else ctry.lower()}
         lang = localize.language_for(ctry)
         if lang in ("es", "pt", "ar"):
@@ -71,6 +73,9 @@ class SerperScraper(BaseScraper):
         for p in data.get("places") or []:
             lead = maps_place_to_lead(p, keyword, ctry, city or country_name)
             if not lead or lead["domain"] in seen or not is_valid_prospect_domain(lead["domain"], lead["website"]):
+                continue
+            # The stored country is only what we searched for; a .es domain or a Rappi page proves otherwise.
+            if platform_reason(lead["website"]) or wrong_country_reason(ctry, lead["domain"], lead["website"]):
                 continue
             seen.add(lead["domain"])
             out.append(lead)
@@ -99,6 +104,8 @@ class SerperScraper(BaseScraper):
             url = item.get("website") or item.get("link")
             domain = self.extract_domain(url)
             if not domain or domain in seen or not is_valid_prospect_domain(domain, url):
+                continue
+            if platform_reason(url) or wrong_country_reason(country, domain, url):
                 continue
             seen.add(domain)
             name = (item.get("title") or domain).split(" - ")[0].split("|")[0].strip()
