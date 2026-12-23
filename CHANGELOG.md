@@ -4,6 +4,13 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.1.1 — 2026-12-23
+- Fix stuck Sending batches (0/N forever): progress now shows % done,
+  elapsed and ~time left, refreshes live every 30s, failed runs resolve
+  the batch, and batches with no live run past a generous window resolve
+  to "Couldn't confirm" with dismiss/retry instead of spinning forever.
+  Empty batches no longer show 0/0.
+
 ## 1.1.0 — 2026-12-23
 - Source performance card on Leads: waiting/emailed/replies/reply %/bounced/
   samples opened/paid per lead source, Muse batches split by Tier A/B and

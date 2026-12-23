@@ -2947,7 +2947,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const leads = (batch && batch.leads) || [];
     const sent = leads.filter(l => l.status === "sent").length;
     const failed = leads.filter(l => l.status === "failed" || l.status === "unknown").length;
-    return { total: leads.length, sent, failed, done: sent + failed, pct: leads.length ? Math.round(100 * sent / leads.length) : 0 };
+    return { total: leads.length, sent, failed, done: sent + failed, pct: leads.length ? Math.round(100 * (sent + failed) / leads.length) : 0 };
   }
   function activeBatchLids(batches) {
     const out = new Set();
@@ -2958,28 +2958,53 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   // refreshed stats, recent send_lead runs (sentAtByLid / busyLids). Per-lead live
   // status does not exist backend-side, so anything unconfirmed stays queued/sending
   // while its run is alive and becomes unknown only when the batch itself failed.
-  function reconcileBatch(batch, statusByLid, sentAtByLid, busyLids) {
-    if (!batch || batch.state === "dispatch-failed") return batch;
+  // A batch sends one email every 3-5 min, maybe queued behind others. Past the
+  // generous window below with no live run, it is stuck, not sending: resolve it
+  // honestly instead of showing 0/N forever (page reload kills the poll loop).
+  const batchStaleAfterMs = total => (15 + Math.max(1, total) * 6) * 6e4;
+  function batchTiming(batch, now) {
+    const start = new Date(batch && batch.at).getTime(), p = batchProgress(batch);
+    const elapsedMin = isFinite(start) ? Math.max(0, Math.round(((now || Date.now()) - start) / 6e4)) : 0;
+    const left = Math.max(0, p.total - p.done);
+    return { elapsedMin, etaMin: BATCH_ACTIVE.includes(batch && batch.state) ? left * 4 : 0,
+      stale: BATCH_ACTIVE.includes(batch && batch.state) && isFinite(start) && (now || Date.now()) - start > batchStaleAfterMs(p.total) };
+  }
+  function sanitizeBatches(batches, now) {
+    return (batches || []).filter(b => b && typeof b === "object").map(b => {
+      b.leads = Array.isArray(b.leads) ? b.leads.filter(l => l && l.lid) : [];
+      if (!b.leads.length && BATCH_ACTIVE.includes(b.state)) { b.state = "stale"; b.error = "No leads were recorded for this batch, so there is nothing to track."; }
+      return b;
+    });
+  }
+  function reconcileBatch(batch, statusByLid, sentAtByLid, busyLids, now, failedLids) {
+    if (!batch || batch.state === "dispatch-failed" || batch.state === "stale") return batch;
+    batch.leads = Array.isArray(batch.leads) ? batch.leads : [];
     batch.leads.forEach(l => {
       if (l.status === "sent") return;
       const st = statusByLid[l.lid];
       if (sentAtByLid[l.lid] || ["sent", "followed_up", "replied"].includes(st)) l.status = "sent";
       else if (["bounced", "invalid", "failed", "blocked"].includes(st)) l.status = "failed";
+      else if (failedLids && failedLids.has(l.lid)) l.status = "unknown";
       else if (busyLids.has(l.lid)) l.status = "sending";
     });
-    const p = batchProgress(batch);
+    const p = batchProgress(batch), anyBusy = batch.leads.some(l => busyLids.has(l.lid));
     if (p.total && p.sent === p.total) batch.state = "done";
+    else if (BATCH_ACTIVE.includes(batch.state) && p.total && p.done === p.total) batch.state = "failed";
+    else if (BATCH_ACTIVE.includes(batch.state) && !anyBusy && batchTiming(batch, now).stale) {
+      batch.state = "stale";
+      batch.leads.forEach(l => { if (l.status !== "sent" && l.status !== "failed") l.status = "unknown"; });
+    }
     else if (BATCH_ACTIVE.includes(batch.state) && batch.leads.some(l => l.status === "sending")) batch.state = "sending";
     return batch;
   }
   function pruneBatches(batches, now) {
-    return (batches || []).filter(b => BATCH_ACTIVE.includes(b.state) || b.state === "dispatch-failed" || now - new Date(b.at).getTime() < 7 * 864e5).slice(0, 10);
+    return sanitizeBatches(batches, now).filter(b => BATCH_ACTIVE.includes(b.state) || b.state === "dispatch-failed" || b.state === "stale" || now - new Date(b.at).getTime() < 7 * 864e5).slice(0, 10);
   }
   /* send-batch-logic:end */
   let SEND_BATCHES = [];
   try { SEND_BATCHES = pruneBatches(JSON.parse(localStorage.getItem("scout-send-batches-v1") || "[]"), Date.now()); } catch (e) {}
   function saveBatches() { SEND_BATCHES = pruneBatches(SEND_BATCHES, Date.now()); try { localStorage.setItem("scout-send-batches-v1", JSON.stringify(SEND_BATCHES)); } catch (e) {} }
-  const BATCH_LABEL = { dispatching: "Starting…", queued: "Queued", sending: "Sending…", done: "Sent ✓", failed: "Finished with problems", "dispatch-failed": "Couldn't start" };
+  const BATCH_LABEL = { dispatching: "Starting…", queued: "Queued", sending: "Sending…", done: "Sent ✓", failed: "Finished with problems", "dispatch-failed": "Couldn't start", stale: "Couldn't confirm" };
   const BLEAD_LABEL = { queued: "queued", sending: "sending…", sent: "sent ✓", failed: "failed", unknown: "not confirmed" };
   function renderSending() {
     const card = $("sending-card"); if (!card) return;
@@ -2988,17 +3013,20 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     $("sending-sum").textContent = active.length ? `${active.length} batch${active.length > 1 ? "es" : ""} in progress` : SEND_BATCHES.length ? "all finished" : "";
     $("sending-clear").hidden = !SEND_BATCHES.some(b => !BATCH_ACTIVE.includes(b.state));
     $("sending-batches").innerHTML = SEND_BATCHES.map(b => {
-      const p = batchProgress(b), when = new Date(b.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      const open = BATCH_ACTIVE.includes(b.state) || b.state === "dispatch-failed";
+      const p = batchProgress(b), t = batchTiming(b), when = new Date(b.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const open = BATCH_ACTIVE.includes(b.state) || b.state === "dispatch-failed" || b.state === "stale";
+      const prog = p.total ? `${p.sent}/${p.total} sent · ${p.pct}%` : "empty batch";
+      const timing = BATCH_ACTIVE.includes(b.state) ? ` · ${t.elapsedMin} min elapsed${t.etaMin ? ` · ~${t.etaMin} min left` : ""}` : "";
       return `<details class="batch" ${open ? "open" : ""}><summary><div class="batch-head">
-        <b>${esc(BATCH_LABEL[b.state] || b.state)} · ${p.sent}/${p.total} sent</b>
-        <span class="muted">${esc(when)}${b.box ? ` · from ${esc(b.box)}@` : " · best mailbox"}</span></div>
+        <b>${esc(BATCH_LABEL[b.state] || b.state)} · ${prog}</b>
+        <span class="muted">${esc(when)}${timing}${b.box ? ` · from ${esc(b.box)}@` : " · best mailbox"}</span></div>
         <div class="batch-bar"><i style="width:${p.pct}%"></i></div></summary>
         <div class="batch-leads">${b.leads.map(l => `<span class="blead ${esc(l.status)}" title="${esc(BLEAD_LABEL[l.status] || l.status)}">${esc(l.name || l.lid)} · ${esc(BLEAD_LABEL[l.status] || l.status)}</span>`).join("")}</div>
         ${b.state === "dispatch-failed" ? `<p class="hint">The send never started${b.error ? ": " + esc(b.error) : ""}. Retry, or dismiss to put these leads back in the list.</p>` : ""}
         ${b.state === "failed" ? `<p class="hint">The run finished with problems, so unconfirmed leads may or may not have been emailed. Telegram lists which and why; dismissing puts them back in the list.</p>` : ""}
+        ${b.state === "stale" ? `<p class="hint">${esc(b.error || "This batch ran far longer than sending takes and no live run matches it, so it is no longer being tracked as sending. Unconfirmed leads may or may not have been emailed — check Telegram/Inbox before retrying, or dismiss to put them back in the list.")}</p>` : ""}
         <div class="row" style="margin-top:10px">
-          ${b.state === "dispatch-failed" ? `<button class="btn sm primary" type="button" data-batch-retry="${esc(b.id)}">Retry send</button>` : ""}
+          ${(b.state === "dispatch-failed" || (b.state === "stale" && b.leads.length)) ? `<button class="btn sm primary" type="button" data-batch-retry="${esc(b.id)}">Retry send</button>` : ""}
           ${!BATCH_ACTIVE.includes(b.state) ? `<button class="btn sm" type="button" data-batch-dismiss="${esc(b.id)}">Dismiss</button>` : ""}
         </div></details>`;
     }).join("");
@@ -3016,8 +3044,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     }
     if (ret) {
       const b = SEND_BATCHES.find(x => x.id === ret.dataset.batchRetry); if (!b) return;
+      if (b.state === "stale" && !confirm("Some of these may already have been emailed. Retry only the unconfirmed leads?")) return;
       SEND_BATCHES = SEND_BATCHES.filter(x => x.id !== b.id); saveBatches();
-      sendNow(b.leads.map(l => l.lid), b.box || ""); return;
+      sendNow(b.leads.filter(l => l.status !== "sent").map(l => l.lid), b.box || ""); return;
     }
     if (e.target.closest("#sending-clear")) {
       SEND_BATCHES = SEND_BATCHES.filter(b => BATCH_ACTIVE.includes(b.state));
@@ -3028,7 +3057,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   /* ---------- send now (Leads) ---------- */
   // Emails sent with Send now reach the dashboard data only after the next sending run, so read recent Send now runs from
   // GitHub and mark those leads as emailed straight away (no second Send for someone already emailed).
-  let RECENT = { at: 0, sent: {}, busy: new Set() };
+  let RECENT = { at: 0, sent: {}, busy: new Set(), failed: new Set() };
   function applyRecentSends() {
     Object.entries(RECENT.sent).forEach(([lid, at]) => {
       const l = LEAD_BY.get(lid); if (!l) return;
@@ -3038,7 +3067,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     });
     RECENT.busy.forEach(lid => { if (!SENDING[lid]) SENDING[lid] = "run"; });
     const statusByLid = {}; LEADS.forEach(l => { statusByLid[l.lid] = l.status; });
-    SEND_BATCHES.forEach(b => reconcileBatch(b, statusByLid, RECENT.sent, RECENT.busy));
+    SEND_BATCHES.forEach(b => reconcileBatch(b, statusByLid, RECENT.sent, RECENT.busy, Date.now(), RECENT.failed));
     saveBatches(); renderSending();
   }
   async function refreshRecentSends() {
@@ -3047,21 +3076,23 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     try {
       const r = await gh(`/actions/workflows/send_lead.yml/runs?per_page=100`);
       const runs = ((await r.json()).workflow_runs || []).filter(x => Date.now() - new Date(x.created_at) < 14 * 864e5).reverse();
-      const sent = {}, busy = new Set();
+      const sent = {}, busy = new Set(), failed = new Set();
       runs.forEach(x => {
         const m = /^Send now:\s*([0-9a-f,\s]+)/i.exec(x.display_title || ""); if (!m) return;
         const lids = m[1].split(",").map(v => v.trim()).filter(Boolean);
         if (x.status !== "completed") lids.forEach(v => busy.add(v));
         else if (x.conclusion === "success") lids.forEach(v => { sent[v] = x.created_at; });
+        else lids.forEach(v => { if (!sent[v]) failed.add(v); });
       });
       RECENT.busy.forEach(v => { if (!busy.has(v) && SENDING[v] === "run") SENDING[v] = sent[v] ? "done" : "fail"; });
-      RECENT = { at: RECENT.at, sent, busy };
+      RECENT = { at: RECENT.at, sent, busy, failed };
       applyRecentSends(); drawUpcoming(); drawLeadSearch(); paintPicked();
-      if (busy.size) setTimeout(refreshRecentSends, 61e3);   // a batch started earlier is still going: check again
+      if (busy.size || SEND_BATCHES.some(b => BATCH_ACTIVE.includes(b.state))) setTimeout(refreshRecentSends, 61e3);
     } catch (e) {}
   }
   const SENDING = {};   // lid -> "start" | "run" | "done" | "fail"
   syncSendingFromBatches();
+  setInterval(() => { if (SEND_BATCHES.some(b => BATCH_ACTIVE.includes(b.state))) { SEND_BATCHES.forEach(b => reconcileBatch(b, {}, RECENT.sent, RECENT.busy, Date.now(), RECENT.failed)); saveBatches(); renderSending(); refreshRecentSends(); } }, 30e3);
   const canSend = l => l && !activeBatchLids(SEND_BATCHES).has(l.lid) && !isBlocked(l.email) && (l.status === "new" || (l.status === "sent" && l.sent && Date.now() - new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) > 864e5));
   const WAIT_AHEAD = {};
   const sendLabel = (lid, l) => SENDING[lid] === "wait" ? `Waiting (${WAIT_AHEAD[lid] || 1} ahead)` : ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
@@ -4385,7 +4416,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.1.0</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.1.1</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>
