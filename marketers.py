@@ -380,7 +380,7 @@ def gemini_messages(lead, base):
         "Problems found on their store (only use these, never invent others):\n" +
         "\n".join(f"- {i['title']}: saw '{i['saw']}', why it matters '{i['why']}', fix '{i['fix']}'" for i in lead.get("audit") or []) +
         f"\n\nReturn JSON only with keys: subject (under 7 words, lowercase start, about their course), body (the FIRST email: "
-        f"I want to buy the course for my collection plus ONE genuine pre-purchase question about it; 50-90 words; must NOT mention "
+        f"I want to buy the course for my collection plus ONE genuine pre-purchase question about it; 50-75 words; must NOT mention "
         f"any problem, audit, sales or help; sign off with '{ME}'), buy (a reply saying I'll buy it now, 1-2 sentences), "
         "issue (a later reply that mentions the problems as something I noticed while buying, kind and specific, 60-110 words), "
         "fix (a reply explaining simply how each problem is fixed, 50-100 words), expert (a reply offering to connect them with "
