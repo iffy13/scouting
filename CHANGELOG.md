@@ -4,6 +4,12 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.1 — 2026-12-24
+- Lead origin first: every lead row, detail sheet and inbox card leads with
+  who found the lead (✦ Muse quality batch · Tier · date, or Scout ·
+  YouTube/Steam/Hiring post/3D web...). Segment labels secondary.
+  Filter chips: Muse leads / Scout leads.
+
 ## 1.6.0 — 2026-12-24
 - Sending progress tracking: each batch shows queue position (queued behind
   N batches, leads ahead), ETA range from the 2.5-5 min email spacing, and a
