@@ -73,7 +73,16 @@ export async function onRequest({ request, env }) {
 // Server builds the prompt so guardrails can't be edited away by the caller. Never sends anything.
 const clip = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 async function replyDraft(env, body) {
-  const b = body.buyer || {}, me = body.profile || {};
+  const b = body.buyer || {}, given = body.profile || {};
+  // Samuel's default About-Me (v1.2.2); any profile field the dashboard sends wins.
+  const DEF = { studio: "Iffy Studio",
+    services: "Samuel, founder of Iffy Studio: 3D VTuber characters (model + rig, ready to stream) first, 3D game characters/assets, indie capsule art and trailers, photoreal 3D product renders, short AI product/event videos, thumbnails/edits, AI agents, automation, websites/stores.",
+    contact: "Reach me on Discord (Iffy Studio) \u2014 and if you have WhatsApp, we can chat there, it's faster for sharing files and updates. Samples: portfolio.iffystudio.site",
+    tone: "Solution-first: bring a fix for the issue they're currently facing, never sound like I just want their money and to disappear. Friendly, direct, confident, short sentences. Their problem first, my work second, price last. No hype, no pressure, one clear question at the end.",
+    quote: "Fixed quote before we start, full price upfront, no surprises; timeline confirmed honestly before payment.",
+    notes: "Mirror the buyer's ask; sign off Samuel \u00b7 Iffy Studio; under ~90 words, one link, one question." };
+  const me = {}; for (const k of Object.keys(DEF)) me[k] = clip(given[k], 900) ? given[k] : DEF[k];
+  if (given.prices) me.prices = given.prices;
   const ask = clip(b.ask, 1500);
   if (!ask && !clip(b.angle, 300)) return json({ message: "Needs the buyer's words or an angle" }, 400);
   const tone = body.tone === "detailed" ? "detailed (5-8 short lines)" : "short (3-5 short lines)";
@@ -83,7 +92,7 @@ async function replyDraft(env, body) {
     "Never invent a price, deadline, budget, discount or promise. Only use price/turnaround/contact details given in PROFILE below; if none given, ask one easy next-step question instead.",
     "If the buyer opted out or said not interested, output exactly: DO_NOT_MESSAGE",
     "Plain text, warm and direct, sign off as Samuel. Tone: " + tone + ".",
-    "PROFILE: " + clip(JSON.stringify(me), 1200),
+    "PROFILE: " + clip(JSON.stringify(me), 2400),
     "BUYER: " + clip(JSON.stringify({ name: b.name, niche: b.niche, source: b.source, tier: b.tier, audience: b.subscribers, country: b.country, angle: clip(b.angle, 300), evidence: clip(b.evidence, 400), post: clip(b.post_title, 200), samples: clip(b.samples, 200) }), 1600),
     "BUYER SAID: " + ask,
   ].join("\n");

@@ -44,6 +44,11 @@ for name, needle in [("buyer panel", "buyerPanel(m)"), ("AI button", 'data-ai="1
                      ("copy button", 'data-copyqr="1"'), ("profile controls", 'id="prof-services"'), ("profile save", "h.profile ="),
                      ("AI fallback", "realistic draft instead"), ("sheet draft", "sheet-draft"), ("opt-out guard", "DO_NOT_MESSAGE")]:
     check("dashboard: " + name, needle in html)
+for name, needle in [("default profile", "DEFAULT_PROFILE"), ("default contact Discord+WhatsApp", "Discord (Iffy Studio)"),
+                     ("solution-first tone", "Solution-first"), ("saved profile wins", "saved[k]"),
+                     ("default label", "default profile")]:
+    check("dashboard: " + name, needle in html)
+check("AI route default profile", "Discord (Iffy Studio)" in ai and "Solution-first" in ai)
 check("AI route password-gated", "x-dash-pass" in ai and 'body.mode === "reply"' in ai)
 check("AI prompt guardrails", "Never invent a price" in ai and "DO_NOT_MESSAGE" in ai)
 check("stats buyer fields", '"angle"' in stats and '"post_title"' in stats and '"tier", "batch"' in stats)

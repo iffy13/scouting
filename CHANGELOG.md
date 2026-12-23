@@ -4,6 +4,11 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.2.2 — 2026-12-23
+- Default About-Me profile in Controls (services, Discord (Iffy Studio) contact
+  with WhatsApp ask, solution-first tone, fixed-quote promise, draft notes):
+  AI drafts write as Samuel out of the box; saved profile values always win.
+
 ## 1.2.1 — 2026-12-23
 - Fix stuck Sending batches (0/N forever): % done, elapsed, ~time left,
   30s live refresh, failed-run resolution, stale auto-resolve to
