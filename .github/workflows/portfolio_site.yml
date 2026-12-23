@@ -128,10 +128,17 @@ jobs:
           # dashboard showing 0 views for days while /api/views returned 503. A red run is the truth.
           # the view counter's store lives in the site's own Cloudflare account: find it, or create it the first time
           lst=$(npx --yes wrangler@3 kv namespace list 2>&1 || true)
-          kvid=$(printf '%s' "$lst" | python3 -c "import json,sys; t=sys.stdin.read(); i=t.find('['); print(next((n['id'] for n in json.loads(t[i:]) if n['title'] in ('iffy-portfolio-views', 'VIEWS')), '') if i >= 0 else '')" 2>/dev/null || true)
+          # Cloudflare prefixes wrangler-created namespaces with the project name, so the existing
+          # store is titled iffy-portfolio-iffy-portfolio-views; match that and any *-iffy-portfolio-views.
+          kvid=$(printf '%s' "$lst" | python3 -c "import json,sys; t=sys.stdin.read(); i=t.find('['); ns=json.loads(t[i:]) if i >= 0 else []; print(next((n['id'] for n in ns if n['title'] in ('iffy-portfolio-views', 'iffy-portfolio-iffy-portfolio-views', 'VIEWS') or n['title'].endswith('-iffy-portfolio-views')), ''))" 2>/dev/null || true)
           if [ -z "$kvid" ]; then
             out=$(npx --yes wrangler@3 kv namespace create iffy-portfolio-views 2>&1 || true)
             kvid=$(printf '%s' "$out" | grep -oE 'id = "[0-9a-f]{32}"|"id": "[0-9a-f]{32}"' | grep -oE '[0-9a-f]{32}' | head -1 || true)
+            if [ -z "$kvid" ]; then
+              # "already exists" (code 10014) means find missed it: list again and match the prefixed title.
+              lst=$(npx --yes wrangler@3 kv namespace list 2>&1 || true)
+              kvid=$(printf '%s' "$lst" | python3 -c "import json,sys; t=sys.stdin.read(); i=t.find('['); ns=json.loads(t[i:]) if i >= 0 else []; print(next((n['id'] for n in ns if n['title'].endswith('iffy-portfolio-views') or n['title'] == 'VIEWS'), ''))" 2>/dev/null || true)
+            fi
             [ -z "$kvid" ] && { echo "view counter store not created. Cloudflare said:"; printf '%s\n' "$out" | grep -iE "error|permission|auth|code" | head -5; printf '%s\n' "$lst" | grep -iE "error|permission|auth" | head -3; }
           fi
           if [ -n "$kvid" ]; then sed -i "s/VIEWS_KV_ID/$kvid/" wrangler.toml; echo "view counter store ready";
