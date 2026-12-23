@@ -79,7 +79,7 @@ async function replyDraft(env, body) {
   // Samuel's default About-Me (v1.2.2); any profile field the dashboard sends wins.
   const DEF = { studio: "Iffy Studio",
     services: "Samuel, founder of Iffy Studio: 3D VTuber characters (model + rig, ready to stream) first, 3D game characters/assets, indie capsule art and trailers, photoreal 3D product renders, short AI product/event videos, thumbnails/edits, AI agents, automation, websites/stores.",
-    contact: "Easier on Discord? I'm @iffy. Add me, or drop yours and I'll message you. WhatsApp works too if you prefer. Samples: portfolio.iffystudio.site",
+    contact: "Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. WhatsApp works too if you prefer. Samples: portfolio.iffystudio.site",
     tone: "Solution-first: bring a fix for the issue they're currently facing, never sound like I just want their money and to disappear. Friendly, direct, confident, short sentences. Their problem first, my work second, price last. No hype, no pressure, one clear question at the end.",
     quote: "Fixed quote before we start, full price upfront, no surprises; timeline confirmed honestly before payment.",
     notes: "Mirror the buyer's ask; sign off Samuel \u00b7 Iffy Studio; under ~90 words, one link, one question." };
@@ -108,7 +108,7 @@ async function replyDraft(env, body) {
     "Name: " + clip(b.name, 80) + " | samples link: " + clip(b.samples, 200),
     "Structure: " + vary + " Solution-first: fix their current issue, never sound like grabbing money. Price last.",
     "Classification: VTuber/streaming ONLY if buyer mentions vtuber/streaming/VTube Studio. Game/Steam/2D+3D characters = indie game characters, never VTuber.",
-    "First response MUST include near the end: Easier on Discord? I'm @iffy. Add me, or drop yours and I'll message you. WhatsApp as secondary.",
+    "First response MUST include near the end: Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. WhatsApp as secondary.",
     "Write like a human texting: NO em dashes, single spaces, plain words. Banned: delve, leverage, landscape, elevate, seamless, robust, furthermore, moreover, in today's, game-changer, unlock, journey.",
     "Banned generic lines: 'I came across your project', 'I would love to help', 'hope you're well', 'don't hesitate', 'looking forward to hearing from you'.",
     "Never invent a price, deadline, budget, discount or promise beyond BUYER FACTS/PROFILE. If no price given, ask one easy next-step question.",

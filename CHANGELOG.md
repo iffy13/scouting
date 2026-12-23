@@ -4,6 +4,11 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.3.3 — 2026-12-24
+- Discord handle corrected to @iffy_studio everywhere (drafts, AI prompt,
+  profile defaults, site copy elements, page generators); was wrongly @iffy.
+  Regression test asserts no bare @iffy remains.
+
 ## 1.3.2 — 2026-12-24
 - Login/Controls/footer show current semver (was stale Version 14); AI draft fixes v1.3.1.
 

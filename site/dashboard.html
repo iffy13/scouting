@@ -767,7 +767,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       <button class="btn primary" type="submit" id="unlock">Open</button>
       <div class="err" id="err" role="alert"></div>
     </form>
-    <p class="muted" style="font-size:12px;text-align:center;margin:14px 0 0">Version <span data-ui-build>v1.3.2</span> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
+    <p class="muted" style="font-size:12px;text-align:center;margin:14px 0 0">Version <span data-ui-build>v1.3.3</span> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
   </div>
 
   <div id="app" hidden>
@@ -1101,7 +1101,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
           <div><h2 style="margin:0">Appearance</h2><p class="muted" style="margin:4px 0 0;font-size:13px">Light, dark, or follow your phone. The same button is at the top right of every page.</p></div>
           <div class="seg" id="theme-seg" role="group" aria-label="Theme"><button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div>
         </div>
-        <p class="muted" style="margin:12px 0 0;font-size:12.5px">Dashboard version <b data-ui-build>v1.3.2</b> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
+        <p class="muted" style="margin:12px 0 0;font-size:12.5px">Dashboard version <b data-ui-build>v1.3.3</b> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
       </div>
       <div class="card" id="ctl-auth">
         <h2>Connect to GitHub</h2>
@@ -1253,7 +1253,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
           <p style="margin-top:0">What the AI knows about you when it drafts a buyer reply. Your default profile is filled in below — edit and save to make it yours; saved values win. Drafts only promise what's written here and never invent prices.</p>
           <div class="field"><label for="prof-services">Services, characters first</label><textarea id="prof-services" rows="3" placeholder="3D VTuber characters and rigs, indie game capsule art and trailers, 3D product renders, AI product videos, websites and automation"></textarea></div>
           <div class="form-grid">
-            <div class="field"><label for="prof-contact">Best contact route</label><input id="prof-contact" type="text" placeholder="Discord (Iffy Studio) — ask if they have WhatsApp"></div>
+            <div class="field"><label for="prof-contact">Best contact route</label><input id="prof-contact" type="text" placeholder="Discord (@iffy_studio) — ask if they have WhatsApp"></div>
             <div class="field"><label for="prof-tone">Tone</label><input id="prof-tone" type="text" placeholder="warm, direct, no hype"></div>
             <div class="field"><label for="prof-quote">Quote promise (optional)</label><input id="prof-quote" type="text" placeholder="fixed quote, first draft in 48 hours"></div>
             <div class="field"><label for="prof-notes">Anything else the AI should know</label><textarea id="prof-notes" rows="3" placeholder="milestones, PayPal or Wise, …"></textarea></div>
@@ -2404,7 +2404,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   // Saved HQ profile fields always win; blank saved fields fall back to these.
   const DEFAULT_PROFILE = {
     services: "I'm Samuel, founder of Iffy Studio. I build 3D VTuber characters (model + rig, ready to stream), 3D game characters and assets, capsule art and trailers for indie games, photoreal 3D product renders, short AI product/event videos, thumbnails and video edits for gaming creators, plus AI agents, automation, and websites/stores. Characters first \u2014 that's where I do my best work.",
-    contact: "Reach me on Discord (Iffy Studio) \u2014 and if you have WhatsApp, we can chat there, it's faster for sharing files and updates. Samples: portfolio.iffystudio.site",
+    contact: "Reach me on Discord (@iffy_studio) \u2014 and if you have WhatsApp, we can chat there, it's faster for sharing files and updates. Samples: portfolio.iffystudio.site",
     tone: "Solution-first: bring a fix for the issue they're currently facing, never sound like I just want their money and to disappear. Friendly, direct, confident, short sentences. Their problem first, my work second, price last. No hype, no pressure, one clear question at the end.",
     quote: "Fixed quote before we start \u2014 you know the full price upfront, no surprises. First samples fast; I confirm timeline honestly before taking payment.",
     notes: "Mirror what the buyer asked for. Never invent a price, deadline or budget they didn't state; prices only from my price list. VTuber: model/outfit/rig angle, characters page. Indie games: capsule/trailer angle. Product brands: renders angle. AI video: short launch/product video angle. Sign off: Samuel \u00b7 Iffy Studio. Under ~90 words, one link, one question."
@@ -2533,7 +2533,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     if (opts.quote) lines.push(opts.quote.replace(/\.$/, "") + ".");
     if (opts.priceLine) lines.push(opts.priceLine);
     lines.push(a.budget || a.deadline ? "Want me to lock in a fixed quote from here?" : "Want a fixed quote? Send any references you have and your deadline, and I'll price it exactly.");
-    lines.push("Easier on Discord? I'm @iffy. Add me, or drop yours and I'll message you. WhatsApp works too if you prefer.");
+    lines.push("Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. WhatsApp works too if you prefer.");
     lines.push("", "Samuel · Iffy Studio");
     return lines.join("\n");
   }
@@ -3655,7 +3655,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.3.2";   // single source: login, Controls, footer; bump with VERSION every merge
+  const APP_VERSION = "1.3.3";   // single source: login, Controls, footer; bump with VERSION every merge
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -4678,7 +4678,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.3.2</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.3.3</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>
