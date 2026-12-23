@@ -40,6 +40,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
+from lead_filter import platform_reason, wrong_country_reason
+
 logger = logging.getLogger("google_places")
 
 API_URL = "https://places.googleapis.com/v1/places:searchText"
@@ -71,17 +73,26 @@ CITIES: Dict[str, List[str]] = {
     "OM": ["Muscat", "Sohar", "Salalah"],
     "SG": ["Singapore"],
     "MY": ["Kuala Lumpur", "Petaling Jaya", "Penang", "Johor Bahru", "Shah Alam", "Ipoh"],
-    "MX": ["Ciudad de México", "Monterrey", "Guadalajara", "Querétaro", "Puebla", "Mérida", "León", "Tijuana"],
+    "MX": ["Ciudad de México", "Monterrey", "Guadalajara", "Querétaro", "Puebla", "Mérida", "León, Guanajuato", "Tijuana"],
     "BR": ["São Paulo", "Rio de Janeiro", "Belo Horizonte", "Curitiba", "Porto Alegre", "Brasília",
            "Florianópolis", "Campinas", "Goiânia", "Recife"],
     "CO": ["Bogotá", "Medellín", "Cali", "Barranquilla", "Bucaramanga"],
-    "AR": ["Buenos Aires", "Córdoba", "Rosario", "Mendoza"],
-    "CL": ["Santiago", "Viña del Mar", "Concepción"],
+    "AR": ["Buenos Aires", "Córdoba, Argentina", "Rosario", "Mendoza"],
+    "CL": ["Santiago de Chile", "Viña del Mar", "Concepción, Chile"],
     "ZA": ["Johannesburg", "Cape Town", "Durban", "Pretoria", "Port Elizabeth", "Sandton"],
 }
 
 # Places API wants CLDR region codes. The tool uses "UK" for Britain.
 REGION_CODE = {"UK": "GB"}
+
+# Country named in every query, so a city that exists in several countries (León, Córdoba, Santiago)
+# cannot quietly return businesses from the wrong one. Local names where the search language uses them.
+QUERY_COUNTRY_NAMES = {
+    "US": "United States", "UK": "United Kingdom", "GB": "United Kingdom", "CA": "Canada",
+    "AU": "Australia", "NZ": "New Zealand", "AE": "United Arab Emirates", "SA": "Saudi Arabia",
+    "QA": "Qatar", "KW": "Kuwait", "BH": "Bahrain", "OM": "Oman", "SG": "Singapore", "MY": "Malaysia",
+    "MX": "México", "BR": "Brasil", "CO": "Colombia", "AR": "Argentina", "CL": "Chile", "ZA": "South Africa",
+}
 
 # Very large review counts usually mean a chain or a big company, not a small business.
 CHAIN_REVIEWS = 1500
@@ -193,7 +204,8 @@ class GooglePlacesScraper:
         import localize
         local_kw = localize.search_keyword(keyword, ctry)  # "clínica dental" in Mexico, "imobiliária" in Brazil
         connector = localize.CONNECTOR.get(localize.language_for(ctry), "in")
-        query = f"{local_kw} {connector} {city}" if city else local_kw
+        country_name = QUERY_COUNTRY_NAMES.get(ctry, ctry)
+        query = f"{local_kw} {connector} {city}, {country_name}" if city else f"{local_kw} {connector} {country_name}"
         body: Dict[str, Any] = {"textQuery": query, "pageSize": min(20, max(1, limit)),
                                 "regionCode": REGION_CODE.get(ctry, ctry)}
         out: List[Dict[str, Any]] = []
@@ -205,8 +217,14 @@ class GooglePlacesScraper:
                 break
             for p in data.get("places") or []:
                 lead = self._to_lead(p, keyword, ctry, city)
-                if lead:
-                    out.append(lead)
+                if not lead:
+                    continue
+                # _to_lead stamps the requested country; a foreign country-code domain or a delivery
+                # platform page proves the business is not actually there, so it never becomes a lead.
+                if platform_reason(lead.get("website")) or wrong_country_reason(
+                        ctry, lead.get("domain"), lead.get("website")):
+                    continue
+                out.append(lead)
             token = data.get("nextPageToken")
             if not token or len(out) >= limit:
                 break
@@ -324,6 +342,10 @@ def _self_test() -> int:
          "userRatingCount": 9000, "businessStatus": "OPERATIONAL"},
         {"id": "p4", "displayName": {"text": "Closed Plumbing"}, "websiteUri": "https://closed.com",
          "userRatingCount": 20, "businessStatus": "CLOSED_PERMANENTLY"},
+        {"id": "p5", "displayName": {"text": "Wrong Country Plumbing"}, "websiteUri": "https://fontaneria.example.es",
+         "userRatingCount": 20, "businessStatus": "OPERATIONAL"},
+        {"id": "p6", "displayName": {"text": "Platform Plumbing"}, "websiteUri": "https://www.rappi.com.mx/plumbing",
+         "userRatingCount": 20, "businessStatus": "OPERATIONAL"},
     ], "nextPageToken": "tok"}
     sent: List[Dict[str, Any]] = []
 
@@ -336,8 +358,8 @@ def _self_test() -> int:
                              get_count=lambda d: counts.get(d, 0),
                              add_count=lambda d, n: counts.__setitem__(d, counts.get(d, 0) + n))
     leads = asyncio.run(sc.search("emergency plumber", "US", city="Austin", limit=20, max_pages=1))
-    check(len(leads) == 4, f"expected 4 leads, got {len(leads)}")
-    check(sent[0]["textQuery"] == "emergency plumber in Austin", "query text")
+    check(len(leads) == 4, f"expected 4 leads (wrong-country and platform places dropped), got {len(leads)}")
+    check(sent[0]["textQuery"] == "emergency plumber in Austin, United States", "query text")
     check(sent[0]["regionCode"] == "US", "region code")
     joe = leads[0]
     check(joe["domain"] == "joesplumbing.com", f"domain parse: {joe['domain']}")
