@@ -477,7 +477,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .stage { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--mute); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
 .stage[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--sc, var(--accent)); box-shadow: 0 6px 16px -8px var(--sc, var(--accent)); }
 .pill.st { background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); }
-.src-chip { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); color: var(--mute); white-space: nowrap; }
+.src-chip { font-size: 11.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border, #8884); white-space: nowrap; }
+.src-chip.scout { color: var(--mute); }
 .src-chip.muse { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
 .deal { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 0 0 14px; }
 .deal .row { margin-top: 10px; }
@@ -897,7 +898,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       </div>
       <div class="card">
         <h2>Find a lead</h2>
-        <div class="chips" id="lq-chips" style="margin-bottom:8px"><button class="chip" type="button" data-lq="Muse quality batch">✦ Muse</button><button class="chip" type="button" data-lq="vtuber">VTuber</button><button class="chip" type="button" data-lq="product">3D product</button><button class="chip" type="button" data-lq="aivideo">AI video</button><button class="chip" type="button" data-lq="characters">Characters</button><button class="chip" type="button" data-lq="">Clear</button></div>
+        <div class="chips" id="lq-chips" style="margin-bottom:8px"><button class="chip" type="button" data-lq="✦ Muse quality batch">✦ Muse leads</button><button class="chip" type="button" data-lq="scout ·">Scout leads</button><button class="chip" type="button" data-lq="vtuber">VTuber</button><button class="chip" type="button" data-lq="product">3D product</button><button class="chip" type="button" data-lq="aivideo">AI video</button><button class="chip" type="button" data-lq="characters">Characters</button><button class="chip" type="button" data-lq="">Clear</button></div>
         <input id="lq" type="search" placeholder="Name, email, website or niche" aria-label="Search all leads" autocomplete="off">
         <div class="bulkbar" id="lq-bulk" hidden><span class="muted" id="lq-picked"></span><button class="btn sm primary" type="button" id="send-picked-2">Send selected</button></div>
         <p class="muted" id="lq-sum" style="margin:8px 0 0"></p>
@@ -1603,6 +1604,27 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
   const PALETTE = ["#8b7bff", "#22d3ee", "#34d399", "#fbbf24", "#f472b6", "#94a3b8"];
   const NICHE_LABEL = { characters: "3D characters", fivem: "FiveM", uefn: "Fortnite UEFN", discord: "Discord bots", unreal: "Steam & Unreal", minecraft: "Minecraft", roblox: "Roblox", fortnite: "Fortnite", valorant: "Valorant", minis: "3D minis", product: "Product renders", vtuber: "VTuber", aivideo: "AI video", gaming: "Gaming" };
+  // Origin = WHO found the lead (Muse vs your normal scout), always shown first.
+  // Segment labels like "Small creator, posts often" are secondary detail, never the origin.
+  const ORIGIN_MAP = { seed_muse:"Muse", "muse quality batch":"Muse", youtube_daily:"Scout · YouTube daily creators", "small creator, posts often":"Scout · YouTube daily creators",
+    youtube_api:"Scout · YouTube", youtube:"Scout · YouTube", "youtube search":"Scout · YouTube", youtube_comments:"Scout · YouTube comments", "youtube comment sections":"Scout · YouTube comments",
+    youtube_search:"Scout · YouTube via Google", "youtube pages found by google":"Scout · YouTube via Google", steam:"Scout · Steam", "steam coming-soon games":"Scout · Steam",
+    forum:"Scout · Hiring post", "hiring or request post":"Scout · Hiring post", roblox_game:"Scout · Roblox games", "busy roblox games":"Scout · Roblox games",
+    kickstarter:"Scout · Kickstarter", "kickstarter campaigns":"Scout · Kickstarter", web_server:"Scout · Minecraft servers", "minecraft server":"Scout · Minecraft servers",
+    web_studio:"Scout · Studio websites", "studio website":"Scout · Studio websites", web_agency:"Scout · Agency websites", "agency website":"Scout · Agency websites",
+    web_ugc:"Scout · UGC shops", "ugc shop website":"Scout · UGC shops", web_edu:"Scout · Class/school websites", "class or school website":"Scout · Class/school websites",
+    web_creator:"Scout · Creator websites", "creator website or link page":"Scout · Creator websites", "3d_minis":"Scout · 3D web minis", "miniature or stl brand":"Scout · 3D web minis",
+    "3d_product":"Scout · 3D web product", "e-commerce brand":"Scout · 3D web product", "3d_aivideo":"Scout · 3D web AI video",
+    "3d_vtuber":"Scout · 3D web VTuber", "vtuber (web)":"Scout · 3D web VTuber", "3d_characters":"Scout · 3D web characters", "game studio needing 3d characters":"Scout · 3D web characters" };
+  const isMuseLead = l => /seed_muse|muse quality/i.test(String((l && l.source) || ""));
+  const originOf = l => { const raw = String((l && l.source) || "").trim();
+    if (isMuseLead(l)) return "✦ Muse quality batch" + (l.tier ? " · Tier " + l.tier : "") + (l.batch ? " · " + String(l.batch).slice(0, 10) : "");
+    const key = raw.toLowerCase().replace(/\s*\([a-z]{2}\)$/, "");
+    if (ORIGIN_MAP[key]) return ORIGIN_MAP[key] + (/\(([a-z]{2})\)$/.test(raw.toLowerCase()) ? " (" + raw.slice(-3, -1) + ")" : "");
+    if (/^3d_/.test(key)) return "Scout · 3D web " + key.slice(3);
+    if (/youtube/.test(key)) return "Scout · YouTube";
+    return raw ? "Scout · " + raw.replace(/_/g, " ") : "Scout · source unknown"; };
+  const originChip = l => `<span class="src-chip ${isMuseLead(l) ? "muse" : "scout"}" title="Where this lead came from">${esc(originOf(l))}</span>`;
   function renderDonut(rows) {
     let items = rows.filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
     if (items.length > 6) { const rest = items.slice(5); items = items.slice(0, 5).concat([["Other", rest.reduce((a, r) => a + r[1], 0), rest.reduce((a, r) => a + r[2], 0)]]); }
@@ -1869,7 +1891,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       const isDone = done.has(m.email);
       const where = m.country ? `${flag(m.country)} ${esc(m.country_name)}${m.country_guessed ? " (from their email address)" : ""}` : "Country unknown";
       const gmail = m.from_box ? `https://mail.google.com/mail/u/${encodeURIComponent(m.from_box)}/#search/${encodeURIComponent(m.email)}` : `https://mail.google.com/mail/#search/${encodeURIComponent(m.email)}`;
-      const facts = [["From", where], ["Language", esc(m.lang)], ["Found through", esc(m.source)], ["Niche", esc(m.niche)],
+      const facts = [["Origin", esc(originOf(m))], ["From", where], ["Language", esc(m.lang)], ["Segment", esc(m.source)], ["Niche", esc(m.niche)],
         m.subscribers ? ["Subscribers", fmt(m.subscribers)] : null, m.discord ? ["Discord", esc(m.discord)] : null, m.whatsapp ? ["WhatsApp", esc(m.whatsapp)] : null,
         ["Found", esc(m.found)], ["We emailed", esc(when(m.sent))], m.followup ? ["Follow-up", esc(when(m.followup))] : null, ["They replied", esc(when(m.replied))]]
         .filter(Boolean).map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join("");
@@ -1877,7 +1899,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       return `<details class="mail${isDone ? " done" : ""}${unread ? " unread" : ""}" data-lid="${esc(m.lid || "")}"${OPEN_CARDS.has(m.lid) ? " open" : ""}>
         <summary><span class="avatar" style="--av:${avatarBg(m.name || m.email)}">${esc((m.name || m.email || "?").trim().charAt(0).toUpperCase())}</span><div class="who">${unread ? `<span class="unread-dot" aria-label="Unread"></span>` : ""}${esc(m.name || m.email)}${unread ? ` <span class="pill unread-pill" style="background:var(--accent);color:#fff">unread</span>` : ""} ${isDone ? `<span class="pill done">answered</span>` : `<span class="pill" style="background:none;color:${HEAT_PILL[heatOf(m)][1]};border:1px solid currentColor">${HEAT_PILL[heatOf(m)][0]}</span>${heatOf(m) > 0 && waitDays(m) >= 1 ? ` <span class="pill" style="background:var(--tint-bad,rgba(255,80,80,.15));color:var(--bad)">waiting ${waitDays(m)} day${waitDays(m) > 1 ? "s" : ""}</span>` : ""}`}<span class="stage-pill">${m.lid ? stagePill(m.lid) : ""}</span></div>
           <div class="when">${esc(when(m.replied))}</div>
-          <div class="meta">${where} · ${esc(NICHE_LABEL[m.niche] || m.niche)} · ${esc(m.source)}${m.from_box ? ` · to ${esc(m.from_box.split("@")[0])}@` : ""}</div>
+          <div class="meta">${originChip(m)} ${where} · ${esc(NICHE_LABEL[m.niche] || m.niche)}${m.from_box ? ` · to ${esc(m.from_box.split("@")[0])}@` : ""}</div>
           <div class="preview">${esc(m.their_reply) || "<i>Reply text wasn't saved for this one. Open it in Gmail.</i>"}</div></summary>
         <div class="body">
           <div class="facts">${facts}</div>
@@ -2298,9 +2320,9 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   function buyerPanel(m) {
     const a = buyerAsk(m);
     const opens = (((DATA.views || {}).opened_by) || []).filter(o => o.lid === m.lid || o.email === m.email);
-    const chips = [["Wants", [a.qty, a.deliverable].filter(Boolean).join(" ")], ["Style", a.style], ["Platform", a.platform],
+    const chips = [["Origin", originOf(m)], ["Wants", [a.qty, a.deliverable].filter(Boolean).join(" ")], ["Style", a.style], ["Platform", a.platform],
       ["Their budget", a.budget], ["Their deadline", a.deadline], ["References", a.refs ? "mentioned" : ""],
-      ["Source", m.source], ["Tier", m.tier], ["Batch", m.batch], ["Score", m.score],
+      ["Segment", m.source], ["Score", m.score],
       ["Samples opened", opens.length ? opens.reduce((n, o) => n + (o.views || 1), 0) + "×" : ""]]
       .filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<span class="ask-chip"><b>${esc(k)}</b> ${esc(v)}</span>`).join("");
     if (!chips && !m.angle && !m.evidence) return "";
@@ -2625,13 +2647,11 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   function loadLeadIndex(ix) {
     const f = (ix && ix.fields) || [];
     LEADS = ((ix && ix.rows) || []).map(r => Object.fromEntries(f.map((k, i) => [k, r[i]])));
-    LEADS.forEach(l => { l.hay = [l.name, l.email, l.url, l.niche, l.source, l.tier, l.batch].join(" ").toLowerCase(); });
+    LEADS.forEach(l => { l.hay = [l.name, l.email, l.url, l.niche, l.source, l.tier, l.batch, originOf(l)].join(" ").toLowerCase(); });
     LEAD_BY = new Map(LEADS.map(l => [l.lid, l]));
   }
   const day = iso => iso ? new Date(iso.length > 10 && !/(Z|[+-]\d\d:?\d\d)$/i.test(iso) ? iso + "Z" : iso).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
-  const srcChip = l => l.source === "Muse quality batch"
-    ? `<span class="src-chip muse" title="Muse quality batch${l.batch ? " · " + esc(l.batch) : ""}">✦ Muse${l.tier ? " · " + esc(l.tier) : ""}</span>`
-    : l.source ? `<span class="src-chip">${esc(l.source)}</span>` : "";
+  const srcChip = originChip;  // origin first on every lead row
   const leadRow = (l, act, pick) => `<div class="lrow${pick ? " pickable" : ""}" data-lead="${esc(l.lid)}">${pick ? `<input type="checkbox" class="pick" data-pick="${esc(l.lid)}"${PICKED.has(l.lid) ? " checked" : ""} aria-label="Select ${esc(l.name || l.email)}">` : ""}<span class="avatar" style="--av:${avatarBg(l.name || l.email)}">${esc((l.name || l.email || "?").trim().charAt(0).toUpperCase())}</span>
     <div class="nm">${(LEAD_BY.get(l.lid) || l).score !== "" && (LEAD_BY.get(l.lid) || l).score != null ? scorePill((LEAD_BY.get(l.lid) || l).score) + " " : ""}${esc(l.name || l.email)}</div><div class="act">${act || ""}</div>
     <div class="sub">${srcChip(LEAD_BY.get(l.lid) || l)} ${[flag(l.country), esc(NICHE_LABEL[l.niche] || l.niche), esc(l.email)].filter(Boolean).join(" · ")}</div></div>`;
@@ -2655,7 +2675,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     const dom = String(l.email).split("@").pop().toLowerCase(), freeDom = FREE_MAIL.test(dom);
     const d = HQ.deals[lid], inInbox = INBOX.some(m => m.lid === lid);
     const steps = [
-      [l.found, `Found through ${esc(l.source || "?")}`, `${esc(NICHE_LABEL[l.niche] || l.niche || "")}${l.country ? " · " + flag(l.country) + " " + esc(l.country) : ""}${l.tier ? ` · Tier ${esc(l.tier)}` : ""}${l.batch ? ` · Batch ${esc(l.batch)}` : ""}${l.angle ? `<br>${esc(l.angle)}` : ""}`, "var(--mute)"],
+      [l.found, `Found by ${esc(originOf(l))}`, `${l.source ? "Segment: " + esc(l.source) + " · " : ""}` + `${esc(NICHE_LABEL[l.niche] || l.niche || "")}${l.country ? " · " + flag(l.country) + " " + esc(l.country) : ""}${l.tier ? ` · Tier ${esc(l.tier)}` : ""}${l.batch ? ` · Batch ${esc(l.batch)}` : ""}${l.angle ? `<br>${esc(l.angle)}` : ""}`, "var(--mute)"],
       l.sent && [l.sent, "First email sent", `${l.subject ? "“" + esc(l.subject) + "”" : ""}${l.box ? " from " + esc(l.box) : ""}`, "var(--accent)"],
       l.followup && [l.followup, "Follow-up sent", "", "var(--accent)"],
       l.replied && [l.replied, "They replied", "", "var(--good)"],
@@ -2667,7 +2687,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     const sh = document.createElement("div"); sh.className = "sheet";
     sh.innerHTML = `<div class="card wide" role="dialog" aria-label="Lead history">
       <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.name || l.email)}</h3>${statusPill(l)}</div>
-      <p class="muted" style="margin:4px 0 14px">${esc(l.email)}</p>
+      <p class="muted" style="margin:4px 0 14px">${originChip(l)} ${esc(l.email)}</p>
       ${buyerPanel(l)}
       <div class="qr"><p class="bubble-label">Suggested message — mirrors what they asked</p>
         <textarea class="qr-text sheet-draft" data-draft-for="${esc(l.lid||l.email)}" placeholder="Press ✦ AI draft or write your own" aria-label="Suggested message"></textarea>
@@ -3518,7 +3538,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.5.1";
+  const APP_VERSION = "1.5.2";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -4541,7 +4561,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.5.1</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.5.2</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>
