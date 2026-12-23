@@ -1835,7 +1835,14 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   // (no saved reply text = an old reply from before texts were kept: you handled those in Gmail, so they count as answered)
   // how close a reply is to buying, from what it asks: 3 hot (price, payment, yes, wants to chat, timeline), 2 warm, 1 cold, 0 stop
   const readKey = m => m.lid || String(m.email || "").toLowerCase();
+  // Baseline: replies from before unread tracking (v1.5.1) count as read, so the
+  // badge only counts genuinely new replies. New replies stay unread until clicked.
+  const READ_BASELINE = Date.parse("2026-12-23T23:40:00Z");
+  const replyTime = m => { if (!m.replied) return 0;
+    const t = new Date(m.replied.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(m.replied) ? m.replied + "Z" : m.replied).getTime();
+    return isNaN(t) ? 0 : t; };
   const isRead = m => !!(HQ.read && HQ.read[readKey(m)]) || !!m.answered || !String(m.their_reply || "").trim()
+    || replyTime(m) < READ_BASELINE
     || ["quoted","paid"].includes((m.lid && dealOf(m.lid).stage) || "replied");
   const isStopReply = m => asksOf(m.their_reply).includes("stop") || m.status === "opted_out" || blockedEmail(m.email);
   function autoLost() {
@@ -2313,14 +2320,17 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   async function aiDraft(m, tone) {
     const a = buyerAsk(m), pr = profileCfg();
     const r = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json", "x-dash-pass": PW },
-      body: JSON.stringify({ mode: "reply", tone, vary: (m._aiVary = (m._aiVary || 0) + 1), buyer: { name: m.name, niche: m.niche, source: m.source, tier: m.tier,
+      body: JSON.stringify({ mode: "reply", first: !m.their_reply, tone, vary: (m._aiVary = (m._aiVary || 0) + 1), buyer: { name: m.name, niche: m.niche, source: m.source, tier: m.tier,
         subscribers: m.subscribers, country: m.country_name || m.country, angle: m.angle, evidence: m.evidence,
         specifics: { deliverable: a.deliverable, qty: a.qty, style: a.style, platform: a.platform, budget: a.budget, deadline: a.deadline, refs: a.refs, signals: a.signals },
-        post_title: m.post_title || m.snippet, ask: m.their_reply || a.text, samples: PORTFOLIO_URL + "/" + pageFor(m) },
+        post_title: m.post_title || m.snippet, ask: m.their_reply || "", samples: PORTFOLIO_URL + "/" + pageFor(m) },
         profile: { studio: "Iffy Studio", services: pr.services, contact: pr.contact, quote: pr.quote, tone: pr.tone, notes: pr.notes,
           prices: (HQ.prices && HQ.prices.items) || {} } }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.draft) throw new Error(d.message || ("HTTP " + r.status));
+    // Client guard too: never show a presumptive first message, fall back to the offer draft.
+    if (!m.their_reply && /\b(you(?:'re| are)? (?:looking|searching)|looking for|you (?:still )?need|enhance your)\b/i.test(d.draft))
+      throw new Error("AI draft was presumptive, using offer draft instead");
     return { draft: d.draft, model: d.model || "AI" };
   }
   function buyerPanel(m) {
@@ -2695,7 +2705,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.name || l.email)}</h3>${statusPill(l)}</div>
       <p class="muted" style="margin:4px 0 14px">${originChip(l)} ${esc(l.email)}</p>
       ${buyerPanel(l)}
-      <div class="qr"><p class="bubble-label">Suggested message — mirrors what they asked</p>
+      <div class="qr"><p class="bubble-label">Suggested first message — offer, ask if it helps</p>
         <textarea class="qr-text sheet-draft" data-draft-for="${esc(l.lid||l.email)}" placeholder="Press ✦ AI draft or write your own" aria-label="Suggested message"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn sm suggest" type="button" data-x="ai">✦ AI draft</button>
         <button class="btn sm" type="button" data-x="tone-short">Short</button><button class="btn sm" type="button" data-x="tone-detailed">Detailed</button>
@@ -3590,7 +3600,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.6.1";
+  const APP_VERSION = "1.6.2";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -4613,7 +4623,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.6.1</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.6.2</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>

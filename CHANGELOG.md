@@ -4,6 +4,16 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.2 — 2026-12-24
+- Fix Leads AI-draft first message saying "you are looking for": scout
+  angle was sent as the buyer's words and facts said "wants". First
+  outreach is now its own mode (buyer said nothing), offer framing
+  ("I offer ... Would any of that help?"), 60-75 words, Discord
+  @iffy_studio, with a hard guard in ai.js and the dashboard that
+  rejects presumptive drafts and falls back to the offer draft.
+- Inbox unread baseline: replies from before v1.5.1 count as read (the
+  44-unread backlog clears); only new replies show unread until clicked.
+
 ## 1.6.1 — 2026-12-24
 - Lead origin first: every lead row, detail sheet and inbox card leads with
   who found the lead (✦ Muse quality batch · Tier · date, or Scout ·

@@ -86,11 +86,14 @@ async function replyDraft(env, body) {
   const me = {}; for (const k of Object.keys(DEF)) me[k] = clip(given[k], 900) ? given[k] : DEF[k];
   if (given.prices) me.prices = given.prices;
   const ask = clip(b.ask, 1500);
+  // First outreach (Leads -> click lead -> AI draft): buyer has said NOTHING yet.
+  // Scout angle/evidence are Samuel's notes, never the buyer's words or need.
+  const first = body.first === true || !ask;
   if (!ask && !clip(b.angle, 300)) return json({ message: "Needs the buyer's words or an angle" }, 400);
   const tone = body.tone === "detailed" ? "detailed (5-8 short lines)" : "short (3-5 short lines)";
   // Extracted buyer specifics from the dashboard (buyerAsk) — the facts the draft MUST mirror.
   const sp = b.specifics || {};
-  const facts = [["wants", sp.deliverable], ["quantity", sp.qty], ["style", sp.style], ["platform", sp.platform],
+  const facts = [[first ? "offer that fits (buyer did NOT ask for this)" : "wants", sp.deliverable], ["quantity", sp.qty], ["style", sp.style], ["platform", sp.platform],
     ["their budget", sp.budget], ["their deadline", sp.deadline], ["references", sp.refs ? "they mentioned references" : ""],
     ["niche", b.niche], ["angle", clip(b.angle, 300)], ["why quality", clip(b.evidence, 400)],
     ["budget-sensitive/affordable", sp.signals && sp.signals.affordable ? "yes — answer affordability directly, starter scope, fixed quote" : ""],
@@ -98,15 +101,22 @@ async function replyDraft(env, body) {
     ["2D and 3D versions", sp.signals && sp.signals.both2d3d ? "yes — design once, match across both" : ""],
     ["release/Steam pressure", sp.signals && sp.signals.releasePressure ? "yes — pushed release, updating Steam" : ""]]
     .filter(([, v]) => clip(v, 400)).map(([k, v]) => `- ${k}: ${clip(v, 400)}`);
-  const vary = ["Open by naming their exact problem, then the fix.", "Open with a concrete observation about their project, then how you'd solve it.",
-    "Open by confirming the scope in their words, then the next step.", "Open with the outcome they want, then how you'd get there."][Math.abs(Number(body.vary) || 0) % 4];
+  const vary = (first
+    ? ["Open with one plain observation from the angle, then 'I offer ...'.", "Open 'Hi <name>,' then one observation, then the offer.",
+       "Open with the observation, offer two options, ask which would help.", "Open short: observation, offer, one question."]
+    : ["Open by naming their exact problem, then the fix.", "Open with a concrete observation about their project, then how you'd solve it.",
+       "Open by confirming the scope in their words, then the next step.", "Open with the outcome they want, then how you'd get there."])[Math.abs(Number(body.vary) || 0) % 4];
   const prompt = [
-    "Write a reply draft for Samuel of Iffy Studio to THIS buyer. Output ONLY the message text, no preamble.",
-    "BUYER FACTS (use at least two of these specifics, in their own words, in the first two lines — a draft that could be sent to anyone is a failure):",
+    first ? "Write a FIRST outreach message for Samuel of Iffy Studio. The buyer has NOT asked for anything and has NOT stated any need. Output ONLY the message text, no preamble."
+          : "Write a reply draft for Samuel of Iffy Studio to THIS buyer. Output ONLY the message text, no preamble.",
+    first ? "SCOUT NOTES (Samuel's research only, NOT the buyer's words. Never turn these into 'you are looking for' or 'you need'):"
+          : "BUYER FACTS (use at least two of these specifics, in their own words, in the first two lines — a draft that could be sent to anyone is a failure):",
     facts.length ? facts.join("\n") : "- (no extracted facts; use BUYER SAID below)",
-    "BUYER SAID: " + (ask || "(nothing yet — this is a first outreach based on the facts above)"),
+    first ? "BUYER SAID: (nothing. They have not contacted Samuel. Do not invent a request, need or problem for them.)"
+          : "BUYER SAID: " + ask,
     "Name: " + clip(b.name, 80) + " | samples link: " + clip(b.samples, 200),
     "Structure: " + vary + " Offer, don't presume: offer the work and ask if it would help. Never claim they need it, are looking for it, or that it will enhance anything, unless the buyer said so themselves. No pressure. Price last.",
+    first ? "First-message shape, like Samuel's normal mails: 'Hi <name>, <one observation>. I offer <offer>. Would any of that help? Recent work: <samples link> Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. Samuel \u00b7 Iffy Studio' — 60-75 words total, MUST contain the words 'I offer' and a would-it-help question." : "",
     "Classification: VTuber/streaming ONLY if buyer mentions vtuber/streaming/VTube Studio. Game/Steam/2D+3D characters = indie game characters, never VTuber.",
     "First response MUST include near the end: Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. WhatsApp as secondary.",
     "Write like a human texting: NO em dashes, single spaces, plain words. Banned: delve, leverage, landscape, elevate, seamless, robust, furthermore, moreover, in today's, game-changer, unlock, journey.",
@@ -122,8 +132,18 @@ async function replyDraft(env, body) {
       const out = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: 500, temperature: 0.7 });
       const draft = text(out).trim().replace(/\s*[\u2014\u2013]\s*/g, ", ").replace(/,\s*,/g, ",").replace(/[ \t]{2,}/g, " ")
         .replace(/\b(delve( into)?|leverage|elevate|seamless|robust|furthermore,?|moreover,?)\b/gi, "")
-        .replace(/you (are|'re) looking for/gi, "I offer").replace(/\byou need\b/gi, "would it help to have").replace(/[ \t]{2,}/g, " ").replace(/ ([,.!?])/g, "$1");
-      if (draft) return json({ model, source: "ai", draft: draft.slice(0, 3000) });
+        .replace(/[ \t]{2,}/g, " ").replace(/ ([,.!?])/g, "$1");
+      // Hard guard: a presumptive draft never reaches the dashboard. Try the next model;
+      // if all fail, dashboard falls back to the deterministic offer draft.
+      const presumptive = /\b(you(?:'re| are)? (?:looking|searching)|looking for|you (?:still )?need|your need|enhance your|holding (?:it|you) back|slowing (?:down|you))\b/i.test(draft)
+        && !(ask && /looking for|\bi need\b|\bwe need\b/i.test(ask));
+      const words = draft.split(/\s+/).filter(Boolean).length;
+      const bad = !draft ? "empty" : presumptive ? "presumptive wording rejected"
+        : first && words > 80 ? `too long (${words} words)`
+        : first && !/\bI offer\b/i.test(draft) ? "missing offer framing"
+        : first && !draft.includes("@iffy_studio") ? "missing Discord" : "";
+      if (!bad) return json({ model, source: "ai", draft: draft.slice(0, 3000) });
+      tried.push(model + ": " + bad); continue;
       tried.push(model + ": empty");
     } catch (e) { tried.push(model + ": " + String((e && e.message) || e).slice(0, 160)); }
   }
