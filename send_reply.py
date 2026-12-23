@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 import digest
 import hq_state
 import roblox_outreach as o
+import suppression
 
 REPLIES = os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "replies.json")
 
@@ -43,7 +44,7 @@ def main():
         print("not sent: lead not found")
         digest.urgent("Reply NOT sent: that person isn't in the saved leads any more.")
         return 1
-    if hq_state.is_blocked(lead.get("email"), *hq_state.blocked_sets(st)):
+    if suppression.is_suppressed(lead.get("email")) or lead.get("status") in ("opted_out", "blocked"):
         print("not sent: blocked")
         digest.urgent(f"Reply NOT sent to {lead['email']}: they're blocked in the dashboard (Don't message again).")
         return 1

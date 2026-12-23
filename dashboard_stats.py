@@ -745,6 +745,29 @@ def push_health():
             "last_reason": health.get("last_reason", "")}
 
 
+def optouts(leads):
+    """Recorded opt-outs (any track) for the dashboard to fold into HQ blocked on load,
+    so suppression becomes permanent and shared. Emails/domains only inside encrypted stats."""
+    emails, domains = set(), set()
+    try:
+        import suppression
+        e, d = suppression._read_file()
+        emails |= e; domains |= d
+    except Exception:
+        pass
+    for l in leads:
+        if l.get("status") == "opted_out" and l.get("email"):
+            emails.add(l["email"].strip().lower())
+    try:
+        mk = load("mk_leads.json", []) or []
+    except Exception:
+        mk = []
+    for l in mk if isinstance(mk, list) else []:
+        if isinstance(l, dict) and l.get("status") == "opted_out" and l.get("email"):
+            emails.add(l["email"].strip().lower())
+    return {"emails": sorted(emails)[:500], "domains": sorted(domains)[:500]}
+
+
 def build():
     import lead_report
     leads = load("email_leads.json", [])
@@ -818,6 +841,7 @@ def build():
         "spamtest": spamtest(),
         "push_health": push_health(),
         "hq": hq(),
+        "optouts": optouts(leads),
     }
 
 

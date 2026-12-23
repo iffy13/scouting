@@ -1649,11 +1649,11 @@ def unreal_ready():
 def apply_blocks(leads):
     """People and domains blocked in the dashboard: never emailed, and no follow-up if already emailed.
     Unblocking there gives them back on the next run."""
-    import hq_state
-    emails, domains = hq_state.blocked_sets(hq_state.load())
+    import suppression
+    sets = suppression.load_sets()
     n = 0
     for l in leads:
-        hit = hq_state.is_blocked(l.get("email"), emails, domains)
+        hit = suppression.is_suppressed(l.get("email"), sets) or l.get("status") == "opted_out"
         st = l.get("status", "new")
         if hit and st == "new":
             l["status"], l["skip_reason"] = "blocked", "blocked in the dashboard"
@@ -1958,7 +1958,8 @@ def dashboard_followups(svc, leads, boxes, left):
             continue
         key = f"{lid}:{due}"
         if f.get("kind") == "email":
-            if key in (l.get("extra_followups") or []) or l.get("status") in ("blocked", "bounced") or l.get("no_followup"):
+            import suppression
+            if key in (l.get("extra_followups") or []) or l.get("status") in ("blocked", "bounced", "opted_out", "replied") or l.get("no_followup") or l.get("replied_at") or suppression.is_suppressed(l.get("email")):
                 continue
             box = l.get("sender")
             if box not in boxes or left.get(box, 0) <= 0:
@@ -2108,10 +2109,17 @@ def run():
                 l["status"] = "bounced"
                 report["bounced"] += 1
             elif st == "replied":
-                l["status"] = "replied"
+                import suppression
                 l["replied_at"] = now().isoformat()
                 l["reply_text"] = (text or "")[:1500]
-                report["replied"].append((l, text))
+                if suppression.is_optout(text):
+                    l["status"] = "opted_out"
+                    l["no_followup"] = "opted out by reply"
+                    suppression.record(l.get("email"))
+                    print(f"opt out: {mask(l['email'])} (suppressed across all tracks)")
+                else:
+                    l["status"] = "replied"
+                    report["replied"].append((l, text))
     answered_from_mail(svc, leads, boxes)
     if not DRY:
         save_leads(leads)
@@ -2288,6 +2296,10 @@ def run():
         return current >= deadline
 
     def send(l, subject, body, follow, box):
+        import suppression
+        if suppression.is_suppressed(l.get("email")) or l.get("status") == "opted_out" or (follow and (l.get("replied_at") or l.get("status") == "replied")):
+            print(f"not sent (opted out / already replied): {mask(l['email'])}")
+            return "rejected"
         res = None if DRY else svc.send_email(l["email"], subject, body, from_account_email=box,
                                              thread_id=l.get("thread_id") if follow else None,
                                              in_reply_to=l.get("message_id") if follow else None)
