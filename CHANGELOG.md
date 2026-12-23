@@ -4,6 +4,12 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.5.1 — 2026-12-24
+- Inbox: a buyer who says not interested / don't mail again is marked Lost
+  and suppressed automatically, no manual marking. Replies show unread
+  (dot, bold, badge count) until clicked; clicking marks read immediately
+  and syncs across devices. Login shows a single version stamp.
+
 ## 1.5.0 — 2026-12-24
 - Tone: offer, don't presume. Outbound pools, AI-video pitches, dashboard
   drafts and the AI prompt now say what Samuel offers and ask if it would

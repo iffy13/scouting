@@ -374,6 +374,10 @@ a { color: var(--accent); }
 .mail .preview { grid-column: 2 / -1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .mail[open] .preview { display: none; }
 .mail.done { opacity: .55; }
+.mail.unread { border-color: var(--accent); }
+.mail.unread .who { font-weight: 800; }
+.mail.unread .preview { font-weight: 600; }
+.unread-dot { width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none; }
 .mail .body { padding: 0 16px 16px; }
 .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--tint-good); color: var(--good); text-transform: uppercase; letter-spacing: .05em; }
 .pill.done { background: var(--panel-2); color: var(--mute); }
@@ -744,7 +748,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       <button class="btn primary" type="submit" id="unlock">Open</button>
       <div class="err" id="err" role="alert"></div>
     </form>
-    <p class="muted" style="font-size:12px;text-align:center;margin:14px 0 0">Version <span data-ui-build></span> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
+    <p class="muted" style="font-size:12px;text-align:center;margin:14px 0 0"><span data-ui-build></span> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
   </div>
 
   <div id="app" hidden>
@@ -1802,6 +1806,34 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     if (m.answered || !String(m.their_reply || "").trim() || (st && st !== "replied" && st !== "interested")) d.add(m.email); }); return d; };
   // (no saved reply text = an old reply from before texts were kept: you handled those in Gmail, so they count as answered)
   // how close a reply is to buying, from what it asks: 3 hot (price, payment, yes, wants to chat, timeline), 2 warm, 1 cold, 0 stop
+  const readKey = m => m.lid || String(m.email || "").toLowerCase();
+  const isRead = m => !!(HQ.read && HQ.read[readKey(m)]) || !!m.answered || !String(m.their_reply || "").trim()
+    || ["quoted","paid"].includes((m.lid && dealOf(m.lid).stage) || "replied");
+  const isStopReply = m => asksOf(m.their_reply).includes("stop") || m.status === "opted_out" || blockedEmail(m.email);
+  function autoLost() {
+    if (!HQ_LIVE || !INBOX.length) return;
+    const hits = INBOX.filter(m => m.lid && m.email && isStopReply(m) && dealOf(m.lid).stage !== "paid"
+      && (dealOf(m.lid).stage !== "lost" || !blockedEmail(m.email)));
+    if (!hits.length) return;
+    saveHQ(h => { hits.forEach(m => { setBlock(h, "emails", m.email, true);
+      if (h.followups) delete h.followups[m.lid];
+      setDeal(h, m.lid, { stage: "lost", note: (h.deals[m.lid] || {}).note || "Not interested / asked not to be contacted" }); }); },
+      `Marked ${hits.length} not-interested ${hits.length === 1 ? "reply" : "replies"} lost`);
+  }
+  function markRead(m, card) {
+    if (!m || isRead(m)) return;
+    HQ.read = HQ.read || {}; HQ.read[readKey(m)] = new Date().toISOString();
+    if (card) { card.classList.remove("unread"); const d = card.querySelector(".unread-dot"); if (d) d.remove();
+      const pill = card.querySelector(".unread-pill"); if (pill) pill.remove(); }
+    saveHQ(h => { h.read = h.read || {}; h.read[readKey(m)] = HQ.read[readKey(m)]; });
+    updateInboxBadge();
+  }
+  function updateInboxBadge() {
+    const unread = INBOX.filter(m => !isRead(m)).length;
+    $("inbox-count").hidden = !unread; $("inbox-count").textContent = unread;
+    try { if (navigator.setAppBadge) unread ? navigator.setAppBadge(unread) : navigator.clearAppBadge(); } catch (e) {}
+    return unread;
+  }
   const HEAT = { price: 3, payment: 3, yes: 3, chat: 3, time: 3, samples: 2, who: 2, later: 1, free: 1, covered: 1, stop: 0 };
   const heatOf = m => { const a = asksOf(m.their_reply); if (a.includes("stop")) return 0; return a.length ? Math.max(...a.map(x => HEAT[x] ?? 2)) : 2; };
   const HEAT_PILL = { 3: ["Hot", "var(--bad)"], 2: ["Warm", "var(--warn)"], 1: ["Cold", "var(--mute)"], 0: ["Stop", "var(--mute)"] };
@@ -1814,13 +1846,12 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     const countries = [...new Map(items.filter(m => m.country).map(m => [m.country, m.country_name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
     $("f-country").innerHTML = `<option value="">All countries</option>` + countries.map(([c, n]) => `<option value="${esc(c)}">${flag(c)} ${esc(n)}</option>`).join("")
       + (items.some(m => !m.country) ? `<option value="?">Country unknown</option>` : "");
-    drawInbox();
+    drawInbox(); autoLost();
   }
   function drawInbox() {
     const q = $("q").value.trim().toLowerCase(), fc = $("f-country").value, show = $("f-show").value, done = doneSet(), fs = $("f-stage").value;
     const open = INBOX.filter(m => !done.has(m.email)).length;
-    $("inbox-count").hidden = !open; $("inbox-count").textContent = open;
-    try { if (navigator.setAppBadge) open ? navigator.setAppBadge(open) : navigator.clearAppBadge(); } catch (e) {}
+    const unread = updateInboxBadge();
     const list = INBOX.filter(m => (!q || [m.name, m.email, m.their_reply, m.niche, m.source].join(" ").toLowerCase().includes(q))
       && (!fc || (fc === "?" ? !m.country : m.country === fc))
       && (show === "all" || (show === "fu" ? !!fuOf(m.lid) : show === "due" ? !!(fuOf(m.lid) && fuOf(m.lid).due <= todayISO()) : show === "nomsg" ? blockedEmail(m.email) : (show === "done") === done.has(m.email)))
@@ -1831,7 +1862,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     if ($("f-sort").value === "hot") list.sort((a, b) => (done.has(a.email) - done.has(b.email)) || (!done.has(a.email) && (heatOf(b) - heatOf(a))) || newest(a, b));
     else list.sort(newest);
     const openList = INBOX.filter(m => !done.has(m.email)), hot = openList.filter(m => heatOf(m) === 3).length, late = openList.filter(m => heatOf(m) > 0 && waitDays(m) >= 1).length;
-    $("inbox-sum").innerHTML = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${open} not answered yet`
+    $("inbox-sum").innerHTML = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${unread} unread · ${open} not answered yet`
       + (hot ? ` · <b style="color:var(--bad)">${hot} hot</b>` : "") + (late ? ` · <b style="color:var(--warn)">${late} waiting over a day</b>` : "") : "";
     const capN = drawInbox.limit || 50;
     $("inbox").innerHTML = list.slice(0, capN).map((m, i) => {
@@ -1842,8 +1873,9 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
         m.subscribers ? ["Subscribers", fmt(m.subscribers)] : null, m.discord ? ["Discord", esc(m.discord)] : null, m.whatsapp ? ["WhatsApp", esc(m.whatsapp)] : null,
         ["Found", esc(m.found)], ["We emailed", esc(when(m.sent))], m.followup ? ["Follow-up", esc(when(m.followup))] : null, ["They replied", esc(when(m.replied))]]
         .filter(Boolean).map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join("");
-      return `<details class="mail${isDone ? " done" : ""}" data-lid="${esc(m.lid || "")}"${OPEN_CARDS.has(m.lid) ? " open" : ""}>
-        <summary><span class="avatar" style="--av:${avatarBg(m.name || m.email)}">${esc((m.name || m.email || "?").trim().charAt(0).toUpperCase())}</span><div class="who">${esc(m.name || m.email)} ${isDone ? `<span class="pill done">answered</span>` : `<span class="pill" style="background:none;color:${HEAT_PILL[heatOf(m)][1]};border:1px solid currentColor">${HEAT_PILL[heatOf(m)][0]}</span>${heatOf(m) > 0 && waitDays(m) >= 1 ? ` <span class="pill" style="background:var(--tint-bad,rgba(255,80,80,.15));color:var(--bad)">waiting ${waitDays(m)} day${waitDays(m) > 1 ? "s" : ""}</span>` : ""}`}<span class="stage-pill">${m.lid ? stagePill(m.lid) : ""}</span></div>
+      const unread = !isRead(m);
+      return `<details class="mail${isDone ? " done" : ""}${unread ? " unread" : ""}" data-lid="${esc(m.lid || "")}"${OPEN_CARDS.has(m.lid) ? " open" : ""}>
+        <summary><span class="avatar" style="--av:${avatarBg(m.name || m.email)}">${esc((m.name || m.email || "?").trim().charAt(0).toUpperCase())}</span><div class="who">${unread ? `<span class="unread-dot" aria-label="Unread"></span>` : ""}${esc(m.name || m.email)}${unread ? ` <span class="pill unread-pill" style="background:var(--accent);color:#fff">unread</span>` : ""} ${isDone ? `<span class="pill done">answered</span>` : `<span class="pill" style="background:none;color:${HEAT_PILL[heatOf(m)][1]};border:1px solid currentColor">${HEAT_PILL[heatOf(m)][0]}</span>${heatOf(m) > 0 && waitDays(m) >= 1 ? ` <span class="pill" style="background:var(--tint-bad,rgba(255,80,80,.15));color:var(--bad)">waiting ${waitDays(m)} day${waitDays(m) > 1 ? "s" : ""}</span>` : ""}`}<span class="stage-pill">${m.lid ? stagePill(m.lid) : ""}</span></div>
           <div class="when">${esc(when(m.replied))}</div>
           <div class="meta">${where} · ${esc(NICHE_LABEL[m.niche] || m.niche)} · ${esc(m.source)}${m.from_box ? ` · to ${esc(m.from_box.split("@")[0])}@` : ""}</div>
           <div class="preview">${esc(m.their_reply) || "<i>Reply text wasn't saved for this one. Open it in Gmail.</i>"}</div></summary>
@@ -1867,7 +1899,9 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   try { $("f-sort").value = local.get("scout-dash-sort") || "recent"; } catch (e) {}
   $("f-sort").addEventListener("input", () => { local.set("scout-dash-sort", $("f-sort").value); drawInbox(); });
   const OPEN_CARDS = new Set();
-  $("inbox").addEventListener("toggle", e => { const c = e.target; if (!c.dataset || !c.dataset.lid) return; c.open ? OPEN_CARDS.add(c.dataset.lid) : OPEN_CARDS.delete(c.dataset.lid); }, true);
+  $("inbox").addEventListener("toggle", e => { const c = e.target; if (!c.dataset || !c.dataset.lid) return;
+    if (c.open) { OPEN_CARDS.add(c.dataset.lid); markRead(INBOX.find(x => x.lid === c.dataset.lid), c); }
+    else OPEN_CARDS.delete(c.dataset.lid); }, true);
   $("inbox").addEventListener("click", e => {
     const st = e.target.closest("[data-stage]"), tp = e.target.closest("[data-tpl]"), qa = e.target.closest("[data-qr]");
     const card = e.target.closest(".mail"); if (!card) return;
@@ -2058,12 +2092,12 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   ];
   const ASK_NAME = Object.fromEntries(ASKS.map(a => [a[0], a[1]]));
   const asksOf = text => { const t = String(text || ""); return ASKS.filter(a => a[2].test(t)).map(a => a[0]); };
-  const emptyHQ = () => ({ deals: {}, blocked: { emails: [], domains: [] }, templates: [], currency: "$" });
+  const emptyHQ = () => ({ deals: {}, blocked: { emails: [], domains: [] }, templates: [], currency: "$", read: {} });
   const normHQ = h => {
     h = h && typeof h === "object" ? h : {};
     const b = h.blocked || {};
     return { ...emptyHQ(), ...h, deals: h.deals || {}, blocked: { emails: b.emails || [], domains: b.domains || [] },
-      templates: Array.isArray(h.templates) ? h.templates : [], currency: h.currency || "$" };
+      templates: Array.isArray(h.templates) ? h.templates : [], currency: h.currency || "$", read: (h.read && typeof h.read === "object") ? h.read : {} };
   };
   let HQ = emptyHQ(), HQ_LIVE = false, HQ_SALT = "";
   const tpls = () => {   // your saved replies, plus any new built-in ones you don't have yet
@@ -2105,7 +2139,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
   async function loadHQ() {
     if (!hasGH() || !PW) return;
-    try { HQ = await readLiveHQ(); HQ_LIVE = true; redrawHQ(true); mergeOptouts(); }
+    try { HQ = await readLiveHQ(); HQ_LIVE = true; redrawHQ(true); mergeOptouts(); autoLost(); }
     catch (e) { toast("Couldn't load your deals from GitHub. Showing the last saved copy.", "warn"); }
   }
   let optoutsMerged = false;
@@ -3484,7 +3518,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.5.0";
+  const APP_VERSION = "1.5.1";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -4507,7 +4541,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.5.0</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.5.1</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>
