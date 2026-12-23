@@ -3483,7 +3483,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const UI_BUILD = 14;
+  const APP_VERSION = "1.4.2";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -3506,7 +3506,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   setTimeout(checkUpdate, 4000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
   setInterval(checkUpdate, 10 * 60e3);
-  document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = UI_BUILD; });
+  document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = "v" + APP_VERSION; });
 
   /* ---------- test email (Controls) ---------- */
   function fillTestFrom() {
@@ -4506,7 +4506,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.4.1</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.4.2</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>

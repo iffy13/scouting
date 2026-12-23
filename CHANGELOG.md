@@ -4,6 +4,10 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.4.2 — 2026-12-24
+- Login page version stamp now shows the real semver (was stuck on old
+  internal "Version 14"); dashboard/version.txt served no-cache.
+
 ## 1.4.1 — 2026-12-24
 - Discord handle corrected to @iffy_studio everywhere (drafts, AI prompt,
   profile defaults, site copy elements, page generators); was wrongly @iffy.
