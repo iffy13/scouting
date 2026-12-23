@@ -654,8 +654,8 @@ def retry_pending_notifications(leads):
 
 def blocked(email):
     try:
-        import hq_state
-        return hq_state.is_blocked(email, *hq_state.blocked_sets(hq_state.load()))
+        import suppression
+        return suppression.is_suppressed(email)
     except Exception:
         return False
 
@@ -904,7 +904,14 @@ def watch():
         l.setdefault("seen_ids", []).append(m.get("id"))
         clean = re.split(r"\n(On .{5,80}wrote:|>|-{2,}\s*Original)", txt)[0].strip()
         l.setdefault("thread", []).append({"at": now().isoformat(), "from": "them", "text": clean[:3000], "id": m.get("id")})
-        if l.get("status") in ("sent",):
+        import suppression
+        if suppression.is_optout(txt):
+            l["status"] = "opted_out"
+            l["no_followup"] = "opted out by reply"
+            l["replied_at"] = l.get("replied_at") or now().isoformat()
+            suppression.record(l.get("email") or frm)
+            print(f"opt out: {mask(frm)} (suppressed across all tracks)")
+        elif l.get("status") in ("sent",):
             l["status"] = "replied"
             l["replied_at"] = now().isoformat()
         l["last_in"] = m.get("id")
@@ -964,6 +971,10 @@ def reply(rid):
         return 1
     leads = load("leads.json", [])
     l = next((x for x in leads if x["id"] == item.get("lid")), None)
+    if l and (blocked(l.get("email")) or l.get("status") == "opted_out"):
+        print("not sent: opted out / blocked (shared suppression)")
+        notify("problem", "Marketer reply not sent", "They opted out, so nothing was sent.", urgent=True)
+        return 1
     cfg, me = account()
     if not l or not cfg:
         print("not sent: lead or mailbox missing")
