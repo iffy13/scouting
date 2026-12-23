@@ -70,6 +70,12 @@ jobs:
           path: mk_replies
           key: mk-replies-${{ github.run_id }}
           restore-keys: mk-replies-
+      - name: Read phone-notification health (last push, dead subscriptions; written by notify.py)
+        uses: actions/cache/restore@v4
+        with:
+          path: reply_watch
+          key: replywatch-v1-${{ github.run_id }}
+          restore-keys: replywatch-v1-
       - name: Dashboard data (encrypted with DASHBOARD_PASSWORD; nothing readable is published)
         env:
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
@@ -118,7 +124,8 @@ jobs:
           if [ -n "$DASH_GH_TOKEN" ]; then printf %s "$DASH_GH_TOKEN" | npx --yes wrangler@3 pages secret put GH_TOKEN --project-name iffy-portfolio; else echo "DASH_GH_TOKEN is not set: the dashboard secure link stays off"; fi
           if [ -n "$DASHBOARD_PASSWORD" ]; then printf %s "$DASHBOARD_PASSWORD" | npx --yes wrangler@3 pages secret put DASHBOARD_PASSWORD --project-name iffy-portfolio; fi
           # wrangler.toml switches on Workers AI (functions/api/ai.js reads uploaded samples) and the view counter store
-          # (functions/api/hit.js). If Cloudflare refuses the counter store, deploy with AI only; if it refuses that too, plain.
+          # (functions/api/hit.js). If the counter store can't be attached, FAIL: deploying without it left the
+          # dashboard showing 0 views for days while /api/views returned 503. A red run is the truth.
           # the view counter's store lives in the site's own Cloudflare account: find it, or create it the first time
           lst=$(npx --yes wrangler@3 kv namespace list 2>&1 || true)
           kvid=$(printf '%s' "$lst" | python3 -c "import json,sys; t=sys.stdin.read(); i=t.find('['); print(next((n['id'] for n in json.loads(t[i:]) if n['title'] in ('iffy-portfolio-views', 'VIEWS')), '') if i >= 0 else '')" 2>/dev/null || true)
@@ -127,12 +134,10 @@ jobs:
             kvid=$(printf '%s' "$out" | grep -oE 'id = "[0-9a-f]{32}"|"id": "[0-9a-f]{32}"' | grep -oE '[0-9a-f]{32}' | head -1 || true)
             [ -z "$kvid" ] && { echo "view counter store not created. Cloudflare said:"; printf '%s\n' "$out" | grep -iE "error|permission|auth|code" | head -5; printf '%s\n' "$lst" | grep -iE "error|permission|auth" | head -3; }
           fi
-          if [ -n "$kvid" ]; then sed -i "s/VIEWS_KV_ID/$kvid/" wrangler.toml; echo "view counter store ready"; else echo "::warning::couldn't find or create the view counter store"; fi
-          deploy() { npx --yes wrangler@3 pages deploy site --project-name iffy-portfolio --branch main --commit-dirty=true; }
-          deploy || { echo "::warning::deploy with the view counter failed: deploying without it"; python3 - <<'PY'
-          import re; p = "wrangler.toml"; s = open(p).read(); open(p, "w").write(re.sub(r"\n# Portfolio view counter.*", "\n", s, flags=re.S))
-          PY
-          deploy; } || { echo "::warning::deploy with the AI binding failed: deploying without it"; mv wrangler.toml wrangler.toml.off; deploy; }
+          if [ -n "$kvid" ]; then sed -i "s/VIEWS_KV_ID/$kvid/" wrangler.toml; echo "view counter store ready";
+          else echo "::error::couldn't find or create the view counter store (KV): not deploying without it, the view counter would silently read 503/0. Check the Cloudflare token's KV permissions."; exit 1; fi
+          grep -q "VIEWS_KV_ID" wrangler.toml && { echo "::error::wrangler.toml still has the VIEWS_KV_ID placeholder: not deploying."; exit 1; }
+          npx --yes wrangler@3 pages deploy site --project-name iffy-portfolio --branch main --commit-dirty=true || { echo "::error::Cloudflare deploy failed (with the view counter attached). Not retrying without it: fix the error above."; exit 1; }
       - name: Check portfolio.iffystudio.site is serving this version
         # Fails the run (red) when the domain is behind, so a stale site can never look like a success.
         run: |
@@ -148,4 +153,21 @@ jobs:
             sleep 15
           done
           echo "::warning::portfolio.iffystudio.site is not serving the latest version (wanted $want, got '${got:-no answer}'). Check the Netlify project."
+          exit 1
+
+      - name: Verify the view counter answers (not 503)
+        # The dashboard reads GET /api/views with the password header. 503 = KV binding missing,
+        # 401 = password mismatch, 404 = domain not served by Cloudflare Pages. All fail loudly.
+        env:
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+        run: |
+          if [ -z "$DASHBOARD_PASSWORD" ]; then echo "::error::DASHBOARD_PASSWORD secret is empty: cannot verify /api/views."; exit 1; fi
+          for i in $(seq 1 10); do
+            out=$(curl -sS --max-time 15 -w '\n%{http_code}' -H "X-Dash-Pass: $DASHBOARD_PASSWORD" "https://portfolio.iffystudio.site/api/views?days=1&t=$i$RANDOM" 2>/dev/null || true)
+            code=$(printf '%s' "$out" | tail -1)
+            if [ "$code" = "200" ]; then echo "view counter OK (/api/views returned 200)"; exit 0; fi
+            echo "attempt $i: /api/views returned ${code:-no answer}"
+            sleep 15
+          done
+          echo "::error::/api/views did not return 200 (last: ${code:-no answer}). 503 = view counter store (KV) not attached; 401 = DASHBOARD_PASSWORD mismatch with the Cloudflare secret; 404 = domain not served by Cloudflare Pages. Portfolio views are NOT being counted/read until this passes."
           exit 1

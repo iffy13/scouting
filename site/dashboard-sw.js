@@ -1,6 +1,6 @@
 // Scouting HQ app: opens instantly and works offline with the last data it saw.
 // The data file stays encrypted in the cache, exactly as it is on the server.
-const SHELL = "hq-shell-v54", DATA = "hq-data-v1", FONTS = "hq-fonts-v1";   // bump SHELL when the page changes a lot
+const SHELL = "hq-shell-v55", DATA = "hq-data-v1", FONTS = "hq-fonts-v1";   // bump SHELL when the page changes a lot
 const SHELL_FILES = ["dashboard.html", "dashboard.webmanifest", "dash/icon-192.png", "dash/icon-512.png", "dash/apple-180.png", "dash/favicon-64.png"];
 
 self.addEventListener("install", e => {
@@ -31,7 +31,7 @@ self.addEventListener("fetch", e => {
   if (url.origin === location.origin) {
     if (url.searchParams.has("fresh")) return;                         // ?fresh=1 always goes to the network
     if (req.mode === "navigate" || url.pathname.endsWith("/dashboard.html"))
-      return e.respondWith(networkFirst(req, SHELL, new URL("dashboard.html", self.registration.scope.replace(/dashboard$/, "")).href, 6000));
+      return e.respondWith(networkFirst(req, SHELL, new URL("dashboard.html", self.registration.scope.replace(/dashboard$/, "")).href /* scope "./" (legacy "dashboard" also works) */, 6000));
     if (url.pathname.endsWith("/dashboard/stats.enc.json"))
       return e.respondWith(networkFirst(req, DATA, url.origin + url.pathname));
     if (SHELL_FILES.some(f => url.pathname.endsWith("/" + f)))

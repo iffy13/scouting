@@ -9,8 +9,10 @@ email them as a real buyer who wants the course. The audit and the follow-up mes
   python marketers.py --watch        # read replies and bounces only
   python marketers.py --reply <id>   # send a reply you picked in the dashboard (text kept encrypted in HQ_STATE)
 
-Sends only from the mailbox kept for this line (MARKETERS_BOX, default the admin@ login), as its plain Gmail address,
-so the studio never sends from it and this line never sends from the studio mailboxes.
+Sends from this line's mailbox (MARKETERS_BOX, default the admin@ login), as its plain Gmail address.
+admin@ is fully unreserved: studio sending may use it too, so both tracks share one daily budget for
+the mailbox (mailbox_ledger.py) -- buyer emails sent today shrink studio room and vice versa. This
+line still never sends from the other studio mailboxes.
 
 Daily limit: MK_START (15) on the first day, MK_STEP (7) more each day, up to MK_MAX. It slows down by itself on
 bounces: 2 bounces in a day stop that day, and a bounce rate over 8% across the last 40 holds sending until you look.
@@ -560,7 +562,7 @@ def finish(url, store, platform, blob, emails, title, html, text, issues, facts)
 
 # ----------------------------------------------------------------------------------------------- mailbox
 def account():
-    """The login of the mailbox kept for this line: (cfg, gmail address)."""
+    """The login of this line's mailbox (admin@, shared with studio sending): (cfg, gmail address)."""
     from sender import smtp_mailbox
     for addr, cfg in smtp_mailbox.load_accounts().items():
         if addr.split("@")[0].lower() == BOX:
@@ -611,11 +613,43 @@ def verify(lead):
 
 
 def notify(kind, title, body, urgent=None):
+    """Returns how many phones it reached (0 = nobody; callers that must not lose a reply check this)."""
     try:
         import notify as n
-        n.push(kind, title, body, url=None, tag="mk-" + kind, urgent=urgent)
+        return n.push(kind, title, body, url=None, tag="mk-" + kind, urgent=urgent) or 0
     except Exception as e:
         print(f"notification skipped ({type(e).__name__})")
+        return 0
+
+
+NOTIFY_MAX_TRIES = 48   # about two days of hourly runs, then stop retrying a stale reply alert
+
+
+def retry_pending_notifications(leads):
+    """Re-send reply alerts that reached no phone last time. The reply itself is already recorded on the
+    lead; this only retries the alert, capped so a switched-off phone does not get stale alerts forever."""
+    changed = 0
+    for l in leads:
+        pending = l.get("notify_pending") or []
+        if not pending:
+            continue
+        keep = []
+        for item in pending:
+            if (notify("reply", item.get("title") or "Marketer replied", item.get("body") or "", urgent=True) or 0) >= 1:
+                changed += 1
+                continue
+            item["tries"] = int(item.get("tries") or 1) + 1
+            if item["tries"] <= NOTIFY_MAX_TRIES:
+                keep.append(item)
+            else:
+                print("giving up on a reply notification that reached no phone after "
+                      f"{NOTIFY_MAX_TRIES} tries (check Phone notifications in the dashboard)")
+            changed += 1
+        if keep:
+            l["notify_pending"] = keep
+        else:
+            l.pop("notify_pending", None)
+    return changed
 
 
 def blocked(email):
@@ -626,15 +660,107 @@ def blocked(email):
         return False
 
 
+# ----------------------------------------------------------------------------------------------- run visibility
+# Every send_share() run stamps why it did or didn't send into meta, so the dashboard can answer
+# "am I still sending, and if not, why?" instead of showing the same numbers whether the line is
+# alive or stalled. watch() stamps the reply check the same way.
+LAST_STATUS_CHANGED = False   # stop reason changed this process: main() refreshes the dashboard
+
+
+def _parse_stamp(stamp):
+    try:
+        t = datetime.fromisoformat(str(stamp))
+        return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+
+def pool_ready(leads):
+    return sum(1 for l in leads if l.get("status") == "new")
+
+
+def last_sent_at(leads):
+    stamps = [l.get(k) for l in leads for k in ("sent_at", "followup_at") if l.get(k)]
+    return max(stamps) if stamps else ""
+
+
+def last_reply_at(leads):
+    stamps = [l.get("replied_at") for l in leads if l.get("replied_at")]
+    return max(stamps) if stamps else ""
+
+
+def in_window(at=None):
+    f, t = HOURS
+    hour = (at or now()).hour
+    return f <= hour < t if f < t else (hour >= f or hour < t)   # a window can run past midnight UTC
+
+
+def stamp_outcome(meta, outcome, stop_reason="", sent=0, at=None):
+    """Record this run's outcome in meta. Returns True when the outcome/stop reason changed
+    since the previous run (the signal to refresh the dashboard even though nothing was sent)."""
+    changed = (meta.get("last_outcome"), meta.get("stop_reason") or "") != (outcome, stop_reason or "")
+    meta["last_run_at"] = (at or now()).isoformat()
+    meta["last_outcome"] = outcome
+    meta["stop_reason"] = stop_reason or ""
+    meta["last_run_sent"] = int(sent or 0)
+    return changed
+
+
+def stale_alert_due(meta, leads, at=None, inside=None, paused=None):
+    """True when nothing has been sent for over 24h while sending should be happening:
+    inside the sending window, not paused, sellers waiting, and not already alerted today."""
+    at = at or now()
+    if (PAUSED if paused is None else paused) or not (in_window(at) if inside is None else inside):
+        return False
+    if pool_ready(leads) <= 0:
+        return False
+    if meta.get("stale_alert_day") == day_of(at.isoformat()):
+        return False
+    ref = _parse_stamp(last_sent_at(leads))
+    if ref is None:
+        # never sent yet: only stale once the waiting pool itself is over a day old,
+        # so the very first runs don't alert
+        found = [_parse_stamp(l.get("found")) for l in leads if l.get("status") == "new"]
+        found = [t for t in found if t]
+        ref = min(found) if found else None
+    return bool(ref) and (at - ref) > timedelta(hours=24)
+
+
+def maybe_stale_alert(meta, leads, at=None, inside=None):
+    """Push one 'problem' notification a day when the line has silently stopped sending."""
+    if not stale_alert_due(meta, leads, at=at, inside=inside):
+        return False
+    meta["stale_alert_day"] = day_of((at or now()).isoformat())
+    why = meta.get("stop_reason") or meta.get("last_outcome") or "no sends"
+    print(f"stale: no marketer emails sent for over 24h ({why}); alerting")
+    notify("problem", "Marketer emails: nothing sent for over a day",
+           f"Last run: {why}. {pool_ready(leads)} sellers are waiting. Check the Marketers tab.", urgent=True)
+    return True
+
+
 def send_share(force=False):
+    global LAST_STATUS_CHANGED
     leads, meta = load("leads.json", []), load("meta.json", {})
+    inside = in_window()
+
+    def finish(outcome, stop_reason="", sent=0):
+        """Stamp + save meta on EVERY exit (including 0-send ones), alert if the line has
+        gone stale, and flag a dashboard refresh when the stop reason changed."""
+        global LAST_STATUS_CHANGED
+        if stamp_outcome(meta, outcome, stop_reason, sent):
+            LAST_STATUS_CHANGED = True
+        maybe_stale_alert(meta, leads, inside=inside)
+        save("leads.json", leads)
+        save("meta.json", meta)
+        return sent
+
     if PAUSED:
         print("paused in the dashboard: nothing sent")
-        return 0
+        return finish("paused", "paused in the dashboard")
     cfg, me = account()
     if not cfg:
         print(f"The {BOX}@ mailbox isn't connected: nothing sent.")
-        return 0
+        return finish("mailbox_not_connected", f"the {BOX}@ mailbox isn't connected")
     stop = health(leads, meta)
     if stop:
         print(f"not sending: {stop}")
@@ -642,23 +768,35 @@ def send_share(force=False):
             meta["told_" + today()] = 1
             save("meta.json", meta)
             notify("problem", "Marketer emails paused", stop + ". Check the Marketers tab.", urgent=True)
-        return 0
+        return finish("bounce_hold", stop)
     cap, start = cap_today(meta)
     done = sent_today(leads)
+    # Shared budget: studio/general sends from this same mailbox today eat into this line's room.
+    try:
+        import mailbox_ledger
+        external = mailbox_ledger.external_count([me, BOX], exclude_sources={"marketers"})
+        shared = mailbox_ledger.shared_cap(cap)
+    except Exception:
+        external, shared = 0, cap
+    room = max(0, min(cap - done, shared - done - external))
     hour = now().hour
     f, t = HOURS
-    inside = f <= hour < t if f < t else (hour >= f or hour < t)   # a window can run past midnight UTC
     if not inside and not force:
-        print(f"outside sending hours ({f}:00-{t}:00 UTC); {done} of {cap} sent today")
-        return 0
+        print(f"outside sending hours ({f}:00-{t}:00 UTC); {done} of {cap} sent today"
+              + (f", plus {external} from {BOX}@ by other tracks" if external else ""))
+        return finish("outside_window", f"outside sending hours ({f}:00-{t}:00 UTC)")
     runs_left = max(1, ((t - hour) % 24 or 24) // 2)   # GitHub skips some hourly runs, so each run takes a double share
-    share = cap - done if force else -(-(cap - done) // runs_left)
-    share = max(0, min(share, cap - done))
-    print(f"today: {done} of {cap} sent (day {(datetime.fromisoformat(today()) - datetime.fromisoformat(start)).days + 1}); sending {share} now")
+    share = room if force else -(-room // runs_left)
+    share = max(0, min(share, room))
+    print(f"today: {done} of {cap} sent (day {(datetime.fromisoformat(today()) - datetime.fromisoformat(start)).days + 1})"
+          + (f", plus {external} from {BOX}@ by other tracks sharing its daily budget" if external else "")
+          + f"; sending {share} now")
     if not share:
-        return 0
+        return finish("cap_reached", f"today's limit reached ({done} of {cap} sent"
+                      + (f", plus {external} from {BOX}@ by other tracks" if external else "") + ")")
     from sender import smtp_mailbox
     sent = 0
+    held = skipped = 0
     fu = [l for l in leads if l.get("status") == "sent" and not l.get("followup_at") and l.get("sent_at") and
           now() - datetime.fromisoformat(l["sent_at"]) >= timedelta(days=FOLLOWUP_DAYS)]
     fresh = [l for l in leads if l.get("status") == "new"]
@@ -670,11 +808,13 @@ def send_share(force=False):
         if blocked(l["email"]):
             l["status"] = "skipped"
             l["skip"] = "blocked in the dashboard"
+            skipped += 1
             continue
         if kind == "first":
             ok, why = verify(l)
             if not ok:
                 l["status"], l["skip"] = "skipped", why
+                skipped += 1
                 print(f"skip {mask(l['email'])}: {why}")
                 continue
             subject, body, reply_to = l["subject"], l["body"], None
@@ -693,12 +833,14 @@ def send_share(force=False):
         try:
             mid = smtp_mailbox.send(cfg, me, ME, l["email"], subject, body, in_reply_to=reply_to)
         except smtp_mailbox.SendLimited as e:
+            held = 1
             print(f"Gmail held back ({e}): stopping this run")
             notify("problem", "Marketer emails: Gmail held back", f"Gmail refused for now ({e}). Trying again next hour.")
             break
         except Exception as e:
             l["status"], l["skip"] = ("bounced", f"refused: {type(e).__name__}") if kind == "first" else (l["status"], l.get("skip"))
             l["bounced_at"] = now().isoformat() if kind == "first" else l.get("bounced_at")
+            skipped += 1
             print(f"refused {mask(l['email'])} ({type(e).__name__})")
             continue
         stamp = now().isoformat()
@@ -711,8 +853,6 @@ def send_share(force=False):
         sent += 1
         print(f"sent {kind} to {mask(l['email'])}")
         save("leads.json", leads)
-    save("leads.json", leads)
-    save("meta.json", meta)
     total = sent_today(leads)
     if sent and total - sent == 0 and not meta.get("began_" + today()):
         meta["began_" + today()] = 1
@@ -720,14 +860,23 @@ def send_share(force=False):
     if total >= cap and not meta.get("done_" + today()):
         meta["done_" + today()] = 1
         notify("sending", f"Marketers: {total} of {cap} sent today", "Tomorrow's limit goes up by 7.")
-    save("meta.json", meta)
-    return sent
+    if held:
+        return finish("gmail_held_back", f"Gmail held back after sending {sent} this run", sent)
+    if sent:
+        return finish("sent", f"sent {sent} this run ({total} of {cap} today)", sent)
+    if not queue:
+        return finish("pool_empty", "no sellers ready to email (pool empty, no follow-ups due)")
+    return finish("all_skipped", f"nothing sent: {skipped} checked and skipped/refused this run")
 
 
 # ----------------------------------------------------------------------------------------------- replies and bounces
 def watch():
-    leads = load("leads.json", [])
+    leads, meta = load("leads.json", []), load("meta.json", {})
+    meta["last_reply_check"] = now().isoformat()
+    save("meta.json", meta)   # stamped on every check, even when the mailbox/inbox can't be read
     if merge_replies(leads):
+        save("leads.json", leads)
+    if not DRY and retry_pending_notifications(leads):
         save("leads.json", leads)
     cfg, me = account()
     if not cfg or DRY:
@@ -760,9 +909,17 @@ def watch():
             l["replied_at"] = now().isoformat()
         l["last_in"] = m.get("id")
         new += 1
+        meta["last_reply_at"] = now().isoformat()
         print(f"reply from {mask(frm)}")
-        notify("reply", f"Marketer replied: {l.get('name') or l.get('handle')}", clean[:200], urgent=True)
+        title = f"Marketer replied: {l.get('name') or l.get('handle')}"
+        if (notify("reply", title, clean[:200], urgent=True) or 0) < 1:
+            # recorded above, but not notified: keep the alert for the next run instead of losing it
+            l.setdefault("notify_pending", []).append(
+                {"id": m.get("id"), "title": title, "body": clean[:200], "tries": 1, "at": now().isoformat()})
+            print("reply notification reached no phone; will try again next run")
     save("leads.json", leads)
+    if new:
+        save("meta.json", meta)
     return new
 
 
@@ -938,14 +1095,19 @@ def main():
         try:   # tells the workflow whether to start another run later today (GitHub skips many scheduled runs)
             leads, meta = load("leads.json", []), load("meta.json", {})
             cap, _ = cap_today(meta)
-            more = not PAUSED and sent_today(leads) < cap and not health(leads, dict(meta))
+            try:   # no point chaining another run when other tracks used up the shared budget
+                import mailbox_ledger
+                external = mailbox_ledger.external_count([BOX], exclude_sources={"marketers"})
+            except Exception:
+                external = 0
+            more = not PAUSED and sent_today(leads) + external < cap and not health(leads, dict(meta))
             out = os.getenv("GITHUB_OUTPUT")
             if out:
                 open(out, "a").write(f"more={'true' if more else 'false'}\n")
         except Exception as e:
             print(f"next-run check skipped ({type(e).__name__})")
-    if changed:
-        refresh("marketers")
+    if changed or LAST_STATUS_CHANGED:
+        refresh("marketers" if changed else "marketers status changed")
     return 0
 
 

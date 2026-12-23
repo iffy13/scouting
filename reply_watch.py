@@ -18,6 +18,20 @@ import roblox_outreach as o
 SEEN = os.path.join(os.getenv("REPLY_WATCH_DIR", "reply_watch"), "notified.json")
 
 
+def delivered(push_sent, telegram_ok):
+    """A reply only counts as notified when it reached a phone or Telegram actually accepted it."""
+    return (push_sent or 0) >= 1 or bool(telegram_ok)
+
+
+def mark_if_delivered(seen, key, push_sent, telegram_ok, stamp):
+    """Record key in seen only on confirmed delivery; otherwise leave it for the next check
+    (the 1-day inbox window below caps how long an undelivered reply keeps retrying)."""
+    if not delivered(push_sent, telegram_ok):
+        return False
+    seen[key] = stamp
+    return True
+
+
 def main():
     try:
         seen = json.load(open(SEEN))
@@ -29,7 +43,7 @@ def main():
     boxes = [b for b in svc.accounts if any(l.get("sender") == b for l in leads)]
     found = o.inbox_matches(svc, leads, boxes, days=1)
     by_id = {id(l): l for l in leads}
-    new = 0
+    new = pending = 0
     for key, (status, text) in found.items():
         l = by_id.get(key)
         if not l or status != "replied" or l.get("status") == "replied":
@@ -38,13 +52,16 @@ def main():
         if k in seen:
             continue
         who = l.get("channel") or l.get("game") or l["email"].split("@")[0]
-        notify.push("reply", f"New reply from {who}", re.sub(r"\s+", " ", (text or "").strip())[:300] or "Open the Inbox to read it.", tag="reply-" + k)
-        digest.urgent(o.reply_alert(l, text, l.get("sender") or ""), buttons=o.reply_buttons(l), kind="none")
-        seen[k] = o.now().isoformat()
-        new += 1
+        push_sent = notify.push("reply", f"New reply from {who}", re.sub(r"\s+", " ", (text or "").strip())[:300] or "Open the Inbox to read it.", tag="reply-" + k)
+        telegram_ok = digest.urgent(o.reply_alert(l, text, l.get("sender") or ""), buttons=o.reply_buttons(l), kind="none")
+        if mark_if_delivered(seen, k, push_sent, telegram_ok, o.now().isoformat()):
+            new += 1
+        else:
+            pending += 1
+            print(f"reply from {who} reached no phone and no Telegram; will try again next check")
     os.makedirs(os.path.dirname(SEEN), exist_ok=True)
     json.dump(dict(sorted(seen.items(), key=lambda x: x[1])[-2000:]), open(SEEN, "w"))
-    print(f"reply check: {new} new {'reply' if new == 1 else 'replies'} notified")
+    print(f"reply check: {new} new {'reply' if new == 1 else 'replies'} notified" + (f", {pending} not delivered yet" if pending else ""))
     return 0
 
 

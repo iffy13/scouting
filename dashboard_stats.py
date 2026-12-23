@@ -7,6 +7,7 @@ Writes site/dashboard/stats.enc.json. Without DASHBOARD_PASSWORD it writes nothi
 import base64
 import json
 import os
+import urllib.error
 import urllib.request
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
@@ -55,14 +56,27 @@ def views_get(days=30):
 def portfolio(leads):
     """Page views counted on the portfolio site itself, and which leads opened your samples (the r= code in their link)."""
     if not os.getenv("DASHBOARD_PASSWORD"):
-        return {"configured": False}
+        return {"configured": False, "error": "", "views_30d": None, "daily": [], "pages": [], "opened_by": [],
+                "leads_opened": None, "countries": [], "referrers": []}
     import hashlib
     out = {"configured": True, "error": ""}
     try:
         v = views_get(30)
     except Exception as e:
-        return {"configured": True, "error": f"views: {type(e).__name__}", "views_30d": 0, "daily": [], "pages": [], "opened_by": [],
-                "leads_opened": 0, "countries": [], "referrers": []}
+        # A failed read is NOT zero views: say so, with the real HTTP status/message, so the
+        # dashboard shows an error state and alerts() fires instead of a believable-looking 0.
+        status, detail = None, type(e).__name__
+        if isinstance(e, urllib.error.HTTPError):
+            status = e.code
+            detail = f"HTTP {e.code}"
+            try:
+                msg = (json.loads(e.read().decode("utf-8", "ignore")) or {}).get("message")
+            except Exception:
+                msg = None
+            if msg:
+                detail += f": {str(msg)[:160]}"
+        return {"configured": False, "error": f"views: {detail}", "error_status": status, "views_30d": None,
+                "daily": [], "pages": [], "opened_by": [], "leads_opened": None, "countries": [], "referrers": []}
     out["views_30d"] = v.get("total", 0)
     out["daily"] = (v.get("daily") or [])[-21:]
     pages, opened = Counter(), Counter()
@@ -126,8 +140,15 @@ def alerts(stats, health, now):
     elif not sp.get("configured"):
         a.append(["low", "Set up the daily spam test", "Make a fresh Gmail with an app password and add it as the SPAM_TEST_INBOX_JSON secret. See Health."])
     port = stats.get("portfolio") or {}
-    if port.get("configured") is False:
+    if port.get("error"):
+        a.append(["medium", "Portfolio views can't be read",
+                  f"The view counter couldn't be read ({port['error']}), so the Portfolio tab shows an error instead of a number. "
+                  "503 usually means the counter store (KV) isn't attached to the site; 401 means the dashboard password doesn't match."])
+    elif port.get("configured") is False:
         a.append(["low", "Portfolio views can't be read", "The dashboard build couldn't read the view counter on the portfolio site."])
+    mk = stats.get("marketers") or {}
+    if mk.get("last_outcome") in ("mailbox_not_connected", "bounce_hold", "gmail_held_back", "all_skipped"):
+        a.append(["medium", "Marketer emails aren't sending", f"Last run: {mk.get('stop_reason') or mk['last_outcome']}. Check the Market tab."])
     return a
 
 
@@ -334,33 +355,62 @@ def _day(stamp):
 
 
 def with_box_counts(health, leads, today):
-    """Per-mailbox numbers straight from the leads, so they are current even between sending runs."""
+    """Per-mailbox numbers straight from the leads, so they are current even between sending runs.
+
+    Every mailbox is tracked, including admin@: it sends for all tracks (studio, digital-marketer
+    buyer emails, general), so its card counts all of them via the shared ledger. The card total
+    is the dashboard total -- marketers sends are inside it, never added again elsewhere."""
     # mailboxes connected since the last sending run (seen by Send now or the login check) show straight away
     try:
         roster = json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "mailboxes.json")))
     except Exception:
         roster = {}
-    keep = os.getenv("MARKETERS_BOX", "admin").strip().lower()   # kept for the digital-marketer line, not studio sending
-    if keep and health.get("mailboxes"):
-        for m in [m for m in health["mailboxes"] if str(m.get("address", "")).split("@")[0].lower() == keep]:
-            health["marketers_box"] = m.get("address")
-            health["mailboxes"].remove(m)
+    mk_local = os.getenv("MARKETERS_BOX", "admin").strip().lower()
+    try:
+        import mailbox_ledger
+        ledger_counts = mailbox_ledger.counts_today(today)
+        mk_cap = mailbox_ledger.marketers_cap_today(today)
+        mk_totals = mailbox_ledger.marketers_totals()
+    except Exception:
+        mailbox_ledger, ledger_counts, mk_cap, mk_totals = None, {}, None, {}
     have = {m.get("address") for m in health.get("mailboxes") or []}
     for addr, r in (roster.get("boxes") or {}).items():
-        if keep and addr.split("@")[0] == keep:
-            health["marketers_box"] = addr
-            continue
         if addr not in have and r.get("ok", True):
-            health.setdefault("mailboxes", []).append({"address": addr, "main": False, "cap": r.get("cap") or 10, "base_cap": r.get("cap") or 10,
-                                                      "settings": {}, "login": r.get("login", addr), "host": r.get("host", ""),
-                                                      "since": r.get("since", ""), "new": True})
+            is_mk = bool(mk_local) and addr.split("@")[0].lower() == mk_local
+            cap = r.get("cap") or (mk_cap or 10)
+            health.setdefault("mailboxes", []).append(
+                {"address": addr, "main": False, "cap": cap, "base_cap": cap,
+                 # admin@ defaults to every line + overflow (roblox_outreach.box_settings); say so
+                 # here too so the Controls editor does not show/save it with no lines ticked.
+                 "settings": {"lines": ["gamedev", "3d_chars", "art", "3d_other", "aivideo", "youtube", "other"],
+                              "overflow": True} if is_mk else {},
+                 "login": r.get("login", addr), "host": r.get("host", ""),
+                 "since": r.get("since", ""), "new": True})
     for m in health.get("mailboxes") or []:
         b = m.get("address")
+        is_mk = bool(mk_local) and str(b or "").split("@")[0].lower() == mk_local
+        if is_mk:
+            health["marketers_box"] = b   # which mailbox the buyer-email line uses (also a normal card)
+        m["role"] = "main" if m.get("main") else "all tracks" if is_mk else "studio"
         mine = [l for l in leads if l.get("sender") == b]
-        m["sent_today"] = sum(1 for l in mine if l.get("sent_at") and _day(l["sent_at"]) == today) + sum(1 for l in mine if l.get("followup_at") and _day(l["followup_at"]) == today)
-        m["sent_total"] = sum(1 for l in mine if l.get("sent_at"))
-        m["replies"] = sum(1 for l in mine if l.get("status") == "replied")
-        m["bounced"] = sum(1 for l in mine if l.get("status") == "bounced")
+        studio_today = sum(1 for l in mine if l.get("sent_at") and _day(l["sent_at"]) == today) + \
+            sum(1 for l in mine if l.get("followup_at") and _day(l["followup_at"]) == today)
+        # Other tracks from the same mailbox (buyer emails, general, author). Studio/manual are
+        # excluded: `leads` already has Send-now sends merged in, so counting them again would double.
+        other_today = mailbox_ledger.external_count([b, m.get("login", "")],
+                                                    exclude_sources={"roblox", "manual"},
+                                                    counts=ledger_counts) if mailbox_ledger else 0
+        m["sent_studio_today"] = studio_today
+        m["sent_other_today"] = other_today
+        m["sent_today"] = studio_today + other_today
+        m["sent_total"] = sum(1 for l in mine if l.get("sent_at")) + (mk_totals.get("sent_total", 0) if is_mk else 0)
+        m["replies"] = sum(1 for l in mine if l.get("status") == "replied") + (mk_totals.get("replies", 0) if is_mk else 0)
+        m["bounced"] = sum(1 for l in mine if l.get("status") == "bounced") + (mk_totals.get("bounced", 0) if is_mk else 0)
+        if is_mk and mk_cap and not (m.get("settings") or {}).get("cap"):
+            # An old health file may still carry the pre-unreserve warm-up cap (10/day); the shared
+            # budget for admin@ is at least the marketers cap. A cap set in Controls still wins.
+            m["cap"] = max(m.get("cap") or 0, mk_cap)
+            m["base_cap"] = max(m.get("base_cap") or 0, mk_cap)
     if health.get("mailboxes"):
         health["sent_today"] = sum(m.get("sent_today") or 0 for m in health["mailboxes"])
     return health
@@ -416,9 +466,48 @@ def marketers():
     return {"sample": {"subject": sample.get("subject"), "body": sample.get("body")} if sample else None,
             "cap": cap, "start": start, "step": mk.STEP, "first": mk.START, "max": mk.MAX, "paused": mk.PAUSED,
             "sent_today": mk.sent_today(leads), "hours": mk.HOURS,
+            "last_sent_at": mk.last_sent_at(leads),
+            "last_reply_at": mk.last_reply_at(leads) or meta.get("last_reply_at", ""),
+            "last_reply_check": meta.get("last_reply_check", ""),
+            "last_run_at": meta.get("last_run_at", ""), "last_outcome": meta.get("last_outcome", ""),
+            "stop_reason": meta.get("stop_reason", ""), "pool_ready": mk.pool_ready(leads),
             "health": mk.health(leads, dict(meta)), "box": mk.BOX,
             "totals": {k: sum(1 for l in leads if l.get("status") == k) for k in ("new", "sent", "replied", "bounced", "skipped")},
             "found_today": sum(1 for l in leads if mk.day_of(l.get("found")) == t), "leads": rows[:400]}
+
+
+def push_health():
+    """Phone-notification health for the Controls card: how many devices are saved, when a push last
+    actually reached one, why the last attempt sent nothing, and which saved subscriptions the push
+    service says are dead (404/410) so the dashboard can prune them. The attempt record is written by
+    notify.py into the reply_watch cache lane; HQ_STATE is only read here, never written by jobs."""
+    path = os.getenv("NOTIFY_HEALTH_FILE") or os.path.join(
+        os.getenv("NOTIFY_STATE_DIR") or os.getenv("REPLY_WATCH_DIR") or "reply_watch", "push_health.json")
+    try:
+        health = json.load(open(path))
+        if not isinstance(health, dict):
+            health = {}
+    except Exception:
+        health = {}
+    subs, readable = None, bool(os.getenv("HQ_STATE", "").strip() and os.getenv("DASHBOARD_PASSWORD", ""))
+    if readable:
+        try:
+            import hq_state
+            saved = (hq_state.load().get("push") or {}).get("subs") or []
+            subs = len(saved)
+            live = {x.get("endpoint") for x in saved if isinstance(x, dict)}
+            dead = [e for e in health.get("dead_endpoints") or [] if e in live]
+        except Exception:
+            subs, dead = None, list(health.get("dead_endpoints") or [])
+    else:
+        dead = list(health.get("dead_endpoints") or [])
+    return {"subs": subs, "hq_readable": readable,
+            "dead_count": len(dead), "dead_endpoints": dead,
+            "expired": bool(dead),
+            "message": "A phone subscription has expired. Turn notifications on again on that phone." if dead else "",
+            "last_attempt_at": health.get("last_attempt_at", ""), "last_success_at": health.get("last_success_at", ""),
+            "last_sent": health.get("last_sent"), "last_kind": health.get("last_kind", ""),
+            "last_reason": health.get("last_reason", "")}
 
 
 def build():
@@ -489,6 +578,7 @@ def build():
         "funnel_by": funnel_by(leads),
         "upcoming": upcoming(leads),
         "spamtest": spamtest(),
+        "push_health": push_health(),
         "hq": hq(),
     }
 

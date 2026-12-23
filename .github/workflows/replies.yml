@@ -25,6 +25,8 @@ jobs:
       ACCOUNT_WHATSAPP_JSON: ${{ secrets.ACCOUNT_WHATSAPP_JSON }}
       ACCOUNT_RECEPTIONIST_JSON: ${{ secrets.ACCOUNT_RECEPTIONIST_JSON }}
       ACCOUNT_BOOKS_JSON: ${{ secrets.ACCOUNT_BOOKS_JSON }}
+      HQ_STATE: ${{ vars.HQ_STATE }}                              # encrypted dashboard state: phone-notification subscriptions
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}       # decrypts HQ_STATE
       DATA_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4

@@ -70,7 +70,7 @@ async def run(service_id: str, limit: int, lo: float, hi: float, auto: bool, cou
         sys.exit(f"Daily cap of {DAILY_CAP} reached for {service_id}.")
     box_room = mailbox_room(box)
     if box_room == 0:
-        sys.exit(f"Daily cap reached: the mailbox already sent {mailbox_cap(box)} emails today (all services together, warm-up included).")
+        sys.exit(f"Daily cap reached: the mailbox has no room left in its shared daily budget of {mailbox_cap(box)} (all services and tracks together, warm-up included).")
     share = service_share(box, service_id)
     if sent_today >= share:
         sys.exit(f"{service_id} already sent its share of {share} today (the mailbox limit is split between the services).")

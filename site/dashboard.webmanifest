@@ -4,7 +4,7 @@
   "description": "Your scouting, outreach, replies and portfolio views in one place.",
   "id": "dashboard.html",
   "start_url": "dashboard.html?app=1",
-  "scope": "dashboard",
+  "scope": "./",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "portrait",

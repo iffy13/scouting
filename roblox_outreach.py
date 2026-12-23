@@ -1167,17 +1167,16 @@ MAILBOX_MAX = int(os.getenv("MAILBOX_MAX", "100") or 100)              # an extr
 
 
 def sending_boxes(svc, primary):
-    """Your main mailbox plus the extra ones on the same domain (MAILBOX_2_JSON and on). An address that logs in
-    through the same account as another one (an alias) shares that account's limit, so it adds nothing and is left out."""
+    """Your main mailbox plus the extra ones on the same domain (MAILBOX_2_JSON and on). Every connected
+    mailbox may send, including admin@ (it also sends the digital-marketer buyer emails; the tracks share
+    one daily budget per mailbox, see mailbox_ledger.py). An address that logs in through the same account
+    as another one (an alias) shares that account's limit, so it adds nothing and is left out."""
     off = {x.strip().lower() for x in os.getenv("ROBLOX_MAILBOXES_OFF", "").split(",") if x.strip()}
     login = lambda a: str(((svc.accounts.get(a) or {}).get("cfg") or {}).get("user") or a).lower()
     dom = primary.split("@")[-1].lower()
     boxes, logins = [primary], {login(primary)}
     for a, acc in svc.accounts.items():
         if a == primary or acc.get("type") != "smtp" or a.split("@")[-1].lower() != dom or a.lower() in off:
-            continue
-        if reserved_box(a):
-            print(f"{mask(a)} is kept for the digital-marketer line: no studio emails from it")
             continue
         if login(a) in logins:
             print(f"{mask(a)} logs in through the same account as another mailbox: not used as an extra sender")
@@ -1188,7 +1187,10 @@ def sending_boxes(svc, primary):
 
 
 def box_caps(boxes, primary):
-    """Daily limit per mailbox. The main one uses ROBLOX_DAILY_CAP; a new one starts at 10 a day and adds 3 a day up to MAILBOX_MAX."""
+    """Daily limit per mailbox. The main one uses ROBLOX_DAILY_CAP; a new one starts at 10 a day and adds 3 a day
+    up to MAILBOX_MAX. The marketers mailbox (admin@) is not new: it has been sending buyer emails, so its
+    warm-up is seeded from that line's first day and its cap is at least the marketers cap for today --
+    otherwise unreserving it would reset it to 10 a day and the shared budget would strangle both tracks."""
     path = os.path.join(STATE_DIR, "mailboxes.json")
     try:
         seen = json.load(open(path))
@@ -1201,12 +1203,37 @@ def box_caps(boxes, primary):
             caps[b] = todays_cap()
             continue
         first = seen.setdefault(b, today.isoformat())
+        mk_cap = None
+        if marketers_box(b):
+            try:
+                import mailbox_ledger
+                mk_first = mailbox_ledger.marketers_first_day()
+                if mk_first and mk_first < first:
+                    first = seen[b] = mk_first   # it was already sending as the buyer mailbox
+                mk_cap = mailbox_ledger.marketers_cap_today()
+            except Exception:
+                mk_cap = None
         days = (today - datetime.fromisoformat(first).date()).days
         caps[b] = max(1, min(MAILBOX_MAX, MAILBOX_WARM_START + MAILBOX_WARM_STEP * max(0, days)))
+        if mk_cap:
+            caps[b] = max(caps[b], mk_cap)
     if not DRY:
         os.makedirs(STATE_DIR, exist_ok=True)
         json.dump(seen, open(path, "w"))
     return caps, seen
+
+
+def box_used_today(leads, box, primary, login=""):
+    """All-track sends today from this mailbox: studio leads in hand plus every other track's
+    sends from the shared ledger (marketers, general, author). Manual Send-now sends merged into
+    `leads` are already in the studio count, so the ledger side excludes roblox+manual."""
+    own = sent_by(leads, box, primary)
+    try:
+        import mailbox_ledger
+        external = mailbox_ledger.external_count([box, login], exclude_sources={"roblox", "manual"})
+    except Exception:
+        external = 0
+    return own + external, external
 
 
 def sent_by(leads, box, primary):
@@ -1662,27 +1689,44 @@ def lead_line(l):
 # What a new mailbox sends until you change it in the dashboard (Controls, Mailboxes), by the part before the @.
 BOX_DEFAULT_LINES = {
     "info": ["aivideo", "3d_other", "art"],   # AI video, miniatures and product renders, game art and trailers
+    # admin@ also sends the digital-marketer buyer emails, but it is fully unreserved: by default it
+    # handles every studio line and helps out on overflow, sharing one daily budget across tracks.
+    # Narrow it (or switch it off) in Controls, Mailboxes if buyer emails should keep more of its day.
+    "admin": list(LINES),
 }
 
-# The mailbox kept for the digital-marketer line (buying courses, store audits): its Gmail account sends only that, so the
-# studio never sends from it. By the part before the @; set MARKETERS_BOX to "" to give it back to the studio.
+# The mailbox the digital-marketer line (buying courses, store audits) sends its buyer emails from, by the
+# part before the @. It is NOT reserved: studio sending may use it too, and mailbox_ledger.py keeps the
+# tracks inside one shared daily budget for it. MARKETERS_BOX only tells that line which mailbox is its.
 MARKETERS_BOX = os.getenv("MARKETERS_BOX", "admin").strip().lower()
 
 
-def reserved_box(addr):
+def marketers_box(addr):
+    """True for the mailbox the digital-marketer line sends from (admin@). It may send studio mail too."""
     return bool(MARKETERS_BOX) and str(addr or "").split("@")[0].lower() == MARKETERS_BOX
+
+
+def reserved_box(addr):
+    """Old name, kept for compatibility: nothing is reserved any more, this only identifies admin@."""
+    return marketers_box(addr)
+
+
+def box_role(box, primary):
+    return "main" if box == primary else "all tracks" if marketers_box(box) else "studio"
 
 
 def box_settings(boxes, primary):
     """Per-mailbox settings saved in the dashboard (encrypted HQ_STATE, key "mailboxes"), with sensible defaults:
-    the first extra mailbox takes game development and 3D characters, the main one takes the rest and helps out."""
+    the first extra mailbox takes game development and 3D characters, the main one takes the rest and helps out,
+    and admin@ (all tracks) handles every line and helps out. admin@ does not take the first-extra slot, so
+    unreserving it does not reshuffle the existing mailboxes' lines."""
     import hq_state
     saved = hq_state.load().get("mailboxes") or {}
-    extras = [b for b in boxes if b != primary]
+    extras = [b for b in boxes if b != primary and not marketers_box(b)]
     out = {}
     for b in boxes:
         named = BOX_DEFAULT_LINES.get(b.split("@")[0].lower())
-        d = {"on": True, "cap": None, "hours": None, "overflow": b == primary,
+        d = {"on": True, "cap": None, "hours": None, "overflow": b == primary or marketers_box(b),
              "lines": (list(named) if named and b != primary else ["gamedev", "3d_chars"] if extras and b == extras[0] else
                        [x for x in LINES if not (extras and x in ("gamedev", "3d_chars"))] if b == primary else list(LINES))}
         got = saved.get(b) or saved.get(b.lower()) or {}
@@ -1990,7 +2034,17 @@ def run():
     except Exception as e:
         print(f"extra emails not applied ({type(e).__name__})")
     total_cap = sum(caps.values())
-    left = {b: max(0, caps[b] - sent_by(leads, b, mailbox)) for b in boxes}
+    # Shared budget: room is the track cap minus ALL tracks' sends from that mailbox today
+    # (admin@ buyer emails and general-track sends eat into studio room, and vice versa).
+    import mailbox_ledger
+    left = {}
+    for b in boxes:
+        login = ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b)
+        used, external = box_used_today(leads, b, mailbox, login)
+        left[b] = max(0, min(caps[b] - sent_by(leads, b, mailbox),
+                             mailbox_ledger.shared_cap(caps[b]) - used))
+        if external:
+            print(f"{mask(b)}: {external} emails already sent today by other tracks count towards its {caps[b]} limit")
     print(f"sending from {', '.join(f'{mask(b)} ({caps[b]} a day)' for b in boxes)}")
     for b in boxes:
         if not cfg[b]["on"]:
@@ -2052,17 +2106,43 @@ def run():
         quick = json.load(open(os.path.join(os.getenv("REPLY_WATCH_DIR", "reply_watch"), "notified.json")))
     except Exception:
         quick = {}
-    for l, text in report["replied"]:
+    # A reply is recorded above either way, but it only counts as notified when a phone push or Telegram
+    # actually delivered. Undelivered ones stay flagged on the lead and retry on later sending runs
+    # (capped), instead of being swallowed because the lead already flipped to "replied".
+    fresh_ids = {id(l) for l, _ in report["replied"]}
+    queue = [(l, text) for l, text in report["replied"]]
+    queue += [(l, l.get("reply_text") or "") for l in leads
+              if l.get("reply_notify_pending") and id(l) not in fresh_ids]
+    for l, text in queue:
         if hashlib.sha1((l.get("email") or "").lower().encode()).hexdigest()[:12] in quick:
+            l.pop("reply_notify_pending", None)   # the quick check delivered it meanwhile
+            l.pop("reply_notify_tries", None)
             continue
-        digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l), kind="none")
+        telegram_ok = digest.urgent(reply_alert(l, text, l.get("sender") or mailbox), buttons=reply_buttons(l), kind="none")
+        push_sent = 0
         try:
             import notify
             who = l.get("channel") or l.get("game") or l["email"].split("@")[0]
-            notify.push("reply", f"New reply from {who}", re.sub(r"\s+", " ", (text or "").strip())[:300] or "Open the Inbox to read it.",
-                        tag="reply-" + hashlib.sha1(l["email"].encode()).hexdigest()[:8])
+            push_sent = notify.push("reply", f"New reply from {who}", re.sub(r"\s+", " ", (text or "").strip())[:300] or "Open the Inbox to read it.",
+                        tag="reply-" + hashlib.sha1(l["email"].encode()).hexdigest()[:8]) or 0
         except Exception as e:
             print(f"reply notification skipped ({type(e).__name__})")
+        if push_sent >= 1 or telegram_ok:
+            l.pop("reply_notify_pending", None)
+            l.pop("reply_notify_tries", None)
+        else:
+            tries = int(l.get("reply_notify_tries") or 0) + 1
+            if tries >= 20:
+                l.pop("reply_notify_pending", None)
+                l.pop("reply_notify_tries", None)
+                print("giving up on a reply notification that reached no phone and no Telegram after 20 tries "
+                      "(check Phone notifications in the dashboard)")
+            else:
+                l["reply_notify_pending"] = True
+                l["reply_notify_tries"] = tries
+                print(f"reply notification not delivered yet (try {tries}); will try again next sending run")
+        if id(l) not in fresh_ids:
+            continue   # a retry only re-sends the alert, not the brief/sample below
         if l.get("latest_video_id") and os.getenv("GEMINI_API_KEY") and os.getenv("AI_SAMPLES") == "1" and not DRY:   # AI-made samples are OFF by default: buyers said they look AI
             try:  # finished samples, made by the image model, straight to Telegram
                 from thumb_maker import make_samples
@@ -2072,6 +2152,8 @@ def run():
         elif l.get("latest_title"):
             from thumb_brief import brief
             digest.urgent(brief(l["latest_title"], niche_of(l), l["email"]))
+    if queue and not DRY:
+        save_leads(leads)   # keep reply_notify_pending flags for the next run
 
     # re-check saved leads with the current rules (older runs kept some article pages and invalid addresses)
     from roblox_scout import usable_email, ARTICLE, ARTICLE_TITLE, BIG_COMPANY, LINK_IN_BIO
@@ -2134,9 +2216,13 @@ def run():
                        "gmail_login_errors": _LoginErrors.count, "recent_sent": len(recent), "recent_bounced": len(bounced_leads),
                        "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bool(len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT),
                        "mv_credits": credits, "held_unverified": UNVERIFIED,
-                       "cap_today": total_cap, "base_cap": sum(base_caps.values()), "sent_today": sent_today(leads), "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR],
+                       "cap_today": total_cap, "base_cap": sum(base_caps.values()),
+                       "sent_today": sum(box_used_today(leads, b, mailbox, ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b))[0] for b in boxes),
+                       "send_hours": [SEND_FROM_HOUR, SEND_TO_HOUR],
                        "lines": LINES,
-                       "mailboxes": [{"address": b, "main": b == mailbox, "cap": caps[b], "sent_today": sent_by(leads, b, mailbox),
+                       "mailboxes": [{"address": b, "main": b == mailbox, "role": box_role(b, mailbox), "cap": caps[b],
+                                      "sent_today": box_used_today(leads, b, mailbox, ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b))[0],
+                                      "sent_studio_today": sent_by(leads, b, mailbox),
                                       "base_cap": base_caps[b], "settings": cfg[b], "login": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b), "warm_cap": box_caps([b], mailbox)[0][b] if b != mailbox else None,
                                       "since": box_since.get(b, ""), "host": ((svc.accounts.get(b) or {}).get("cfg") or {}).get("host", ""),
                                       "sent_total": sum(1 for l in leads if l.get("sender") == b and l.get("sent_at")),

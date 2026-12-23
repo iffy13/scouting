@@ -68,25 +68,30 @@ def _load_stats():
 def urgent(text, buttons=None, kind=None):
     """Sends straight to Telegram, and as a phone notification from the dashboard app when that is turned on
     (notify.py; kind = reply, sending, job, problem, scout or other, guessed from the words when not given).
-    buttons: optional [(label, url), ...] shown as tap-to-open buttons under the message."""
+    buttons: optional [(label, url), ...] shown as tap-to-open buttons under the message.
+    Returns True only when it was actually delivered somewhere (Telegram accepted it, or a phone push
+    reached at least one device), so callers can avoid marking a reply "notified" when nothing arrived."""
+    pushed = 0
     try:
         if kind != "none":   # "none": the caller sends its own, better-worded notification
             import notify
-            notify.from_text(text, kind)
+            pushed = notify.from_text(text, kind) or 0
     except Exception as e:
         print(f"phone notification skipped ({type(e).__name__})")
     if not (TG_TOKEN and TG_CHAT):
         print("(urgent, no Telegram) " + text)
-        return
+        return pushed > 0
     time.sleep(0.6)
     fields = {"chat_id": TG_CHAT, "text": text[:3900], "disable_web_page_preview": "true"}
     if buttons:
         fields["reply_markup"] = json.dumps({"inline_keyboard": [[{"text": t, "url": u}] for t, u in buttons]})
     data = urllib.parse.urlencode(fields).encode()
     try:
-        urllib.request.urlopen(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage", data=data, timeout=30)
+        with urllib.request.urlopen(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage", data=data, timeout=30) as r:
+            return pushed > 0 or getattr(r, "status", 200) == 200
     except Exception as e:
         print(f"telegram failed: {e}")
+        return pushed > 0
 
 
 def _send_document(name, data, caption):

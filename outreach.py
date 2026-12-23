@@ -226,16 +226,26 @@ def service_share(box: str, service_id: str) -> int:
 
 
 def mailbox_room(box: str) -> int:
-    """How many more emails this MAILBOX may send today, counting every service that shares it and follow ups.
-    Protects a new domain when one mailbox sends for all services (MAILBOX_DAILY_CAP plus the warm-up)."""
+    """How many more emails this MAILBOX may send today under the shared daily budget: every service
+    here, follow-ups, and every other track that sends from the same mailbox (studio leads, Send now,
+    admin@ buyer emails) counted by mailbox_ledger.py. The day is the Lagos day, like the other
+    tracks (stamps are UTC, hence the +1 hour). Protects a new domain when one mailbox sends for
+    all services (MAILBOX_DAILY_CAP plus the warm-up)."""
     with get_connection() as conn:
         used = conn.execute(
             """SELECT
-                 (SELECT COUNT(*) FROM scout_leads WHERE LOWER(sender_inbox)=? AND DATE(sent_at)=DATE('now')) +
-                 (SELECT COUNT(*) FROM scout_leads WHERE LOWER(sender_inbox)=? AND DATE(followup_sent_at)=DATE('now'))""",
+                 (SELECT COUNT(*) FROM scout_leads WHERE LOWER(sender_inbox)=? AND DATE(sent_at, '+1 hour')=DATE('now', '+1 hour')) +
+                 (SELECT COUNT(*) FROM scout_leads WHERE LOWER(sender_inbox)=? AND DATE(followup_sent_at, '+1 hour')=DATE('now', '+1 hour'))""",
             (box.lower(), box.lower()),
         ).fetchone()[0]
-    return max(0, mailbox_cap(box) - used)
+    cap = mailbox_cap(box)
+    try:
+        import mailbox_ledger
+        external = mailbox_ledger.external_count([box], exclude_sources={"general"})
+        shared = mailbox_ledger.shared_cap(cap)
+    except Exception:
+        external, shared = 0, cap
+    return max(0, min(cap - used, shared - used - external))
 
 
 def park_lead(lead_id: int, why: str):
@@ -611,6 +621,22 @@ def _header(msg: Dict[str, Any], name: str) -> str:
     return ""
 
 
+def _push_reply(name, snippet, lead_id) -> int:
+    """Phone notification for a general/business-track reply, in addition to Telegram.
+    Returns how many phones it reached (0 when notifications are off/unreachable in this job)."""
+    try:
+        import notify
+        return notify.push("reply", f"New reply from {name}",
+                           re.sub(r"\s+", " ", (snippet or "").strip())[:300] or "Open the Inbox to read it.",
+                           tag=f"reply-general-{lead_id}") or 0
+    except Exception as e:
+        print(f"reply phone notification skipped ({type(e).__name__})")
+        return 0
+
+
+REPLY_NOTIFY_MAX_TRIES = 72   # hourly reply checks: about three days of retries, then stop
+
+
 def check_replies_once() -> Dict[str, int]:
     """Look at every contacted thread. Alerts on real replies, honours opt outs, flags bounces."""
     init_scout_tables()
@@ -675,12 +701,50 @@ def check_replies_once() -> Dict[str, int]:
                 counts["opt_outs"] += 1
             elif verdict == "positive":
                 new_status, kind = "replied", "reply"
-                counts["replies"] += 1
+                if not (r["reply_notify_tries"] if "reply_notify_tries" in r.keys() else 0):
+                    counts["replies"] += 1   # a re-notification retry is not a new reply
             else:
                 # Answered, but not clearly yes or no: stop follow ups and let you read it, not counted as a lead.
                 new_status, kind = "replied", "other"
-                counts["other"] = counts.get("other", 0) + 1
+                if not (r["reply_notify_tries"] if "reply_notify_tries" in r.keys() else 0):
+                    counts["other"] = counts.get("other", 0) + 1
         snippet = new_text[:300]
+        who = f"{tg.esc(r['name'])} ({tg.esc(r['service_id'])})"
+        delivered, tries = True, 0
+        if kind in ("reply", "other"):
+            # Phone push as well as Telegram (this track used to be Telegram-only). The reply is recorded
+            # either way, but last_reply_id only advances once one of them actually delivered, so an
+            # undelivered reply is re-notified next run instead of being swallowed (capped by tries).
+            if kind == "reply":
+                print(f"REPLY from {r['name']}: {mask_text(snippet[:100])}")
+                telegram_ok = tg.send(
+                    f"<b>New reply: {who}</b>\n"
+                    f"From: {tg.esc(frm)}\n"
+                    f"Received in: {tg.esc(box)}\n\n"
+                    f"<i>{tg.esc(snippet[:500])}</i>"
+                )
+            else:
+                print(f"REPLY (not clearly yes or no) from {r['name']}: {mask_text(snippet[:100])}")
+                telegram_ok = tg.send(
+                    f"<b>Reply to read: {who}</b>\nNot a clear yes or no, so it is not counted as a lead and no follow up "
+                    f"will be sent.\nFrom: {tg.esc(frm)}\nReceived in: {tg.esc(box)}\n\n<i>{tg.esc(snippet[:500])}</i>"
+                )
+            push_sent = _push_reply(r["name"], snippet, r["id"])
+            delivered = push_sent >= 1 or bool(telegram_ok)
+            try:
+                tries = int(r["reply_notify_tries"] or 0)
+            except Exception:
+                tries = 0
+            if delivered:
+                tries = 0
+            else:
+                tries += 1
+                if tries >= REPLY_NOTIFY_MAX_TRIES:
+                    print("giving up on a reply notification that reached no phone and no Telegram after "
+                          f"{REPLY_NOTIFY_MAX_TRIES} tries (check Phone notifications in the dashboard)")
+                    delivered, tries = True, 0   # stop retrying; the reply stays recorded below
+                else:
+                    print(f"reply notification not delivered yet (try {tries}); will try again next check")
 
         with get_connection() as conn:
             if kind in ("bounce", "optout"):
@@ -694,27 +758,13 @@ def check_replies_once() -> Dict[str, int]:
                     if host and host not in FREE_MAIL_HOSTS and host != box.lower().split("@")[-1]:
                         blacklist_domain(host, "opted out by reply", conn)
             conn.execute(
-                "UPDATE scout_leads SET status=?, last_reply_id=?, reply_snippet=?, replied_at=CURRENT_TIMESTAMP WHERE id=?",
-                (new_status, latest["id"], snippet[:300], r["id"]),
+                "UPDATE scout_leads SET status=?, last_reply_id=?, reply_snippet=?, "
+                "replied_at=COALESCE(replied_at, CURRENT_TIMESTAMP), reply_notify_tries=? WHERE id=?",
+                (new_status, latest["id"] if delivered else r["last_reply_id"], snippet[:300], tries, r["id"]),
             )
             conn.commit()
 
-        who = f"{tg.esc(r['name'])} ({tg.esc(r['service_id'])})"
-        if kind == "reply":
-            print(f"REPLY from {r['name']}: {mask_text(snippet[:100])}")
-            tg.send(
-                f"<b>New reply: {who}</b>\n"
-                f"From: {tg.esc(frm)}\n"
-                f"Received in: {tg.esc(box)}\n\n"
-                f"<i>{tg.esc(snippet[:500])}</i>"
-            )
-        elif kind == "other":
-            print(f"REPLY (not clearly yes or no) from {r['name']}: {mask_text(snippet[:100])}")
-            tg.send(
-                f"<b>Reply to read: {who}</b>\nNot a clear yes or no, so it is not counted as a lead and no follow up "
-                f"will be sent.\nFrom: {tg.esc(frm)}\nReceived in: {tg.esc(box)}\n\n<i>{tg.esc(snippet[:500])}</i>"
-            )
-        elif kind == "optout":
+        if kind == "optout":
             print(f"OPT OUT from {r['name']}. Blacklisted.")
             tg.send(f"<b>Opt out: {who}</b>\nThey asked not to be contacted. Added to the blacklist.\n<i>{tg.esc(snippet[:200])}</i>")
         elif kind == "bounce":

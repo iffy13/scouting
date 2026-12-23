@@ -798,6 +798,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       <div class="card">
         <div class="chart-head"><h2 style="margin:0">Digital marketers</h2><span class="muted" id="mk-at"></span></div>
         <p class="muted" style="margin:4px 0 12px">Course sellers you email as a buyer from <b id="mk-box">the buyer Gmail</b>. Each one's store is audited and the replies are ready before the first email goes out. The first email only asks about buying the course.</p>
+        <p class="hint" id="mk-status" style="font-weight:600"></p>
         <div class="mk-stats" id="mk-stats"></div>
         <p class="hint" id="mk-health"></p>
         <div class="row" style="margin-top:10px"><button class="btn" type="button" data-mkrun="scout">Scout more now</button><button class="btn" type="button" data-mkrun="send">Send today's next emails now</button><button class="btn" type="button" data-mkrun="watch">Check replies now</button></div>
@@ -903,8 +904,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     <!-- PORTFOLIO -->
     <section data-panel="portfolio" hidden>
       <div id="port-off" class="card" hidden>
-        <h3>Portfolio views</h3>
-        <p class="muted">Views are counted on your own site (no GoatCounter needed). They show here after the next dashboard refresh.</p>
+        <h3 id="port-off-title">Portfolio views</h3>
+        <p class="muted" id="port-off-msg">Views are counted on your own site (no GoatCounter needed). They show here after the next dashboard refresh.</p>
       </div>
       <div id="port-on" hidden>
         <div class="grid kpis" id="port-kpis"></div>
@@ -992,7 +993,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       <div class="card scroll" style="margin-top:14px">
         <div class="chart-head"><h2>Sending mailboxes</h2><button class="linkbtn" type="button" data-goto="controls">Edit</button></div>
         <div id="boxes"></div>
-        <p class="muted" style="margin-bottom:0">New mailboxes warm up by themselves: 10 emails on day one, 3 more each day, up to their limit. Follow-ups always come from the mailbox that wrote first. Change what each mailbox does in Controls, Mailboxes.</p>
+        <p class="muted" style="margin-bottom:0">New mailboxes warm up by themselves: 10 emails on day one, 3 more each day, up to their limit. admin@ sends for all tracks (studio + buyer emails share one daily budget) and its warm-up is seeded from its buyer-email history. Follow-ups always come from the mailbox that wrote first. Change what each mailbox does in Controls, Mailboxes.</p>
       </div>
       <div class="card" style="margin-top:14px">
         <details id="mbx-add"><summary class="linkbtn" style="cursor:pointer;font-size:15px">Add a sending mailbox</summary>
@@ -1127,6 +1128,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
             <button class="btn primary" type="button" id="push-on" style="white-space:nowrap;flex-shrink:0">Turn on</button></div>
           <div id="push-prefs" class="chips2" style="margin:6px 0 10px"></div>
           <div class="row"><button class="btn" type="button" id="push-test">Send a test</button><button class="btn" type="button" id="push-off" hidden>Turn off on this phone</button></div>
+          <p class="hint" id="push-health"></p>
           <p class="hint" id="push-log"></p>
           <p class="hint">On iPhone, add the dashboard to your Home Screen first (Share, Add to Home Screen) and turn notifications on from there.</p>
         </div>
@@ -1240,12 +1242,12 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
 </div>
 <script>
 (() => {
-  /* dashboard.html?fresh=1 : forget the saved copy of the app and load the newest one */
+  /* dashboard.html?fresh=1 : forget the saved copy of the app and load the newest one.
+     Caches only: unregistering the service worker would silently kill the phone-notification
+     subscription, so the registration (and subscription) is kept. */
   if (/[?&]fresh=/.test(location.search)) {
-    Promise.all([
-      navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0,
-      window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0,
-    ]).catch(() => {}).then(() => location.replace(location.pathname));
+    Promise.resolve(window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0)
+      .catch(() => {}).then(() => location.replace(location.pathname));
     return;
   }
   const REPO = "iffy13/scouting", BRANCH = "main";
@@ -1649,8 +1651,12 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     drawPush();
     try { syncMore(); renderMarket(); drawMkSet(); drawWording($("wd-fold") && $("wd-fold").open); renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
 
-    // portfolio
+    // portfolio (a failed view-counter read is an error state, never a real 0)
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
+    if (!p.configured && p.error) {
+      $("port-off-title").textContent = "Portfolio views can't be read";
+      $("port-off-msg").textContent = `The view counter on your site couldn't be read (${p.error}), so there is no number to show — this is not zero views. 503 usually means the counter store isn't attached to the site; 401 means the dashboard password doesn't match. Check the latest Portfolio site run.`;
+    }
     if (p.configured) {
       const pages = p.pages || [];
       $("port-kpis").innerHTML = [
@@ -2161,13 +2167,16 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const boxes = ((DATA.health || {}).mailboxes || []);
     const today = todayUTC(), jobs = LEADS.filter(l => l.source === "Hiring or request post" && String(l.found || "").slice(0, 10) === today).length;
     const problems = (DATA.alerts || []).filter(a => a[0] === "high").length + (JOBSTATE.stopped ? 1 : 0);
+    // Mailbox cards count every track (admin@ includes its buyer emails), so the total is just
+    // their sum -- adding marketers.sent_today again would double-count admin@.
+    const emailedToday = boxes.length ? boxes.reduce((a, m) => a + (m.sent_today || 0), 0)
+      : ((DATA.today || {}).sent || 0) + ((DATA.today || {}).followups || 0) + ((DATA.marketers || {}).sent_today || 0);
     const tiles = [
       [hot.length ? "bad" : "good", hot.length, hot.length === 1 ? "hot reply to answer" : "hot replies to answer", "inbox-hot"],
       [late.length ? "warn" : "good", late.length, "waiting over a day", "inbox-open"],
       [fus ? "warn" : "good", fus, fus === 1 ? "follow-up due" : "follow-ups due", "inbox-fu"],
-      ["", fmt((boxes.reduce((a, m) => a + (m.sent_today || 0), 0) || ((DATA.today || {}).sent || 0) + ((DATA.today || {}).followups || 0)) + ((DATA.marketers || {}).sent_today || 0)), "emailed today in total, all mailboxes (Send now included)", "health"],
-      ...(DATA.marketers && DATA.marketers.cap ? [[DATA.marketers.sent_today >= DATA.marketers.cap ? "good" : "", `${fmt(DATA.marketers.sent_today || 0)}<small style="font-size:14px;color:var(--mute)"> / ${fmt(DATA.marketers.cap)}</small>`, `sent from ${esc(DATA.marketers.box || "admin")}@ today (buyer emails)`, "market"]] : []),
-      ...boxes.map(m => [m.sent_today >= (m.base_cap ?? m.cap) ? "good" : "", `${fmt(m.sent_today || 0)}<small style="font-size:14px;color:var(--mute)"> / ${fmt(m.base_cap ?? m.cap)}</small>`, `sent from ${esc(m.address.split("@")[0])}@ today`, "health"]),
+      ["", fmt(emailedToday), "emailed today in total, all mailboxes (Send now included)", "health"],
+      ...boxes.map(m => [m.sent_today >= (m.base_cap ?? m.cap) ? "good" : "", `${fmt(m.sent_today || 0)}<small style="font-size:14px;color:var(--mute)"> / ${fmt(m.base_cap ?? m.cap)}</small>`, `sent from ${esc(m.address.split("@")[0])}@ today${m.role === "all tracks" ? " (all tracks, buyer emails included)" : ""}`, "health"]),
       [jobs ? "good" : "", jobs, jobs === 1 ? "job post found today" : "job posts found today", "leads"],
       ...(problems ? [["bad", problems, problems === 1 ? "problem to look at" : "problems to look at", "attn"]] : []),
     ];
@@ -2598,9 +2607,10 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       const max = set.cap != null ? Number(set.cap) : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100), full = !m.main && m.cap >= max;
       const hrs = set.hours || h.send_hours || [6, 22], brate = m.sent_total ? (100 * m.bounced / m.sent_total).toFixed(1) : "0";
       const status = !set.on ? ["bad", "Switched off"] : ["ok", `Sends ${lagosRange(hrs[0], hrs[1])} Lagos`];
+      const allTracks = m.role === "all tracks";
       return `<div class="boxcard${set.on ? "" : " off"}">
-        <div class="boxhead"><b>${esc(m.address)}</b><span class="pill st" style="--sc:${m.main ? "var(--accent)" : "var(--warn)"}">${m.main ? "Main" : full ? "Warmed up" : `Day ${day}`}</span></div>
-        <p class="muted" style="margin:4px 0 8px"><i class="dot ${status[0]}" style="display:inline-block;margin-right:6px"></i>${status[1]}${m.main || full ? "" : ` · warming up: ${m.cap} of ${max} a day, full speed in about ${Math.max(1, Math.ceil((max - m.cap) / 3))} days`}</p>
+        <div class="boxhead"><b>${esc(m.address)}</b><span class="pill st" style="--sc:${m.main || allTracks ? "var(--accent)" : "var(--warn)"}">${m.main ? "Main" : allTracks ? "All tracks" : full ? "Warmed up" : `Day ${day}`}</span></div>
+        <p class="muted" style="margin:4px 0 8px"><i class="dot ${status[0]}" style="display:inline-block;margin-right:6px"></i>${status[1]}${allTracks ? " · studio + buyer emails share one daily budget" : ""}${m.main || full ? "" : ` · warming up: ${m.cap} of ${max} a day, full speed in about ${Math.max(1, Math.ceil((max - m.cap) / 3))} days`}</p>
         ${m.main || full ? "" : `<span class="warm" style="max-width:none;margin:0 0 10px"><i style="width:${Math.min(100, 100 * m.cap / Math.max(1, max))}%"></i></span>`}
         <div class="boxstats"><div><b>${fmt(m.sent_today)}<small> / ${fmt(m.base_cap ?? m.cap)}</small></b><span style="${m.sent_today > (m.base_cap ?? m.cap) ? "color:var(--warn);font-weight:700" : ""}">${m.sent_today > (m.base_cap ?? m.cap) ? `+${fmt(m.sent_today - (m.base_cap ?? m.cap))} over` : "today"}</span></div><div><b>${fmt(m.sent_total)}</b><span>sent</span></div>
           <div><b>${fmt(m.replies)}</b><span>replies</span></div><div><b style="color:${brate > 5 ? "var(--bad)" : brate > 3 ? "var(--warn)" : "inherit"}">${brate}%</b><span>bounced</span></div></div>
@@ -2620,7 +2630,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   };
   const boxSet = m => {
     const live = (HQ.mailboxes || {})[m.address] || {};
-    return { on: true, cap: null, hours: null, overflow: !!m.main, lines: [], ...(m.settings || {}), ...live };
+    const allTracks = m.role === "all tracks";
+    return { on: true, cap: null, hours: null, overflow: !!m.main || allTracks,
+             lines: allTracks ? Object.keys(LINE_NAME) : [], ...(m.settings || {}), ...live };
   };
   let MB_DIRTY = false;
   function renderBoxEditor(force) {
@@ -2628,15 +2640,15 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const boxes = (DATA.health || {}).mailboxes || [], hrs = (DATA.health || {}).send_hours || [6, 22];
     $("mb-card").hidden = !boxes.length;
     const mk = (DATA.health || {}).marketers_box;
-    $("mb-list").innerHTML = (mk ? `<p class="muted" style="margin:0 0 12px">${esc(mk)} is kept for digital-marketer scouting, so it sends no studio emails. Its game art work moved to info@; YouTubers go from the main mailbox.</p>` : "") + boxes.map((m, i) => {
-      const set = boxSet(m), own = !!set.hours, hh = set.hours || hrs;
+    $("mb-list").innerHTML = (mk ? `<p class="muted" style="margin:0 0 12px">${esc(mk)} sends for every track: studio emails and digital-marketer buyer emails share one daily budget, so a busy buyer-email day leaves it less room for studio mail (and the other way round). Narrow its lines or limit below if buyer emails should keep more of its day.</p>` : "") + boxes.map((m, i) => {
+      const set = boxSet(m), own = !!set.hours, hh = set.hours || hrs, allTracks = m.role === "all tracks";
       const capVal = set.cap != null ? set.cap : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100);
       return `<div class="mbedit" data-addr="${esc(m.address)}" data-main="${m.main ? 1 : 0}">
-        <div class="switch" style="margin:0"><div><b style="overflow-wrap:anywhere">${esc(m.address)}</b><div class="muted">${m.main ? "Main mailbox" : m.new ? "Just connected: starts warming up on the next sending run (10 on day one)" : `Warming up: ${m.cap} a day today`}</div></div>
+        <div class="switch" style="margin:0"><div><b style="overflow-wrap:anywhere">${esc(m.address)}</b><div class="muted">${m.main ? "Main mailbox" : allTracks ? `All tracks: studio + buyer emails, ${m.cap} a day shared today` : m.new ? "Just connected: starts warming up on the next sending run (10 on day one)" : `Warming up: ${m.cap} a day today`}</div></div>
           <label class="toggle"><input type="checkbox" data-k="on"${set.on ? " checked" : ""} aria-label="${esc(m.address)} sending"><i></i></label></div>
         <div class="form-grid" style="margin-top:12px">
           <div class="field"><label>Most emails a day</label><input type="number" data-k="cap" min="${m.main ? 0 : 5}" max="${m.main ? 200 : 100}" step="1" value="${capVal}">
-            <small>${m.main ? "Above 100 a day from one mailbox raises spam risk." : "It still warms up first: 10 on day one, then 3 more a day, up to this."}</small></div>
+            <small>${m.main ? "Above 100 a day from one mailbox raises spam risk." : allTracks ? "Its warm-up is seeded from its buyer-email history, so it does not restart at 10 a day. Buyer emails count towards this limit too." : "It still warms up first: 10 on day one, then 3 more a day, up to this."}</small></div>
           <div class="field"><label class="check" style="margin:0 0 6px"><input type="checkbox" data-k="ownhours"${own ? " checked" : ""}> Its own sending hours (Lagos time)</label>
             <div class="hrs"${own ? "" : " hidden"}><input type="number" data-k="from" min="0" max="23" value="${toLagos(hh[0])}"><span class="muted">to</span><input type="number" data-k="to" min="1" max="24" value="${toLagos(+hh[1] % 24) || 24}"></div>
             <small data-k="hrsnote">${own ? `${lagosRange(hh[0], hh[1])} in Lagos.` : `Uses the sending hours above (${lagosRange(hrs[0], hrs[1])} Lagos).`}</small></div>
@@ -2814,7 +2826,12 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     }
     mark("fail"); toast("Still not finished. Check GitHub Actions.", "warn");
   }
-  document.addEventListener("click", e => { const b = e.target.closest("[data-send]"); if (!b) return; e.stopPropagation(); if (!SENDING[b.dataset.send] || SENDING[b.dataset.send] === "fail") sendNow(b.dataset.send); }, true);
+  document.addEventListener("click", e => { const b = e.target.closest("[data-send]"); if (!b) return; e.stopPropagation();
+    if (SENDING[b.dataset.send] && SENDING[b.dataset.send] !== "fail") return;
+    const l = LEAD_BY.get(b.dataset.send);
+    // A first email offers every mailbox (same picker as Send selected); a follow-up always goes
+    // from the mailbox that wrote first, so it sends straight away.
+    if (l && l.status === "new") pickFrom([b.dataset.send]); else sendNow(b.dataset.send); }, true);
 
   /* ---------- send more today (Home) ---------- */
   const todayUTC = () => new Date(Date.now() + 36e5).toISOString().slice(0, 10);   // the sending day runs on Lagos time
@@ -2826,13 +2843,13 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const sh = document.createElement("div"); sh.className = "sheet"; let n = 10;
     sh.innerHTML = `<div class="card wide" role="dialog" aria-label="Send more today">
       <h3 style="margin:0 0 4px">Send more today</h3><p class="muted" style="margin:0">Extra emails on top of today's limit, for today only. Sending restarts right away.</p>
-      <div class="field" style="margin-top:12px"><label for="mt-box">From</label><select id="mt-box">${boxes.map(m => `<option value="${esc(m.address)}">${esc(m.address)}${m.main ? "" : " (warming up)"}</option>`).join("")}</select></div>
+      <div class="field" style="margin-top:12px"><label for="mt-box">From</label><select id="mt-box">${boxes.map(m => `<option value="${esc(m.address)}">${esc(m.address)}${m.main ? "" : m.role === "all tracks" ? " (all tracks)" : " (warming up)"}</option>`).join("")}</select></div>
       <div class="chips2">${[10, 25, 50].map(v => `<button class="btn sm" type="button" data-n="${v}" aria-pressed="${v === n}">+${v}</button>`).join("")}</div>
       <div class="field"><label for="mt-n">Or how many</label><input id="mt-n" type="number" min="1" max="200" value="${n}"></div>
       <p class="hint" id="mt-warn"></p>
       <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-x="save">Add and send</button><button class="btn" type="button" data-x="close">Cancel</button></div></div>`;
     const warn = () => { const b = boxes.find(m => m.address === sh.querySelector("#mt-box").value) || {}; const v = +sh.querySelector("#mt-n").value || 0;
-      sh.querySelector("#mt-warn").textContent = !b.main ? "This mailbox is still warming up: extra emails now can hurt its reputation. Better from the main mailbox." : (b.cap || 0) + v > 150 ? "Over 150 a day from one mailbox raises the chance of landing in spam." : ""; };
+      sh.querySelector("#mt-warn").textContent = b.role === "all tracks" ? "Extra studio emails here take room from today's buyer emails: they share one daily budget." : !b.main ? "This mailbox is still warming up: extra emails now can hurt its reputation. Better from the main mailbox." : (b.cap || 0) + v > 150 ? "Over 150 a day from one mailbox raises the chance of landing in spam." : ""; };
     sh.addEventListener("click", async e => {
       const c = e.target.closest("[data-n]"); if (c) { n = +c.dataset.n; sh.querySelector("#mt-n").value = n; sh.querySelectorAll("[data-n]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.n === n))); warn(); return; }
       const x = e.target.closest("[data-x]"); if (e.target !== sh && !x) return;
@@ -2866,7 +2883,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     }
   });
   document.addEventListener("click", e => { if (e.target.closest(".pick")) e.stopPropagation(); }, true);
-  // Send selected: pick the mailbox they go from (or let it choose the best one for each lead)
+  // Send / Send selected: pick the mailbox they go from -- every connected mailbox, admin@
+  // included (health.mailboxes is no longer stripped) -- or let it choose the best one per lead
   const boxRoom = m => Math.max(0, (m.cap || 0) - (m.sent_today || 0));
   let LAST_FROM = ""; try { LAST_FROM = localStorage.getItem("hq-send-from") || ""; } catch (e) {}
   function pickFrom(lids) {
@@ -2878,13 +2896,15 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       <h3 style="margin:0 0 4px">Send ${lids.length} email${lids.length > 1 ? "s" : ""} from</h3>
       <p class="muted" style="margin:0 0 10px">${firsts} first email${firsts === 1 ? "" : "s"}${fus ? `, ${fus} follow-up${fus === 1 ? "" : "s"} (follow-ups always go from the mailbox that wrote first, in the same thread)` : ""}. They count in today's total.</p>
       <div class="fromlist">${opt("", "Best mailbox for each lead", "Matches each lead's line of work and each mailbox's room left today")}
-      ${boxes.map(m => { const key = m.address.split("@")[0], left = m.new ? null : boxRoom(m);
-        return opt(key, m.address, m.new ? "Just connected: warming up starts today (10 a day)" : `${left} of ${m.cap} left today${m.main ? " · main mailbox" : " · warming up"}`, left !== null && left < firsts); }).join("")}</div>
+      ${boxes.map(m => { const key = m.address.split("@")[0], left = m.new && m.role !== "all tracks" ? null : boxRoom(m);
+        const role = m.main ? " · main mailbox" : m.role === "all tracks" ? " · all tracks (buyer emails share this budget)" : " · warming up";
+        return opt(key, m.address, left === null ? "Just connected: warming up starts today (10 a day)" : `${left} of ${m.cap} left today${role}`, left !== null && left < firsts); }).join("")}</div>
       <p class="hint" id="sf-warn"></p>
       <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-x="go">Send</button><button class="btn" type="button" data-x="close">Cancel</button></div></div>`;
     if (!sh.querySelector("input:checked")) sh.querySelector("input").checked = true;
     const warn = () => { const v = (sh.querySelector("input:checked") || {}).value || "", m = boxes.find(b => b.address.split("@")[0] === v);
-      sh.querySelector("#sf-warn").textContent = m && !m.main && (m.new ? 10 : boxRoom(m)) < firsts ? "That's more than this warming-up mailbox has left today. Sending over its limit can hurt its reputation; the best-mailbox option spreads them out." : ""; };
+      const left = m ? (m.new && m.role !== "all tracks" ? 10 : boxRoom(m)) : 0;
+      sh.querySelector("#sf-warn").textContent = m && left < firsts ? `That's more than ${m.address.split("@")[0]}@ has left in today's shared budget (${left} left): the extra emails will be refused, not sent over the limit. The best-mailbox option spreads them out.` : ""; };
     sh.addEventListener("change", warn);
     sh.addEventListener("click", e => {
       const x = e.target.closest("[data-x]"); if (e.target !== sh && !x) return;
@@ -3169,6 +3189,10 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const leads = M.leads || [], T = M.totals || {};
     $("mk-box").textContent = M.box ? `the ${M.box}@ Gmail` : "the buyer Gmail";
     $("mk-at").textContent = DATA.generated_at ? `data ${ago(DATA.generated_at)}` : "";
+    const mkWhen = iso => iso ? ago(iso) : "never";
+    const mkPaused = (HQ.marketers || {}).paused ?? M.paused;
+    const mkState = mkPaused ? "paused in Settings" : (M.stop_reason || M.last_outcome || "no run recorded yet");
+    $("mk-status").textContent = `Last sent ${mkWhen(M.last_sent_at)} · Last reply ${mkWhen(M.last_reply_at)} · Last run ${mkWhen(M.last_run_at)} · Status: ${mkState}${M.pool_ready != null ? ` · ${fmt(M.pool_ready)} ready to email` : ""}`;
     const open = leads.filter(l => l.status === "replied" && !((HQ.mk_done || {})[l.id])).length;
     const b = $("mk-badge"); if (b) { b.hidden = !open; b.textContent = open; }
     if (!leads.length) { $("mk-stats").innerHTML = ""; $("mk-health").textContent = ""; list.innerHTML = `<p class="muted">No sellers yet. The first scouting run fills this in (it runs every hour from 2 pm to 10 pm Lagos time), or tap Scout more now.</p>`; return; }
@@ -3327,16 +3351,49 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const PUSH_DEFAULT = { reply: true, sending: true, job: true, problem: true, scout: false };
   const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const fromB64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
-  const pushReg = async () => (await navigator.serviceWorker.getRegistration("dashboard")) || navigator.serviceWorker.register("dashboard-sw.js", { scope: "dashboard" });
-  async function pushMine() { try { const r = await pushReg(); return r && r.pushManager ? await r.pushManager.getSubscription() : null; } catch (e) { return null; } }
+  /* Scope "./" so the worker actually controls /dashboard.html (the old "dashboard" scope did not cover
+     this page). A phone subscribed under the old scope keeps working until it taps Turn on once more,
+     which moves it to the new registration and drops the old subscription. */
+  const pushReg = async () => (await navigator.serviceWorker.getRegistration("./")) || navigator.serviceWorker.register("dashboard-sw.js", { scope: "./" });
+  const legacyReg = async () => { try { return await navigator.serviceWorker.getRegistration("dashboard"); } catch (e) { return null; } };
+  async function subOf(reg) { try { return reg && reg.pushManager ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; } }
+  async function pushMine() { try { return await subOf(await pushReg()); } catch (e) { return null; } }
+  let pushPruneTried = false;
+  async function pruneDeadSubs(saved) {
+    /* Jobs cannot rewrite HQ_STATE safely, so notify.py records dead (404/410) endpoints and the
+       dashboard removes those saved subscriptions here, once per load. */
+    const dead = ((DATA.push_health || {}).dead_endpoints || []).filter(ep => saved.some(x => x.endpoint === ep));
+    if (!dead.length || pushPruneTried || !hasGH()) return dead;
+    pushPruneTried = true;
+    await saveHQ(h => { if (h.push) h.push.subs = (h.push.subs || []).filter(x => !dead.includes(x.endpoint)); },
+      "A phone subscription had expired and was removed. Turn notifications on again on that phone.");
+    return dead;
+  }
   async function drawPush() {
     if (!$("push-card")) return;
     const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-    const mine = ok ? await pushMine() : null, saved = ((HQ.push || {}).subs || []), here = mine && saved.some(x => x.endpoint === mine.endpoint);
-    $("push-state").textContent = !ok ? "This browser can't show notifications" : here ? "On for this phone" : Notification.permission === "denied" ? "Blocked in this phone's settings" : "Off on this phone";
-    $("push-sub").textContent = !ok ? "Open the dashboard in Chrome (Android) or add it to the Home Screen (iPhone)." : here ? `${saved.length} ${saved.length === 1 ? "device" : "devices"} get notifications.`
+    const mine = ok ? await pushMine() : null;
+    const legacy = ok && !mine ? await subOf(await legacyReg()) : null;
+    const saved = ((HQ.push || {}).subs || []), here = mine && saved.some(x => x.endpoint === mine.endpoint);
+    const legacyHere = legacy && saved.some(x => x.endpoint === legacy.endpoint);
+    const dead = await pruneDeadSubs(saved);
+    const health = DATA.push_health || {};
+    const mineDead = mine && (health.dead_endpoints || []).includes(mine.endpoint);
+    $("push-state").textContent = !ok ? "This browser can't show notifications" : mineDead ? "Subscription expired on this phone"
+      : here ? "On for this phone" : legacyHere ? "On, but needs one tap to update" : Notification.permission === "denied" ? "Blocked in this phone's settings" : "Off on this phone";
+    $("push-sub").textContent = !ok ? "Open the dashboard in Chrome (Android) or add it to the Home Screen (iPhone)."
+      : mineDead ? "This phone's subscription expired. Tap Turn on to subscribe again."
+      : here ? `${saved.length} ${saved.length === 1 ? "device" : "devices"} get notifications.`
+      : legacyHere ? "Notifications were set up before an app update. Tap Turn on once to move this phone over."
       : Notification.permission === "denied" ? "Allow notifications for this site in the phone's settings, then tap Turn on." : "Tap Turn on, then Allow.";
-    $("push-on").hidden = !ok || !!here; $("push-off").hidden = !here;
+    $("push-on").hidden = !ok || (!!here && !mineDead); $("push-off").hidden = !here && !legacyHere;
+    const bits = [];
+    if (health.subs != null) bits.push(`${health.subs} ${health.subs === 1 ? "device" : "devices"} saved`);
+    if (health.last_success_at) bits.push(`last notification reached a phone ${ago(health.last_success_at)}`);
+    else if (health.last_attempt_at) bits.push(`no notification has reached a phone yet (last try ${ago(health.last_attempt_at)})`);
+    if (health.last_attempt_at && !health.last_sent && health.last_reason) bits.push(`last try sent nothing: ${health.last_reason}`);
+    if (dead.length) bits.push("a subscription expired — turn notifications on again on that phone");
+    if ($("push-health")) $("push-health").textContent = bits.length ? bits.join(" · ") + "." : "";
     const prefs = { ...PUSH_DEFAULT, ...((HQ.push || {}).prefs || {}) };
     $("push-prefs").innerHTML = PUSH_KINDS.map(([k, l]) => `<button class="btn sm" type="button" data-pk="${k}" aria-pressed="${!!prefs[k]}">${prefs[k] ? "✓ " : ""}${l}</button>`).join("");
   }
@@ -3355,16 +3412,21 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       if (sub && b64u(sub.options.applicationServerKey || new ArrayBuffer(0)) !== vapid.public) { await sub.unsubscribe(); sub = null; }
       sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(vapid.public) });
       const j = sub.toJSON(), device = /iphone|ipad/i.test(navigator.userAgent) ? "iPhone" : /android/i.test(navigator.userAgent) ? "Android phone" : "Computer";
+      const legacy = await subOf(await legacyReg());
+      const legacyEp = legacy && legacy.endpoint !== j.endpoint ? legacy.endpoint : null;
+      if (legacyEp) { try { await legacy.unsubscribe(); } catch (e) {} }
       const ok = await saveHQ(h => { h.push = h.push || {}; h.push.vapid = h.push.vapid && h.push.vapid.public ? h.push.vapid : vapid;
-        h.push.subs = (h.push.subs || []).filter(x => x.endpoint !== j.endpoint).concat([{ endpoint: j.endpoint, keys: j.keys, device, at: new Date().toISOString() }]); }, "Notifications on for this phone");
+        h.push.subs = (h.push.subs || []).filter(x => x.endpoint !== j.endpoint && x.endpoint !== legacyEp).concat([{ endpoint: j.endpoint, keys: j.keys, device, at: new Date().toISOString() }]); }, "Notifications on for this phone");
       log.textContent = ok ? "On. Tap Send a test to check it arrives." : "Couldn't save. Try again.";
     } catch (e) { log.textContent = `Couldn't turn on: ${e.message}`; }
     drawPush();
   });
   $("push-off").addEventListener("click", async () => {
-    const sub = await pushMine(); const ep = sub && sub.endpoint;
+    const sub = await pushMine(), legacy = await subOf(await legacyReg());
+    const eps = [sub && sub.endpoint, legacy && legacy.endpoint].filter(Boolean);
     try { sub && await sub.unsubscribe(); } catch (e) {}
-    await saveHQ(h => { if (h.push) h.push.subs = (h.push.subs || []).filter(x => x.endpoint !== ep); }, "Notifications off for this phone");
+    try { legacy && await legacy.unsubscribe(); } catch (e) {}
+    await saveHQ(h => { if (h.push) h.push.subs = (h.push.subs || []).filter(x => !eps.includes(x.endpoint)); }, "Notifications off for this phone");
     drawPush();
   });
   $("push-prefs").addEventListener("click", async e => {
@@ -3457,7 +3519,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     document.body.appendChild(sh);
   });
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost"))
-    navigator.serviceWorker.register("dashboard-sw.js", { scope: "dashboard" }).catch(() => {});
+    navigator.serviceWorker.register("dashboard-sw.js", { scope: "./" }).catch(() => {});
   $("form").addEventListener("submit", e => { e.preventDefault(); open($("pw").value, $("remember").checked); });
 
   /* ---------- controls (GitHub API, with the user's own token) ---------- */

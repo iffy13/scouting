@@ -3,8 +3,11 @@
 
   python send_now.py --lids 1a2b3c4d5e,6f7a8b9c0d [--box admin]
 
---box picks the mailbox the first emails go from (its address, or just the part before the @). Without it, the best
-mailbox for each lead's line of work is used. Follow-ups always go from the mailbox that wrote first, in the same thread.
+--box picks the mailbox the first emails go from (its address, or just the part before the @; every connected
+mailbox is allowed, including admin@). Without it, the best mailbox for each lead's line of work is used.
+Follow-ups always go from the mailbox that wrote first, in the same thread. A mailbox with no room left in
+its shared daily budget (all tracks counted, mailbox_ledger.py) refuses with that reason -- it never sends
+over the limit just because it was picked by hand.
 
 A lead id is the first 10 characters of the SHA-1 of the lead's email (never the email itself, so it can sit in the run's
 title and logs). A waiting lead gets its first email; a lead already emailed once gets its follow-up, in the same thread,
@@ -21,6 +24,7 @@ from datetime import datetime, timezone
 
 import digest
 import hq_state
+import mailbox_ledger
 import roblox_outreach as o
 
 MANUAL_DIR = os.getenv("MANUAL_SENDS_DIR", "manual_sends")
@@ -36,6 +40,43 @@ def load_manual():
 
 GAP_MIN = float(os.getenv("SEND_NOW_GAP_MIN", "150"))   # seconds between emails in a batch: one at a time, like the
 GAP_MAX = float(os.getenv("SEND_NOW_GAP_MAX", "300"))   # regular sending, so a batch never looks like a blast
+
+
+def unusable_reason(want, accounts, boxes, primary):
+    """Why a picked mailbox cannot send, distinguishing not-connected from connected-but-unusable
+    (switched off, an alias of another mailbox, a different domain, not an SMTP login)."""
+    local = want.split("@")[0]
+    hit = next((a for a in accounts if a.lower() == want or a.split("@")[0].lower() == local), None)
+    if hit is None:
+        return f"the mailbox you picked ({local}@) isn't connected"
+    if hit.lower() in {x.strip().lower() for x in os.getenv("ROBLOX_MAILBOXES_OFF", "").split(",") if x.strip()}:
+        return f"the mailbox you picked ({local}@) is switched off (ROBLOX_MAILBOXES_OFF)"
+    if (accounts.get(hit) or {}).get("type") != "smtp":
+        return f"the mailbox you picked ({local}@) is connected but not as a sending (SMTP) mailbox"
+    if hit.split("@")[-1].lower() != primary.split("@")[-1].lower():
+        return f"the mailbox you picked ({local}@) is on a different domain from the main mailbox, so studio sending does not use it"
+    return f"the mailbox you picked ({local}@) logs in through the same account as another mailbox (an alias), so it has no limit of its own"
+
+
+def pick_box(own, primary, room, blocked, overflow=()):
+    """Best automatic mailbox for a lead: an extra mailbox for its line with room first (so the
+    extras are used every day), then the main one, then an overflow helper with room (the main
+    mailbox and admin@ help out by default, as in the regular sending run). None if every
+    candidate is out of room or resting -- the caller reports that instead of sending over."""
+    ready = [b for b in own if room.get(b, 0) > 0 and not blocked(b)]
+    extra = [b for b in ready if b != primary]
+    if extra:
+        return extra[0]
+    if primary in ready:
+        return primary
+    if ready:
+        return ready[0]
+    helpers = [b for b in overflow if room.get(b, 0) > 0 and not blocked(b)]
+    if helpers:
+        return helpers[0]
+    if not own and room.get(primary, 0) > 0 and not blocked(primary):
+        return primary
+    return None
 
 
 def wait_turn():
@@ -85,11 +126,12 @@ def main():
     if want:
         chosen = next((b for b in boxes if b == want or b.split("@")[0] == want.split("@")[0]), None)
         if not chosen:
-            print(f"the chosen mailbox ({want.split('@')[0]}@) isn't connected")
-            digest.urgent(f"Send now: the mailbox you picked ({want.split('@')[0]}@) isn't connected, so nothing was sent.", kind="none")
+            why = unusable_reason(want, svc.accounts, boxes, primary)
+            print(why)
+            digest.urgent(f"Send now: {why}, so nothing was sent.", kind="none")
             try:
                 import notify
-                notify.push("problem", "Send now: not sent", f"The mailbox you picked ({want.split('@')[0]}@) isn't connected.", urgent=True)
+                notify.push("problem", "Send now: not sent", why[0].upper() + why[1:] + ".", urgent=True)
             except Exception:
                 pass
             return 1
@@ -102,13 +144,42 @@ def main():
         resting = set()
     if resting:
         print(f"slowed today (bounces): {', '.join(o.mask(b) for b in resting)}")
-    # room left today in each extra mailbox (its warm-up limit minus what it sent today, here and in sending runs):
-    # Send now uses hello@ and the other extra mailboxes first for their lines, so they're used every day
+    # Room left today in each mailbox under the SHARED daily budget: its cap (warm-up, a limit set
+    # in Controls, plus any "send more today" extra) minus everything that mailbox sent today on
+    # every track -- studio runs, Send now, admin@ buyer emails, the general track. The ledger
+    # dedupes Send-now sends already merged into the studio leads.
     caps = o.box_caps(boxes, primary)[0]
-    used = {b: o.sent_by(leads, b, primary) + sum(1 for r in manual.values() for k in ("first", "followup")
-                                                  if (r.get(k) or {}).get("sender") == b and o.day_of((r.get(k) or {}).get("at", "")) == today)
+    for b in boxes:
+        if cfg[b]["cap"] is not None:
+            caps[b] = int(cfg[b]["cap"]) if b == primary else min(caps[b], int(cfg[b]["cap"]))
+    try:
+        extra = hq_state.load().get("extra") or {}
+        if extra.get("date") == today:
+            for b, n in (extra.get("boxes") or {}).items():
+                if b in caps and int(n) > 0:
+                    caps[b] += int(n)
+    except Exception:
+        pass
+    counts = mailbox_ledger.counts_today(today)
+    login_of = lambda b: ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b)
+    breakdown = {b: mailbox_ledger.breakdown([b, login_of(b)], counts=counts) for b in boxes}
+    # The studio leads in hand can be fresher than the state file the ledger read; never undercount.
+    studio_used = {b: max(o.sent_by(leads, b, primary), breakdown[b]["roblox"] + breakdown[b]["manual"]) for b in boxes}
+    used = {b: studio_used[b] + breakdown[b]["marketers"] + breakdown[b]["general"] + breakdown[b]["author"]
             for b in boxes}
-    room = {b: (min(caps.get(b, 0), o.BOX_SLOW_DAY) if b in resting else caps.get(b, 0)) - used[b] for b in boxes}
+    room = {b: max(0, min(caps.get(b, 0) - studio_used[b],
+                          mailbox_ledger.shared_cap(caps.get(b, 0)) - used[b])) for b in boxes}
+    for b in boxes:
+        other = used[b] - studio_used[b]
+        print(f"{o.mask(b)}: {used[b]} of {caps[b]} sent today across all tracks"
+              + (f" ({other} by other tracks)" if other else "") + f", room for {room[b]} more")
+
+    def blocked(b):
+        if not cfg[b]["on"]:
+            return f"{b.split('@')[0]}@ is switched off in the dashboard (Controls, Mailboxes)"
+        return mailbox_ledger.block_reason(f"{b.split('@')[0]}@", room.get(b, 0), caps.get(b, 0), used.get(b, 0),
+                                           resting=b in resting, studio_used=studio_used.get(b, 0),
+                                           slow_day=o.BOX_SLOW_DAY)
     others = o.claimed(exclude_run=os.getenv("GITHUB_RUN_ID") or "self")   # leads other Send now runs have sent or are sending
     sent, failed = [], []
     for lid in lids:
@@ -137,10 +208,16 @@ def main():
                 continue
             line = o.lead_line(l)
             own = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]
-            extra = [b for b in own if b != primary and room.get(b, 0) > 0]
-            box = extra[0] if extra else (primary if primary in own or not own else own[0])
             if chosen:
-                box = chosen   # you picked the mailbox in the dashboard
+                box = chosen   # you picked the mailbox in the dashboard: it is used, or refused below
+            else:
+                box = pick_box(own, primary, room, blocked,
+                               overflow=[b for b in boxes if cfg[b]["on"] and cfg[b]["overflow"]])
+                if box is None:
+                    why = next((blocked(b) for b in own + [primary] if blocked(b)),
+                               "no mailbox for this line of work is switched on")
+                    failed.append((name, why))
+                    continue
             subject, body = o.compose(l)
             follow = False
         elif status == "sent":
@@ -154,12 +231,17 @@ def main():
                 continue
             box = l.get("sender") or first.get("sender") or primary
             if box not in boxes:
-                failed.append((name, "the mailbox that wrote first isn't connected"))
+                failed.append((name, unusable_reason(box.lower(), svc.accounts, boxes, primary)
+                               .replace("the mailbox you picked", "the mailbox that wrote first")))
                 continue
             subject, body = o.compose_followup(dict(l, **({"sent_subject": first["subject"]} if first.get("subject") else {})))
             follow = True
         else:
             failed.append((name, f"already {status.replace('_', ' ')}"))
+            continue
+        why = blocked(box)   # shared daily budget, enforced for picked, automatic and follow-up mail alike
+        if why:
+            failed.append((name, why))
             continue
         if sent:   # several at once: one at a time, a few minutes apart
             import random
@@ -177,6 +259,8 @@ def main():
             failed.append((name, f"the mail server refused it ({svc.last_failure or 'unknown'})"))
             continue
         room[box] = room.get(box, 0) - 1
+        used[box] = used.get(box, 0) + 1
+        studio_used[box] = studio_used.get(box, 0) + 1
         stamp = datetime.now(timezone.utc).isoformat()
         rec = manual.setdefault(lid, {})
         if follow:
@@ -188,8 +272,9 @@ def main():
         json.dump(manual, open(MANUAL, "w"))
         sent.append((name, l["email"], box, follow))
         print(f"sent {'follow-up' if follow else 'first email'} to {o.mask(l['email'])} from {o.mask(box)}")
-    if chosen and room.get(chosen, 1) < 0 and chosen != primary:
-        print(f"{o.mask(chosen)} went {-room[chosen]} over its warm-up limit for today")
+    if chosen:
+        print(f"{o.mask(chosen)}: {used.get(chosen, 0)} of {caps.get(chosen, 0)} used today across all tracks, "
+              f"room for {room.get(chosen, 0)} more")
     lines = []
     if sent:
         lines.append("SENT NOW: " + "; ".join(f"{n} <{e}> ({'follow-up' if f else 'first email'} from {b})" for n, e, b, f in sent))

@@ -45,6 +45,8 @@ jobs:
       DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}       # decrypts HQ_STATE
       GH_TOKEN: ${{ github.token }}                               # starts a dashboard refresh when replies come in
       ROBLOX_MAILBOXES_OFF: ${{ vars.ROBLOX_MAILBOXES_OFF }}
+      MARKETERS_BOX: ${{ vars.MARKETERS_BOX || 'admin' }}
+      MAILBOX_SHARED_DAILY_CAP: ${{ vars.MAILBOX_SHARED_DAILY_CAP }}
       MAILBOX_MAX: ${{ vars.MAILBOX_MAX || '100' }}   # each extra mailbox warms up to this, like samuel@'s 100
       YT_SHARE: ${{ vars.YT_SHARE || '0' }}         # most of each day's first emails that go to YouTubers (thumbnail pitch)
       ACCOUNT_WHATSAPP_JSON: ${{ secrets.ACCOUNT_WHATSAPP_JSON }}
@@ -87,6 +89,12 @@ jobs:
           path: manual_sends
           key: manual-sends-${{ github.run_id }}
           restore-keys: manual-sends-
+      - name: Read buyer-email state (read only, shared daily budget for admin@)
+        uses: actions/cache/restore@v4
+        with:
+          path: marketers_state
+          key: marketers-v1-${{ github.run_id }}
+          restore-keys: marketers-v1-
       - name: Send
         run: |
           case "$LIDS" in *[!0-9a-f,]*) echo "lead ids must be hex and commas"; exit 1;; esac
