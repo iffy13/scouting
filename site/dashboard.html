@@ -1223,13 +1223,13 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
         </div>
         <div class="card" style="margin-top:14px">
           <details class="fold" id="prof-fold"><summary><h2>About you (for AI drafts)</h2><span class="muted" id="prof-count"></span></summary>
-          <p style="margin-top:0">What the AI knows about you when it drafts a buyer reply. It only promises what's written here — leave price or turnaround blank and drafts won't invent them.</p>
+          <p style="margin-top:0">What the AI knows about you when it drafts a buyer reply. Your default profile is filled in below — edit and save to make it yours; saved values win. Drafts only promise what's written here and never invent prices.</p>
           <div class="field"><label for="prof-services">Services, characters first</label><textarea id="prof-services" rows="3" placeholder="3D VTuber characters and rigs, indie game capsule art and trailers, 3D product renders, AI product videos, websites and automation"></textarea></div>
           <div class="form-grid">
-            <div class="field"><label for="prof-contact">Best contact route</label><input id="prof-contact" type="text" placeholder="WhatsApp +234… or Discord iffy_studio"></div>
+            <div class="field"><label for="prof-contact">Best contact route</label><input id="prof-contact" type="text" placeholder="Discord (Iffy Studio) — ask if they have WhatsApp"></div>
             <div class="field"><label for="prof-tone">Tone</label><input id="prof-tone" type="text" placeholder="warm, direct, no hype"></div>
             <div class="field"><label for="prof-quote">Quote promise (optional)</label><input id="prof-quote" type="text" placeholder="fixed quote, first draft in 48 hours"></div>
-            <div class="field"><label for="prof-notes">Anything else the AI should know</label><input id="prof-notes" type="text" placeholder="milestones, PayPal or Wise, …"></div>
+            <div class="field"><label for="prof-notes">Anything else the AI should know</label><textarea id="prof-notes" rows="3" placeholder="milestones, PayPal or Wise, …"></textarea></div>
           </div>
           <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="prof-save">Save profile</button></div>
           <div class="log" id="prof-log"></div>
@@ -2208,7 +2208,18 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       + (up ? `Payment is ${up}% to start and the rest when you're happy with it${pay ? `, by ${pay}` : ""}.` : pay ? `I take payment by ${pay}.` : "")
       + `\n\nTell me what you need and your deadline, and I'll send an exact quote today. Some of our work is here: ${PORTFOLIO_URL}/${pageFor(m)}\n\nSamuel`;
   }
-  const profileCfg = () => HQ.profile || {};
+  // Samuel's default About-Me (v1.2.2): used until he edits/saves his own in Controls.
+  // Saved HQ profile fields always win; blank saved fields fall back to these.
+  const DEFAULT_PROFILE = {
+    services: "I'm Samuel, founder of Iffy Studio. I build 3D VTuber characters (model + rig, ready to stream), 3D game characters and assets, capsule art and trailers for indie games, photoreal 3D product renders, short AI product/event videos, thumbnails and video edits for gaming creators, plus AI agents, automation, and websites/stores. Characters first \u2014 that's where I do my best work.",
+    contact: "Reach me on Discord (Iffy Studio) \u2014 and if you have WhatsApp, we can chat there, it's faster for sharing files and updates. Samples: portfolio.iffystudio.site",
+    tone: "Solution-first: bring a fix for the issue they're currently facing, never sound like I just want their money and to disappear. Friendly, direct, confident, short sentences. Their problem first, my work second, price last. No hype, no pressure, one clear question at the end.",
+    quote: "Fixed quote before we start \u2014 you know the full price upfront, no surprises. First samples fast; I confirm timeline honestly before taking payment.",
+    notes: "Mirror what the buyer asked for. Never invent a price, deadline or budget they didn't state; prices only from my price list. VTuber: model/outfit/rig angle, characters page. Indie games: capsule/trailer angle. Product brands: renders angle. AI video: short launch/product video angle. Sign off: Samuel \u00b7 Iffy Studio. Under ~90 words, one link, one question."
+  };
+  const profileCfg = () => { const saved = HQ.profile || {}, out = {};
+    for (const k of Object.keys(DEFAULT_PROFILE)) out[k] = (saved[k] || "").trim() ? saved[k] : DEFAULT_PROFILE[k];
+    return out; };
   function draftOpts(m, tone) {
     const pr = profileCfg(), priced = HQ.prices && HQ.prices.items && Object.keys(HQ.prices.items).length;
     let priceLine = "";
@@ -2223,8 +2234,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       body: JSON.stringify({ mode: "reply", tone, buyer: { name: m.name, niche: m.niche, source: m.source, tier: m.tier,
         subscribers: m.subscribers, country: m.country_name || m.country, angle: m.angle, evidence: m.evidence,
         post_title: m.post_title || m.snippet, ask: m.their_reply || a.text, samples: PORTFOLIO_URL + "/" + pageFor(m) },
-        profile: { studio: "Iffy Studio", services: pr.services || "3D VTuber characters first, then indie game art/trailers, 3D product renders, AI video, websites/automation",
-          contact: pr.contact || "", quote: pr.quote || "", tone: pr.tone || "warm, direct", notes: pr.notes || "",
+        profile: { studio: "Iffy Studio", services: pr.services, contact: pr.contact, quote: pr.quote, tone: pr.tone, notes: pr.notes,
           prices: (HQ.prices && HQ.prices.items) || {} } }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.draft) throw new Error(d.message || ("HTTP " + r.status));
@@ -2259,7 +2269,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     if (!$("prof-services")) return;
     $("prof-services").value = pr.services || ""; $("prof-contact").value = pr.contact || "";
     $("prof-tone").value = pr.tone || ""; $("prof-quote").value = pr.quote || ""; $("prof-notes").value = pr.notes || "";
-    $("prof-count").textContent = pr.services ? "set" : "not set";
+    $("prof-count").textContent = (HQ.profile && HQ.profile.services) ? "set" : "default profile";
   }
   $("prof-save").addEventListener("click", async () => {
     const ok = await saveHQ(h => { h.profile = { services: $("prof-services").value.trim(), contact: $("prof-contact").value.trim(),
@@ -4465,7 +4475,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.2.1</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.2.2</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>
