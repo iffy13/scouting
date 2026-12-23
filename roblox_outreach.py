@@ -116,6 +116,19 @@ def niche_of(lead):
 
 def kind_of(lead):
     src = lead.get("source", "")
+    if src == "seed_muse":
+        # Muse quality-batch leads route by niche, never the default CREATOR pitch:
+        # characters/model/AI-video/3D niches get compose_3d, unreal the gamedev
+        # trailer pitch, gaming/minecraft creators the YouTube pitch, roblox the
+        # Roblox creator pitch.
+        niche = lead.get("niche") or ""
+        if niche in ("vtuber", "characters", "aivideo", "product", "minis"):
+            return "THREED"
+        if niche == "unreal":
+            return "GAMEDEV"
+        if niche in ("gaming", "minecraft"):
+            return "YT"
+        return "CREATOR"
     if src.startswith("3d_") or (src.startswith("youtube") and lead.get("niche") in ("vtuber", "aivideo")):
         return "THREED"   # VTubers get the 3D model pitch, faceless and story channels the AI video pitch
     if src in ("steam", "kickstarter", "roblox_game") or (src.startswith("youtube") and lead.get("niche") == "unreal"):

@@ -473,6 +473,8 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .stage { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--mute); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
 .stage[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--sc, var(--accent)); box-shadow: 0 6px 16px -8px var(--sc, var(--accent)); }
 .pill.st { background: color-mix(in srgb, var(--sc) 18%, transparent); color: var(--sc); }
+.src-chip { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); color: var(--mute); white-space: nowrap; }
+.src-chip.muse { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
 .deal { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 0 0 14px; }
 .deal .row { margin-top: 10px; }
 .deal input { font-size: 15px; }
@@ -864,6 +866,11 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <div class="chart-head"><h2 style="margin:0">Your leads by niche</h2><span class="muted" id="niche-sum"></span></div>
         <div class="niche-list" id="niche-all"></div>
         <p class="hint" style="margin-top:8px">Waiting: found and not emailed yet. Tap a niche to see its leads.</p>
+      </div>
+      <div class="card" id="seed-card" hidden style="margin-top:14px">
+        <div class="chart-head"><h2 style="margin:0">Muse quality batches</h2><span class="muted" id="seed-at"></span></div>
+        <p class="hint" id="seed-sum" style="margin-top:8px"></p>
+        <p class="hint" style="margin-top:4px">Hand-vetted leads Muse supplies 5-6 times a day, about 100 a day (VTuber characters first, then indie games, 3D and AI video). Tier A leads were hand-verified. Search "Muse quality batch" below to see them; they score and send like scout-found leads.</p>
       </div>
       <div class="card" id="sending-card" hidden style="margin-top:14px">
         <div class="chart-head"><h2 style="margin:0">Sending</h2><span class="muted" id="sending-sum"></span></div>
@@ -1659,7 +1666,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     loadLeadIndex(s.lead_index); applyRecentSends(); refreshRecentSends();
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); drawSeed(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
     renderSpamTest(s.spamtest);
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
     drawPrices(); drawMbx(); drawScout();
@@ -2364,13 +2371,16 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   function loadLeadIndex(ix) {
     const f = (ix && ix.fields) || [];
     LEADS = ((ix && ix.rows) || []).map(r => Object.fromEntries(f.map((k, i) => [k, r[i]])));
-    LEADS.forEach(l => { l.hay = [l.name, l.email, l.url, l.niche, l.source].join(" ").toLowerCase(); });
+    LEADS.forEach(l => { l.hay = [l.name, l.email, l.url, l.niche, l.source, l.tier, l.batch].join(" ").toLowerCase(); });
     LEAD_BY = new Map(LEADS.map(l => [l.lid, l]));
   }
   const day = iso => iso ? new Date(iso.length > 10 && !/(Z|[+-]\d\d:?\d\d)$/i.test(iso) ? iso + "Z" : iso).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
+  const srcChip = l => l.source === "Muse quality batch"
+    ? `<span class="src-chip muse" title="Muse quality batch${l.batch ? " · " + esc(l.batch) : ""}">✦ Muse${l.tier ? " · " + esc(l.tier) : ""}</span>`
+    : l.source ? `<span class="src-chip">${esc(l.source)}</span>` : "";
   const leadRow = (l, act, pick) => `<div class="lrow${pick ? " pickable" : ""}" data-lead="${esc(l.lid)}">${pick ? `<input type="checkbox" class="pick" data-pick="${esc(l.lid)}"${PICKED.has(l.lid) ? " checked" : ""} aria-label="Select ${esc(l.name || l.email)}">` : ""}<span class="avatar" style="--av:${avatarBg(l.name || l.email)}">${esc((l.name || l.email || "?").trim().charAt(0).toUpperCase())}</span>
     <div class="nm">${(LEAD_BY.get(l.lid) || l).score !== "" && (LEAD_BY.get(l.lid) || l).score != null ? scorePill((LEAD_BY.get(l.lid) || l).score) + " " : ""}${esc(l.name || l.email)}</div><div class="act">${act || ""}</div>
-    <div class="sub">${[flag(l.country), esc(NICHE_LABEL[l.niche] || l.niche), esc(l.email)].filter(Boolean).join(" · ")}</div></div>`;
+    <div class="sub">${srcChip(LEAD_BY.get(l.lid) || l)} ${[flag(l.country), esc(NICHE_LABEL[l.niche] || l.niche), esc(l.email)].filter(Boolean).join(" · ")}</div></div>`;
   const statusPill = l => {
     const st = isBlocked(l.email) && l.status !== "blocked" ? "blocked" : l.status;
     return `<span class="pill st" style="--sc:${STATUS_C[st] || "var(--mute)"}">${esc(STATUS[st] || st)}</span>`;
@@ -2391,7 +2401,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const dom = String(l.email).split("@").pop().toLowerCase(), freeDom = FREE_MAIL.test(dom);
     const d = HQ.deals[lid], inInbox = INBOX.some(m => m.lid === lid);
     const steps = [
-      [l.found, `Found through ${esc(l.source || "?")}`, `${esc(NICHE_LABEL[l.niche] || l.niche || "")}${l.country ? " · " + flag(l.country) + " " + esc(l.country) : ""}`, "var(--mute)"],
+      [l.found, `Found through ${esc(l.source || "?")}`, `${esc(NICHE_LABEL[l.niche] || l.niche || "")}${l.country ? " · " + flag(l.country) + " " + esc(l.country) : ""}${l.tier ? ` · Tier ${esc(l.tier)}` : ""}${l.batch ? ` · Batch ${esc(l.batch)}` : ""}${l.angle ? `<br>${esc(l.angle)}` : ""}`, "var(--mute)"],
       l.sent && [l.sent, "First email sent", `${l.subject ? "“" + esc(l.subject) + "”" : ""}${l.box ? " from " + esc(l.box) : ""}`, "var(--accent)"],
       l.followup && [l.followup, "Follow-up sent", "", "var(--accent)"],
       l.replied && [l.replied, "They replied", "", "var(--good)"],
@@ -3080,6 +3090,17 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       else if (key[i] === "(" && --depth === 0) return key.slice(0, i).trim() || key;
     }
     return key;
+  }
+  function drawSeed() {   // last Muse seed-batch import (stats.seed, stamped by the scout)
+    const card = $("seed-card"); if (!card) return;
+    const sd = (DATA && DATA.seed) || {};
+    const waiting = LEADS.filter(l => l.source === "Muse quality batch" && l.status === "new").length;
+    if (!sd.at && !waiting) { card.hidden = true; return; }
+    card.hidden = false;
+    $("seed-at").textContent = sd.at ? `last batch ${sd.batch_id || String(sd.at).slice(0, 16).replace("T", " ")}` : "";
+    const reasons = Object.entries(sd.reasons || {}).map(([k, v]) => `${k} ${v}`).join(", ");
+    $("seed-sum").textContent = sd.error ? `Last batch could not be imported (${sd.error}).`
+      : `Last batch: ${sd.accepted || 0} added${sd.rejected ? `, ${sd.rejected} rejected (${reasons})` : ""}. ${waiting} Muse leads waiting to be emailed.`;
   }
   function drawSources() {
     if (!$("src-list")) return;

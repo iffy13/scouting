@@ -59,7 +59,7 @@ def score(l, learned=None):
     # fit with what you sell now: job posts, game studios and developers, 3D and AI video buyers first
     if src == "forum":
         s += 30
-    elif src in ("steam", "kickstarter", "roblox_game") or src.startswith("3d_") or niche in ("vtuber", "unreal", "characters"):
+    elif src in ("steam", "kickstarter", "roblox_game") or src.startswith("3d_") or niche in ("vtuber", "unreal", "characters", "aivideo", "product", "minis"):
         s += 10
     elif src == "youtube_daily":   # small creators posting very regularly: active, growing, likely to buy
         s += 5 + (5 if (l.get("uploads_7d") or 0) >= 5 else 0)
@@ -69,6 +69,9 @@ def score(l, learned=None):
     if dom and dom not in FREE:
         s += 8
         s += 4 if not GENERIC_LOCAL.match(local) else 0
+    # Muse seed quality tier: hand-verified beats signal-verified
+    if src == "seed_muse":
+        s += 5 if str(l.get("tier") or "").upper() == "A" else 2
     # markets that pay
     c = str(l.get("country") or "").upper()
     s += 8 if c in PAY_FIRST else (0 if not c else -4)

@@ -33,6 +33,7 @@ SOURCE = {   # source -> (where it came from, which tool found it)
     "3d_vtuber": ("VTuber (web)", "Serper"),
     "3d_characters": ("Game studio needing 3D characters", "Serper"),
     "youtube": ("YouTube search", "YouTube Data API (free)"),
+    "seed_muse": ("Muse quality batch", "Muse research"),
 }
 
 

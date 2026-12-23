@@ -110,6 +110,18 @@ jobs:
           restore-keys: scout-side-v1-
       - name: Lay scouting's own files over the sending copy
         run: python scout_sync.py pre
+      - name: Unlock vetted seed leads, if a batch was delivered
+        # seed_leads.json.enc is committed ciphertext only (DB_PASSPHRASE, same lock as
+        # new_leads.json.enc). The scout imports it through the usual lead gates and the
+        # plaintext is deleted right after. See SEED_LEADS.md.
+        run: |
+          if [ -f seed_leads.json.enc ] && [ -n "$DB_PASSPHRASE" ]; then
+            bash ci/data_sync.sh decrypt-file seed_leads.json.enc seed_leads.json \
+              && echo "seed batch unlocked for this run" \
+              || echo "seed batch could not be unlocked; scouting continues without it"
+          else
+            echo "no seed batch delivered"
+          fi
       - name: Run Roblox scout
         env:
           INPUT_ONLY: ${{ inputs.only }}
@@ -139,6 +151,9 @@ jobs:
             dmemails) python roblox_scout.py --dm --no-posts ;;
             *)      python roblox_scout.py --web ;;
           esac
+      - name: Delete the unlocked seed batch
+        if: always()
+        run: rm -f seed_leads.json
       - name: Keep what scouting found for the sending runs (its own cache, so scouting and sending run side by side)
         if: always() && inputs.dry_run != true
         run: python scout_sync.py post
