@@ -226,7 +226,7 @@ TODO = [  # your own to-do list, shown on the Overview tab; delete a line once d
 
 
 LEAD_FIELDS = ["lid", "name", "email", "source", "niche", "country", "status", "found", "sent", "followup", "replied",
-               "subject", "url", "reason", "box", "score"]
+               "subject", "url", "reason", "box", "score", "tier", "batch", "angle"]
 
 
 def lead_index(leads, limit=6000):
@@ -241,7 +241,8 @@ def lead_index(leads, limit=6000):
                      lead_report.where(l)[0], l.get("niche", ""), place(l)[0], l.get("status", "new"), (l.get("found") or "")[:16],
                      (l.get("sent_at") or "")[:16], (l.get("followup_at") or "")[:16], (l.get("replied_at") or "")[:16],
                      l.get("sent_subject", ""), l.get("url", ""), l.get("skip_reason") or l.get("invalid_reason") or "",
-                     l.get("sender", ""), lead_score.score(l, learned) if l.get("status", "new") == "new" else ""])
+                     l.get("sender", ""), lead_score.score(l, learned) if l.get("status", "new") == "new" else "",
+                     l.get("tier", ""), l.get("batch", ""), (l.get("angle") or "")[:160]])
     return {"fields": LEAD_FIELDS, "rows": rows}
 
 
@@ -566,6 +567,7 @@ def build():
                      "country": l.get("country", ""), "lang": l.get("lang", ""), "replied": (l.get("replied_at") or "")[:10],
                      "url": l.get("url", ""), "text": (l.get("reply_text") or "")[:220]} for l in replies],
         "serper": load("serper_balance.json", {}),
+        "seed": load("seed_last.json", {}),
         "runs": runs(),
         "health": with_box_counts(load("health.json", {}), leads, today),
         "portfolio": portfolio(leads),

@@ -2473,7 +2473,46 @@ def main_hot():
     print(f"hot scan done: {len(leads)} alerts")
 
 
+def import_seed_batch(seen):
+    """Externally vetted seed leads (seed_leads.json, decrypted by the workflow from
+    seed_leads.json.enc — see SEED_LEADS.md) through the same gates as scout-found leads.
+    No file = no-op. Counts-only report; never logs an address."""
+    path = os.getenv("SEED_LEADS_FILE", "seed_leads.json")
+    if DRY or not os.path.exists(path):
+        return None
+    try:
+        import seed_intake
+        import hq_state
+        blocked_emails, blocked_domains = hq_state.blocked_sets(hq_state.load())
+        batches = load_json("seed_batches.json", [])
+        report = seed_intake.import_seed_leads(
+            path, existing=load_json("email_leads.json", []), seen=seen,
+            blocked_emails=blocked_emails, blocked_domains=blocked_domains,
+            usable_email=usable_email, looks_like_child=looks_like_child,
+            is_seller_channel=is_seller_channel, save_email_leads=save_email_leads,
+            seen_batches=batches, is_skipped_country=is_india)
+        if not report.get("error") and not report.get("already_imported"):
+            import hashlib
+            batches.append(hashlib.sha256(open(path, "rb").read()).hexdigest())
+            save_json("seed_batches.json", batches[-50:])
+        if not report.get("already_imported"):
+            save_json("seed_last.json", {"at": datetime.now(timezone.utc).isoformat(),
+                      "accepted": report.get("accepted", 0), "rejected": report.get("rejected", 0),
+                      "reasons": report.get("reasons", {}), "error": report.get("error", ""),
+                      "batch": report.get("batch", ""), "batch_id": report.get("batch_id", "")})   # dashboard Leads card reads this
+        line = seed_intake.format_report(report)
+        print(line, flush=True)
+        if report.get("accepted") or report.get("error"):
+            digest.add("Seed leads", line)
+        return report
+    except Exception as e:
+        print(f"seed intake failed ({type(e).__name__}); scouting continues", flush=True)
+        return None
+
+
 def main():
+    if "--seed-only" in ARGS:
+        return import_seed_batch(prune(load_json("seen.json", {})))
     if "--fast" in ARGS:
         return main_fast()
     if "--hot" in ARGS:
@@ -2485,6 +2524,7 @@ def main():
     do_posts = "--emails" not in ARGS and "--no-posts" not in ARGS
     do_emails = "--posts" not in ARGS and "--no-email-leads" not in ARGS
     seen = prune(load_json("seen.json", {}))
+    import_seed_batch(seen)   # vetted external leads first, same gates as scout-found ones
     now = datetime.now(timezone.utc).isoformat()
     posts, email_leads, stopped, total = [], [], None, len(load_json("email_leads.json", []))
     global MAX_POST_QUERIES, WEB_MAX_QUERIES, YT_SERPER_QUERIES
