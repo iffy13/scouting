@@ -707,6 +707,19 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
 .batch-leads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .blead { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--panel-2); color: var(--mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .blead.sent { color: var(--good); } .blead.sending, .blead.queued { color: var(--warn); } .blead.failed, .blead.unknown { color: var(--bad); }
+
+/* nav/perf overhaul v1.2.0 */
+.card,.mail,.lrow{content-visibility:auto;contain-intrinsic-size:auto 120px}
+.bulkbar{position:sticky;bottom:76px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+@media(min-width:721px){.bulkbar{bottom:12px}}
+.gsearch{flex:1;min-width:140px;max-width:420px}
+.attn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.attn-grid button{text-align:left;background:var(--panel2,var(--panel));border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--ink);cursor:pointer}
+.attn-grid b{font-size:22px;display:block}.attn-grid span{color:var(--mute);font-size:13px}
+.skel{border-radius:12px;min-height:72px;background:linear-gradient(100deg,var(--line) 40%,transparent 50%,var(--line) 60%);background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+@media(min-width:1100px){.tabs{position:fixed;left:14px;top:84px;bottom:14px;width:196px;flex-direction:column;overflow:auto}.tabs button{justify-content:flex-start;width:100%}.wrap{margin-left:224px}.tab-ink{display:none}}
+footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90px}
 </style>
 </head>
 <body>
@@ -737,7 +750,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   <div id="app" hidden>
     <div class="top">
       <div class="brand"><div class="logo">IS</div><div><p class="hello" id="hello">Welcome back</p><h1>Scouting HQ</h1></div></div>
-      <div class="top-right">
+      <input id="gq" class="gsearch" type="search" placeholder="Search leads, replies, niches…" aria-label="Global search" autocomplete="off"><div class="top-right">
         <button class="btn primary sm" id="install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Install app</button>
         <div class="live"><i class="pulse"></i><span id="updated"></span></div>
         <button class="iconbtn" id="theme" type="button" title="Theme: follows your phone" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="theme-ico" d="M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z"/></svg></button>
@@ -746,19 +759,21 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       </div>
     </div>
     <nav class="tabs" role="tablist"><span class="tab-ink" aria-hidden="true"></span>
-      <button role="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="tl">Home</span><span class="badge" id="alert-count" hidden></span></button>
+      <button role="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="tl">Today</span><span class="badge" id="alert-count" hidden></span></button>
       <button role="tab" data-tab="inbox" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="tl">Inbox</span><span class="badge" id="inbox-count" hidden style="background:var(--good)"></span></button>
-      <button role="tab" data-tab="market" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="tl">Market</span><span class="badge" id="mk-badge" hidden></span></button>
+      <button role="tab" data-tab="market" aria-selected="false" class="tab-tucked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="tl">Market</span><span class="badge" id="mk-badge" hidden></span></button>
       <button role="tab" data-tab="leads" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="tl">Leads</span></button>
+      <button role="tab" data-tab="sending" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span class="tl">Sending</span><span class="badge" id="send-badge" hidden></span></button>
       <button role="tab" data-tab="portfolio" aria-selected="false" class="tab-tucked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tl">Portfolio</span></button>
       <button role="tab" data-tab="upload" aria-selected="false" class="tab-tucked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span class="tl">Upload</span></button>
       <button role="tab" data-tab="health" aria-selected="false" class="tab-tucked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="tl">Health</span></button>
-      <button type="button" id="tab-more" aria-selected="false" aria-haspopup="dialog" aria-label="More: Portfolio, Upload, Health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tl">More</span><span class="badge" id="more-badge" hidden></span></button>
-      <button role="tab" data-tab="controls" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="tl">Controls</span></button>
+      <button type="button" id="tab-more" aria-selected="false" aria-haspopup="dialog" aria-label="More: Market, Portfolio, Upload, Health, Controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tl">More</span><span class="badge" id="more-badge" hidden></span></button>
+      <button role="tab" data-tab="controls" aria-selected="false" class="tab-tucked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="tl">Controls</span></button>
     </nav>
 
     <!-- OVERVIEW -->
     <section data-panel="overview">
+      <div class="card" id="needs-card" style="margin-bottom:14px"><div class="chart-head"><h2 style="margin:0">Needs attention</h2><span class="muted" id="needs-at"></span></div><div class="attn-grid" id="needs"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
       <div class="bento">
         <div class="card b12" id="today-card"><div class="chart-head"><h2>Today</h2><span class="muted" id="today-at"></span></div>
           <div class="today" id="today"></div>
@@ -876,14 +891,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <p class="hint" id="seed-sum" style="margin-top:8px"></p>
         <p class="hint" style="margin-top:4px">Hand-vetted leads Muse supplies 5-6 times a day, about 100 a day (VTuber characters first, then indie games, 3D and AI video). Tier A leads were hand-verified. Search "Muse quality batch" below to see them; they score and send like scout-found leads.</p>
       </div>
-      <div class="card" id="sending-card" hidden style="margin-top:14px">
-        <div class="chart-head"><h2 style="margin:0">Sending</h2><span class="muted" id="sending-sum"></span></div>
-        <p class="hint" style="margin-top:8px">Batches you sent move here so you can pick the next 20 straight away. They go out one every 3 to 5 minutes; status updates as runs finish and the dashboard refreshes.</p>
-        <div id="sending-batches"></div>
-        <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="sending-clear" hidden>Clear finished batches</button></div>
-      </div>
       <div class="card">
         <h2>Find a lead</h2>
+        <div class="chips" id="lq-chips" style="margin-bottom:8px"><button class="chip" type="button" data-lq="Muse quality batch">✦ Muse</button><button class="chip" type="button" data-lq="vtuber">VTuber</button><button class="chip" type="button" data-lq="product">3D product</button><button class="chip" type="button" data-lq="aivideo">AI video</button><button class="chip" type="button" data-lq="characters">Characters</button><button class="chip" type="button" data-lq="">Clear</button></div>
         <input id="lq" type="search" placeholder="Name, email, website or niche" aria-label="Search all leads" autocomplete="off">
         <div class="bulkbar" id="lq-bulk" hidden><span class="muted" id="lq-picked"></span><button class="btn sm primary" type="button" id="send-picked-2">Send selected</button></div>
         <p class="muted" id="lq-sum" style="margin:8px 0 0"></p>
@@ -934,6 +944,16 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <div class="card scroll"><h2>By country</h2><table id="countries"></table></div>
         <div class="card scroll"><h2>By language</h2><table id="languages"></table></div>
       </div>
+    </section>
+
+    <section data-panel="sending" hidden>
+      <div class="card" id="sending-card">
+        <div class="chart-head"><h2 style="margin:0">Sending</h2><span class="muted" id="sending-sum"></span></div>
+        <p class="hint" style="margin-top:8px">Batches you sent move here so you can pick the next 20 straight away. They go out one every 3 to 5 minutes; status updates as runs finish and the dashboard refreshes.</p>
+        <div id="sending-batches"></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="sending-clear" hidden>Clear finished batches</button></div>
+      </div>
+      <p class="hint">Pick more leads in Leads — batches you send appear here and in the Sending badge.</p>
     </section>
 
     <!-- PORTFOLIO -->
@@ -1349,7 +1369,10 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const nfCheck = () => { document.body.classList.toggle("nf-badge", nfBadge()); moveInk(); };
   nfCheck(); [800, 2500, 6000].forEach(t => setTimeout(nfCheck, t));
   const ink = document.querySelector(".tab-ink");
-  const MORE_TABS = { portfolio: "Your portfolio pages and how they're doing", upload: "Send new samples and publish them", health: "Mailboxes, deliverability and checks" };
+  const MORE_TABS = { market: "Buyer-email track", portfolio: "Your portfolio pages and how they're doing", upload: "Send new samples and publish them", health: "Mailboxes, deliverability and checks", controls: "Sending, mailboxes, prices, profile" };
+  const LAZY = {}; const lazy = (panel, fn) => { (LAZY[panel] = LAZY[panel] || []).push(fn); };
+  const flushLazy = name => { (LAZY[name] || []).splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+  const curTab = () => (tabs.find(t => t.getAttribute("aria-selected") === "true") || {}).dataset?.tab || "overview";
   function syncMore(name) {
     const m = $("tab-more"); if (!m) return;
     if (name !== undefined) m.setAttribute("aria-selected", String(name in MORE_TABS));
@@ -1373,8 +1396,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         countUp(p);
       }
     });
-    moveInk();
+    moveInk(); flushLazy(name);
     local.set("scout-dash-tab", name);
+    try { history.replaceState(null, "", "#" + name); } catch (e) {}
   }
   tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.tab)));
   // Portfolio, Upload and Health sit behind one More button, so the bar stays short
@@ -1630,6 +1654,16 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const foundToday = daily.length ? daily[daily.length - 1].found || 0 : 0;
     $("hero-stats").innerHTML = [[s.today.replies, "replies today"], [openReplies, "to answer"], [foundToday, "new leads today"]]
       .map(([v, l]) => `<div class="hero-stat"><b>${num(v)}</b><span>${l}</span></div>`).join("");
+    try { const batches = JSON.parse(localStorage.getItem("scout-send-batches-v1") || "[]"); const active = batches.filter(b => ["sending","queued","running"].includes(b.state)).length;
+      const sb = $("send-badge"); if (sb) { sb.hidden = !active; sb.textContent = active; }
+      const seedW = (s.seed && (s.seed.waiting ?? s.seed.accepted)) || 0;
+      $("needs").innerHTML = [
+        [openReplies, "replies to answer", "inbox"], [urgent, "alerts", "overview"],
+        [active, "batches sending", "sending"], [cap ? Math.max(0, cap - sentToday) : "—", "mailbox room today", "leads"],
+        [seedW, "Muse leads waiting", "leads"], [foundToday, "new leads today", "leads"],
+      ].map(([v,l,g]) => `<button type="button" data-needs="${g}"><b>${esc(String(v))}</b><span>${l}</span></button>`).join("");
+      $("needs-at").textContent = "tap one to act";
+    } catch (e) {}
     const hs = (h.send_hours || [6, 22]), uh = new Date().getUTCHours(), on = inWin(hs[0], hs[1], uh);
     $("window").innerHTML = `<i class="dot ${on ? "ok" : "run"}"></i>${on ? "Sending now" : "Paused for the night"} · ${lagosRange(hs[0], hs[1])} Lagos time`;
     // week against the week before
@@ -1693,12 +1727,16 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     loadLeadIndex(s.lead_index); applyRecentSends(); refreshRecentSends();
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); drawSeed(); drawSourcePerf(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
+    renderMoney(); renderFollowHome(); renderAsks(); renderExtra();
+    lazy("leads", () => { drawBlocked(); drawLeadSearch(); drawSources(); drawSeed(); drawSourcePerf(); });
+    lazy("sending", () => drawUpcoming()); lazy("leads", () => drawUpcoming());
+    lazy("controls", () => { renderTplEditor(); fillTestFrom(); drawTests(); renderBoxEditor(); });
+    flushLazy(curTab());
     renderSpamTest(s.spamtest);
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
     drawPrices(); drawMbx(); drawScout();
     drawPush();
-    try { syncMore(); renderMarket(); drawMkSet(); drawWording($("wd-fold") && $("wd-fold").open); renderActivity(); renderToday(); renderMoneyBy(); renderBoxDays(); renderLearn(); refreshJobs(); } catch (e) { console.error(e); }
+    try { syncMore(); renderActivity(); renderToday(); renderMoneyBy(); renderLearn(); refreshJobs(); lazy("market", () => { renderMarket(); drawMkSet(); }); lazy("controls", () => drawWording($("wd-fold") && $("wd-fold").open)); lazy("health", () => renderBoxDays()); flushLazy(curTab()); } catch (e) { console.error(e); }
 
     // portfolio (a failed view-counter read is an error state, never a real 0)
     $("port-off").hidden = !!p.configured; $("port-on").hidden = !p.configured;
@@ -1795,7 +1833,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const openList = INBOX.filter(m => !done.has(m.email)), hot = openList.filter(m => heatOf(m) === 3).length, late = openList.filter(m => heatOf(m) > 0 && waitDays(m) >= 1).length;
     $("inbox-sum").innerHTML = INBOX.length ? `${list.length} of ${INBOX.length} replies · ${open} not answered yet`
       + (hot ? ` · <b style="color:var(--bad)">${hot} hot</b>` : "") + (late ? ` · <b style="color:var(--warn)">${late} waiting over a day</b>` : "") : "";
-    $("inbox").innerHTML = list.map((m, i) => {
+    const capN = drawInbox.limit || 50;
+    $("inbox").innerHTML = list.slice(0, capN).map((m, i) => {
       const isDone = done.has(m.email);
       const where = m.country ? `${flag(m.country)} ${esc(m.country_name)}${m.country_guessed ? " (from their email address)" : ""}` : "Country unknown";
       const gmail = m.from_box ? `https://mail.google.com/mail/u/${encodeURIComponent(m.from_box)}/#search/${encodeURIComponent(m.email)}` : `https://mail.google.com/mail/#search/${encodeURIComponent(m.email)}`;
@@ -1822,9 +1861,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           <div class="nextstep" data-lid="${esc(m.lid || "")}">${nextStepHTML(m.lid, m.email)}</div>
           <p class="muted" style="margin:8px 0 0">${esc(m.email)}</p>
         </div></details>`;
-    }).join("") || `<p class="muted">${INBOX.length ? "No replies match." : "No replies yet. They show here with the full message as soon as they come in."}</p>`;
+    }).join("") + (list.length > capN ? `<button class="btn" type="button" id="inbox-more" style="margin-top:10px">Show more (${list.length - capN} more)</button>` : "") || `<p class="muted">${INBOX.length ? "No replies match." : "No replies yet. They show here with the full message as soon as they come in."}</p>`;
   }
-  ["q", "f-country", "f-show", "f-stage"].forEach(id => $(id).addEventListener("input", drawInbox));
+  ["q", "f-country", "f-show", "f-stage"].forEach(id => $(id).addEventListener("input", id === "q" ? (() => { let t; return () => { clearTimeout(t); t = setTimeout(drawInbox, 150); }; })() : drawInbox));
   try { $("f-sort").value = local.get("scout-dash-sort") || "recent"; } catch (e) {}
   $("f-sort").addEventListener("input", () => { local.set("scout-dash-sort", $("f-sort").value); drawInbox(); });
   const OPEN_CARDS = new Set();
@@ -2661,7 +2700,16 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (ub) { const [k, v] = ub.dataset.unblock.split("|"); saveHQ(h => setBlock(h, k, v, false), `Unblocked ${v}`); return; }
     if (row) openLead(row.dataset.lead);
   });
-  $("lq").addEventListener("input", drawLeadSearch);
+  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+  $("lq").addEventListener("input", debounce(drawLeadSearch, 150));
+  document.addEventListener("click", e => {
+    if (e.target.id === "inbox-more") { drawInbox.limit = (drawInbox.limit || 50) + 50; drawInbox(); return; }
+    const chip = e.target.closest("[data-lq]"); if (chip) { $("lq").value = chip.dataset.lq; drawLeadSearch(); return; }
+    const nd = e.target.closest("[data-needs]"); if (nd) { show(nd.dataset.needs); scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (e.target.id === "sending-clear" && !confirm("Clear finished batches? Sending batches stay.")) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+  const gq = $("gq"); if (gq) { const go = () => { const q = gq.value.trim(); if (!q) return; show("leads"); $("lq").value = q; drawLeadSearch(); };
+    gq.addEventListener("input", debounce(go, 400)); gq.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); }
   $("block-form").addEventListener("submit", e => {
     e.preventDefault();
     let v = $("block-in").value.trim().toLowerCase().replace(/^mailto:/, "").replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#\s]/)[0].replace(/^@/, "");
@@ -2983,8 +3031,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   const BLEAD_LABEL = { queued: "queued", sending: "sending…", sent: "sent ✓", failed: "failed", unknown: "not confirmed" };
   function renderSending() {
     const card = $("sending-card"); if (!card) return;
-    card.hidden = !SEND_BATCHES.length;
+    card.hidden = false;
     const active = SEND_BATCHES.filter(b => BATCH_ACTIVE.includes(b.state));
+    const sb = $("send-badge"); if (sb) { sb.hidden = !active.length; sb.textContent = active.length; }
     $("sending-sum").textContent = active.length ? `${active.length} batch${active.length > 1 ? "es" : ""} in progress` : SEND_BATCHES.length ? "all finished" : "";
     $("sending-clear").hidden = !SEND_BATCHES.some(b => !BATCH_ACTIVE.includes(b.state));
     $("sending-batches").innerHTML = SEND_BATCHES.map(b => {
@@ -3001,7 +3050,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           ${b.state === "dispatch-failed" ? `<button class="btn sm primary" type="button" data-batch-retry="${esc(b.id)}">Retry send</button>` : ""}
           ${!BATCH_ACTIVE.includes(b.state) ? `<button class="btn sm" type="button" data-batch-dismiss="${esc(b.id)}">Dismiss</button>` : ""}
         </div></details>`;
-    }).join("");
+    }).join("") || `<p class="muted">No batches yet. Select leads in Leads and press Send selected — the batch moves here so you can pick the next 20 straight away.</p>`;
   }
   function syncSendingFromBatches() {
     activeBatchLids(SEND_BATCHES).forEach(lid => { if (!SENDING[lid]) SENDING[lid] = "run"; });
@@ -3800,7 +3849,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       $("push-log").textContent = "Test sent. It arrives in about a minute."; } catch (e) { $("push-log").textContent = `Didn't start: ${e.message}`; }
   });
   // a notification opens the dashboard on the right tab (#inbox, #leads, #health...)
-  const goHash = () => { const t = location.hash.slice(1); if (["overview", "inbox", "market", "leads", "portfolio", "upload", "health", "controls"].includes(t)) show(t); };
+  const goHash = () => { let t = location.hash.slice(1); if (t === "today" || t === "home") t = "overview"; if (["overview", "inbox", "market", "leads", "sending", "portfolio", "upload", "health", "controls"].includes(t)) show(t); };
   window.addEventListener("hashchange", goHash);
 
   /* ---------- quick reply editor (Controls) ---------- */
@@ -4385,7 +4434,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.1.0</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.2.0</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>

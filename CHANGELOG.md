@@ -4,6 +4,12 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.2.0 — 2026-12-23
+- Dashboard navigation overhaul: 5 tabs (Today/Inbox/Leads/Sending/More),
+  Today needs-attention home, global search, source filter chips, badges.
+- Performance: lazy tab rendering, inbox capped at 50 rows + show more,
+  debounced search, content-visibility. Sticky selection bar.
+
 ## 1.1.0 — 2026-12-23
 - Source performance card on Leads: waiting/emailed/replies/reply %/bounced/
   samples opened/paid per lead source, Muse batches split by Tier A/B and
