@@ -1,0 +1,81 @@
+name: Seed deliver
+
+# Delivers a Muse seed-lead batch into seed_leads.json.enc without anyone
+# handling DB_PASSPHRASE and without plaintext ever entering git (public repo).
+#
+# How it works:
+#  1. First run (push of this file): generates an RSA keypair in the runner,
+#     locks the private key with DB_PASSPHRASE, commits seed_key.pub +
+#     seed_key.pem.enc (ciphertext only).
+#  2. Muse encrypts the batch to seed_key.pub locally (hybrid RSA-OAEP +
+#     AES-256) and commits seed_inbox.b64 (ciphertext only). That push runs
+#     this workflow again: it unlocks the private key with DB_PASSPHRASE,
+#     decrypts the batch, validates counts only, re-locks it as
+#     seed_leads.json.enc (the file roblox_scout already decrypts), deletes
+#     the inbox + key files, commits, and dispatches the scout so the batch
+#     imports through the usual gates. No email is sent by any of this.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/seed_deliver.yml"
+      - "seed_inbox.b64"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: seed-deliver
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deliver seed batch (ciphertext in, ciphertext out)
+        run: |
+          set -euo pipefail
+          git config user.name "seed-deliver"
+          git config user.email "seed-deliver@users.noreply.github.com"
+          if [ -z "${DB_PASSPHRASE:-}" ]; then echo "DB_PASSPHRASE secret missing"; exit 1; fi
+          if [ ! -f seed_key.pub ]; then
+            openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out seed_key.pem 2>/dev/null
+            openssl pkey -in seed_key.pem -pubout -out seed_key.pub 2>/dev/null
+            bash ci/data_sync.sh encrypt-file seed_key.pem seed_key.pem.enc
+            rm -f seed_key.pem
+            git add seed_key.pub seed_key.pem.enc
+            git commit -q -m "Seed deliver: one-time public key (private key locked with DB_PASSPHRASE)"
+            git push -q
+            echo "seed key ready: commit seed_inbox.b64 encrypted to seed_key.pub"
+            exit 0
+          fi
+          if [ ! -f seed_inbox.b64 ]; then echo "key present, waiting for seed_inbox.b64"; exit 0; fi
+          bash ci/data_sync.sh decrypt-file seed_key.pem.enc seed_key.pem
+          base64 -d seed_inbox.b64 > seed_inbox.bin
+          head -c 384 seed_inbox.bin > wrapped_key.bin
+          tail -c +385 seed_inbox.bin > batch.aes
+          openssl pkeyutl -decrypt -inkey seed_key.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in wrapped_key.bin -out batch_key.txt
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:batch_key.txt -in batch.aes -out seed_leads.json
+          python3 - <<'PY'
+          import json, collections
+          d = json.load(open("seed_leads.json"))
+          leads = d["leads"] if isinstance(d, dict) else d
+          assert 0 < len(leads) <= 200, len(leads)
+          assert all(x.get("contact_cue") is True for x in leads), "contact_cue missing"
+          print("batch", d.get("batch_id") if isinstance(d, dict) else "?", "leads", len(leads),
+                dict(collections.Counter(x.get("niche") for x in leads)))
+          PY
+          bash ci/data_sync.sh encrypt-file seed_leads.json seed_leads.json.enc
+          rm -f seed_leads.json seed_inbox.b64 seed_inbox.bin wrapped_key.bin batch.aes batch_key.txt seed_key.pem seed_key.pub seed_key.pem.enc
+          git add -A seed_leads.json.enc seed_inbox.b64 seed_key.pub seed_key.pem.enc
+          git commit -q -m "Seed deliver: Muse batch locked as seed_leads.json.enc (ciphertext only)"
+          git push -q
+          echo "seed_leads.json.enc committed; dispatching scout import (no sending)"
+          gh workflow run roblox_scout.yml --ref main -f only=emails
