@@ -4,7 +4,7 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
-## 1.2.3 — 2026-12-24
+## 1.3.1 — 2026-12-24
 - AI drafts actually tailored: proper text models (was reusing vision list),
   buyer specifics (deliverable/style/platform/budget/deadline) forced into
   prompt, generic lines banned, regenerate varies angle, status honestly
