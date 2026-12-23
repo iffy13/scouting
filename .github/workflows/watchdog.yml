@@ -2,6 +2,7 @@ name: Sending watchdog
 
 # Every 30 minutes: during sending hours there must be a sending run going (or one that ran recently). If the chain of
 # sending runs has stopped (it did twice on 14 Dec, for 6 hours), this starts it again and tells you on Telegram.
+# The digital-marketer line (marketers.yml, hourly) is checked the same way during its 13:00-22:00 UTC window.
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -24,6 +25,8 @@ jobs:
           PAUSED: ${{ vars.ROBLOX_OUTREACH_PAUSED || 'false' }}
           FROM: ${{ vars.ROBLOX_SEND_FROM_HOUR || '6' }}
           TO: ${{ vars.ROBLOX_SEND_TO_HOUR || '22' }}
+          MK_FROM: ${{ vars.MK_FROM_HOUR || '13' }}
+          MK_TO: ${{ vars.MK_TO_HOUR || '22' }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
           HQ_STATE: ${{ vars.HQ_STATE }}

@@ -64,6 +64,8 @@ jobs:
       ACCOUNT_BOOKS_JSON: ${{ secrets.ACCOUNT_BOOKS_JSON }}
       SCOUT_DAILY_CAP: ${{ vars.SCOUT_DAILY_CAP || '30' }}
       MAILBOX_DAILY_CAP: ${{ vars.MAILBOX_DAILY_CAP || '70' }}
+      MARKETERS_BOX: ${{ vars.MARKETERS_BOX || 'admin' }}
+      MAILBOX_SHARED_DAILY_CAP: ${{ vars.MAILBOX_SHARED_DAILY_CAP }}
       # Week-by-week limit for a new mailbox (15, 25, 40, 55, then MAILBOX_DAILY_CAP). Set the variable to "off"
       # to send MAILBOX_DAILY_CAP from day one (not advised on a domain younger than a month).
       WARMUP_STEPS: ${{ vars.WARMUP_STEPS || '15,25,40,55' }}
@@ -90,6 +92,8 @@ jobs:
       AP_MIN_GAP: ${{ vars.AP_MIN_GAP || '5' }}
       AP_MAX_GAP: ${{ vars.AP_MAX_GAP || '10' }}
       DEMO_LINK: ${{ vars.DEMO_LINK }}
+      HQ_STATE: ${{ vars.HQ_STATE }}                              # encrypted dashboard state: phone-notification subscriptions
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}       # decrypts HQ_STATE
       DATA_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
@@ -105,12 +109,33 @@ jobs:
           python autopilot.py --prepare
       - name: Restore database
         run: bash ci/data_sync.sh restore
+      - name: Read studio sending state (read only, shared daily budget)
+        uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Read buyer-email state (read only, shared daily budget for admin@)
+        uses: actions/cache/restore@v4
+        with:
+          path: marketers_state
+          key: marketers-v1-${{ github.run_id }}
+          restore-keys: marketers-v1-
+      - name: Read what Send now sent (read only, shared daily budget)
+        uses: actions/cache/restore@v4
+        with:
+          path: manual_sends
+          key: manual-sends-${{ github.run_id }}
+          restore-keys: manual-sends-
       - name: Pick service
         id: pick
+        env:
+          INPUT_SERVICE: ${{ github.event.inputs.service }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
         run: |
-          s="${{ github.event.inputs.service }}"
+          s="$INPUT_SERVICE"
           if [ -z "$s" ]; then
-            case "${{ github.event.schedule }}" in
+            case "$EVENT_SCHEDULE" in
               "7 14 * * 1-5"|"41 18 * * 1-5"|"7 22 * * 0-4") s=receptionist ;;
               "7 8 * * 0-5"|"7 20 * * 1-5"|"37 23 * * 0-4"|"47 16 * * 1-5") s=render_3d ;;
               "23 4 * * 1-5"|"23 12 * * 0-5"|"3 16 * * 1-5") s=lead_gen ;;
@@ -120,10 +145,13 @@ jobs:
           echo "Service for this run: $s"
           echo "service=$s" >> "$GITHUB_OUTPUT"
       - name: Run autopilot
-        run: >
-          python autopilot.py
-          --service ${{ steps.pick.outputs.service }}
-          ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+        env:
+          SERVICE: ${{ steps.pick.outputs.service }}
+          INPUT_DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          args=(--service "$SERVICE")
+          if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python autopilot.py "${args[@]}"
       - name: Save database
         if: always()
         run: bash ci/data_sync.sh save

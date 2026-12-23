@@ -1,8 +1,10 @@
 name: Marketers
 
 # The digital-marketer line (marketers.py): finds course sellers, audits their store, and emails them as a buyer from
-# the Gmail kept for this line. Its own lane: it never waits for the studio's scouting or sending, and they never wait
-# for it. Replies picked in the dashboard go out in a separate lane too, straight away.
+# admin@. admin@ is fully unreserved (studio sending may use it too; both tracks share one daily budget for it,
+# mailbox_ledger.py), so this run also restores the studio/manual state read-only to count today's sends.
+# Its own lane: it never waits for the studio's scouting or sending, and they never wait for it.
+# Replies picked in the dashboard go out in a separate lane too, straight away.
 run-name: "${{ inputs.reply && format('Marketer reply: {0}', inputs.reply) || 'Marketers' }}"
 on:
   schedule:
@@ -43,6 +45,7 @@ env:
     MK_START: ${{ vars.MK_START || '15' }}
     MK_STEP: ${{ vars.MK_STEP || '7' }}
     MK_MAX: ${{ vars.MK_MAX || '80' }}
+    MAILBOX_SHARED_DAILY_CAP: ${{ vars.MAILBOX_SHARED_DAILY_CAP }}
 
 jobs:
   run:
@@ -77,10 +80,24 @@ jobs:
           path: mk_replies
           key: mk-replies-${{ github.run_id }}
           restore-keys: mk-replies-
+      - name: Read studio sending state (read only, shared daily budget)
+        uses: actions/cache/restore@v4
+        with:
+          path: roblox_scout_state
+          key: roblox-scout-v2-${{ github.run_id }}
+          restore-keys: roblox-scout-v2-
+      - name: Read what Send now sent (read only, shared daily budget)
+        uses: actions/cache/restore@v4
+        with:
+          path: manual_sends
+          key: manual-sends-${{ github.run_id }}
+          restore-keys: manual-sends-
       - name: Scout, read replies, send today's share
         id: go
+        env:
+          INPUT_MODE: ${{ inputs.mode }}
         run: |
-          M="${{ inputs.mode || 'all' }}"
+          M="${INPUT_MODE:-all}"
           case "$M" in all|scout|send|watch|probe) ;; *) echo "unknown mode"; exit 1;; esac
           if [ "$M" = "scout" ]; then python marketers.py --scout 40; else python marketers.py --$M; fi
       - name: Save the sellers
@@ -100,10 +117,12 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_RUN_ID: ${{ github.run_id }}
         run: |
           sleep 2400
-          busy=$(gh api "repos/${{ github.repository }}/actions/workflows/marketers.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.status=="queued" or .status=="waiting" or .status=="pending" or (.status=="in_progress" and .id != ${{ github.run_id }}))] | length')
-          if [ "$busy" = "0" ]; then gh workflow run marketers.yml --repo "${{ github.repository }}" --ref main -f mode=all; else echo "another run is already going"; fi
+          busy=$(gh api "repos/$GH_REPO/actions/workflows/marketers.yml/runs?per_page=10" --jq --argjson run_id "$GH_RUN_ID" '[.workflow_runs[] | select(.status=="queued" or .status=="waiting" or .status=="pending" or (.status=="in_progress" and .id != $run_id))] | length')
+          if [ "$busy" = "0" ]; then gh workflow run marketers.yml --repo "$GH_REPO" --ref main -f mode=all; else echo "another run is already going"; fi
 
   reply:
     if: inputs.reply != '' && inputs.reply != null
