@@ -25,6 +25,11 @@ check("dispatch contract unchanged", "send_lead.yml/dispatches" in html and "lid
 check("batch persisted", "scout-send-batches-v1" in html)
 check("active batch leads excluded from waiting list", "inBatch.has(l.lid)" in html)
 check("dispatch failure retry/dismiss", "data-batch-retry" in html and "data-batch-dismiss" in html)
+check("queue position + ETA shown", "Queued behind" in html and "batchEta" in html and "est." in html)
+check("per-lead rows with origin/mailbox", 'class="srows"' in html and "originOf" in html and "best mailbox" in html)
+check("live bar animates", "batch-bar${isActive" in html and "@keyframes batchslide" in html)
+check("active runs captured for queue", "activeRuns.push" in html and "runs: activeRuns" in html)
+check("origin captured at send", "origin: s.source" in html)
 
 js = (m.group(1) if m else "") + r"""
 const assert = (name, cond) => { console.log((cond ? "ok   " : "FAIL ") + name); if (!cond) process.exitCode = 1; };
@@ -88,6 +93,23 @@ assert("failed run -> failed state", fr.state === "failed" && batchProgress(fr).
 // eta/elapsed
 let eta = mk("sending", ["sent","queued","queued"]); eta.at = new Date(now - 600e3).toISOString();
 assert("eta", batchTiming(eta, now).etaMin === 8 && batchTiming(eta, now).elapsedMin === 10);
+// queue position: 2 batches ahead (20+6 lids, 4 already sent), mine third
+let qb = mk("queued", ["queued","queued","queued"]);
+qb.leads.forEach((l, i) => l.lid = "q" + i);
+let runs = [{ lids: Array.from({length: 20}, (_, i) => "a" + i) },
+            { lids: Array.from({length: 6}, (_, i) => "b" + i) },
+            { lids: ["q0", "q1", "q2"] }];
+let sentSet = new Set(["a0", "a1", "a2", "a3"]);
+let qi = batchQueueInfo(qb, runs, sentSet);
+assert("queue position", qi.known && qi.position === 3 && qi.aheadBatches === 2 && qi.aheadLeads === 22);
+let qe = batchEta(qb, runs, sentSet);
+assert("queue eta", qe.left === 3 && qe.etaMin === Math.ceil(25 * 3.75) && qe.etaLo === 63 && qe.etaHi === 125);
+assert("lead eta grows down the queue", leadEtaMin(qb, runs, sentSet, 0) === Math.ceil(23 * 3.75)
+  && leadEtaMin(qb, runs, sentSet, 2) > leadEtaMin(qb, runs, sentSet, 0));
+// front of queue + unknown run
+assert("front of queue", batchQueueInfo(qb, [runs[2]], sentSet).aheadBatches === 0);
+assert("unknown run honest", batchQueueInfo(qb, [], sentSet).known === false
+  && batchEta(qb, [], sentSet).etaMin === Math.ceil(3 * 3.75));
 """
 r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
 print(r.stdout, end="")
