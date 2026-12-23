@@ -904,6 +904,15 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <p class="muted" style="margin-top:-6px">Switch a source off and its waiting leads aren't emailed (they stay saved; switch it back on any time). Judge by replies and paid work, not volume.</p>
         <div id="src-list"></div>
       </div>
+      <div class="card scroll" id="src-perf-card" style="margin-top:14px">
+        <div class="chart-head"><h2 style="margin:0">Source performance</h2><span class="muted" id="src-perf-at"></span></div>
+        <p class="muted" style="margin-top:6px">Which sources actually earn replies, samples opened and paid work — sorted by reply %. Judge a source by this, not by how many leads it finds.</p>
+        <table id="src-perf"></table>
+        <h3 style="margin:16px 0 6px">Muse batches</h3>
+        <p class="hint" id="src-perf-seed" style="margin-top:0"></p>
+        <table id="src-perf-seed-table"></table>
+        <p class="hint" style="margin-top:8px">† Fewer than 10 emailed — too early to judge. “—” means no data yet, not zero. Paid comes from deal stages you set in Inbox.</p>
+      </div>
       <div class="card" style="margin-top:14px">
         <h2>Blocked</h2>
         <p class="muted" style="margin-top:-6px">Never emailed, and no follow-up if they were already emailed. Unblock to give them back.</p>
@@ -1684,7 +1693,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     loadLeadIndex(s.lead_index); applyRecentSends(); refreshRecentSends();
     renderInbox(s.inbox || []);
     renderTodo(s.todo || []);
-    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); drawSeed(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
+    renderMoney(); drawUpcoming(); drawBlocked(); drawLeadSearch(); renderTplEditor(); fillTestFrom(); drawTests(); drawSources(); drawSeed(); drawSourcePerf(); renderFollowHome(); renderBoxEditor(); renderAsks(); renderExtra();
     renderSpamTest(s.spamtest);
     if (!render.once) { render.once = true; setTimeout(goHash, 0); }
     drawPrices(); drawMbx(); drawScout();
@@ -2083,7 +2092,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   function redrawHQ(full) {
     renderMoney();
     document.querySelectorAll("#inbox .mail").forEach(updateDealUI);
-    drawLeadSearch(); drawUpcoming(); drawBlocked(); drawSources(); renderFollowHome();
+    drawLeadSearch(); drawUpcoming(); drawBlocked(); drawSources(); drawSourcePerf(); renderFollowHome();
     if (DATA.health && DATA.health.at && $("boxes")) drawBoxes(DATA.health);
     renderExtra();
     document.querySelectorAll("#inbox .nextstep").forEach(n => { const m = INBOX.find(x => x.lid === n.dataset.lid); if (m) n.innerHTML = nextStepHTML(m.lid, m.email); });
@@ -3270,6 +3279,72 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       on ? `${name}: on` : `${name}: off. Its leads won't be emailed.`).then(ok => { if (!ok) drawSources(); });
   });
 
+  /* ---------- source performance (Leads): stats.source_performance + live HQ deals ---------- */
+  const perfWeek = batch => {   // Monday of the batch week, matching dashboard_stats._batch_week
+    const d = new Date(String(batch || "").slice(0, 10) + "T00:00:00Z");
+    if (isNaN(d)) return "";
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  };
+  function perfFallback() {   // older stats without source_performance: count from the lead index
+    const agg = new Map();
+    const row = (key, label, group) => agg.get(key) || agg.set(key, { key, label, group: group || "source", match: [label],
+      waiting: 0, emailed: 0, replies: 0, bounced: 0, opened: null, opened_views: null, total: 0 }).get(key);
+    row("muse", "✦ Muse quality batch"); row("muse:A", "✦ Muse · Tier A (hand-verified)", "seed");
+    row("muse:B", "✦ Muse · Tier B (signal-verified)", "seed");
+    for (const l of LEADS) {
+      const seedLead = l.source === "Muse quality batch";
+      const keys = seedLead ? ["muse", "muse:" + (l.tier === "A" ? "A" : "B"),
+          ...(perfWeek(l.batch) ? ["muse:week:" + perfWeek(l.batch)] : [])]
+        : [l.source || "Unknown source"];
+      if (seedLead && perfWeek(l.batch)) row("muse:week:" + perfWeek(l.batch), "✦ Muse · week of " + perfWeek(l.batch), "seed");
+      if (!seedLead) row(keys[0], keys[0]);
+      for (const k of keys) { const r = agg.get(k); r.total++; r.waiting += l.status === "new";
+        r.emailed += ["sent", "followed_up", "replied", "bounced"].includes(l.status) || !!l.sent;
+        r.replies += l.status === "replied" || !!l.replied; r.bounced += l.status === "bounced"; }
+    }
+    const fin = r => ({ ...r, reply_rate: r.emailed ? Math.round(1000 * r.replies / r.emailed) / 10 : null });
+    const rows = [...agg.values()].filter(r => r.group === "source").map(fin)
+      .sort((a, b) => (a.reply_rate == null) - (b.reply_rate == null) || (b.reply_rate || 0) - (a.reply_rate || 0) || b.emailed - a.emailed);
+    const seedRows = ["muse:A", "muse:B", ...[...agg.keys()].filter(k => k.startsWith("muse:week:")).sort().reverse()]
+      .map(k => fin(agg.get(k)));
+    return { rows, seed_rows: seedRows, seed_last: {}, opened_available: false };
+  }
+  function drawSourcePerf() {
+    const tbl = $("src-perf"); if (!tbl || !DATA) return;
+    const perf = (DATA.source_performance && DATA.source_performance.rows) ? DATA.source_performance : perfFallback();
+    const rows = perf.rows || [], seedRows = perf.seed_rows || [];
+    // paid / pipeline from live HQ deals, joined by row key (seed splits included)
+    const byMatch = new Map();
+    for (const r of [...rows, ...seedRows]) for (const m of [r.label, ...(r.match || [])]) if (!byMatch.has(m)) byMatch.set(m, r.key);
+    const deals = new Map();
+    for (const [lid, d] of Object.entries(HQ.deals || {})) {
+      const l = LEAD_BY.get(lid); if (!l) continue;
+      const keys = l.source === "Muse quality batch"
+        ? ["muse", "muse:" + (l.tier === "A" ? "A" : "B"), ...(perfWeek(l.batch) ? ["muse:week:" + perfWeek(l.batch)] : [])]
+        : [byMatch.get(l.source) || l.source];
+      for (const k of keys) { const a = deals.get(k) || { paid: 0, amt: 0, pipe: 0 };
+        if (d.stage === "paid") { a.paid++; a.amt += Number(d.price) || 0; }
+        if (d.stage === "interested" || d.stage === "quoted") a.pipe++;
+        deals.set(k, a); }
+    }
+    const hasDeals = Object.keys(HQ.deals || {}).length > 0;
+    const head = `<tr><th>Source</th><th class="n">Waiting</th><th class="n">Emailed</th><th class="n">Replies</th><th class="n">Reply %</th><th class="n">Bounced</th><th class="n">Opened samples</th><th class="n">Paid</th></tr>`;
+    const line = r => { const d = deals.get(r.key) || { paid: 0, amt: 0, pipe: 0 };
+      const rate = r.reply_rate == null ? "—" : r.reply_rate.toFixed(1) + "%" + (r.emailed < 10 ? " †" : "");
+      const opened = r.opened == null ? "—" : fmt(r.opened) + (r.opened_views > r.opened ? ` <span class="muted">(${fmt(r.opened_views)} views)</span>` : "");
+      const paid = !hasDeals ? "—" : d.paid ? `${fmt(d.paid)} · ${esc(money(d.amt))}` : "0";
+      return `<tr><td>${esc(r.label)}</td><td class="n">${fmt(r.waiting)}</td><td class="n">${fmt(r.emailed)}</td><td class="n">${fmt(r.replies)}</td><td class="n">${rate}</td><td class="n">${fmt(r.bounced)}</td><td class="n">${opened}</td><td class="n">${paid}${d.pipe ? ` <span class="muted">+${fmt(d.pipe)} in pipeline</span>` : ""}</td></tr>`; };
+    tbl.innerHTML = head + (rows.map(line).join("") || `<tr><td colspan="8" class="muted">No leads yet.</td></tr>`);
+    $("src-perf-seed-table").innerHTML = head.replace("<th>Source</th>", "<th>Muse split</th>") + seedRows.map(line).join("");
+    const sd = perf.seed_last || (DATA.seed || {}), muse = rows.find(r => r.key === "muse");
+    $("src-perf-at").textContent = sd.at ? `last batch ${sd.batch_id || String(sd.at).slice(0, 16).replace("T", " ")}` : "";
+    $("src-perf-seed").textContent = sd.error ? `Last batch could not be imported (${sd.error}).`
+      : sd.at ? `Last batch: ${sd.accepted || 0} added${sd.rejected ? `, ${sd.rejected} rejected` : ""}. Tier A is hand-verified; Tier B is signal-verified.`
+      : (muse && muse.total) ? "Tier A is hand-verified; Tier B is signal-verified."
+      : "No Muse batch imported yet — these rows are ready and will fill in from the first batch.";
+  }
+
   /* ---------- light / dark ---------- */
   const THEMES = ["auto", "light", "dark"], THEME_ICO = { auto: "M12 3a9 9 0 1 0 0 18z M12 3a9 9 0 0 1 0 18", light: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4", dark: "M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z" };
   function applyTheme(t) {
@@ -4310,7 +4385,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.0.0</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.1.0</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>
