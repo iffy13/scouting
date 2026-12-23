@@ -16,6 +16,8 @@ function same(a, b) {
 }
 
 // vision models, best first: if one is busy or unavailable the next is tried
+// text models for reply drafting (vision list below is for sample frames; reusing it made drafts fail/generic)
+const TEXT_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/qwen/qwen3-30b-a3b-fp8", "@cf/meta/llama-3.1-8b-instruct-fast"];
 const MODELS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/qwen/qwen3.8-27b", "@cf/meta/llama-3.2-11b-vision-instruct"];
 
 function text(out) {
@@ -77,7 +79,7 @@ async function replyDraft(env, body) {
   // Samuel's default About-Me (v1.2.2); any profile field the dashboard sends wins.
   const DEF = { studio: "Iffy Studio",
     services: "Samuel, founder of Iffy Studio: 3D VTuber characters (model + rig, ready to stream) first, 3D game characters/assets, indie capsule art and trailers, photoreal 3D product renders, short AI product/event videos, thumbnails/edits, AI agents, automation, websites/stores.",
-    contact: "Reach me on Discord (Iffy Studio) \u2014 and if you have WhatsApp, we can chat there, it's faster for sharing files and updates. Samples: portfolio.iffystudio.site",
+    contact: "Easier on Discord? I'm @iffy. Add me, or drop yours and I'll message you. WhatsApp works too if you prefer. Samples: portfolio.iffystudio.site",
     tone: "Solution-first: bring a fix for the issue they're currently facing, never sound like I just want their money and to disappear. Friendly, direct, confident, short sentences. Their problem first, my work second, price last. No hype, no pressure, one clear question at the end.",
     quote: "Fixed quote before we start, full price upfront, no surprises; timeline confirmed honestly before payment.",
     notes: "Mirror the buyer's ask; sign off Samuel \u00b7 Iffy Studio; under ~90 words, one link, one question." };
@@ -86,24 +88,43 @@ async function replyDraft(env, body) {
   const ask = clip(b.ask, 1500);
   if (!ask && !clip(b.angle, 300)) return json({ message: "Needs the buyer's words or an angle" }, 400);
   const tone = body.tone === "detailed" ? "detailed (5-8 short lines)" : "short (3-5 short lines)";
+  // Extracted buyer specifics from the dashboard (buyerAsk) — the facts the draft MUST mirror.
+  const sp = b.specifics || {};
+  const facts = [["wants", sp.deliverable], ["quantity", sp.qty], ["style", sp.style], ["platform", sp.platform],
+    ["their budget", sp.budget], ["their deadline", sp.deadline], ["references", sp.refs ? "they mentioned references" : ""],
+    ["niche", b.niche], ["angle", clip(b.angle, 300)], ["why quality", clip(b.evidence, 400)],
+    ["budget-sensitive/affordable", sp.signals && sp.signals.affordable ? "yes — answer affordability directly, starter scope, fixed quote" : ""],
+    ["student", sp.signals && sp.signals.student ? "yes" : ""],
+    ["2D and 3D versions", sp.signals && sp.signals.both2d3d ? "yes — design once, match across both" : ""],
+    ["release/Steam pressure", sp.signals && sp.signals.releasePressure ? "yes — pushed release, updating Steam" : ""]]
+    .filter(([, v]) => clip(v, 400)).map(([k, v]) => `- ${k}: ${clip(v, 400)}`);
+  const vary = ["Open by naming their exact problem, then the fix.", "Open with a concrete observation about their project, then how you'd solve it.",
+    "Open by confirming the scope in their words, then the next step.", "Open with the outcome they want, then how you'd get there."][Math.abs(Number(body.vary) || 0) % 4];
   const prompt = [
-    "Write a reply draft for Samuel of Iffy Studio to send to a buyer. Output ONLY the message text, no preamble.",
-    "Rules: mirror what the buyer actually asked (deliverable, style, quantity, platform).",
-    "Never invent a price, deadline, budget, discount or promise. Only use price/turnaround/contact details given in PROFILE below; if none given, ask one easy next-step question instead.",
+    "Write a reply draft for Samuel of Iffy Studio to THIS buyer. Output ONLY the message text, no preamble.",
+    "BUYER FACTS (use at least two of these specifics, in their own words, in the first two lines — a draft that could be sent to anyone is a failure):",
+    facts.length ? facts.join("\n") : "- (no extracted facts; use BUYER SAID below)",
+    "BUYER SAID: " + (ask || "(nothing yet — this is a first outreach based on the facts above)"),
+    "Name: " + clip(b.name, 80) + " | samples link: " + clip(b.samples, 200),
+    "Structure: " + vary + " Solution-first: fix their current issue, never sound like grabbing money. Price last.",
+    "Classification: VTuber/streaming ONLY if buyer mentions vtuber/streaming/VTube Studio. Game/Steam/2D+3D characters = indie game characters, never VTuber.",
+    "First response MUST include near the end: Easier on Discord? I'm @iffy. Add me, or drop yours and I'll message you. WhatsApp as secondary.",
+    "Write like a human texting: NO em dashes, single spaces, plain words. Banned: delve, leverage, landscape, elevate, seamless, robust, furthermore, moreover, in today's, game-changer, unlock, journey.",
+    "Banned generic lines: 'I came across your project', 'I would love to help', 'hope you're well', 'don't hesitate', 'looking forward to hearing from you'.",
+    "Never invent a price, deadline, budget, discount or promise beyond BUYER FACTS/PROFILE. If no price given, ask one easy next-step question.",
     "If the buyer opted out or said not interested, output exactly: DO_NOT_MESSAGE",
-    "Plain text, warm and direct, sign off as Samuel. Tone: " + tone + ".",
-    "PROFILE: " + clip(JSON.stringify(me), 2400),
-    "BUYER: " + clip(JSON.stringify({ name: b.name, niche: b.niche, source: b.source, tier: b.tier, audience: b.subscribers, country: b.country, angle: clip(b.angle, 300), evidence: clip(b.evidence, 400), post: clip(b.post_title, 200), samples: clip(b.samples, 200) }), 1600),
-    "BUYER SAID: " + ask,
+    "Plain text, warm and direct, sign off Samuel \u00b7 Iffy Studio. Tone: " + tone + ".",
+    "PROFILE: " + clip(JSON.stringify(me), 1600),
   ].join("\n");
   const tried = [];
-  for (const model of MODELS) {
+  for (const model of TEXT_MODELS) {
     try {
-      const out = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: 500, temperature: 0.4 });
-      const draft = text(out).trim();
-      if (draft) return json({ model, draft: draft.slice(0, 3000) });
+      const out = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: 500, temperature: 0.7 });
+      const draft = text(out).trim().replace(/\s*[\u2014\u2013]\s*/g, ", ").replace(/,\s*,/g, ",").replace(/[ \t]{2,}/g, " ")
+        .replace(/\b(delve( into)?|leverage|elevate|seamless|robust|furthermore,?|moreover,?)\b/gi, "").replace(/[ \t]{2,}/g, " ").replace(/ ([,.!?])/g, "$1");
+      if (draft) return json({ model, source: "ai", draft: draft.slice(0, 3000) });
       tried.push(model + ": empty");
-    } catch (e) { tried.push(model + ": " + String((e && e.message) || e).slice(0, 120)); }
+    } catch (e) { tried.push(model + ": " + String((e && e.message) || e).slice(0, 160)); }
   }
-  return json({ message: "The AI couldn't draft this one", tried }, 502);
+  return json({ message: "AI models unavailable: " + tried.join(" | "), tried }, 502);
 }

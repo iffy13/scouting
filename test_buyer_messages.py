@@ -18,6 +18,7 @@ const cases = {
   capsule: {name:"Dev", post_title:"[Hiring] Steam capsule art, cozy style, launch next month", snippet:"budget $300"},
   seed: {name:"Glam", angle:"collection drops 26 Dec, static carousels only", niche:"aivideo"},
   plain: {name:"Sam", their_reply:"how much?"},
+  rit: {name:"RIT Dev", their_reply:"Hi, I'm a student at RIT studying computer and electrical engineering, finishing my game. I pushed the release date and I'm updating my Steam page. I need affordable characters, I'm working on both a 2D and 3D version of the game."},
 };
 const out = {};
 for (const [k,v] of Object.entries(cases)) out[k] = {ask: buyerAsk(v),
@@ -38,17 +39,25 @@ check("detailed uses profile only when given", "WhatsApp" in v["detailed"] and "
 c = out.get("capsule", {})
 check("hiring post capsule+budget", "capsule" in c.get("ask", {}).get("deliverable", "") and "300" in c["ask"]["budget"])
 check("seed angle hook", "collection drops" in out.get("seed", {}).get("short", ""))
+rit = out.get("rit", {})
+check("RIT game dev NOT vtuber", "VTuber" not in rit.get("ask", {}).get("deliverable", "VTuber") and "VTuber" not in rit.get("short", "VTuber") and "indie game characters" in rit["ask"]["deliverable"])
+check("RIT draft answers affordable/2D+3D/Steam", all(w in rit["short"] for w in ["affordable", "2D and 3D", "Steam"]))
+check("discord move in draft", "@iffy" in rit["short"] and "drop yours" in rit["short"])
+check("no autofill draft box", "draftFor(m, asks, order)}</textarea>" not in html and "esc(realisticDraft(l" not in html)
+check("draft preserved across refresh", "captureDrafts" in html and "restoreDrafts" in html and "DRAFT_STATE" in html)
+check("no em dash in fallback draft", "\u2014" not in rit["short"] and "—" not in rit["short"])
+check("scroll preserved on refresh", html.count("window.scrollTo(0, sy)") >= 2)
 check("plain reply invents nothing", "$" not in out.get("plain", {}).get("short", "$"))
 # dashboard wiring
 for name, needle in [("buyer panel", "buyerPanel(m)"), ("AI button", 'data-ai="1"'), ("tone buttons", 'data-tone="detailed"'),
                      ("copy button", 'data-copyqr="1"'), ("profile controls", 'id="prof-services"'), ("profile save", "h.profile ="),
-                     ("AI fallback", "realistic draft instead"), ("sheet draft", "sheet-draft"), ("opt-out guard", "DO_NOT_MESSAGE")]:
+                     ("AI fallback", "NOT AI — fallback template"), ("sheet draft", "sheet-draft"), ("opt-out guard", "DO_NOT_MESSAGE")]:
     check("dashboard: " + name, needle in html)
 for name, needle in [("default profile", "DEFAULT_PROFILE"), ("default contact Discord+WhatsApp", "Discord (Iffy Studio)"),
                      ("solution-first tone", "Solution-first"), ("saved profile wins", "saved[k]"),
                      ("default label", "default profile")]:
     check("dashboard: " + name, needle in html)
-check("AI route default profile", "Discord (Iffy Studio)" in ai and "Solution-first" in ai)
+check("AI route default profile", "@iffy" in ai and "Solution-first" in ai)
 check("AI route password-gated", "x-dash-pass" in ai and 'body.mode === "reply"' in ai)
 check("AI prompt guardrails", "Never invent a price" in ai and "DO_NOT_MESSAGE" in ai)
 check("stats buyer fields", '"angle"' in stats and '"post_title"' in stats and '"tier", "batch"' in stats)
