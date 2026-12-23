@@ -26,6 +26,7 @@ import digest
 import hq_state
 import mailbox_ledger
 import roblox_outreach as o
+import suppression
 
 MANUAL_DIR = os.getenv("MANUAL_SENDS_DIR", "manual_sends")
 MANUAL = os.path.join(MANUAL_DIR, "sent.json")
@@ -136,7 +137,7 @@ def main():
                 pass
             return 1
         print(f"first emails go from the mailbox you picked: {o.mask(chosen)}")
-    blocks = hq_state.blocked_sets(hq_state.load())
+    blocks = suppression.load_sets()
     today = o.today_key()   # the sending day runs on Lagos time
     try:   # a mailbox the bounce guard slowed today sends only a few here too
         resting = {b for b, d in json.load(open(os.path.join(o.STATE_DIR, "box_pause.json"))).items() if d == today and b != primary}
@@ -195,8 +196,11 @@ def main():
             status = "sent"          # sent here earlier, not merged into the sending run's copy yet
         if rec.get("followup"):
             status = "followed_up"
-        if hq_state.is_blocked(l.get("email"), *blocks) or l.get("no_followup"):
-            failed.append((name, "blocked in the dashboard"))
+        if suppression.is_suppressed(l.get("email"), blocks) or l.get("no_followup") or status in ("opted_out", "blocked"):
+            failed.append((name, "opted out / blocked (shared suppression)"))
+            continue
+        if status != "new" and (l.get("replied_at") or status == "replied"):
+            failed.append((name, "already replied: no follow-up"))
             continue
         if status == "new" and lid in others:
             failed.append((name, "already sent from the dashboard (another Send now)"))
