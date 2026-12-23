@@ -711,6 +711,12 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
 .batch-leads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .blead { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--panel-2); color: var(--mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .blead.sent { color: var(--good); } .blead.sending, .blead.queued { color: var(--warn); } .blead.failed, .blead.unknown { color: var(--bad); }
+.batch-bar.live i { background-image: linear-gradient(45deg, rgba(255,255,255,.35) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.35) 50%, rgba(255,255,255,.35) 75%, transparent 75%); background-size: 16px 16px; animation: batchslide 1s linear infinite; min-width: 4%; }
+@keyframes batchslide { to { background-position: 16px 0; } }
+.srows { margin-top: 10px; display: grid; gap: 4px; }
+.srow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; padding: 5px 8px; border-radius: 8px; background: var(--panel-2); }
+.srow .srow-nm { font-weight: 600; }
+.srow .sp { flex: 1; }
 
 /* nav/perf overhaul v1.2.0 */
 .card,.mail,.lrow{content-visibility:auto;contain-intrinsic-size:auto 120px}
@@ -3091,6 +3097,31 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     return { elapsedMin, etaMin: BATCH_ACTIVE.includes(batch && batch.state) ? left * 4 : 0,
       stale: BATCH_ACTIVE.includes(batch && batch.state) && isFinite(start) && (now || Date.now()) - start > batchStaleAfterMs(p.total) };
   }
+  // Queue position + ETA. Batches send serially (wait_turn in send_now.py), one
+  // email every 150-300s. runs = active send_lead runs, oldest first, {lids:[]}.
+  // Estimates only: the backend confirms a lead sent when its run/stats say so,
+  // it does not stream which lead is sending right now.
+  const GAP_AVG_MIN = 3.75, GAP_LO_MIN = 2.5, GAP_HI_MIN = 5;
+  function batchQueueInfo(batch, runs, sentSet) {
+    const mine = new Set(((batch && batch.leads) || []).map(l => l.lid));
+    const idx = (runs || []).findIndex(r => (r.lids || []).some(v => mine.has(v)));
+    if (idx < 0) return { known: false, position: 0, aheadBatches: 0, aheadLeads: 0 };
+    const aheadLeads = (runs || []).slice(0, idx)
+      .reduce((n, r) => n + (r.lids || []).filter(v => !(sentSet && sentSet.has(v))).length, 0);
+    return { known: true, position: idx + 1, aheadBatches: idx, aheadLeads };
+  }
+  function batchEta(batch, runs, sentSet) {
+    const p = batchProgress(batch), q = batchQueueInfo(batch, runs, sentSet);
+    const left = Math.max(0, p.total - p.done), total = q.aheadLeads + left;
+    return { ...q, left, etaMin: Math.ceil(total * GAP_AVG_MIN),
+      etaLo: Math.ceil(total * GAP_LO_MIN), etaHi: Math.ceil(total * GAP_HI_MIN) };
+  }
+  function leadEtaMin(batch, runs, sentSet, i) {
+    const q = batchQueueInfo(batch, runs, sentSet);
+    let before = q.aheadLeads;
+    for (let j = 0; j < i; j++) if (!["sent", "failed"].includes(batch.leads[j].status)) before++;
+    return Math.ceil((before + 1) * GAP_AVG_MIN);
+  }
   function sanitizeBatches(batches, now) {
     return (batches || []).filter(b => b && typeof b === "object").map(b => {
       b.leads = Array.isArray(b.leads) ? b.leads.filter(l => l && l.lid) : [];
@@ -3133,18 +3164,37 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     card.hidden = false;
     const active = SEND_BATCHES.filter(b => BATCH_ACTIVE.includes(b.state));
     const sb = $("send-badge"); if (sb) { sb.hidden = !active.length; sb.textContent = active.length; }
-    $("sending-sum").textContent = active.length ? `${active.length} batch${active.length > 1 ? "es" : ""} in progress` : SEND_BATCHES.length ? "all finished" : "";
+    const activeLeads = active.reduce((n, b) => n + batchEta(b, RECENT.runs, new Set(Object.keys(RECENT.sent))).left, 0);
+    const clearEta = active.length ? Math.max(...active.map(b => batchEta(b, RECENT.runs, new Set(Object.keys(RECENT.sent))).etaMin)) : 0;
+    $("sending-sum").textContent = active.length ? `${active.length} batch${active.length > 1 ? "es" : ""} in progress · ${activeLeads} lead${activeLeads === 1 ? "" : "s"} to go${clearEta ? ` · all clear in ~${clearEta} min` : ""}` : SEND_BATCHES.length ? "all finished" : "";
     $("sending-clear").hidden = !SEND_BATCHES.some(b => !BATCH_ACTIVE.includes(b.state));
     $("sending-batches").innerHTML = SEND_BATCHES.map(b => {
       const p = batchProgress(b), t = batchTiming(b), when = new Date(b.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       const open = BATCH_ACTIVE.includes(b.state) || b.state === "dispatch-failed" || b.state === "stale";
       const prog = p.total ? `${p.sent}/${p.total} sent · ${p.pct}%` : "empty batch";
-      const timing = BATCH_ACTIVE.includes(b.state) ? ` · ${t.elapsedMin} min elapsed${t.etaMin ? ` · ~${t.etaMin} min left` : ""}` : "";
+      const sentSet = new Set(Object.keys(RECENT.sent)), q = batchEta(b, RECENT.runs, sentSet);
+      const isActive = BATCH_ACTIVE.includes(b.state);
+      const queueLabel = !isActive ? "" : q.known
+        ? (q.aheadBatches ? `Queued behind ${q.aheadBatches} batch${q.aheadBatches > 1 ? "es" : ""} (${q.aheadLeads} leads ahead) · position ${q.position}` : "Sending now (front of queue)")
+        : "Waiting for its run to appear";
+      const timing = isActive ? ` · ${t.elapsedMin} min elapsed · ~${q.etaMin} min left (est. ${q.etaLo}–${q.etaHi})` : "";
+      const firstOpen = b.leads.findIndex(l => !["sent", "failed"].includes(l.status));
+      const originOf = l => l.origin || (() => { const s = LEAD_BY.get(l.lid) || {};
+        return s.source === "Muse quality batch" ? `✦ Muse${s.tier ? " · " + s.tier : ""}` : (s.source || "Scout"); })();
+      const leadRows = b.leads.map((l, i) => {
+        let st = l.status;
+        if (isActive && !["sent", "failed"].includes(st))
+          st = (q.known && !q.aheadBatches && i === firstOpen) ? "sending" : "queued";
+        const eta = isActive && st === "queued" ? ` · ~${leadEtaMin(b, RECENT.runs, sentSet, i)} min` : "";
+        return `<div class="srow"><span class="srow-nm">${esc(l.name || l.lid)}</span><span class="muted">${esc(originOf(l))}${l.niche ? " · " + esc(NICHE_LABEL[l.niche] || l.niche) : ""}</span><span class="sp"></span><span class="muted">${b.box ? esc(b.box) + "@" : "best mailbox"}</span><span class="blead ${esc(st)}">${esc(BLEAD_LABEL[st] || st)}${eta}</span></div>`;
+      }).join("");
       return `<details class="batch" ${open ? "open" : ""}><summary><div class="batch-head">
         <b>${esc(BATCH_LABEL[b.state] || b.state)} · ${prog}</b>
         <span class="muted">${esc(when)}${timing}${b.box ? ` · from ${esc(b.box)}@` : " · best mailbox"}</span></div>
-        <div class="batch-bar"><i style="width:${p.pct}%"></i></div></summary>
-        <div class="batch-leads">${b.leads.map(l => `<span class="blead ${esc(l.status)}" title="${esc(BLEAD_LABEL[l.status] || l.status)}">${esc(l.name || l.lid)} · ${esc(BLEAD_LABEL[l.status] || l.status)}</span>`).join("")}</div>
+        ${queueLabel ? `<div class="muted" style="margin-top:4px">${esc(queueLabel)}</div>` : ""}
+        <div class="batch-bar${isActive ? " live" : ""}"><i style="width:${p.pct}%"></i></div></summary>
+        <div class="srows">${leadRows}</div>
+        ${isActive ? `<p class="hint">One email every 2.5–5 minutes, batches one after another, so it never looks like a blast. Times are estimates; a lead shows sent only once confirmed.</p>` : ""}
         ${b.state === "dispatch-failed" ? `<p class="hint">The send never started${b.error ? ": " + esc(b.error) : ""}. Retry, or dismiss to put these leads back in the list.</p>` : ""}
         ${b.state === "failed" ? `<p class="hint">The run finished with problems, so unconfirmed leads may or may not have been emailed. Telegram lists which and why; dismissing puts them back in the list.</p>` : ""}
         ${b.state === "stale" ? `<p class="hint">${esc(b.error || "This batch ran far longer than sending takes and no live run matches it, so it is no longer being tracked as sending. Unconfirmed leads may or may not have been emailed — check Telegram/Inbox before retrying, or dismiss to put them back in the list.")}</p>` : ""}
@@ -3180,7 +3230,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   /* ---------- send now (Leads) ---------- */
   // Emails sent with Send now reach the dashboard data only after the next sending run, so read recent Send now runs from
   // GitHub and mark those leads as emailed straight away (no second Send for someone already emailed).
-  let RECENT = { at: 0, sent: {}, busy: new Set(), failed: new Set() };
+  let RECENT = { at: 0, sent: {}, busy: new Set(), failed: new Set(), runs: [] };
   function applyRecentSends() {
     Object.entries(RECENT.sent).forEach(([lid, at]) => {
       const l = LEAD_BY.get(lid); if (!l) return;
@@ -3199,23 +3249,23 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     try {
       const r = await gh(`/actions/workflows/send_lead.yml/runs?per_page=100`);
       const runs = ((await r.json()).workflow_runs || []).filter(x => Date.now() - new Date(x.created_at) < 14 * 864e5).reverse();
-      const sent = {}, busy = new Set(), failed = new Set();
+      const sent = {}, busy = new Set(), failed = new Set(), activeRuns = [];
       runs.forEach(x => {
         const m = /^Send now:\s*([0-9a-f,\s]+)/i.exec(x.display_title || ""); if (!m) return;
         const lids = m[1].split(",").map(v => v.trim()).filter(Boolean);
-        if (x.status !== "completed") lids.forEach(v => busy.add(v));
+        if (x.status !== "completed") { lids.forEach(v => busy.add(v)); activeRuns.push({ id: x.id, created_at: x.created_at, lids }); }
         else if (x.conclusion === "success") lids.forEach(v => { sent[v] = x.created_at; });
         else lids.forEach(v => { if (!sent[v]) failed.add(v); });
       });
       RECENT.busy.forEach(v => { if (!busy.has(v) && SENDING[v] === "run") SENDING[v] = sent[v] ? "done" : "fail"; });
-      RECENT = { at: RECENT.at, sent, busy, failed };
+      RECENT = { at: RECENT.at, sent, busy, failed, runs: activeRuns };
       applyRecentSends(); drawUpcoming(); drawLeadSearch(); paintPicked();
       if (busy.size || SEND_BATCHES.some(b => BATCH_ACTIVE.includes(b.state))) setTimeout(refreshRecentSends, 61e3);
     } catch (e) {}
   }
   const SENDING = {};   // lid -> "start" | "run" | "done" | "fail"
   syncSendingFromBatches();
-  setInterval(() => { if (SEND_BATCHES.some(b => BATCH_ACTIVE.includes(b.state))) { SEND_BATCHES.forEach(b => reconcileBatch(b, {}, RECENT.sent, RECENT.busy, Date.now(), RECENT.failed)); saveBatches(); renderSending(); refreshRecentSends(); } }, 30e3);
+  setInterval(() => { if (SEND_BATCHES.some(b => BATCH_ACTIVE.includes(b.state))) { SEND_BATCHES.forEach(b => reconcileBatch(b, {}, RECENT.sent, RECENT.busy, Date.now(), RECENT.failed)); saveBatches(); renderSending(); refreshRecentSends(); } }, 15e3);
   const canSend = l => l && !activeBatchLids(SEND_BATCHES).has(l.lid) && !isBlocked(l.email) && (l.status === "new" || (l.status === "sent" && l.sent && Date.now() - new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) > 864e5));
   const WAIT_AHEAD = {};
   const sendLabel = (lid, l) => SENDING[lid] === "wait" ? `Waiting (${WAIT_AHEAD[lid] || 1} ahead)` : ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
@@ -3228,7 +3278,9 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     const mark = st => lids.forEach(x => { SENDING[x] = st; paintSend(x); });
     const batch = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: new Date().toISOString(),
       box: box || "", state: "dispatching",
-      leads: lids.map(x => ({ lid: x, name: (LEAD_BY.get(x) || {}).name || (LEAD_BY.get(x) || {}).email || x, status: "queued" })) };
+      leads: lids.map(x => { const s = LEAD_BY.get(x) || {};
+        return { lid: x, name: s.name || s.email || x, status: "queued", niche: s.niche || "",
+          origin: s.source === "Muse quality batch" ? `✦ Muse${s.tier ? " · " + s.tier : ""}` : (s.source || "Scout") }; }) };
     SEND_BATCHES.unshift(batch); saveBatches();
     lids.forEach(x => PICKED.delete(x)); paintPicked();
     mark("start"); renderSending(); drawUpcoming(); drawLeadSearch();
@@ -3518,7 +3570,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.5.1";
+  const APP_VERSION = "1.6.0";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -4541,7 +4593,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.5.1</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.6.0</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>

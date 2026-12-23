@@ -4,6 +4,14 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.0 — 2026-12-24
+- Sending progress tracking: each batch shows queue position (queued behind
+  N batches, leads ahead), ETA range from the 2.5-5 min email spacing, and a
+  per-lead row (recipient, source origin, mailbox, queued/sending/sent/failed,
+  per-lead ETA). Progress bar animates while a batch is live and the header
+  totals leads to go / time to clear. Estimates are labelled as such; a lead
+  shows sent only once confirmed (no per-lead live backend status exists).
+
 ## 1.5.1 — 2026-12-24
 - Inbox: a buyer who says not interested / don't mail again is marked Lost
   and suppressed automatically, no manual marking. Replies show unread
