@@ -42,7 +42,7 @@ check("seed angle hook", "collection drops" in out.get("seed", {}).get("short", 
 rit = out.get("rit", {})
 check("RIT game dev NOT vtuber", "VTuber" not in rit.get("ask", {}).get("deliverable", "VTuber") and "VTuber" not in rit.get("short", "VTuber") and "indie game characters" in rit["ask"]["deliverable"])
 check("RIT draft answers affordable/2D+3D/Steam", all(w in rit["short"] for w in ["affordable", "2D and 3D", "Steam"]))
-check("discord move in draft", "@iffy" in rit["short"] and "drop yours" in rit["short"])
+check("discord move in draft", "@iffy_studio" in rit["short"] and "drop yours" in rit["short"])
 check("no autofill draft box", "draftFor(m, asks, order)}</textarea>" not in html and "esc(realisticDraft(l" not in html)
 check("draft preserved across refresh", "captureDrafts" in html and "restoreDrafts" in html and "DRAFT_STATE" in html)
 check("no em dash in fallback draft", "\u2014" not in rit["short"] and "—" not in rit["short"])
@@ -53,11 +53,16 @@ for name, needle in [("buyer panel", "buyerPanel(m)"), ("AI button", 'data-ai="1
                      ("copy button", 'data-copyqr="1"'), ("profile controls", 'id="prof-services"'), ("profile save", "h.profile ="),
                      ("AI fallback", "NOT AI — fallback template"), ("sheet draft", "sheet-draft"), ("opt-out guard", "DO_NOT_MESSAGE")]:
     check("dashboard: " + name, needle in html)
-for name, needle in [("default profile", "DEFAULT_PROFILE"), ("default contact Discord+WhatsApp", "Discord (Iffy Studio)"),
+for name, needle in [("default profile", "DEFAULT_PROFILE"), ("default contact Discord+WhatsApp", "Discord (@iffy_studio)"),
                      ("solution-first tone", "Solution-first"), ("saved profile wins", "saved[k]"),
                      ("default label", "default profile")]:
     check("dashboard: " + name, needle in html)
-check("AI route default profile", "@iffy" in ai and "Solution-first" in ai)
+check("AI route default profile", "@iffy_studio" in ai and "Solution-first" in ai)
+bare = re.compile(r"@iffy(?!\w)")
+site_pages = "".join(p.read_text() for p in sorted((ROOT / "site").glob("*.html")))
+check("no bare @iffy anywhere (handle is @iffy_studio)",
+      not bare.search(html) and not bare.search(ai) and not bare.search(site_pages)
+      and "@iffy_studio" in site_pages)
 check("AI route password-gated", "x-dash-pass" in ai and 'body.mode === "reply"' in ai)
 check("AI prompt guardrails", "Never invent a price" in ai and "DO_NOT_MESSAGE" in ai)
 check("stats buyer fields", '"angle"' in stats and '"post_title"' in stats and '"tier", "batch"' in stats)

@@ -172,7 +172,7 @@ PAGE = """<!doctype html>
       <div class="mail">
         <code id="addr">samuel@iffystudio.site</code>
         <button class="btn small" id="copy" type="button">Copy email</button>
-        <span class="dc">Discord <code data-discord>@iffy</code></span>
+        <span class="dc">Discord <code data-discord>@iffy_studio</code></span>
       </div>
       <p class="small-note" id="copyNote" role="status">Quotes in USD.</p>
     </div>
