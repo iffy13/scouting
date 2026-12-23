@@ -54,10 +54,10 @@ for name, needle in [("buyer panel", "buyerPanel(m)"), ("AI button", 'data-ai="1
                      ("AI fallback", "NOT AI — fallback template"), ("sheet draft", "sheet-draft"), ("opt-out guard", "DO_NOT_MESSAGE")]:
     check("dashboard: " + name, needle in html)
 for name, needle in [("default profile", "DEFAULT_PROFILE"), ("default contact Discord+WhatsApp", "Discord (@iffy_studio)"),
-                     ("solution-first tone", "Solution-first"), ("saved profile wins", "saved[k]"),
+                     ("offer tone, no presumption", "Offer, don't presume"), ("saved profile wins", "saved[k]"),
                      ("default label", "default profile")]:
     check("dashboard: " + name, needle in html)
-check("AI route default profile", "@iffy_studio" in ai and "Solution-first" in ai)
+check("AI route default profile", "@iffy_studio" in ai and "Offer, don't presume" in ai and "60-75 words" in ai)
 bare = re.compile(r"@iffy(?!\w)")
 site_pages = "".join(p.read_text() for p in sorted((ROOT / "site").glob("*.html")))
 check("no bare @iffy anywhere (handle is @iffy_studio)",

@@ -177,16 +177,16 @@ def contact_line(c, page=""):
 
 OFFER = {
     "minis": "My team and I sculpt tabletop miniatures and 3D-print-ready STLs (heroes, monsters, bases), supported and tested for resin.",
-    "product": "My team and I make photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
-    "vtuber": "My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio, plus mascots and emotes.",
-    "characters": "My team and I make game-ready 3D characters: modelled, textured and rigged for Unity, Unreal and Roblox, plus their animations.",
+    "product": "I offer photoreal 3D product renders and short product animations, so new products and colourways don't need a photo shoot.",
+    "vtuber": "I offer 3D VTuber models, rigged and ready for VSeeFace and VTube Studio, plus mascots and emotes.",
+    "characters": "I offer game-ready 3D characters: modelled, textured and rigged for Unity, Unreal and Roblox, plus their animations.",
     "aivideo": "We make AI video for {category}: UGC-style creator ads, product spots and short cinematic or animated stories, without a film shoot.",
 }
 ASK = {
     "minis": "Are you commissioning sculpts for your next release?",
     "product": "Would renders be useful for your next launch or for the products you haven't shot yet?",
-    "vtuber": "Is a 3D model or a model refresh on your list?",
-    "characters": "Are you looking for help with characters for your current game?",
+    "vtuber": "Would a model, refresh, mascot or emotes help your channel?",
+    "characters": "Would character help be useful for your current game?",
     "aivideo": "Would a few video ads be useful for your next campaign?",
 }
 
@@ -201,33 +201,33 @@ AIV_FOR = {"drinks": "drinks brands", "food": "food brands", "beauty": "beauty b
 
 # What we offer and ask, per kind of business (products get UGC ads and spots; authors get trailers, and so on)
 AIV_OFFER = {   # plain, personal wording: no ad-speak ("stop the scroll", "UGC", "cinematic"), which pushes email into Promotions
-    "book": ("My team and I make short video trailers for books, using AI, for authors to share on social and their book page.",
-             "Is a trailer something you've thought about for your next release? You can see some of our recent work in the link below."),
-    "music": ("My team and I make music videos and visualizers for independent artists, using AI, without a video shoot.",
-              "Is a video planned for your next single? You can see some of our recent work in the link below."),
-    "restaurant": ("My team and I make short videos for restaurants with AI: dishes, specials and the feel of the place.",
-                   "Would short videos be useful for your page? Our recent work is in the portfolio link below."),
-    "real estate": ("My team and I turn listing photos into short tour-style videos, using AI.",
-                    "Would listing videos be useful for you? You can see some of our recent work in the link below."),
-    "app": ("My team and I make short promo videos for apps, using AI.",
-            "Is a promo video on your list for the app? Our recent work is in the portfolio link below."),
-    "software": ("My team and I make short launch and explainer videos for software, using AI.",
-                 "Is a launch video planned? You can see some of our recent work in the link below."),
-    "event": ("My team and I make short teaser and announcement videos for events, using AI.",
-              "Would a teaser be useful for the next one? Our recent work is in the portfolio link below."),
-    "course": ("My team and I make short promo videos for courses and coaching programs, using AI.",
-               "Would a video help your next launch? You can see some of our recent work in the link below."),
-    "fitness": ("My team and I make short videos for coaches and gyms, using AI.",
-                "Would a few short videos be useful? Our recent work is in the portfolio link below."),
-    "podcast": ("My team and I make short video clips and trailers for podcasts, using AI.",
-                "Would short clips be useful for the show? You can see some of our recent work in the link below."),
-    "channel": ("My team and I make AI visuals for faceless YouTube channels: b-roll, animated scenes and Shorts, so you can keep posting every day without filming.",
-                "Would extra visuals or Shorts help your daily uploads? You can see some of our recent work in the link below."),
-    "hotel": ("My team and I make short videos for hotels, using AI, from the photos you already have.",
-              "Would a few short videos be useful? Our recent work is in the portfolio link below."),
+    "book": ("I offer short video trailers for books, using AI, for authors to share on social and their book page.",
+             "Is a trailer something you've thought about for your next release?"),
+    "music": ("I offer music videos and visualizers for independent artists, using AI, without a video shoot.",
+              "Is a video planned for your next single?"),
+    "restaurant": ("I offer short videos for restaurants with AI: dishes, specials and the feel of the place.",
+                   "Would short videos be useful for your page?"),
+    "real estate": ("I offer short tour-style videos from listing photos, using AI.",
+                    "Would listing videos be useful for you?"),
+    "app": ("I offer short promo videos for apps, using AI.",
+            "Is a promo video on your list for the app?"),
+    "software": ("I offer short launch and explainer videos for software, using AI.",
+                 "Is a launch video planned?"),
+    "event": ("I offer short teaser and announcement videos for events, using AI.",
+              "Would a teaser be useful for the next one?"),
+    "course": ("I offer short promo videos for courses and coaching programs, using AI.",
+               "Would a video help your next launch?"),
+    "fitness": ("I offer short videos for coaches and gyms, using AI.",
+                "Would a few short videos be useful?"),
+    "podcast": ("I offer short video clips and trailers for podcasts, using AI.",
+                "Would short clips be useful for the show?"),
+    "channel": ("I offer AI visuals for faceless YouTube channels: b-roll, scenes and Shorts.",
+                "Would extra visuals or Shorts help your daily uploads?"),
+    "hotel": ("I offer short videos for hotels, using AI, from the photos you already have.",
+              "Would a few short videos be useful?"),
 }
-AIV_DEFAULT = ("My team and I make short product videos for {what}, using AI, without a film shoot.",
-               "Are videos for your products something you're planning? You can see some of our recent work in the link below.")
+AIV_DEFAULT = ("I offer short product videos for {what}, using AI, without a film shoot.",
+               "Are videos for your products something you're planning?")
 
 # What a business's name or address must show before the email names its line of work. The category comes from the search
 # that found the page, and a search can return a page of another kind (a Christmas market for an author search).

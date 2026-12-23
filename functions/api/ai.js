@@ -80,9 +80,9 @@ async function replyDraft(env, body) {
   const DEF = { studio: "Iffy Studio",
     services: "Samuel, founder of Iffy Studio: 3D VTuber characters (model + rig, ready to stream) first, 3D game characters/assets, indie capsule art and trailers, photoreal 3D product renders, short AI product/event videos, thumbnails/edits, AI agents, automation, websites/stores.",
     contact: "Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. WhatsApp works too if you prefer. Samples: portfolio.iffystudio.site",
-    tone: "Solution-first: bring a fix for the issue they're currently facing, never sound like I just want their money and to disappear. Friendly, direct, confident, short sentences. Their problem first, my work second, price last. No hype, no pressure, one clear question at the end.",
+    tone: "Offer, don't presume: say what I offer and ask if it would help, never tell them they need it or are looking for it unless they said so. No pressure, nothing pressed against their neck. Friendly, direct, short sentences, price last, one clear question.",
     quote: "Fixed quote before we start, full price upfront, no surprises; timeline confirmed honestly before payment.",
-    notes: "Mirror the buyer's ask; sign off Samuel \u00b7 Iffy Studio; under ~90 words, one link, one question." };
+    notes: "Mirror the buyer's ask; sign off Samuel \u00b7 Iffy Studio; first message 60-75 words max, one link, one question." };
   const me = {}; for (const k of Object.keys(DEF)) me[k] = clip(given[k], 900) ? given[k] : DEF[k];
   if (given.prices) me.prices = given.prices;
   const ask = clip(b.ask, 1500);
@@ -106,14 +106,14 @@ async function replyDraft(env, body) {
     facts.length ? facts.join("\n") : "- (no extracted facts; use BUYER SAID below)",
     "BUYER SAID: " + (ask || "(nothing yet — this is a first outreach based on the facts above)"),
     "Name: " + clip(b.name, 80) + " | samples link: " + clip(b.samples, 200),
-    "Structure: " + vary + " Solution-first: fix their current issue, never sound like grabbing money. Price last.",
+    "Structure: " + vary + " Offer, don't presume: offer the work and ask if it would help. Never claim they need it, are looking for it, or that it will enhance anything, unless the buyer said so themselves. No pressure. Price last.",
     "Classification: VTuber/streaming ONLY if buyer mentions vtuber/streaming/VTube Studio. Game/Steam/2D+3D characters = indie game characters, never VTuber.",
     "First response MUST include near the end: Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. WhatsApp as secondary.",
     "Write like a human texting: NO em dashes, single spaces, plain words. Banned: delve, leverage, landscape, elevate, seamless, robust, furthermore, moreover, in today's, game-changer, unlock, journey.",
     "Banned generic lines: 'I came across your project', 'I would love to help', 'hope you're well', 'don't hesitate', 'looking forward to hearing from you'.",
     "Never invent a price, deadline, budget, discount or promise beyond BUYER FACTS/PROFILE. If no price given, ask one easy next-step question.",
     "If the buyer opted out or said not interested, output exactly: DO_NOT_MESSAGE",
-    "Plain text, warm and direct, sign off Samuel \u00b7 Iffy Studio. Tone: " + tone + ".",
+    "Plain text, warm and direct, sign off Samuel \u00b7 Iffy Studio. First message: 60-75 words maximum, short. Tone: " + tone + ".",
     "PROFILE: " + clip(JSON.stringify(me), 1600),
   ].join("\n");
   const tried = [];
@@ -121,7 +121,8 @@ async function replyDraft(env, body) {
     try {
       const out = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: 500, temperature: 0.7 });
       const draft = text(out).trim().replace(/\s*[\u2014\u2013]\s*/g, ", ").replace(/,\s*,/g, ",").replace(/[ \t]{2,}/g, " ")
-        .replace(/\b(delve( into)?|leverage|elevate|seamless|robust|furthermore,?|moreover,?)\b/gi, "").replace(/[ \t]{2,}/g, " ").replace(/ ([,.!?])/g, "$1");
+        .replace(/\b(delve( into)?|leverage|elevate|seamless|robust|furthermore,?|moreover,?)\b/gi, "")
+        .replace(/you (are|'re) looking for/gi, "I offer").replace(/\byou need\b/gi, "would it help to have").replace(/[ \t]{2,}/g, " ").replace(/ ([,.!?])/g, "$1");
       if (draft) return json({ model, source: "ai", draft: draft.slice(0, 3000) });
       tried.push(model + ": empty");
     } catch (e) { tried.push(model + ": " + String((e && e.message) || e).slice(0, 160)); }

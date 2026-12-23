@@ -2233,9 +2233,9 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   const DEFAULT_PROFILE = {
     services: "I'm Samuel, founder of Iffy Studio. I build 3D VTuber characters (model + rig, ready to stream), 3D game characters and assets, capsule art and trailers for indie games, photoreal 3D product renders, short AI product/event videos, thumbnails and video edits for gaming creators, plus AI agents, automation, and websites/stores. Characters first \u2014 that's where I do my best work.",
     contact: "Reach me on Discord (@iffy_studio) \u2014 and if you have WhatsApp, we can chat there, it's faster for sharing files and updates. Samples: portfolio.iffystudio.site",
-    tone: "Solution-first: bring a fix for the issue they're currently facing, never sound like I just want their money and to disappear. Friendly, direct, confident, short sentences. Their problem first, my work second, price last. No hype, no pressure, one clear question at the end.",
+    tone: "Offer, don't presume: say what I offer and ask if it would help, never tell them they need it unless they said so. No pressure. Friendly, direct, short sentences, price last, one clear question.",
     quote: "Fixed quote before we start \u2014 you know the full price upfront, no surprises. First samples fast; I confirm timeline honestly before taking payment.",
-    notes: "Mirror what the buyer asked for. Never invent a price, deadline or budget they didn't state; prices only from my price list. VTuber: model/outfit/rig angle, characters page. Indie games: capsule/trailer angle. Product brands: renders angle. AI video: short launch/product video angle. Sign off: Samuel \u00b7 Iffy Studio. Under ~90 words, one link, one question."
+    notes: "Mirror what the buyer asked for. Never invent a price, deadline or budget they didn't state; prices only from my price list. VTuber: model/outfit/rig angle, characters page. Indie games: capsule/trailer angle. Product brands: renders angle. AI video: short launch/product video angle. Sign off: Samuel \u00b7 Iffy Studio. First message 60-75 words max, one link, one question."
   };
   const profileCfg = () => { const saved = HQ.profile || {}, out = {};
     for (const k of Object.keys(DEFAULT_PROFILE)) out[k] = (saved[k] || "").trim() ? saved[k] : DEFAULT_PROFILE[k];
@@ -2343,14 +2343,15 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     const a = buyerAsk(m), tone = opts.tone === "detailed" ? "detailed" : "short";
     const first = (String(m.name || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim().split(/\s+/)[0]) || "there";
     const want = [a.qty, a.deliverable].filter(Boolean).join(" ") || a.deliverable;
+    // Offer, don't presume: only mirror a need the buyer stated themselves.
     const hook = m.their_reply ? (want ? `Thanks for the detail, ${want}${a.style ? ` in a ${a.style} style` : ""}${a.platform ? ` for ${a.platform}` : ""}, got it.`
         : "Thanks for getting back to me.")
-      : (m.angle ? `Saw ${String(m.angle).replace(/\.$/, "").toLowerCase()}, that's exactly the kind of thing I build.`
-        : want ? `Saw you're looking for ${want}${a.platform ? ` for ${a.platform}` : ""}.` : "Came across your project and thought I could help.");
+      : (m.angle ? `Saw ${String(m.angle).replace(/\.$/, "").toLowerCase()}. I offer ${want || "3D characters, models and refreshes"}${a.platform ? ` for ${a.platform}` : ""}, would any of that help?`
+        : want ? `I offer ${want}${a.platform ? ` for ${a.platform}` : ""}. Would that help?` : "Came across your project. I offer 3D characters, models and refreshes, would any of that help?");
     const lines = [`Hi ${first},`, "", hook];
     if (a.signals && a.signals.both2d3d) lines.push("For both the 2D and 3D versions, I'd design the characters once so they match across both, that keeps it consistent and cheaper than doing them separately.");
     if (a.signals && a.signals.affordable) lines.push(`On keeping it affordable${a.signals.student ? " as a student" : ""}: I can scope a smaller starter set first, fixed quote upfront, so you know the full cost before committing.`);
-    if (a.signals && a.signals.releasePressure) lines.push("With the release pushed and the Steam page being updated, characters that read well in screenshots and capsule art will help the page convert.");
+    if (a.signals && a.signals.releasePressure) lines.push("With the release pushed and Steam being updated, would characters that read well in screenshots help?");
     if (a.budget) lines.push(`On your ${a.budget.replace(/^budget\s*/i, "budget of ")}, I can scope it to fit and confirm exactly what's included before you commit.`);
     if (a.deadline) lines.push(`For ${a.deadline.replace(/^(by|before)\s+/i, "your $1 ")}: tell me the must-haves and I'll confirm the timeline honestly before we start.`);
     if (tone === "detailed") {
@@ -2360,7 +2361,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     } else if (opts.samples) lines.push(`Recent work: ${opts.samples}`);
     if (opts.quote) lines.push(opts.quote.replace(/\.$/, "") + ".");
     if (opts.priceLine) lines.push(opts.priceLine);
-    lines.push(a.budget || a.deadline ? "Want me to lock in a fixed quote from here?" : "Want a fixed quote? Send any references you have and your deadline, and I'll price it exactly.");
+    lines.push(a.budget || a.deadline ? "Want a fixed quote from here? No pressure either way." : "Want a fixed quote? References and a deadline are enough, no pressure either way.");
     lines.push("Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. WhatsApp works too if you prefer.");
     lines.push("", "Samuel · Iffy Studio");
     return lines.join("\n");
@@ -4506,7 +4507,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.4.1</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.5.0</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>

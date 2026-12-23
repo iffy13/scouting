@@ -9,7 +9,7 @@ What it does each run:
   4. Tells you on Telegram what was sent.
 
 Deliverability rules built in (they are why it is plain and short on purpose):
-  plain text only, no links, no images, no tracking, no attachments, no sales words, 50 to 110 words, a real
+  plain text only, no links, no images, no tracking, no attachments, no sales words, under 75 words, a real
   question at the end, a different subject and wording for every lead, a low daily volume, human gaps, one follow up
   at most, and a plain opt out sentence. Nobody is emailed twice from the start.
 
@@ -167,86 +167,71 @@ GREETINGS = {
 }
 GREETINGS["SERVER"] = ["Hi {name} team,", "Hey {name} team,", "Hi there,", "Hey,"]
 CONTEXT = {
-    "STUDIO": ["I came across {name} while looking for small studios building on Roblox.",
-               "I found {name} while going through Roblox studios that are still growing.",
-               "Ran into {name} while looking at teams making Roblox games.",
-               "I was looking at independent Roblox studios this week and {name} came up."],
-    "AGENCY": ["I saw that {name} works on Roblox projects for brands.",
-               "I came across {name} while looking at teams that build Roblox experiences for clients.",
-               "Found {name} while looking into who builds branded Roblox games."],
+    "STUDIO": ["I came across {name} while looking at small Roblox studios.",
+               "Found {name} while going through growing Roblox studios.",
+               "Ran into {name} while looking at Roblox game teams."],
+    "AGENCY": ["I saw {name} builds Roblox projects for brands.",
+               "Came across {name} while looking at Roblox client teams.",
+               "Found {name} while looking into branded Roblox games."],
     "UGC": ["I came across {name} while looking at Roblox UGC creators.",
-            "Ran into {name} while looking at who is making Roblox items right now.",
-            "I found {name} while going through Roblox UGC shops."],
+            "Ran into {name} while looking at new Roblox items.",
+            "Found {name} while going through Roblox UGC shops."],
     "EDU": ["I came across {name} while looking at Roblox coding classes.",
-            "I found {name} while looking into places that teach kids to build on Roblox.",
-            "Ran into {name} while looking at Roblox game design courses."],
+            "Found {name} while looking into Roblox classes for kids."],
     "YT": ["I came across your channel while looking at smaller Roblox creators.",
-           "Found your channel while looking through Roblox creators who upload regularly.",
-           "Your channel came up while I was looking at Roblox YouTubers who are growing.",
-           "I ran into your channel while looking for Roblox creators to work with."],
+           "Found your channel while looking through Roblox creators.",
+           "Your channel came up while I was looking at growing Roblox channels."],
     "CREATOR": ["I came across your page while looking at Roblox creators.",
-                "Found you while looking through Roblox creators online.",
-                "Your page came up while I was looking for Roblox creators to work with."],
+                "Found you while looking through Roblox creators online."],
 }
-CONTEXT["SERVER"] = ["I came across {name} while looking at Minecraft servers that are still growing.",
-                     "Found {name} while going through smaller Minecraft networks.",
-                     "Ran into {name} while looking at Minecraft servers this week."]
+CONTEXT["SERVER"] = ["I came across {name} while looking at growing Minecraft servers.",
+                     "Found {name} while going through smaller Minecraft networks."]
+# Offer, don't presume (Samuel, 2026-12-24): say what I offer, then ask if it would help.
+# Never tell a cold lead they need it or are looking for it.
 WHO_I_AM = {
-    "STUDIO": ["My team and I build Roblox games: Luau scripting, game systems, maps and UI, plus animation when it's needed.",
-               "I run a small Roblox development team. We script game systems, build maps and UI, and take on whole updates.",
-               "My team and I do Roblox development, from single systems (combat, data saving, shops) to complete games."],
-    "AGENCY": ["My team and I build Roblox games and Fortnite UEFN islands, and we often work as the outside dev team when an agency is busy.",
-               "I run a small development team for Roblox and UEFN: scripting, game systems, maps and UI for client projects.",
-               "My team and I do Roblox and UEFN development, usually as extra hands for teams with client deadlines."],
-    "UGC": ["I make short showcase clips and thumbnails for Roblox items, the kind that work on TikTok and the item page.",
-            "I do Roblox animation and short item showcase videos.",
-            "I make Roblox item thumbnails and short animated showcases."],
-    "EDU": ["I make Roblox animations and short promo videos.",
-            "I do Roblox animation and short videos, the kind used to show what students build.",
-            "I make short animated Roblox clips and promo videos."],
-    "YT": ["I edit Roblox videos and make thumbnails and short animated intros.",
-           "I do editing and thumbnails for Roblox channels, plus some Roblox animation.",
-           "I edit Roblox videos and make thumbnails, mostly for channels around your size."],
-    "CREATOR": ["I edit Roblox videos and make thumbnails and short animations.",
-                "I do Roblox animation, editing and thumbnails.",
-                "I make Roblox animations and edit videos."],
+    "STUDIO": ["I offer Roblox development: Luau scripting, game systems, maps and UI.",
+               "My team and I offer Roblox scripting, maps, UI and whole updates.",
+               "I offer Roblox development, from single systems to complete games."],
+    "AGENCY": ["I offer Roblox and UEFN development as an outside dev team.",
+               "My team and I offer scripting, game systems, maps and UI for client projects.",
+               "I offer Roblox and UEFN development, usually as extra hands."],
+    "UGC": ["I offer short showcase clips and thumbnails for Roblox items.",
+            "I offer Roblox animation and short item showcase videos.",
+            "I offer Roblox item thumbnails and animated showcases."],
+    "EDU": ["I offer Roblox animations and short promo videos.",
+            "I offer short videos showing what students build."],
+    "YT": ["I offer video editing, thumbnails and short animated intros.",
+           "I offer editing and thumbnails for Roblox channels.",
+           "I offer Roblox video editing and thumbnails."],
+    "CREATOR": ["I offer video editing, thumbnails and short animations.",
+                "I offer Roblox animation, editing and thumbnails."],
 }
-WHO_I_AM["SERVER"] = ["I make Minecraft server trailers and short promo clips, the kind that work on server lists, TikTok and Shorts.",
-                      "I do Minecraft cinematics and server trailers, plus thumbnails and banners for listings.",
-                      "I edit Minecraft trailers and make short animated promos for servers."]
+WHO_I_AM["SERVER"] = ["I offer Minecraft server trailers and short promo clips.",
+                      "I offer Minecraft cinematics, trailers, thumbnails and banners."]
 QUESTION = {
-    "STUDIO": ["Is there anything on the dev side slowing down your next update?",
-               "Do you ever bring in outside scripters or builders when the team is stretched?",
-               "Would it help to have a dev team on call for systems or whole updates?",
-               "What's the next big thing you're building, and is anything short on hands?"],
-    "AGENCY": ["Do you ever bring in an outside dev team when client projects stack up?",
-               "Is development something you keep in house, or do you sometimes hand projects off?",
-               "Would it be useful to have Roblox and UEFN developers you can call on for busy weeks?"],
-    "UGC": ["How are you promoting new items at the moment?",
-            "Do you make your own showcase clips, or is that something you'd hand off?",
-            "Would short showcase clips be useful for your next drop?"],
-    "EDU": ["Do you have videos showing what students make, or is that something you'd want?",
-            "How do you usually show parents what the class looks like?",
-            "Would short animated clips be useful for promoting your next session?"],
-    "YT": ["Are you editing everything yourself right now?",
-           "Do you make your own thumbnails, or is that something you'd hand off?",
-           "What takes you the longest when you put a video together?",
-           "Would it help to get some time back on editing?"],
-    "CREATOR": ["Are you doing all your editing yourself?",
-                "What takes you the longest at the moment, editing or thumbnails?",
-                "Would it help to have someone handle the editing side?"],
+    "STUDIO": ["Would extra hands help on your next update?",
+               "Do you ever bring in outside scripters or builders?",
+               "Would a dev team on call be useful?"],
+    "AGENCY": ["Do you ever bring in an outside dev team?",
+               "Would extra Roblox and UEFN hands help in busy weeks?"],
+    "UGC": ["Would short showcase clips help your next drop?",
+            "Is that something you'd hand off, or do you make your own?"],
+    "EDU": ["Would short clips help show parents the class?",
+            "Is video something you'd want for the next session?"],
+    "YT": ["Would editing help give you time back?",
+           "Do you make your own thumbnails, or hand that off?",
+           "What takes you longest on a video?"],
+    "CREATOR": ["Would it help to hand off the editing?",
+                "What takes you longest, editing or thumbnails?"],
 }
-QUESTION["SERVER"] = ["Do you have a trailer for the server yet, or is that still on the list?",
-                      "How are you getting new players at the moment?",
-                      "Who handles your trailers and promo videos right now?",
-                      "Would a short trailer help for your next season or update?"]
-SAMPLE = ["If it's useful I can send a couple of examples.", "Happy to send a few examples if you want to see my work.",
-          "I can send some examples if that helps.", "Can share a few samples if you're curious.", ""]
+QUESTION["SERVER"] = ["Would a short trailer help your next season?",
+                      "Is a trailer something you're planning?"]
+SAMPLE = ["Happy to send examples.", "Examples below if useful.", "", ""]
 SIGNOFF = ["Thanks,", "Cheers,", "Best,", "Thanks for reading,", "All the best,", "Talk soon,", ""]
 OPT_OUT = ["If this isn't relevant, just let me know and I won't email again.",
            "If it's not for you, just say so and I won't follow up.",
            "Not relevant? Just reply no and I'll leave it there.",
-           "If you'd rather not hear from me, a quick reply is enough and I won't write again."]
+           "Rather not hear from me? Reply no and I won't write again."]
 
 # ---- Small creators (under 5,000 subscribers): notice them, give one true insight, offer to talk it through, no price in the first message.
 SMALL_SUBJECTS = ["{name}", "idea for your next video", "quick idea for {name}", "thumbnail idea for {name}",
@@ -257,13 +242,11 @@ SMALL_OPEN_T = ["Came across \"{title}\" today.",
 SMALL_OPEN = ["Came across your channel today.",
               "Found your channel earlier today.",
               "Ran into your channel today."]
-INSIGHT_NEW = ["At this stage the thumbnail and the first few seconds decide most of the views, more than how often you upload.",
-               "When a channel is new, YouTube shows each video to a small group first, so how many people tap the thumbnail matters a lot.",
-               "Most newer Roblox channels I see have fine gameplay but thumbnails that blend in next to the big creators.",
-               "Shorts cut from your best moments are usually the quickest way to get the first few thousand views."]
-INSIGHT_MID = ["Getting past 1,000 is the hard part. From here it usually comes down to thumbnails and how fast a video gets to the point.",
-               "Around your size, the videos that take off are usually the ones with a clear thumbnail and a strong first 10 seconds.",
-               "At your size a few Shorts from your best moments can bring a lot of new people to the long videos."]
+INSIGHT_NEW = ["Early on, the thumbnail and first few seconds decide most views.",
+               "New videos get shown to a small group first, so thumbnail taps matter a lot.",
+               "Shorts from your best moments can bring the first few thousand views."]
+INSIGHT_MID = ["Past 1,000, it often comes down to thumbnails and a strong first 10 seconds.",
+               "A few Shorts from your best moments can bring new people to the long videos."]
 OFFER_T = ["I make Roblox thumbnails for channels around your size, and I have a few ideas for how I'd change that one.",
            "I make Roblox thumbnails and edits. I think a different thumbnail could do a lot for that video.",
            "I do Roblox thumbnails and edits, and I'd approach that thumbnail differently."]
@@ -271,10 +254,10 @@ OFFER = ["I make Roblox thumbnails and edits for channels around your size.",
          "I do Roblox thumbnails and edits, mostly for newer channels."]
 THUMB_OPEN = ["Came across \"{title}\" today. In my opinion the thumbnail doesn't show off the video as well as it could.",
               "Found your channel through \"{title}\". The thumbnail could do more for it, I think.",
-              "Ran into \"{title}\" earlier today. I think the thumbnail is holding that video back a bit."]
-ANIM_CREATOR_OFFER = [   # gaming creators who post often (your idea, 16 Dec): animation helps them build the channel
-    "I make animated intros, VS intros and short animated clips for gaming channels, the kind that make a channel recognisable from the first second.",
-    "My team and I make animated intros, VS intros and short animated clips for gaming channels that post a lot, so every video opens with something people remember.",
+              "Ran into \"{title}\" earlier today. I think the thumbnail could show it off more."]
+ANIM_CREATOR_OFFER = [   # gaming creators who post often: offer animation, ask if it would help
+    "I offer animated intros, VS intros and short animated clips for gaming channels.",
+    "I offer animated intros and short clips, if that would help your videos stand out.",
 ]
 THUMB_OFFER = ["I make Roblox thumbnails, and I have a few ideas for that one.",
                "I make Roblox thumbnails and could show you what I'd change."]
@@ -288,12 +271,12 @@ FORUM_OFFER = {
     "THUMB": "I make Roblox thumbnails and game icons and could take this on.",
     "LAUNCH": "I make Roblox trailers and thumbnails that help new games get their first players.",
     "YTER": "I edit Roblox videos and make thumbnails and could take this on.",
-    "BUILD": "My team and I do Roblox development (Luau scripting, game systems, map building and complete games) and could fill the roles you need.",
+    "BUILD": "I offer Roblox development: Luau scripting, game systems, maps and complete games.",
     "MODEL": "I make Roblox characters, accessories and 3D models and could take this on.",
-    "DEV": "My team and I do full Roblox development, scripting, maps and complete games, and could take this on.",
+    "DEV": "I offer Roblox development, scripting and maps, and could take this on.",
 }
-FORUM_ASK = ["If it's still open, I can send you a plan and a quote today.", "Still looking? I can share work close to this and a quote today.",
-             "Happy to send a quote and a short plan as soon as I know what you need."]
+FORUM_ASK = ["If it's still open, happy to send a plan and quote.", "Still open? I can share similar work and a quote.",
+             "Happy to send a quote once I know the scope."]
 FORUM_ASK_BUILD = ["Which roles are still open?", "Is the role still open, and what's the timeline?", "What's the scope and timeline?"]
 FORUM_FOLLOW = ["Following up on my note about your post. Is it still open?",
                 "Just checking back in case my note got buried. Still looking for help with this?"]
@@ -392,9 +375,7 @@ FOLLOW_SMALL = [
     "One thing that tends to help newer Roblox channels: show the best moment in the first 5 seconds, then explain how you got there. Happy to talk it through if you want.",
     "Small tip: a Short made from the best 20 seconds of each video brings new viewers back to the long one. Happy to talk it through if you want.",
 ]
-SERVER_OFFER = ["If it helps, I can send a couple of examples of trailers and clips I've made for servers.",
-                "Happy to share a few examples of server clips I've made.",
-                ""]
+SERVER_OFFER = ["Happy to send examples.", "", ""]
 
 FOLLOW_UPS = [
     "Hey, just bringing this back up in case it got buried. {question}",
@@ -591,27 +572,26 @@ def compose_followup_lang(lead):
 # No free offer and no price in the first message. It says what is true of their page and asks one question.
 GD_SUBJECTS = ["{game}", "about {game}", "your Steam page", "a question about {game}", "{game} on Steam"]
 GD_SUBJECTS_YT = ["your devlog", "about your game", "a question about your game", "{name}"]
-GD_OPEN_STEAM = ["Saw {game} on Steam.", "Came across {game} on Steam today.", "Found {game} while browsing upcoming Steam games."]
-GD_NOTE_NO_TRAILER = ["I noticed the page doesn't have a trailer yet.", "It looks like there's no trailer on the page yet."]
+GD_OPEN_STEAM = ["Saw {game} on Steam.", "Came across {game} on Steam today.", "Found {game} on Steam."]
+GD_NOTE_NO_TRAILER = ["I noticed the page doesn't have a trailer yet.", "No trailer on the page yet, it looks like."]
 GD_NOTE_SHOTS = ["I noticed the page only has a few screenshots so far.", "The page looks light on screenshots at the moment."]
 GD_OPEN_YT = ["Came across your devlog \"{title}\" today.", "Found your channel through \"{title}\".", "Saw your devlog \"{title}\" earlier today."]
 GD_OPEN_YT0 = ["Came across your game devlog today.", "Found your channel while looking at indie devlogs."]
-GD_OFFER = ["Your capsule and trailer are what turn Steam visits into wishlists. My team and I make Steam capsule and key art, trailers and 3D characters for indie games.",
-            "My team and I do capsule art, trailers and 3D characters for indie games, built to stand out in a crowded Steam feed.",
-            "We make Steam capsule art, game trailers and 3D characters for indie developers, made to Valve's sizes and ready for launch."]
-GD_ASK = ["Is new capsule art or a trailer on your list before launch? You can see some of our recent work in the link below.",
-          "Are you planning a trailer or new store art before launch? Our recent work is in the portfolio link below.",
-          "Is the store page something you're still working on before launch? Happy to show more of what we've done."]
+GD_OFFER = ["I offer Steam capsule art, trailers and 3D characters for indie games.",
+            "My team and I offer capsule art, trailers and 3D characters for indie games."]
+GD_ASK = ["Would any of that help before launch?",
+          "Is a trailer or new store art something you're planning?",
+          "Would it help to see recent work first?"]
 GD_SUBJECTS_KS = ["{game}", "about {game}", "your Kickstarter", "a question about {game}"]
 GD_OPEN_KS = ["Saw {game} on Kickstarter.", "Came across {game} on Kickstarter today.", "Found the {game} campaign while browsing Kickstarter games."]
 GD_NOTE_NO_VIDEO = ["I noticed the campaign page doesn't have a video yet.", "It looks like there's no video on the page yet."]
-GD_OFFER_KS = ["A sharp trailer and key art can carry a campaign page. My team and I make game trailers, key art and 3D characters for indie developers.",
-               "We make trailers, key art and 3D characters for indie games, the kind that make backers stop and watch."]
+GD_OFFER_KS = ["I offer game trailers, key art and 3D characters for indie developers.",
+               "My team and I offer trailers, key art and 3D characters for indie games."]
 GD_SUBJECTS_RBX = ["{game}", "about {game}", "a question about {game}", "{game} on Roblox"]
 GD_OPEN_RBX = ["Saw {game} on Roblox.", "Came across {game} on Roblox today.", "Found {game} while looking at busy Roblox games."]
-GD_NOTE_ICON = ["In my opinion the icon could do more for it.", "I think the icon is holding it back a bit."]
-GD_OFFER_RBX = ["My team and I do Roblox development, scripting, maps and new systems for updates, and make trailers and 3D characters.",
-                "We build and script Roblox games, maps and update content, and make trailers, 3D characters and icons."]
+GD_NOTE_ICON = ["In my opinion the icon could do more for it.", "I think the icon could show it off more."]
+GD_OFFER_RBX = ["I offer Roblox development, trailers and 3D characters.",
+                "My team and I offer scripting, maps, trailers and icons."]
 GD_FOLLOW = ["Following up on my note about {game}. Is a trailer or capsule art on your list?",
              "Just checking back in case my note got buried. Is any of that useful for {game}?"]
 
@@ -635,7 +615,7 @@ def compose_gamedev(lead):
             opener += " " + r.choice(GD_NOTE_ICON)
         greet = r.choice(["Hey,", "Hi,", "Hey there,"])
         offer = r.choice(GD_OFFER_RBX)
-        ask = r.choice(["Is any of that on your list for the next update?", "Would any of that be useful for the next update?", "Is any of that something you're planning?"])
+        ask = r.choice(["Would any of that help the next update?", "Is any of that something you're planning?"])
     elif lead.get("source") == "steam" and game:
         subject = r.choice(GD_SUBJECTS).replace("{game}", game)
         opener = r.choice(GD_OPEN_STEAM).replace("{game}", game)
@@ -670,31 +650,31 @@ def compose_followup_gamedev(lead):
 
 
 # ---- 3D niches: miniature brands, e-commerce brands, VTubers
-TD_OFFER_AIV = ["We make AI video ads for brands: UGC-style creator ads, product spots and short animated stories, with no film shoot.",
-                "My team and I make AI video ads, creator-style UGC ads and cinematic product spots, ready for TikTok, Reels and Meta."]
+TD_OFFER_AIV = ["I offer AI video ads: creator-style ads, product spots and short animated stories.",
+                "My team and I offer AI video ads for TikTok, Reels and Meta."]
 TD_OFFER = {
     "aivideo": TD_OFFER_AIV,
     # plain wording: no selling lines ("make backers stop scrolling", "premium"), which test emails showed land in Promotions
-    "minis": ["My team and I sculpt tabletop miniatures and print-ready STLs for creators.",
-              "My team and I sculpt miniatures for tabletop creators, ready to print."],
-    "product": ["My team and I make 3D renders and short animations of products, from photos or CAD files.",
-                "My team and I make 3D product renders for small brands, from the photos they already have."],
-    "vtuber": ["My team and I make 3D VTuber models, rigged and ready for VSeeFace and VTube Studio.",
-               "My team and I build 3D models for VTubers, rigged and ready to stream with."],
-    "characters": ["My team and I make 3D characters for indie games, modelled, textured and rigged for Unity, Unreal and Roblox.",
-                   "My team and I make game-ready 3D characters for indie studios."]
+    "minis": ["I offer tabletop miniature sculpts and print-ready STLs.",
+              "My team and I offer miniatures for tabletop creators, ready to print."],
+    "product": ["I offer 3D product renders and short animations, from photos or CAD.",
+                "My team and I offer 3D renders for small brands, from existing photos."],
+    "vtuber": ["I offer 3D VTuber models, model refreshes, mascots and emotes, rigged and ready to stream.",
+               "My team and I offer 3D models, refreshes, mascots and emotes for VTubers."],
+    "characters": ["I offer 3D characters for indie games, modelled and rigged for Unity, Unreal and Roblox.",
+                   "My team and I offer game-ready 3D characters for indie studios."]
 }
 TD_ASK = {
-    "aivideo": ["Are video ads part of your plans for the next few months? You can see some of our recent spots in the link below.",
-                "Would short video ads be useful for your products? Our recent work is in the portfolio link below."],
-    "minis": ["Do you bring in outside sculptors for new releases? You can see some of my recent sculpts in the link below.",
-              "Is your next set already in the works? My recent work is in the portfolio link below."],
-    "product": ["Are new product visuals on your list this season? You can see some of our recent renders in the link below.",
-                "Would 3D renders be useful for your store or ads? Our recent work is in the portfolio link below."],
-    "vtuber": ["Are you planning a new model or an upgrade? You can see some of our recent characters in the link below.",
-               "Is a 3D model something you've been thinking about for the channel? Our recent work is in the portfolio link below."],
-    "characters": ["Do you bring in outside artists for characters? You can see some of our recent models in the link below.",
-                   "Does your game still need characters made? Our recent work is in the portfolio link below."],
+    "aivideo": ["Would short video ads help your products?",
+                "Are video ads something you're planning?"],
+    "minis": ["Would an outside sculptor help your next release?",
+              "Is your next set already in the works?"],
+    "product": ["Would 3D renders help your store or ads?",
+                "Are new product visuals something you're planning?"],
+    "vtuber": ["Would any of that help your channel?",
+               "Is a new model or refresh something you're thinking about?"],
+    "characters": ["Would character help be useful for your game?",
+                   "Do you bring in outside artists for characters?"],
 }
 
 TD_OPEN = {
@@ -1077,7 +1057,7 @@ def _compose_followup(lead):
     return ("Re: " + subj) if not subj.lower().startswith("re:") else subj, for_niche(text, lead)
 
 
-SPAM_WORDS = re.compile(r"\b(guarantee[d]?|discount|offer|deal|limited time|act now|click|buy|cheap|"
+SPAM_WORDS = re.compile(r"\b(guarantee[d]?|discount|special offer|limited time|act now|click here|buy now|cheap|"
                         r"\$\d|100%|risk[- ]free|winner|urgent|gratis|gr[aá]tis|gratuit|garantizado|garantido|garanti|promo[cç][aã]o|"
                         r"promoci[oó]n|descuento|desconto|remise|urgente|haz clic|clique aqui|cliquez)\b|!!|https?://|www\.", re.I)
 
@@ -1092,8 +1072,14 @@ def lint(subject, body):
     own = PORTFOLIO.split("//")[-1].split("/")[0]   # your own portfolio link is the one link allowed
     if SPAM_WORDS.search(subject + " " + re.sub(r"(https?://)?" + re.escape(own) + r"\S*", "", body)):
         probs.append("spam word or link")
-    if not 25 <= words <= 140:
+    if not 25 <= words <= 75:   # first messages stay short: 60-75 words at most (Samuel, 2026-12-24)
         probs.append(f"{words} words")
+    try:
+        from spam_score import PRESUMPTIVE
+        if PRESUMPTIVE.search(body):
+            probs.append("presumptive need claim")
+    except Exception:
+        pass
     if (subject.isupper() and len(subject.split()) > 2) or len(subject) > 60:
         probs.append("subject")
     return probs
