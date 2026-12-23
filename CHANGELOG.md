@@ -4,6 +4,15 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.5.0 — 2026-12-24
+- Tone: offer, don't presume. Outbound pools, AI-video pitches, dashboard
+  drafts and the AI prompt now say what Samuel offers and ask if it would
+  help ("I offer 3D models, refreshes, mascots and emotes. Would any of
+  that help?"), never tell a cold lead they need it. First messages capped
+  at 75 words (was up to 97). New spam_score.py build gate scores every
+  variant: spam triggers, presumptive claims, length, links, opt-out.
+  367 variants clean, max 71 words. See DELIVERABILITY.md.
+
 ## 1.4.2 — 2026-12-24
 - Login page version stamp now shows the real semver (was stuck on old
   internal "Version 14"); dashboard/version.txt served no-cache.
