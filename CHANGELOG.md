@@ -5,10 +5,15 @@ patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
 ## 1.4.2 — 2026-12-24
-- Lead origin first: every lead row, detail sheet and inbox card now leads
-  with who found the lead (✦ Muse quality batch · Tier · date, or Scout ·
-  YouTube/Steam/Hiring post/3D web...). Segment labels like "Small creator,
-  posts often" are secondary. Filter chips: Muse leads / Scout leads.
+- Lead origin first: every lead row, detail sheet and inbox card leads with
+  who found the lead (✦ Muse quality batch · Tier · date, or Scout ·
+  YouTube/Steam/Hiring post/3D web...). Segment labels secondary.
+  Filter chips: Muse leads / Scout leads.
+
+## 1.4.1 — 2026-12-24
+- Discord handle corrected to @iffy_studio everywhere (drafts, AI prompt,
+  profile defaults, site copy elements, page generators); was wrongly @iffy.
+  Regression test asserts no bare @iffy remains.
 
 ## 1.4.0 — 2026-12-24
 - Cross-track opt-outs: an opt-out heard by any track (general, studio/Roblox,
