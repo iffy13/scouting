@@ -719,6 +719,29 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
 .skel{border-radius:12px;min-height:72px;background:linear-gradient(100deg,var(--line) 40%,transparent 50%,var(--line) 60%);background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 @media(min-width:1100px){.tabs{position:fixed;left:14px;top:84px;bottom:14px;width:196px;flex-direction:column;overflow:auto}.tabs button{justify-content:flex-start;width:100%}.wrap{margin-left:224px}.tab-ink{display:none}}
+
+/* niched portfolio viewers */
+.viewer-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.vsum{text-align:left;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--ink);cursor:pointer;font:inherit}
+.vsum[aria-pressed="true"]{border-color:var(--accent);background:var(--tint-info,var(--panel-2))}
+.vsum b{display:block;font-size:14px}.vsum .vbig{font:700 22px/1.2 "Space Grotesk",sans-serif}
+.vsum span{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.viewer-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.viewer-controls .sp{flex:1}
+.vchip{border:1px solid var(--line-2);background:var(--panel-2);color:var(--mute);border-radius:99px;padding:8px 13px;font-size:13px;font-weight:600;min-height:38px;touch-action:manipulation}
+.vchip[aria-pressed="true"]{background:var(--grad);color:#fff;border-color:transparent}
+.vchip:disabled{opacity:.45;cursor:default}
+.vgroup{margin-top:16px}.vgroup h3{margin:0 0 8px;font-size:15px}
+.vgroup h3 .muted{font-weight:400;font-size:12.5px}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--panel-2);margin-bottom:8px}
+.vrow.hot{border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
+.vrow .who{font-weight:650;overflow-wrap:anywhere}
+.vrow .meta{color:var(--mute);font-size:12.5px;margin-top:3px;overflow-wrap:anywhere}
+.vrow .vmeta{text-align:right;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.vrow .vmeta b{display:block;font-size:17px;color:var(--ink)}
+.vrow .vact{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.niche-chip{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:11.5px;color:var(--mute);margin-left:6px;vertical-align:1px;white-space:nowrap}
+@media(max-width:620px){.vrow{grid-template-columns:minmax(0,1fr)}.vrow .vmeta{text-align:left;white-space:normal}.vrow .vmeta b{display:inline;font-size:15px}.viewer-summary{grid-template-columns:1fr 1fr}}
 footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90px}
 </style>
 </head>
@@ -744,7 +767,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       <button class="btn primary" type="submit" id="unlock">Open</button>
       <div class="err" id="err" role="alert"></div>
     </form>
-    <p class="muted" style="font-size:12px;text-align:center;margin:14px 0 0">Version <span data-ui-build></span> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
+    <p class="muted" style="font-size:12px;text-align:center;margin:14px 0 0">Version <span data-ui-build>v1.3.2</span> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
   </div>
 
   <div id="app" hidden>
@@ -965,10 +988,14 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       <div id="port-on" hidden>
         <div class="grid kpis" id="port-kpis"></div>
         <div class="card"><h2>Portfolio views, last 21 days</h2><div id="port-chart"></div></div>
-        <div class="card scroll" style="margin-top:14px">
+        <div class="card" style="margin-top:14px" id="viewers-card">
           <h2>Leads who opened your samples</h2>
-          <p class="muted" style="margin-top:-6px">Matched by the private code in each email's link. Reach out while they're warm.</p>
-          <table id="opened"></table>
+          <p class="muted" style="margin-top:-6px">Grouped by niche, matched by the private code in each email's link. 🔥 Hot means 3+ views, or 2+ in the last 7 days, and no reply yet — reach out while they're warm.</p>
+          <div id="viewer-summary" class="viewer-summary"></div>
+          <div id="viewer-controls" class="viewer-controls"></div>
+          <div id="opened"></div>
+          <div class="row" style="margin-top:10px"><button class="btn sm" type="button" id="viewer-more" hidden>Show more</button></div>
+          <p class="muted" id="viewer-note" style="font-size:12.5px"></p>
         </div>
         <div class="grid two">
           <div class="card scroll"><h2>Pages viewed</h2><table id="pages"></table></div>
@@ -1074,7 +1101,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
           <div><h2 style="margin:0">Appearance</h2><p class="muted" style="margin:4px 0 0;font-size:13px">Light, dark, or follow your phone. The same button is at the top right of every page.</p></div>
           <div class="seg" id="theme-seg" role="group" aria-label="Theme"><button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div>
         </div>
-        <p class="muted" style="margin:12px 0 0;font-size:12.5px">Dashboard version <b data-ui-build></b> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
+        <p class="muted" style="margin:12px 0 0;font-size:12.5px">Dashboard version <b data-ui-build>v1.3.2</b> · <a href="dashboard.html?fresh=1">Load the newest version</a></p>
       </div>
       <div class="card" id="ctl-auth">
         <h2>Connect to GitHub</h2>
@@ -1753,10 +1780,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
         ["Top country", (p.countries || [])[0] ? esc(p.countries[0][0]) : "–", (p.countries || [])[0] ? `${fmt(p.countries[0][1])} visits` : ""],
       ].map(tile).join("");
       bars($("port-chart"), p.daily || [], [{ name: "views", color: "var(--accent)", get: d => d.views }], "Portfolio views per day");
-      $("opened").innerHTML = `<tr><th>Lead</th><th>Page</th><th>From</th><th>Status</th><th class="n">Views</th></tr>` + ((p.opened_by || []).map(r =>
-        `<tr><td>${safeUrl(r.url) ? `<a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.name || "Lead")}</a>` : esc(r.name || "Lead")}<div class="muted">${esc(r.niche)}${r.country ? " · " + esc(r.country) : ""}</div></td>
-         <td>${esc(r.page)}</td><td>${esc(r.source)}</td><td>${esc(String(r.status).replace("_", " "))}</td><td class="n">${fmt(r.views)}</td></tr>`).join("")
-        || `<tr><td colspan="5" class="muted">No lead has opened a sample link yet. Links with codes go out from now on.</td></tr>`);
+      drawViewers(p);
       simple($("pages"), pages, "Page", "Views");
       simple($("port-countries"), p.countries || [], "Country", "Visits");
       simple($("referrers"), p.referrers || [], "Came from", "Visits");
@@ -1791,6 +1815,166 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     }
     $("updated").textContent = `Updated ${ago(s.generated_at)}`;
     $("updated").title = `Data from ${new Date(s.generated_at).toLocaleString()}. Refreshes every 3 hours.`;
+  }
+
+  /* ---------- niched portfolio viewers ---------- */
+  // VIEWERS_START (pure helpers first: no DOM, unit-tested by extracting this block)
+  const VIEWER_GROUPS = [["vtuber-characters", "VTuber & characters"], ["indie-games", "Indie games"],
+    ["product", "Product renders"], ["aivideo", "AI video"], ["gaming", "Gaming"], ["other", "Other"]];
+  const VIEWER_GROUP_LABEL = Object.fromEntries(VIEWER_GROUPS);
+  const VIEWER_NICHE_GROUP = { vtuber: "vtuber-characters", characters: "vtuber-characters", character: "vtuber-characters",
+    minis: "vtuber-characters", mini: "vtuber-characters", miniatures: "vtuber-characters",
+    unreal: "indie-games", roblox: "indie-games", minecraft: "indie-games", fivem: "indie-games", uefn: "indie-games",
+    fortnite: "indie-games", valorant: "indie-games", discord: "indie-games",
+    product: "product", products: "product", aivideo: "aivideo", "ai-video": "aivideo", ai_video: "aivideo", gaming: "gaming" };
+  const viewerGroup = r => VIEWER_GROUP_LABEL[r.group] ? r.group
+    : VIEWER_NICHE_GROUP[String(r.niche || "").trim().toLowerCase().replace(/ /g, "-")] || "other";
+  const viewerReplied = r => r.replied != null ? !!r.replied : r.status === "replied";
+  const viewerEmailed = r => r.emailed != null ? !!r.emailed
+    : ["sent", "followed_up", "replied", "bounced"].includes(r.status);
+  const viewerHot = r => !viewerReplied(r) && ((r.views || 0) >= 3 || (r.views_7d || 0) >= 2);
+  const viewerInRange = (r, range) => range === "today" ? (r.views_today || 0) > 0
+    : range === "7d" ? (r.views_7d || 0) > 0 : true;
+  const viewerRangeViews = (r, range) => range === "today" ? (r.views_today || 0)
+    : range === "7d" ? (r.views_7d || 0) : (r.views || 0);
+  function viewerRelDay(iso, todayIso) {
+    if (!iso) return "last viewed unknown";
+    const d = Math.round((Date.parse((todayIso || new Date().toISOString().slice(0, 10)) + "T00:00:00Z")
+      - Date.parse(String(iso).slice(0, 10) + "T00:00:00Z")) / 864e5);
+    return d <= 0 ? "viewed today" : d === 1 ? "viewed yesterday" : d < 30 ? `viewed ${d} days ago` : `viewed ${String(iso).slice(0, 10)}`;
+  }
+  function viewerSummary(rows) {
+    return VIEWER_GROUPS.map(([group, label]) => {
+      const mine = rows.filter(r => viewerGroup(r) === group);
+      if (!mine.length) return null;
+      const ids = f => new Set(mine.filter(f).map(r => r.lid || r.name)).size;
+      const emailed = ids(viewerEmailed), replied = ids(viewerReplied);
+      return { group, label, viewers: ids(() => true), views: mine.reduce((n, r) => n + (r.views || 0), 0),
+        emailed, replied, reply_rate: emailed ? Math.round(1000 * replied / emailed) / 10 : null, hot: ids(viewerHot) };
+    }).filter(Boolean);
+  }
+  const VIEWER_OFFER = { "vtuber-characters": "a 3D character or VTuber model, rigged and ready to use",
+    "indie-games": "game art, a trailer or a playable system for your game",
+    product: "photoreal 3D renders of your product, from every angle buyers check",
+    aivideo: "an AI video that sells the thing, not just shows it",
+    gaming: "thumbnails and edits that make people click", other: "the visuals your project needs" };
+  function viewerDraft(r, opts) {
+    opts = opts || {};
+    if (typeof realisticDraft === "function") {
+      try { return realisticDraft({ name: r.name, niche: r.niche, angle: r.angle || "" },
+        { tone: "short", services: opts.services || "", contact: opts.contact || "",
+          samples: opts.samples || "", priceLine: opts.priceLine || "" }); } catch (e) {}
+    }
+    const first = (String(r.name || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim().split(/\s+/)[0]) || "there";
+    const lines = [`Hi ${first},`, "",
+      `Quick follow-up: I can build ${VIEWER_OFFER[viewerGroup(r)]} for you, scoped to your budget and deadline so you know exactly what you get before you commit.`];
+    if (opts.samples) lines.push(`Closest work: ${opts.samples}`);
+    if (opts.priceLine) lines.push(opts.priceLine);
+    lines.push("Want a fixed quote? Send any references you have and your deadline, and I'll price it exactly.");
+    if (opts.contact) lines.push(`Quickest route: ${opts.contact}.`);
+    lines.push("", "Samuel · Iffy Studio");
+    return lines.join("\n");
+  }
+  // VIEWERS_END
+  const VIEWER = { group: "all", range: "30d", limit: 50, rows: [], summary: [], shown: [], byDay: false };
+  function drawViewers(p) {
+    VIEWER.rows = p.opened_by || [];
+    VIEWER.summary = (p.niche_summary && p.niche_summary.length) ? p.niche_summary : viewerSummary(VIEWER.rows);
+    VIEWER.byDay = p.opened_by_day_available != null ? !!p.opened_by_day_available
+      : VIEWER.rows.some(r => r.views_today != null);
+    if (!VIEWER.byDay && VIEWER.range !== "30d") VIEWER.range = "30d";
+    const card = $("viewers-card");
+    if (card && !card.dataset.wired) {
+      card.dataset.wired = "1";
+      card.addEventListener("click", e => {
+        const g = e.target.closest("[data-vgroup]"), rg = e.target.closest("[data-vrange]"),
+          dr = e.target.closest("[data-vdraft]");
+        if (g) { VIEWER.group = g.dataset.vgroup; VIEWER.limit = 50; }
+        else if (rg && !rg.disabled) { VIEWER.range = rg.dataset.vrange; VIEWER.limit = 50; }
+        else if (e.target.id === "viewer-more") VIEWER.limit += 50;
+        else if (dr) { copyViewerDraft(VIEWER.shown[Number(dr.dataset.vdraft)]); return; }
+        else return;
+        drawViewers(DATA.portfolio || {});
+      });
+    }
+    const hotCount = VIEWER.rows.filter(viewerHot).length;
+    $("viewer-summary").innerHTML = VIEWER.summary.map(g =>
+      `<button type="button" class="vsum" data-vgroup="${esc(g.group)}" aria-pressed="${VIEWER.group === g.group}">
+        <b>${esc(g.label)}${g.hot ? ` · 🔥 ${fmt(g.hot)}` : ""}</b><span class="vbig">${fmt(g.viewers)}</span>
+        <span>${g.viewers === 1 ? "viewer" : "viewers"} · ${fmt(g.views)} views · ${fmt(g.replied)} replied</span>
+        <span>${g.reply_rate == null ? "reply rate — (no emailed viewers yet)" : `reply rate ${g.reply_rate}% of emailed viewers`}</span></button>`).join("");
+    const chip = (val, label, attr, on, dis) =>
+      `<button type="button" class="vchip" data-${attr}="${esc(val)}" aria-pressed="${!!on}"${dis ? " disabled" : ""}>${label}</button>`;
+    $("viewer-controls").innerHTML =
+      chip("all", `All (${fmt(VIEWER.rows.length)})`, "vgroup", VIEWER.group === "all")
+      + VIEWER.summary.map(g => chip(g.group, esc(g.label), "vgroup", VIEWER.group === g.group)).join("")
+      + chip("hot", `🔥 Hot (${fmt(hotCount)})`, "vgroup", VIEWER.group === "hot")
+      + `<span class="sp"></span>`
+      + [["today", "Today"], ["7d", "7 days"], ["30d", "30 days"]]
+        .map(([v, l]) => chip(v, l, "vrange", VIEWER.range === v, !VIEWER.byDay && v !== "30d")).join("");
+    const filtered = VIEWER.rows.filter(r => viewerInRange(r, VIEWER.range)
+      && (VIEWER.group === "all" || (VIEWER.group === "hot" ? viewerHot(r) : viewerGroup(r) === VIEWER.group)))
+      .sort((a, b) => viewerHot(b) - viewerHot(a)
+        || viewerRangeViews(b, VIEWER.range) - viewerRangeViews(a, VIEWER.range)
+        || String(b.last_viewed || "").localeCompare(String(a.last_viewed || ""))
+        || String(a.name || "").localeCompare(String(b.name || "")));
+    VIEWER.shown = filtered.slice(0, VIEWER.limit);
+    const rangeLabel = VIEWER.range === "today" ? "views today" : VIEWER.range === "7d" ? "views in 7 days" : "views in 30 days";
+    const rowHTML = r => {
+      const hot = viewerHot(r), idx = VIEWER.shown.indexOf(r);
+      const who = safeUrl(r.url) ? `<a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.name || "Lead")}</a>` : esc(r.name || "Lead");
+      const meta = [r.page, r.source, r.tier ? `Tier ${r.tier}` : "", r.batch ? `Batch ${r.batch}` : "", r.country]
+        .filter(Boolean).map(esc).join(" · ");
+      const perDay = VIEWER.byDay && r.views_today != null
+        ? `today ${fmt(r.views_today)} · 7d ${fmt(r.views_7d)} · 30d ${fmt(r.views)}` : "";
+      return `<div class="vrow${hot ? " hot" : ""}">
+        <div><span class="who">${hot ? "🔥 " : ""}${who}</span><span class="niche-chip">${esc(NICHE_LABEL[r.niche] || r.niche || VIEWER_GROUP_LABEL[viewerGroup(r)])}</span>
+          <div class="meta">${meta}</div></div>
+        <div class="vmeta"><b>${fmt(viewerRangeViews(r, VIEWER.range))}</b> ${rangeLabel}
+          ${perDay ? `<div>${perDay}</div>` : ""}<div>${esc(viewerRelDay(r.last_viewed))}</div>
+          <div>${viewerEmailed(r) ? "✉ emailed" : "not emailed yet"} · ${viewerReplied(r) ? "↩ replied" : "no reply yet"}</div></div>
+        ${hot ? `<div class="vact"><button class="btn sm suggest" type="button" data-vdraft="${idx}">Draft follow-up</button>
+          <span class="muted" style="font-size:12.5px">Copies a draft — nothing is sent.</span></div>` : ""}
+      </div>`;
+    };
+    if (!VIEWER.rows.length) {
+      $("opened").innerHTML = `<p class="muted">No lead has opened a sample link yet. Links with codes go out from now on, and viewers will appear here grouped by niche.</p>`;
+    } else if (!filtered.length) {
+      const what = VIEWER.group === "hot" ? "hot viewers"
+        : VIEWER.group === "all" ? "viewers" : `${VIEWER_GROUP_LABEL[VIEWER.group]} viewers`;
+      const when = VIEWER.range === "today" ? " today" : VIEWER.range === "7d" ? " in the last 7 days" : "";
+      $("opened").innerHTML = `<p class="muted">No ${esc(what)}${when} yet.${VIEWER.group === "hot" ? " Hot means 3+ views, or 2+ in 7 days, and no reply yet." : ""}</p>`;
+    } else {
+      $("opened").innerHTML = VIEWER_GROUPS.map(([group, label]) => {
+        const mine = VIEWER.shown.filter(r => viewerGroup(r) === group);
+        if (!mine.length) return "";
+        const total = filtered.filter(r => viewerGroup(r) === group).length;
+        return `<div class="vgroup"><h3>${esc(label)} <span class="muted">${fmt(total)} ${total === 1 ? "viewer" : "viewers"}</span></h3>${mine.map(rowHTML).join("")}</div>`;
+      }).join("");
+    }
+    $("viewer-more").hidden = filtered.length <= VIEWER.limit;
+    $("viewer-more").textContent = `Show more (${fmt(filtered.length - VIEWER.shown.length)} more)`;
+    $("viewer-note").textContent = !VIEWER.rows.length ? ""
+      : `Showing ${fmt(VIEWER.shown.length)} of ${fmt(filtered.length)} viewers`
+        + (VIEWER.byDay ? "." : " — per-day views (today / 7 days / last viewed) start once the updated view counter is deployed; until then these are 30-day totals.");
+  }
+  function copyViewerDraft(r) {
+    if (!r) return;
+    let opts = {};
+    try { opts = draftOpts({ name: r.name, niche: r.niche, source: r.source }, "short"); } catch (e) {}
+    if (!opts.samples && r.page) opts.samples = PORTFOLIO_URL + "/" + String(r.page).replace(/^\//, "");
+    const text = viewerDraft(r, opts);
+    const done = () => toast("Draft copied — paste it into your reply. Nothing was sent.");
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    else fallbackCopy(text, done);
+  }
+  function fallbackCopy(text, done) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    if (ok) done(); else toast("Copy failed — long-press to copy the draft from a reply instead.", "warn");
   }
 
   /* ---------- inbox ---------- */
@@ -3471,7 +3655,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const UI_BUILD = 14;
+  const APP_VERSION = "1.3.2";   // single source: login, Controls, footer; bump with VERSION every merge
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -3494,7 +3678,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   setTimeout(checkUpdate, 4000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
   setInterval(checkUpdate, 10 * 60e3);
-  document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = UI_BUILD; });
+  document.querySelectorAll("[data-ui-build]").forEach(e => { e.textContent = "v" + APP_VERSION; });
 
   /* ---------- test email (Controls) ---------- */
   function fillTestFrom() {
@@ -4494,7 +4678,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.3.1</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.3.2</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>
