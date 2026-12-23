@@ -91,8 +91,11 @@ def portfolio(leads):
     for (ref, page), n in opened.most_common():
         l = by_ref.get(ref)
         if l:
-            rows.append({"name": l.get("channel") or l.get("game") or "", "niche": l.get("niche", ""), "country": l.get("country", ""),
-                         "source": lead_report.where(l)[0], "page": page, "views": n, "status": l.get("status", ""), "url": l.get("url", "")})
+            import hq_state
+            rows.append({"lid": hq_state.lid(l.get("email", "")), "name": l.get("channel") or l.get("game") or "",
+                         "niche": l.get("niche", ""), "country": l.get("country", ""), "tier": l.get("tier", ""),
+                         "batch": l.get("batch", ""), "source": lead_report.where(l)[0], "page": page, "views": n,
+                         "status": l.get("status", ""), "url": l.get("url", "")})
     out["pages"] = pages.most_common(12)
     out["opened_by"] = rows[:40]
     out["leads_opened"] = len({r["name"] for r in rows})
@@ -267,6 +270,145 @@ def learning(leads):
             out["groups"].append([kind, val, d["sent"], d["replied"]])
     out["groups"].sort(key=lambda r: -r[2])
     return out
+
+
+# Friendlier names for the performance table; anything not listed keeps lead_report's label.
+PERF_LABELS = {
+    "muse": "✦ Muse quality batch", "youtube_vtuber": "YouTube VTuber",
+    "youtube_daily": "Daily creators (YouTube)", "forum": "Hiring posts",
+    "steam": "Steam coming-soon games", "kickstarter": "Kickstarter campaigns",
+    "3d_vtuber": "VTuber (web)", "3d_characters": "3D characters (web)",
+    "3d_product": "3D product brands (web)", "3d_minis": "Miniature / STL brands (web)",
+    "3d_aivideo": "AI video buyers (web)", "unknown": "Unknown source",
+}
+
+
+def _batch_week(batch, found=""):
+    """Monday (ISO date) of the week a seed batch belongs to, from its batch id or the found date."""
+    for stamp in (batch, found):
+        try:
+            d = datetime.fromisoformat(str(stamp or "")[:10]).date()
+            return (d - timedelta(days=d.weekday())).isoformat()
+        except Exception:
+            continue
+    return ""
+
+
+def source_performance(leads, opened_by=None, seed=None):
+    """Per-source performance: waiting / emailed / replies / reply % / bounces / samples opened.
+
+    Muse seed leads get a total row (always present, even before the first import) plus a
+    breakdown by tier (A/B) and batch week. Paid/deal outcomes live in HQ state, which the
+    dashboard reads live, so the page joins those in by row key -- they are not baked in here.
+    opened_by=None means the view counter could not be read: opened stays None ("no data"),
+    never a fake zero. Rows sort by reply % (best first); no emails yet sorts last.
+    """
+    try:
+        import lead_report
+        friendly = lambda l: lead_report.where(l)[0]
+    except Exception:
+        friendly = lambda l: l.get("source") or "unknown"
+
+    def blank(key, label, group="source", match=()):
+        return {"key": key, "label": label, "group": group, "match": list(match), "waiting": 0,
+                "emailed": 0, "replies": 0, "bounced": 0, "total": 0,
+                "_opened": set(), "opened_views": 0}
+
+    rows = {}
+
+    def ensure(key, label, group="source", match=()):
+        if key not in rows:
+            rows[key] = blank(key, label, group, match)
+        return rows[key]
+
+    # Muse rows exist from day one so the card can show zeros + last batch before any import.
+    ensure("muse", PERF_LABELS["muse"], match=["Muse quality batch"])
+    ensure("muse:A", "✦ Muse · Tier A (hand-verified)", "seed", ["Muse quality batch"])
+    ensure("muse:B", "✦ Muse · Tier B (signal-verified)", "seed", ["Muse quality batch"])
+
+    def keys_for(l):
+        src = str(l.get("source") or "").strip()
+        if src == "seed_muse":
+            tier = str(l.get("tier") or "B").upper()
+            tier = tier if tier in ("A", "B") else "B"
+            week = _batch_week(l.get("batch"), l.get("found"))
+            keys = ["muse", f"muse:{tier}"]
+            if week:
+                ensure(f"muse:week:{week}", f"✦ Muse · week of {week}", "seed", ["Muse quality batch"])
+                keys.append(f"muse:week:{week}")
+            return keys
+        if src.startswith("youtube") and str(l.get("niche") or "").lower() == "vtuber":
+            ensure("youtube_vtuber", PERF_LABELS["youtube_vtuber"], match=[friendly(l)])
+            return ["youtube_vtuber"]
+        key = src or "unknown"
+        ensure(key, PERF_LABELS.get(key) or friendly(l), match=[friendly(l)])
+        return [key]
+
+    lead_keys = {}
+    try:
+        import hq_state
+        lid_of = lambda l: hq_state.lid(l.get("email", ""))
+    except Exception:
+        lid_of = lambda l: ""
+    for l in leads or []:
+        if not isinstance(l, dict):
+            continue
+        st = str(l.get("status") or "new")
+        emailed = bool(l.get("sent_at")) or st in ("sent", "followed_up", "replied", "bounced")
+        replied = bool(l.get("replied_at")) or st == "replied"
+        bounced = bool(l.get("bounced_at")) or st == "bounced"
+        ks = keys_for(l)
+        if lid_of(l):
+            lead_keys[lid_of(l)] = ks
+        for k in ks:
+            r = rows[k]
+            r["total"] += 1
+            r["waiting"] += st == "new"
+            r["emailed"] += emailed
+            r["replies"] += replied
+            r["bounced"] += bounced
+
+    if opened_by is not None:
+        by_label = {r["label"]: r for r in rows.values() if r["group"] == "source"}
+        for o in opened_by or []:
+            if not isinstance(o, dict):
+                continue
+            views = int(o.get("views") or 0)
+            ks = lead_keys.get(o.get("lid") or "")
+            if ks:
+                for k in ks:
+                    rows[k]["_opened"].add(o.get("lid"))
+                    rows[k]["opened_views"] += views
+            else:   # older stats without lid: attribute views by source label, count distinct names
+                r = by_label.get(o.get("source") or "")
+                if r is not None:
+                    if o.get("name"):
+                        r["_opened"].add(o["name"])
+                    r["opened_views"] += views
+
+    def finish(r):
+        em = r["emailed"]
+        return {"key": r["key"], "label": r["label"], "group": r["group"], "match": r["match"],
+                "waiting": r["waiting"], "emailed": em, "replies": r["replies"],
+                "reply_rate": round(100 * r["replies"] / em, 1) if em else None,
+                "bounced": r["bounced"],
+                "bounce_rate": round(100 * r["bounced"] / em, 1) if em else None,
+                "opened": len(r["_opened"]) if opened_by is not None else None,
+                "opened_views": r["opened_views"] if opened_by is not None else None,
+                "total": r["total"]}
+
+    main = [finish(r) for r in rows.values() if r["group"] == "source"]
+    main.sort(key=lambda r: (r["reply_rate"] is None, -(r["reply_rate"] or 0),
+                             -r["emailed"], -r["waiting"], r["label"]))
+    seed_rows = [finish(rows[k]) for k in ("muse:A", "muse:B")]
+    seed_rows += [finish(r) for k, r in sorted(rows.items(), reverse=True)
+                  if k.startswith("muse:week:")]
+    sd = seed if isinstance(seed, dict) else {}
+    return {"rows": main, "seed_rows": seed_rows,
+            "seed_last": {"batch_id": sd.get("batch_id", ""), "at": sd.get("at", ""),
+                          "accepted": sd.get("accepted"), "rejected": sd.get("rejected"),
+                          "error": sd.get("error", "")},
+            "opened_available": opened_by is not None}
 
 
 def activity(leads):
@@ -558,6 +700,7 @@ def build():
         cap = roblox_outreach.todays_cap()
     except Exception:
         cap = None
+    port, seed_info = portfolio(leads), load("seed_last.json", {})
     return {
         "generated_at": now.isoformat(),
         "totals": dict(Counter(l.get("status", "new") for l in leads)),
@@ -574,10 +717,11 @@ def build():
                      "country": l.get("country", ""), "lang": l.get("lang", ""), "replied": (l.get("replied_at") or "")[:10],
                      "url": l.get("url", ""), "text": (l.get("reply_text") or "")[:220]} for l in replies],
         "serper": load("serper_balance.json", {}),
-        "seed": load("seed_last.json", {}),
+        "seed": seed_info,
         "runs": runs(),
         "health": with_box_counts(load("health.json", {}), leads, today),
-        "portfolio": portfolio(leads),
+        "portfolio": port,
+        "source_performance": source_performance(leads, port.get("opened_by") if port.get("configured") and not port.get("error") else None, seed_info),
         "lead_index": lead_index(leads),
         "learning": learning(leads),
         "box_days": box_days(leads),
