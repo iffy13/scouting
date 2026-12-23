@@ -4,6 +4,12 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.4.2 — 2026-12-24
+- Lead origin first: every lead row, detail sheet and inbox card now leads
+  with who found the lead (✦ Muse quality batch · Tier · date, or Scout ·
+  YouTube/Steam/Hiring post/3D web...). Segment labels like "Small creator,
+  posts often" are secondary. Filter chips: Muse leads / Scout leads.
+
 ## 1.4.0 — 2026-12-24
 - Cross-track opt-outs: an opt-out heard by any track (general, studio/Roblox,
   marketers) suppresses that email and domain on every send path (first emails,
