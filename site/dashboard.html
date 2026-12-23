@@ -1888,8 +1888,9 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     if (cpB) { const t = card.querySelector(".qr-text").value.trim();
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied"), () => { card.querySelector(".qr-text").select(); toast("Select all and copy", "warn"); }); return; }
     if (aiB) { const st = card.querySelector(".ai-st"); aiB.disabled = true; if (st) st.textContent = "Drafting…";
-      aiDraft(m, "short").then(({ draft: d, model }) => { if (/^DO_NOT_MESSAGE/.test(d)) { toast("They opted out — don't message", "warn"); return; }
-          card.querySelector(".qr-text").value = d; aiB.textContent = "↻ Regenerate AI draft";
+      const seq = (m._aiSeq = (m._aiSeq || 0) + 1);
+      aiDraft(m, "short").then(({ draft: d, model }) => { if (seq !== m._aiSeq) return; if (/^DO_NOT_MESSAGE/.test(d)) { toast("They opted out — don't message", "warn"); return; }
+          card.querySelector(".qr-text").value = d; DRAFT_STATE.set(m.lid || m.email, d); aiB.textContent = "↻ Regenerate AI draft";
           if (st) st.textContent = `✦ AI draft (${model.split("/").pop()}) — tailored to their ask. Check, edit, Send.`; })
         .catch(err => { card.querySelector(".qr-text").value = realisticDraft(m, draftOpts(m, "short"));
           if (st) st.textContent = `⚠ NOT AI — fallback template. AI failed: ${err.message}`; })
@@ -1991,14 +1992,18 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   async function saveCredential(pw) {   // lets the browser offer "Save password?"
     try { if (window.PasswordCredential && navigator.credentials) await navigator.credentials.store(new PasswordCredential({ id: "Scouting HQ", password: pw, name: "Scouting HQ" })); } catch (e) {}
   }
+  const DRAFT_STATE = new Map();   // per-lead draft text; refresh/re-render must never overwrite it
+  function captureDrafts() { document.querySelectorAll("textarea[data-draft-for]").forEach(t => { if (t.value) DRAFT_STATE.set(t.dataset.draftFor, t.value); }); }
+  function restoreDrafts() { document.querySelectorAll("textarea[data-draft-for]").forEach(t => { const v = DRAFT_STATE.get(t.dataset.draftFor); if (v != null && t.value !== v) t.value = v; }); }
+  document.addEventListener("input", e => { const t = e.target.closest && e.target.closest("textarea[data-draft-for]"); if (t) DRAFT_STATE.set(t.dataset.draftFor, t.value); });
   let LAST_LOAD = 0;
   async function quietRefresh() {
     if (!PW || document.hidden || Date.now() - LAST_LOAD < 45e3) return;   // back in the app after 45 s or more: fresh data
     try {
       const s = await decrypt(PW); LAST_LOAD = Date.now();
       const tab = (tabs.find(t => t.getAttribute("aria-selected") === "true") || {}).dataset;
-      const sy = window.scrollY;
-      render(s); if (tab) show(tab.tab, true);
+      const sy = window.scrollY; captureDrafts();
+      render(s); restoreDrafts(); if (tab) show(tab.tab, true); restoreDrafts();
       requestAnimationFrame(() => window.scrollTo(0, sy));   // refresh must never jump the page
     } catch (e) { if (e.kind === "badpw") lockApp("Your dashboard password changed. Type the new one."); }
   }
@@ -2326,25 +2331,25 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     const a = buyerAsk(m), tone = opts.tone === "detailed" ? "detailed" : "short";
     const first = (String(m.name || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim().split(/\s+/)[0]) || "there";
     const want = [a.qty, a.deliverable].filter(Boolean).join(" ") || a.deliverable;
-    const hook = m.their_reply ? (want ? `Thanks for the detail — ${want}${a.style ? ` in a ${a.style} style` : ""}${a.platform ? ` for ${a.platform}` : ""}, got it.`
+    const hook = m.their_reply ? (want ? `Thanks for the detail, ${want}${a.style ? ` in a ${a.style} style` : ""}${a.platform ? ` for ${a.platform}` : ""}, got it.`
         : "Thanks for getting back to me.")
-      : (m.angle ? `Saw ${String(m.angle).replace(/\.$/, "").toLowerCase()} — that's exactly the kind of thing I build.`
+      : (m.angle ? `Saw ${String(m.angle).replace(/\.$/, "").toLowerCase()}, that's exactly the kind of thing I build.`
         : want ? `Saw you're looking for ${want}${a.platform ? ` for ${a.platform}` : ""}.` : "Came across your project and thought I could help.");
     const lines = [`Hi ${first},`, "", hook];
-    if (a.signals && a.signals.both2d3d) lines.push("For both the 2D and 3D versions, I'd design the characters once so they match across both — that keeps it consistent and cheaper than doing them separately.");
+    if (a.signals && a.signals.both2d3d) lines.push("For both the 2D and 3D versions, I'd design the characters once so they match across both, that keeps it consistent and cheaper than doing them separately.");
     if (a.signals && a.signals.affordable) lines.push(`On keeping it affordable${a.signals.student ? " as a student" : ""}: I can scope a smaller starter set first, fixed quote upfront, so you know the full cost before committing.`);
     if (a.signals && a.signals.releasePressure) lines.push("With the release pushed and the Steam page being updated, characters that read well in screenshots and capsule art will help the page convert.");
-    if (a.budget) lines.push(`On your ${a.budget.replace(/^budget\s*/i, "budget of ")} — I can scope it to fit and confirm exactly what's included before you commit.`);
+    if (a.budget) lines.push(`On your ${a.budget.replace(/^budget\s*/i, "budget of ")}, I can scope it to fit and confirm exactly what's included before you commit.`);
     if (a.deadline) lines.push(`For ${a.deadline.replace(/^(by|before)\s+/i, "your $1 ")}: tell me the must-haves and I'll confirm the timeline honestly before we start.`);
     if (tone === "detailed") {
-      if (a.refs) lines.push("Your references help — I'll match that direction and flag anything that needs simplifying for the format.");
+      if (a.refs) lines.push("Your references help, I'll match that direction and flag anything that needs simplifying for the format.");
       if (opts.services) lines.push(`Iffy Studio: ${opts.services}.`);
       if (opts.samples) lines.push(`Closest work: ${opts.samples}`);
     } else if (opts.samples) lines.push(`Recent work: ${opts.samples}`);
     if (opts.quote) lines.push(opts.quote.replace(/\.$/, "") + ".");
     if (opts.priceLine) lines.push(opts.priceLine);
     lines.push(a.budget || a.deadline ? "Want me to lock in a fixed quote from here?" : "Want a fixed quote? Send any references you have and your deadline, and I'll price it exactly.");
-    lines.push("Easier on Discord? I'm @iffy — add me, or drop yours and I'll message you. WhatsApp works too if you prefer.");
+    lines.push("Easier on Discord? I'm @iffy. Add me, or drop yours and I'll message you. WhatsApp works too if you prefer.");
     lines.push("", "Samuel · Iffy Studio");
     return lines.join("\n");
   }
@@ -2368,9 +2373,8 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       ${asks.includes("stop") ? `<div class="stopnote">They don't want more emails. <button class="btn sm danger" type="button" data-nomsg="on">⛔ Don't message again</button></div>` : ""}
       ${asks.includes("later") ? `<div class="stopnote" style="--sc:var(--accent)">They said later. <button class="btn sm" type="button" data-fu="edit">🔔 Follow up later</button></div>` : ""}
       <div class="tpls">${order.map(([t, i]) => `<button class="btn sm${t.cat && asks.includes(t.cat) ? " suggest" : ""}" type="button" data-tpl="${i}">${t.cat && asks.includes(t.cat) ? "✦ " : ""}${esc(t.name || "Reply " + (i + 1))}</button>`).join("")}</div>
-      <textarea class="qr-text" placeholder="Pick a quick reply above, or write your own" aria-label="Reply text">${draftFor(m, asks, order)}</textarea>
-      ${draftFor(m, asks, order) ? `<p class="hint">✦ ${order[0][0].cat === "price" && quoteFor(m) ? "Quote written from your prices" : `Draft ready from your "${esc(order[0][0].name)}" reply`}. Check it, then Send.</p>`
-        : asks.includes("price") && !quoteFor(m) ? `<p class="hint">Add your prices in Controls, Your prices, and price questions get a ready quote.</p>` : ""}
+      <textarea class="qr-text" data-draft-for="${esc(m.lid||m.email)}" placeholder="Press ✦ AI draft, pick a quick reply, or write your own" aria-label="Reply text"></textarea>
+      
       <p class="hint qr-warn" hidden>Some [brackets] still need filling in. Edit them once in Controls, Quick replies.</p>
       ${m.lang && m.lang !== "English" ? `<p class="hint">They wrote in ${esc(m.lang)}. Translate your reply before sending (paste it to Claude).</p>` : ""}
       <div class="row" style="margin:8px 0"><button class="btn sm suggest" type="button" data-ai="1">✦ AI draft from what they asked</button>
@@ -2619,7 +2623,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       <p class="muted" style="margin:4px 0 14px">${esc(l.email)}</p>
       ${buyerPanel(l)}
       <div class="qr"><p class="bubble-label">Suggested message — mirrors what they asked</p>
-        <textarea class="qr-text sheet-draft" aria-label="Suggested message">${esc(realisticDraft(l, draftOpts(l, "short")))}</textarea>
+        <textarea class="qr-text sheet-draft" data-draft-for="${esc(l.lid||l.email)}" placeholder="Press ✦ AI draft or write your own" aria-label="Suggested message"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn sm suggest" type="button" data-x="ai">✦ AI draft</button>
         <button class="btn sm" type="button" data-x="tone-short">Short</button><button class="btn sm" type="button" data-x="tone-detailed">Detailed</button>
         <button class="btn sm" type="button" data-x="copy">Copy</button><span class="muted ai-st" style="font-size:13px"></span></div></div>
@@ -2639,8 +2643,9 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       if (act0 === "copy") { (navigator.clipboard ? navigator.clipboard.writeText(ta.value.trim()) : Promise.reject())
         .then(() => toast("Copied"), () => { ta.select(); toast("Select all and copy", "warn"); }); return; }
       if (act0 === "ai") { const st = sh.querySelector(".ai-st"); x.disabled = true; st.textContent = "Drafting…";
-        aiDraft(l, "short").then(({ draft: d, model }) => { if (/^DO_NOT_MESSAGE/.test(d)) { toast("They opted out — don't message", "warn"); return; }
-            ta.value = d; x.textContent = "↻ Regenerate AI draft"; st.textContent = `✦ AI draft (${model.split("/").pop()}) — tailored. Check before sending.`; })
+        const seq = (l._aiSeq = (l._aiSeq || 0) + 1);
+        aiDraft(l, "short").then(({ draft: d, model }) => { if (seq !== l._aiSeq) return; if (/^DO_NOT_MESSAGE/.test(d)) { toast("They opted out — don't message", "warn"); return; }
+            ta.value = d; DRAFT_STATE.set(l.lid || l.email, d); x.textContent = "↻ Regenerate AI draft"; st.textContent = `✦ AI draft (${model.split("/").pop()}) — tailored. Check before sending.`; })
           .catch(err => { ta.value = realisticDraft(l, draftOpts(l, "short")); st.textContent = `⚠ NOT AI — fallback template. AI failed: ${err.message}`; })
           .finally(() => { x.disabled = false; }); return; }
       const act = x && x.dataset.x; sh.remove();
@@ -3946,8 +3951,8 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     if (!PW) return;
     const b = $("refresh"); b.classList.add("busy");
     try {
-      const sy = window.scrollY;
-      const s = await decrypt(PW); LAST_LOAD = Date.now(); render(s);
+      const sy = window.scrollY; captureDrafts();
+      const s = await decrypt(PW); LAST_LOAD = Date.now(); render(s); restoreDrafts();
       show(tabs.find(t => t.getAttribute("aria-selected") === "true").dataset.tab, true);
       requestAnimationFrame(() => window.scrollTo(0, sy));   // stay where he was reading
       toast(OFFLINE ? "Offline: showing the last saved data" : "Up to date", OFFLINE ? "warn" : "ok");
