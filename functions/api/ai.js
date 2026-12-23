@@ -51,6 +51,7 @@ export async function onRequest({ request, env }) {
   if (!env.AI) return json({ message: "Cloudflare AI is not switched on for this site yet." }, 503);
   let body;
   try { body = await request.json(); } catch (e) { return json({ message: "Bad request" }, 400); }
+  if (body.mode === "reply") return replyDraft(env, body);
   const prompt = String(body.prompt || "").slice(0, 6000);
   const frames = (Array.isArray(body.frames) ? body.frames : []).filter(f => typeof f === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(f) && f.length < 1_500_000).slice(0, 3);
   if (!prompt || !frames.length) return json({ message: "Needs a prompt and at least one frame" }, 400);
@@ -66,4 +67,34 @@ export async function onRequest({ request, env }) {
     }
   }
   return json({ message: "The AI couldn't read this one", tried }, 502);
+}
+
+// Buyer-realistic reply drafting: structured buyer + Samuel profile in, editable draft out.
+// Server builds the prompt so guardrails can't be edited away by the caller. Never sends anything.
+const clip = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+async function replyDraft(env, body) {
+  const b = body.buyer || {}, me = body.profile || {};
+  const ask = clip(b.ask, 1500);
+  if (!ask && !clip(b.angle, 300)) return json({ message: "Needs the buyer's words or an angle" }, 400);
+  const tone = body.tone === "detailed" ? "detailed (5-8 short lines)" : "short (3-5 short lines)";
+  const prompt = [
+    "Write a reply draft for Samuel of Iffy Studio to send to a buyer. Output ONLY the message text, no preamble.",
+    "Rules: mirror what the buyer actually asked (deliverable, style, quantity, platform).",
+    "Never invent a price, deadline, budget, discount or promise. Only use price/turnaround/contact details given in PROFILE below; if none given, ask one easy next-step question instead.",
+    "If the buyer opted out or said not interested, output exactly: DO_NOT_MESSAGE",
+    "Plain text, warm and direct, sign off as Samuel. Tone: " + tone + ".",
+    "PROFILE: " + clip(JSON.stringify(me), 1200),
+    "BUYER: " + clip(JSON.stringify({ name: b.name, niche: b.niche, source: b.source, tier: b.tier, audience: b.subscribers, country: b.country, angle: clip(b.angle, 300), evidence: clip(b.evidence, 400), post: clip(b.post_title, 200), samples: clip(b.samples, 200) }), 1600),
+    "BUYER SAID: " + ask,
+  ].join("\n");
+  const tried = [];
+  for (const model of MODELS) {
+    try {
+      const out = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: 500, temperature: 0.4 });
+      const draft = text(out).trim();
+      if (draft) return json({ model, draft: draft.slice(0, 3000) });
+      tried.push(model + ": empty");
+    } catch (e) { tried.push(model + ": " + String((e && e.message) || e).slice(0, 120)); }
+  }
+  return json({ message: "The AI couldn't draft this one", tried }, 502);
 }

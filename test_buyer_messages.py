@@ -1,0 +1,58 @@
+"""Offline tests: buyer-realistic drafts, buyer panel, AI reply route, Samuel profile.
+Extracts the pure JS block from dashboard.html and runs it in node with fake data."""
+import json, pathlib, re, subprocess, sys
+ROOT = pathlib.Path(__file__).parent
+html = (ROOT / "site/dashboard.html").read_text()
+ai = (ROOT / "functions/api/ai.js").read_text()
+stats = (ROOT / "dashboard_stats.py").read_text()
+fails = []
+def check(name, cond):
+    print(("PASS " if cond else "FAIL ") + name)
+    if not cond: fails.append(name)
+
+m = re.search(r"// BUYER_DRAFT_START.*?// BUYER_DRAFT_END", html, re.S)
+check("pure block present", bool(m))
+harness = m.group(0) + r"""
+const cases = {
+  vtuber: {name:"Aliza G", their_reply:"Hi! I need a 3D VTuber model, anime style, rigged for VTube Studio. Budget is $400-600, need it by Friday. I have a reference sheet."},
+  capsule: {name:"Dev", post_title:"[Hiring] Steam capsule art, cozy style, launch next month", snippet:"budget $300"},
+  seed: {name:"Glam", angle:"collection drops 26 Dec, static carousels only", niche:"aivideo"},
+  plain: {name:"Sam", their_reply:"how much?"},
+};
+const out = {};
+for (const [k,v] of Object.entries(cases)) out[k] = {ask: buyerAsk(v),
+  short: realisticDraft(v, {tone:"short", samples:"https://portfolio.iffystudio.site/characters.html"}),
+  detailed: realisticDraft(v, {tone:"detailed", services:"3D VTuber characters", contact:"WhatsApp +234000", quote:"Fixed quote, first draft in 48 hours"})};
+console.log(JSON.stringify(out));
+"""
+r = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
+check("node harness runs", r.returncode == 0)
+if r.returncode: print(r.stderr[:500])
+out = json.loads(r.stdout) if r.returncode == 0 else {}
+v = out.get("vtuber", {})
+check("extracts deliverable/style/platform", "VTuber" in v.get("ask", {}).get("deliverable", "") and v["ask"]["style"].startswith("anime") and "vtube" in v["ask"]["platform"].lower())
+check("extracts stated budget+deadline", "400" in v["ask"]["budget"] and "Friday" in v["ask"]["deadline"])
+check("draft mirrors buyer words", "anime" in v["short"] and "$400" in v["short"] and "Friday" in v["short"])
+check("no invented price when none set", "$450" not in v["short"] and "48 hours" not in v["short"])
+check("detailed uses profile only when given", "WhatsApp" in v["detailed"] and "48 hours" in v["detailed"])
+c = out.get("capsule", {})
+check("hiring post capsule+budget", "capsule" in c.get("ask", {}).get("deliverable", "") and "300" in c["ask"]["budget"])
+check("seed angle hook", "collection drops" in out.get("seed", {}).get("short", ""))
+check("plain reply invents nothing", "$" not in out.get("plain", {}).get("short", "$"))
+# dashboard wiring
+for name, needle in [("buyer panel", "buyerPanel(m)"), ("AI button", 'data-ai="1"'), ("tone buttons", 'data-tone="detailed"'),
+                     ("copy button", 'data-copyqr="1"'), ("profile controls", 'id="prof-services"'), ("profile save", "h.profile ="),
+                     ("AI fallback", "realistic draft instead"), ("sheet draft", "sheet-draft"), ("opt-out guard", "DO_NOT_MESSAGE")]:
+    check("dashboard: " + name, needle in html)
+check("AI route password-gated", "x-dash-pass" in ai and 'body.mode === "reply"' in ai)
+check("AI prompt guardrails", "Never invent a price" in ai and "DO_NOT_MESSAGE" in ai)
+check("stats buyer fields", '"angle"' in stats and '"post_title"' in stats and '"tier", "batch"' in stats)
+# inline script syntax
+scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+ok = True
+for sc in scripts:
+    pathlib.Path("/tmp/_dash.js").write_text(sc); rr = subprocess.run(["node", "--check", "/tmp/_dash.js"], capture_output=True, text=True)
+    if rr.returncode: ok = False; print(rr.stderr[:400])
+check("dashboard inline JS node --check", ok)
+print("FAILURES:", fails if fails else "none")
+sys.exit(1 if fails else 0)
