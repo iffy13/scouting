@@ -33,7 +33,7 @@ const mk = (state, statuses) => ({ id: "b1", at: new Date().toISOString(), box: 
 
 // progress
 let p = batchProgress(mk("sending", ["sent", "sent", "queued", "failed"]));
-assert("progress counts", p.total === 4 && p.sent === 2 && p.failed === 1 && p.pct === 50);
+assert("progress counts", p.total === 4 && p.sent === 2 && p.failed === 1 && p.pct === 75);
 assert("progress empty", batchProgress(mk("queued", [])).pct === 0);
 
 // active lids only from active batches
@@ -48,7 +48,7 @@ reconcileBatch(b, { lid1: "sent", lid2: "bounced" }, { lid0: "2026-12-23T17:00:0
 assert("reconcile statuses", b.leads.map(l => l.status).join() === "sent,sent,failed,sending");
 assert("reconcile state sending", b.state === "sending");
 reconcileBatch(b, { lid3: "replied" }, {}, new Set());
-assert("reconcile partial stays not done", b.state === "sending" && batchProgress(b).sent === 3);
+assert("reconcile all resolved -> failed", b.state === "failed" && batchProgress(b).sent === 3 && batchProgress(b).pct === 100);
 let b2 = mk("sending", ["sending", "queued"]);
 reconcileBatch(b2, {}, { lid0: "x", lid1: "x" }, new Set());
 assert("reconcile all sent -> done", b2.state === "done" && batchProgress(b2).pct === 100);
@@ -63,6 +63,31 @@ let many = Array.from({length: 12}, () => mk("sending", ["queued"]));
 assert("prune old done", pruneBatches([old, mk("sending", ["queued"])], now).length === 1);
 assert("prune keeps dispatch-failed", pruneBatches([mk("dispatch-failed", ["failed"])], now).length === 1);
 assert("prune caps at 10", pruneBatches(many, now).length === 10);
+
+// stuck batch fixture: 5 leads, 1h old, no live run -> stale, never 0/5 forever
+let stuck = mk("sending", ["sending","queued","queued","queued","queued"]);
+stuck.at = new Date(now - 3600e3).toISOString();
+reconcileBatch(stuck, {}, {}, new Set(), now, new Set());
+assert("stuck 1h batch -> stale", stuck.state === "stale" && stuck.leads.every(l => l.status === "unknown"));
+assert("stuck timing", batchTiming(stuck, now).elapsedMin === 60);
+// fresh batch not stale; busy run protects old batch
+let fresh = mk("sending", ["queued","queued","queued","queued","queued"]);
+reconcileBatch(fresh, {}, {}, new Set(), now, new Set());
+assert("fresh batch stays active", fresh.state === "sending" || fresh.state === "queued");
+let busyOld = mk("sending", ["queued"]); busyOld.at = new Date(now - 7200e3).toISOString();
+reconcileBatch(busyOld, {}, {}, new Set(["lid0"]), now, new Set());
+assert("busy old batch not stale", busyOld.state === "sending");
+// empty-lead batch (0/0) sanitized to stale, dismissible
+let empty = sanitizeBatches([mk("sending", [])], now)[0];
+assert("empty batch -> stale not 0/0", empty.state === "stale" && !!empty.error);
+assert("prune keeps stale for dismiss", pruneBatches([empty], now).length === 1);
+// failed run lids resolve batch
+let fr = mk("sending", ["sending","sending"]);
+reconcileBatch(fr, {}, {}, new Set(), now, new Set(["lid0","lid1"]));
+assert("failed run -> failed state", fr.state === "failed" && batchProgress(fr).pct === 100);
+// eta/elapsed
+let eta = mk("sending", ["sent","queued","queued"]); eta.at = new Date(now - 600e3).toISOString();
+assert("eta", batchTiming(eta, now).etaMin === 8 && batchTiming(eta, now).elapsedMin === 10);
 """
 r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
 print(r.stdout, end="")
