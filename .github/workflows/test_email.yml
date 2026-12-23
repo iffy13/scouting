@@ -69,7 +69,16 @@ jobs:
           key: manual-sends-${{ github.run_id }}
           restore-keys: manual-sends-
       - name: Send the test
-        run: python mailbox_test.py ${{ inputs.check && '--check' || '' }} ${{ inputs.variants && '--variants' || '' }} ${{ inputs.report && '--report' || '' }}
+        env:
+          INPUT_CHECK: ${{ inputs.check }}
+          INPUT_VARIANTS: ${{ inputs.variants }}
+          INPUT_REPORT: ${{ inputs.report }}
+        run: |
+          args=()
+          if [ "$INPUT_CHECK" = "true" ]; then args+=(--check); fi
+          if [ "$INPUT_VARIANTS" = "true" ]; then args+=(--variants); fi
+          if [ "$INPUT_REPORT" = "true" ]; then args+=(--report); fi
+          python mailbox_test.py "${args[@]}"
       - name: Save the test record (the dashboard lists it to mark where it landed)
         if: always()
         uses: actions/cache/save@v4
@@ -80,4 +89,5 @@ jobs:
         if: always() && inputs.check != true && inputs.report != true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run portfolio_site.yml --repo "${{ github.repository }}" --ref main || echo "dashboard refresh not started"
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run portfolio_site.yml --repo "$GH_REPO" --ref main || echo "dashboard refresh not started"

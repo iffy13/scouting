@@ -698,7 +698,13 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
     set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} },
   };
-  let token = local.get("scout-dash-gh"), PW = local.get("scout-dash-pw");
+  /* password/key: session storage only, never localStorage; clear copies saved by older versions */
+  const session = {
+    get(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } },
+    set(k, v) { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} },
+  };
+  local.set("scout-dash-pw", ""); local.set("scout-dash-gh", "");
+  let token = session.get("scout-dash-gh"), PW = session.get("scout-dash-pw");
   const PROXY = "/api/gh"; let viaProxy = false, proxyStatus = 0;
   const hasGH = () => viaProxy || !!token;
   const ghUrl = path => viaProxy ? PROXY + (path || "/") : `https://api.github.com/repos/${REPO}${path}`;
@@ -717,7 +723,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   applyTheme(local.get("scout-dash-theme") || "auto");
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; local.set("scout-dash-theme", b.dataset.t === "auto" ? "" : b.dataset.t); applyTheme(b.dataset.t); });
   const kf = $("ul-keyform");
-  if (kf) kf.addEventListener("submit", e => { e.preventDefault(); const v = $("ul-key").value; if (v) { local.set("scout-dash-pw", v); location.reload(); } });
+  if (kf) kf.addEventListener("submit", e => { e.preventDefault(); const v = $("ul-key").value; if (v) { session.set("scout-dash-pw", v); location.reload(); } });
   /* upload big samples (up to 100 MB) to the "inbox" branch of the repo, then Claude sorts them.
      Files over 8 MB go up in 8 MB parts (Claude joins them again); every part retries by itself, so a weak connection loses seconds, not the whole file. Real upload progress comes from XMLHttpRequest. A separate branch keeps big
      files out of main's history; "Clear the inbox" deletes it once everything is sorted. */

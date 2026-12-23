@@ -43,13 +43,17 @@ jobs:
         id: pub
         run: python publish_sample.py
       - name: Save to the site
+        env:
+          PUB_TITLE: ${{ steps.pub.outputs.title }}
+          PUB_WHERE: ${{ steps.pub.outputs.where }}
         run: |
           git config user.name "Iffy Studio bot"
           git config user.email "bot@iffystudio.site"
           git add site/samples site/work site/samples.json site/works.json 2>/dev/null || true
-          git commit -qm "Portfolio: ${{ steps.pub.outputs.title }} (${{ steps.pub.outputs.where }}), published from the dashboard"
+          git commit -qm "Portfolio: $PUB_TITLE ($PUB_WHERE), published from the dashboard"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
       - name: Republish the site
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run portfolio_site.yml --repo "${{ github.repository }}" --ref main
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run portfolio_site.yml --repo "$GH_REPO" --ref main

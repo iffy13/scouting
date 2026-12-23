@@ -107,10 +107,13 @@ jobs:
         run: bash ci/data_sync.sh restore
       - name: Pick service
         id: pick
+        env:
+          INPUT_SERVICE: ${{ github.event.inputs.service }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
         run: |
-          s="${{ github.event.inputs.service }}"
+          s="$INPUT_SERVICE"
           if [ -z "$s" ]; then
-            case "${{ github.event.schedule }}" in
+            case "$EVENT_SCHEDULE" in
               "7 14 * * 1-5"|"41 18 * * 1-5"|"7 22 * * 0-4") s=receptionist ;;
               "7 8 * * 0-5"|"7 20 * * 1-5"|"37 23 * * 0-4"|"47 16 * * 1-5") s=render_3d ;;
               "23 4 * * 1-5"|"23 12 * * 0-5"|"3 16 * * 1-5") s=lead_gen ;;
@@ -120,10 +123,13 @@ jobs:
           echo "Service for this run: $s"
           echo "service=$s" >> "$GITHUB_OUTPUT"
       - name: Run autopilot
-        run: >
-          python autopilot.py
-          --service ${{ steps.pick.outputs.service }}
-          ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+        env:
+          SERVICE: ${{ steps.pick.outputs.service }}
+          INPUT_DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          args=(--service "$SERVICE")
+          if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python autopilot.py "${args[@]}"
       - name: Save database
         if: always()
         run: bash ci/data_sync.sh save

@@ -50,8 +50,11 @@
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function local(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ""; v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { return ""; } }
+  // password/key: session storage only, never localStorage; clear copies saved by older versions
+  function sess(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  local("scout-dash-pw", ""); local("scout-dash-gh", "");
   function api(path, opts) {
-    var token = local("scout-dash-gh"), pw = (window.__hqPass && window.__hqPass()) || local("scout-dash-pw");
+    var token = sess("scout-dash-gh"), pw = (window.__hqPass && window.__hqPass()) || sess("scout-dash-pw");
     var url = token ? "https://api.github.com/repos/" + REPO + path : "/api/gh" + path;
     var h = { Accept: "application/vnd.github+json", "Content-Type": "application/json" };
     if (token) h.Authorization = "Bearer " + token; else h["X-Dash-Pass"] = pw;
@@ -117,7 +120,7 @@
       ". Pick where it belongs from this list (use the key):\n" + list + "\nReply with JSON only: {\"key\": \"...\", \"title\": \"2-5 words, what it is\", " +
       "\"meta\": \"very short label like '15 s · Concept ad' or 'Game-ready'\", \"caption\": \"one plain sentence describing what is shown, no hype, no claims you can't see\"}";
     var ok = function (o) { if (!o || typeof o !== "object") return null; if (!T.some(function (t) { return t[0] === o.key; })) o.key = g.key; o.title = String(o.title || g.title).slice(0, 60); o.meta = String(o.meta || "").slice(0, 40); o.caption = String(o.caption || "").slice(0, 280); return o; };
-    var pw = (window.__hqPass && window.__hqPass()) || local("scout-dash-pw");
+    var pw = (window.__hqPass && window.__hqPass()) || sess("scout-dash-pw");
     var cf = pw ? fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json", "X-Dash-Pass": pw }, body: JSON.stringify({ prompt: prompt, frames: info.frames }) })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var o = j && ok(j.result); if (o) AI_BY = "Cloudflare AI"; return o; }).catch(function () { return null; })
       : Promise.resolve(null);

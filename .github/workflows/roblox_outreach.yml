@@ -51,9 +51,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHAIN: ${{ inputs.chain }}
           PARENT: ${{ inputs.parent }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           skip=false
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          if [ "$EVENT_NAME" = "schedule" ]; then
             skip=$(bash ci/guard.sh roblox_outreach.yml 40)
           elif [ "$CHAIN" = "true" ]; then
             skip=$(bash ci/guard.sh roblox_outreach.yml 0)   # the chain carries on unless another run is sending right now
@@ -190,18 +191,27 @@ jobs:
       - name: Wait, then start the next run
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_REF: ${{ github.ref_name }}
+          GH_RUN_ID: ${{ github.run_id }}
+          OUTSIDE: ${{ needs.send.outputs.outside }}
+          YIELDED: ${{ needs.send.outputs.yielded }}
+          CAPPED: ${{ needs.send.outputs.capped }}
+          NEEDS_RESULT: ${{ needs.send.result }}
+          START_HOUR: ${{ needs.send.outputs.start || vars.ROBLOX_SEND_FROM_HOUR }}
         run: |
-          if [ "${{ needs.send.outputs.outside }}" = "true" ]; then
+          if [ "$OUTSIDE" = "true" ]; then
             h=$(date -u +%H); m=$(date -u +%M)
             # minutes until the sending window opens (ROBLOX_SEND_FROM_HOUR, set in the dashboard), today or tomorrow
-            start=$(( ${{ needs.send.outputs.start || vars.ROBLOX_SEND_FROM_HOUR || '6' }} * 60 )); now=$(( 10#$h * 60 + 10#$m ))
+            case "$START_HOUR" in ""|*[!0-9]*) START_HOUR=6;; esac
+            start=$(( START_HOUR * 60 )); now=$(( 10#$h * 60 + 10#$m ))
             if [ "$now" -lt "$start" ]; then delay=$(( start - now + 5 )); else delay=$(( 24 * 60 - now + start + 5 )); fi
             [ "$delay" -gt 300 ] && delay=300
-          elif [ "${{ needs.send.outputs.yielded }}" = "true" ]; then delay=10   # stepped aside for an urgent run: resume soon
-          elif [ "${{ needs.send.outputs.capped }}" = "true" ]; then delay=120
+          elif [ "$YIELDED" = "true" ]; then delay=10   # stepped aside for an urgent run: resume soon
+          elif [ "$CAPPED" = "true" ]; then delay=120
           else delay=25; fi
-          if [ "${{ needs.send.result }}" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
+          if [ "$NEEDS_RESULT" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
           [ "$delay" -lt 1 ] && delay=1   # never a negative wait
           echo "waiting $delay minutes"
           sleep $((delay * 60))
-          gh workflow run roblox_outreach.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f chain=true -f parent="${{ github.run_id }}" -f dry_run=false
+          gh workflow run roblox_outreach.yml --repo "$GH_REPO" --ref "$GH_REF" -f chain=true -f parent="$GH_RUN_ID" -f dry_run=false

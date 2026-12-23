@@ -53,9 +53,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHAIN: ${{ inputs.chain }}
           PARENT: ${{ inputs.parent }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           skip=false
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "$CHAIN" = "true" ]; then
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$CHAIN" = "true" ]; then
             skip=$(bash ci/guard.sh roblox_scout.yml 100)
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
@@ -110,8 +111,11 @@ jobs:
       - name: Lay scouting's own files over the sending copy
         run: python scout_sync.py pre
       - name: Run Roblox scout
+        env:
+          INPUT_ONLY: ${{ inputs.only }}
+          INPUT_TARGET: ${{ inputs.target }}
         run: |
-          only="${{ inputs.only }}"
+          only="$INPUT_ONLY"
           if [ -z "$only" ] || [ "$only" = "auto" ]; then
             # Free YouTube scouting every run. The paid Serper searches run about twice a day, whenever 11 hours have passed since
             # the last paid run (alternating hiring posts and web leads with Threads, Instagram and TikTok creators). The clock is
@@ -131,7 +135,7 @@ jobs:
             emails) python roblox_scout.py --emails ;;
             langs)  python roblox_scout.py --emails --langs ;;
             dm)     python roblox_scout.py --dm --no-posts --no-email-leads ;;
-            big3d)  BIG3D_TARGET="${{ inputs.target }}" python roblox_scout.py --big3d ;;
+            big3d)  BIG3D_TARGET="$INPUT_TARGET" python roblox_scout.py --big3d ;;
             dmemails) python roblox_scout.py --dm --no-posts ;;
             *)      python roblox_scout.py --web ;;
           esac
@@ -175,9 +179,13 @@ jobs:
       - name: Wait, then start the next run
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_REF: ${{ github.ref_name }}
+          GH_RUN_ID: ${{ github.run_id }}
+          NEEDS_RESULT: ${{ needs.scout.result }}
         run: |
           delay=240
-          if [ "${{ needs.scout.result }}" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
+          if [ "$NEEDS_RESULT" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
           echo "waiting $delay minutes"
           sleep $((delay * 60))
-          gh workflow run roblox_scout.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f chain=true -f parent="${{ github.run_id }}" -f dry_run=false -f only=auto
+          gh workflow run roblox_scout.yml --repo "$GH_REPO" --ref "$GH_REF" -f chain=true -f parent="$GH_RUN_ID" -f dry_run=false -f only=auto

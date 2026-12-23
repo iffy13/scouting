@@ -37,7 +37,11 @@ jobs:
           python-version: "3.12"
       - run: pip install pillow
       - name: Make the samples
-        run: python thumb_maker.py "${{ inputs.video }}" "${{ inputs.game }}" "${{ inputs.title }}"
+        env:
+          INPUT_VIDEO: ${{ inputs.video }}
+          INPUT_GAME: ${{ inputs.game }}
+          INPUT_TITLE: ${{ inputs.title }}
+        run: python thumb_maker.py "$INPUT_VIDEO" "$INPUT_GAME" "$INPUT_TITLE"
       - name: Keep the images
         if: always()
         uses: actions/upload-artifact@v4
