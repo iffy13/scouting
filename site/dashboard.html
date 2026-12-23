@@ -484,6 +484,10 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.45; font-size: 15
 .qr .tpls { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; margin-bottom: 10px; }
 .qr .tpls::-webkit-scrollbar { display: none; }
 .qr .tpls button { flex: none; }
+.buyer-panel { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 0 0 14px; }
+.buyer-panel .asks { margin: 6px 0; }
+.ask-chip { display: inline-block; border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 9px; margin: 0 4px 4px 0; font-size: 12.5px; }
+.ask-chip b { color: var(--accent); }
 .money { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .money > div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-width: 0; }
 .money b { display: block; font: 700 24px/1.15 "Space Grotesk", sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 4px; overflow-wrap: anywhere; }
@@ -1189,6 +1193,20 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           </details>
         </div>
         <div class="card" style="margin-top:14px">
+          <details class="fold" id="prof-fold"><summary><h2>About you (for AI drafts)</h2><span class="muted" id="prof-count"></span></summary>
+          <p style="margin-top:0">What the AI knows about you when it drafts a buyer reply. It only promises what's written here — leave price or turnaround blank and drafts won't invent them.</p>
+          <div class="field"><label for="prof-services">Services, characters first</label><textarea id="prof-services" rows="3" placeholder="3D VTuber characters and rigs, indie game capsule art and trailers, 3D product renders, AI product videos, websites and automation"></textarea></div>
+          <div class="form-grid">
+            <div class="field"><label for="prof-contact">Best contact route</label><input id="prof-contact" type="text" placeholder="WhatsApp +234… or Discord iffy_studio"></div>
+            <div class="field"><label for="prof-tone">Tone</label><input id="prof-tone" type="text" placeholder="warm, direct, no hype"></div>
+            <div class="field"><label for="prof-quote">Quote promise (optional)</label><input id="prof-quote" type="text" placeholder="fixed quote, first draft in 48 hours"></div>
+            <div class="field"><label for="prof-notes">Anything else the AI should know</label><input id="prof-notes" type="text" placeholder="milestones, PayPal or Wise, …"></div>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="prof-save">Save profile</button></div>
+          <div class="log" id="prof-log"></div>
+          </details>
+        </div>
+        <div class="card" style="margin-top:14px">
           <details class="fold" id="wd-fold"><summary><h2>Email wording</h2><span class="muted" id="wd-count"></span></summary>
           <p style="margin-top:0">See what each line of work sends now, and replace it with your own words. Placeholders are filled in for each lead. Tap one to insert it:</p>
           <div class="mk-pick" id="wd-ph"><button class="btn sm" type="button" data-ph="{name}">{name} their name</button><button class="btn sm" type="button" data-ph="{thing}">{thing} their game, channel or business</button><button class="btn sm" type="button" data-ph="{link}">{link} the right portfolio page</button><button class="btn sm" type="button" data-ph="{me}">{me} your name</button></div>
@@ -1786,7 +1804,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
           <p class="bubble-label">They wrote</p>
           <div class="bubble them">${esc(m.their_reply) || "Reply text wasn't saved for this one (older reply). Open it in Gmail."}</div>
           ${m.our_email ? `<p class="bubble-label">You wrote${m.subject ? `: ${esc(m.subject)}` : ""}</p><div class="bubble us">${esc(m.our_email)}</div>` : ""}
-          ${m.lid ? dealHTML(m) + qrHTML(m) : ""}
+          ${m.lid ? buyerPanel(m) + dealHTML(m) + qrHTML(m) : ""}
           <div class="row">
             <button class="btn primary" type="button" data-reply="1">Reply</button>
             ${safeUrl(m.url) ? `<a class="btn" href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" style="text-decoration:none">Their page</a>` : ""}
@@ -1817,6 +1835,16 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       ta.value = text; card.querySelector(".qr-warn").hidden = !/\[[^\]]+\]/.test(text);
       ta.style.height = "auto"; ta.style.height = Math.min(420, ta.scrollHeight + 4) + "px";
     }
+    const aiB = e.target.closest("[data-ai]"), toneB = e.target.closest("[data-tone]"), cpB = e.target.closest("[data-copyqr]");
+    if (toneB) { card.querySelector(".qr-text").value = realisticDraft(m, draftOpts(m, toneB.dataset.tone)); return; }
+    if (cpB) { const t = card.querySelector(".qr-text").value.trim();
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied"), () => { card.querySelector(".qr-text").select(); toast("Select all and copy", "warn"); }); return; }
+    if (aiB) { const st = card.querySelector(".ai-st"); aiB.disabled = true; if (st) st.textContent = "Drafting…";
+      aiDraft(m, "short").then(d => { if (/^DO_NOT_MESSAGE/.test(d)) { toast("They opted out — don't message", "warn"); return; }
+          card.querySelector(".qr-text").value = d; if (st) st.textContent = "AI draft — check it, edit, then Send."; })
+        .catch(err => { card.querySelector(".qr-text").value = realisticDraft(m, draftOpts(m, "short"));
+          if (st) st.textContent = `AI unavailable (${err.message}) — realistic draft instead.`; })
+        .finally(() => { aiB.disabled = false; }); return; }
     const sr = e.target.closest("[data-sendreply]");
     if (sr) { sendReply(m, card, sr); return; }
     const rp = e.target.closest("[data-reply]");
@@ -2059,7 +2087,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     if (DATA.health && DATA.health.at && $("boxes")) drawBoxes(DATA.health);
     renderExtra();
     document.querySelectorAll("#inbox .nextstep").forEach(n => { const m = INBOX.find(x => x.lid === n.dataset.lid); if (m) n.innerHTML = nextStepHTML(m.lid, m.email); });
-    if (full) { renderTplEditor(); drawInbox(); fillTestFrom(); renderBoxEditor(); }
+    if (full) { renderTplEditor(); drawInbox(); fillTestFrom(); renderBoxEditor(); drawProfile(); }
   }
 
   /* ---------- deals on each inbox card ---------- */
@@ -2132,6 +2160,42 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       + (up ? `Payment is ${up}% to start and the rest when you're happy with it${pay ? `, by ${pay}` : ""}.` : pay ? `I take payment by ${pay}.` : "")
       + `\n\nTell me what you need and your deadline, and I'll send an exact quote today. Some of our work is here: ${PORTFOLIO_URL}/${pageFor(m)}\n\nSamuel`;
   }
+  const profileCfg = () => HQ.profile || {};
+  function draftOpts(m, tone) {
+    const pr = profileCfg(), priced = HQ.prices && HQ.prices.items && Object.keys(HQ.prices.items).length;
+    let priceLine = "";
+    if (priced) { const k = SERVICES_FOR(m)[0], v = (HQ.prices.items || {})[k];
+      if (v && v.price) priceLine = `Starting point for that kind of work is ${HQ.currency || "$"}${v.price}${v.days ? `, about ${v.days} days` : ""} — exact quote once I see the scope.`; }
+    return { tone, services: pr.services || "", contact: pr.contact || "", quote: pr.quote || "",
+      samples: PORTFOLIO_URL + "/" + pageFor(m), priceLine };
+  }
+  async function aiDraft(m, tone) {
+    const a = buyerAsk(m), pr = profileCfg();
+    const r = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json", "x-dash-pass": PW },
+      body: JSON.stringify({ mode: "reply", tone, buyer: { name: m.name, niche: m.niche, source: m.source, tier: m.tier,
+        subscribers: m.subscribers, country: m.country_name || m.country, angle: m.angle, evidence: m.evidence,
+        post_title: m.post_title || m.snippet, ask: m.their_reply || a.text, samples: PORTFOLIO_URL + "/" + pageFor(m) },
+        profile: { studio: "Iffy Studio", services: pr.services || "3D VTuber characters first, then indie game art/trailers, 3D product renders, AI video, websites/automation",
+          contact: pr.contact || "", quote: pr.quote || "", tone: pr.tone || "warm, direct", notes: pr.notes || "",
+          prices: (HQ.prices && HQ.prices.items) || {} } }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.draft) throw new Error(d.message || ("HTTP " + r.status));
+    return d.draft;
+  }
+  function buyerPanel(m) {
+    const a = buyerAsk(m);
+    const opens = (((DATA.views || {}).opened_by) || []).filter(o => o.lid === m.lid || o.email === m.email);
+    const chips = [["Wants", [a.qty, a.deliverable].filter(Boolean).join(" ")], ["Style", a.style], ["Platform", a.platform],
+      ["Their budget", a.budget], ["Their deadline", a.deadline], ["References", a.refs ? "mentioned" : ""],
+      ["Source", m.source], ["Tier", m.tier], ["Batch", m.batch], ["Score", m.score],
+      ["Samples opened", opens.length ? opens.reduce((n, o) => n + (o.views || 1), 0) + "×" : ""]]
+      .filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<span class="ask-chip"><b>${esc(k)}</b> ${esc(v)}</span>`).join("");
+    if (!chips && !m.angle && !m.evidence) return "";
+    return `<div class="buyer-panel"><p class="bubble-label">Buyer, at a glance</p><div class="asks">${chips}</div>
+      ${m.angle ? `<p class="hint" style="margin:4px 0"><b>Angle:</b> ${esc(m.angle)}</p>` : ""}
+      ${m.evidence ? `<p class="hint" style="margin:4px 0"><b>Why quality:</b> ${esc(m.evidence)}</p>` : ""}
+      ${m.post_title ? `<p class="hint" style="margin:4px 0"><b>Their post:</b> ${esc(m.post_title)}</p>` : ""}</div>`;
+  }
   function drawPrices() {
     if (!$("price-list")) return;
     const items = priceCfg().items || {}, cur = HQ.currency || "$";
@@ -2142,6 +2206,20 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const n = Object.values(items).filter(v => v && v.price).length;
     $("price-count").textContent = n ? `${n} priced` : "not set";
   }
+  function drawProfile() {
+    const pr = profileCfg();
+    if (!$("prof-services")) return;
+    $("prof-services").value = pr.services || ""; $("prof-contact").value = pr.contact || "";
+    $("prof-tone").value = pr.tone || ""; $("prof-quote").value = pr.quote || ""; $("prof-notes").value = pr.notes || "";
+    $("prof-count").textContent = pr.services ? "set" : "not set";
+  }
+  $("prof-save").addEventListener("click", async () => {
+    const ok = await saveHQ(h => { h.profile = { services: $("prof-services").value.trim(), contact: $("prof-contact").value.trim(),
+      tone: $("prof-tone").value.trim(), quote: $("prof-quote").value.trim(), notes: $("prof-notes").value.trim() }; }, "Profile saved");
+    $("prof-log").className = ok ? "log ok" : "log bad";
+    $("prof-log").textContent = ok ? "Saved. AI drafts now write as you." : "Couldn't save. Try again.";
+    drawProfile();
+  });
   $("price-save").addEventListener("click", async () => {
     const items = {};
     document.querySelectorAll("#price-list [data-svc]").forEach(r => { const pr = parseFloat(r.querySelector('[data-p="price"]').value), d = parseInt(r.querySelector('[data-p="days"]').value, 10);
@@ -2152,12 +2230,64 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     drawPrices(); drawInbox();
   });
 
+
+  /* ---------- buyer-realistic drafts: mirror what the buyer actually asked ---------- */
+  // BUYER_DRAFT_START (pure: no DOM, unit-tested by extracting this block)
+  const DELIVERABLES = [[/vtuber (model|character)|3d (vtuber|model|character|avatar)|vrm|rig(ged|ging)?\b/i, "3D VTuber model, rigged and ready to stream"],
+    [/capsule|key art|store art|steam (page|art)/i, "Steam capsule and key art"], [/trailer/i, "game trailer"],
+    [/thumbnail/i, "thumbnails"], [/ai (video|commercial|ad)|ugc|music video|lyric video|visualizer/i, "AI video"],
+    [/product render|3d render|renders?\b/i, "3D product renders"], [/miniature|stl|print[- ]ready/i, "print-ready miniature sculpt"],
+    [/animation|animated|emote/i, "animation"], [/logo|branding|banner|overlay|emotes?\b/i, "branding and stream assets"],
+    [/website|landing page|store|shopify/i, "website or store"], [/bot|automation|script|plugin|developer|programmer|scripter/i, "development work"],
+    [/character (art|design|model)|3d character/i, "3D character"]];
+  function buyerAsk(m) {
+    const text = [m.their_reply, m.post_title, m.snippet, m.angle].filter(Boolean).join(" \n ");
+    const t = " " + text.replace(/\s+/g, " ") + " ";
+    const grab = re => { const x = t.match(re); return x ? x[0].trim().replace(/\s+/g, " ") : ""; };
+    const deliverable = (DELIVERABLES.find(([re]) => re.test(t)) || [])[1] || "";
+    const qty = grab(/\b(\d{1,3})\s*(thumbnails?|videos?|renders?|emotes?|characters?|models?|capsules?|trailers?|seconds?|s\b|minutes?)\b/i);
+    const budget = grab(/(budget[^.]{0,40}?(?:\$|usd|eur|£|₦|robux)\s?[\d,]+(?:\s?[-–]\s?[\d,]+)?|(?:\$|usd|eur|£|₦)\s?[\d,]+(?:\s?[-–]\s?[\d,]+)?(?:\s*(?:budget|max|total))?|[\d,]+\s*(?:robux|usd|dollars?))/i);
+    const deadline = grab(/\b(by|before|deadline[: ]+|need(?:ed)? (?:it )?by|launch(?:ing)?(?: on)?|release(?:s|d)?(?: on)?)\s+((?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|next (?:week|month)|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?|in \d+ (?:days?|weeks?))\b/i)
+      || grab(/\b(in \d+ (?:days?|weeks?)|this (?:week|weekend|month))\b/i);
+    const style = grab(/\b(anime|chibi|realistic|stylized|stylised|low[- ]poly|pixel art|cozy|horror|cyberpunk|fantasy|sci[- ]fi|cartoon|minimal(?:ist)?|bold|cinematic)\b(?:\s+style)?/i);
+    const platform = grab(/\b(roblox|steam|twitch|youtube|tiktok|kick|vrchat|vsee ?face|vtube studio|shopify|itch\.io|kickstarter|discord|fivem|uefn|fortnite|minecraft|unreal(?: engine)?|unity)\b/i);
+    const refs = /\b(reference|ref sheet|inspiration|like this|example|attached|mood ?board)\b/i.test(t);
+    return { deliverable, qty, budget, deadline, style, platform, refs, text: text.trim() };
+  }
+  function realisticDraft(m, opts) {
+    opts = opts || {};
+    const a = buyerAsk(m), tone = opts.tone === "detailed" ? "detailed" : "short";
+    const first = (String(m.name || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim().split(/\s+/)[0]) || "there";
+    const want = [a.qty, a.deliverable].filter(Boolean).join(" ") || a.deliverable;
+    const hook = m.their_reply ? (want ? `Thanks for the detail — ${want}${a.style ? ` in a ${a.style} style` : ""}${a.platform ? ` for ${a.platform}` : ""}, got it.`
+        : "Thanks for getting back to me.")
+      : (m.angle ? `Saw ${String(m.angle).replace(/\.$/, "").toLowerCase()} — that's exactly the kind of thing I build.`
+        : want ? `Saw you're looking for ${want}${a.platform ? ` for ${a.platform}` : ""}.` : "Came across your project and thought I could help.");
+    const lines = [`Hi ${first},`, "", hook];
+    if (a.budget) lines.push(`On your ${a.budget.replace(/^budget\s*/i, "budget of ")} — I can scope it to fit and confirm exactly what's included before you commit.`);
+    if (a.deadline) lines.push(`For ${a.deadline.replace(/^(by|before)\s+/i, "your $1 ")}: tell me the must-haves and I'll confirm the timeline honestly before we start.`);
+    if (tone === "detailed") {
+      if (a.refs) lines.push("Your references help — I'll match that direction and flag anything that needs simplifying for the format.");
+      if (opts.services) lines.push(`Iffy Studio: ${opts.services}.`);
+      if (opts.samples) lines.push(`Closest work: ${opts.samples}`);
+    } else if (opts.samples) lines.push(`Recent work: ${opts.samples}`);
+    if (opts.quote) lines.push(opts.quote.replace(/\.$/, "") + ".");
+    if (opts.priceLine) lines.push(opts.priceLine);
+    lines.push(a.budget || a.deadline ? "Want me to lock in a fixed quote from here?" : "Want a fixed quote? Send any references you have and your deadline, and I'll price it exactly.");
+    if (opts.contact) lines.push(`Quickest route: ${opts.contact}.`);
+    lines.push("", "Samuel · Iffy Studio");
+    return lines.join("\n");
+  }
+  // BUYER_DRAFT_END
+
   // a ready draft: the quick reply that matches what they asked, with their name and the right portfolio page filled in
   function draftFor(m, asks, order) {
     if (!order.length || asks.includes("stop") || doneSet().has(m.email)) return "";
     const best = order[0][0];
     if (!(best.cat && asks.includes(best.cat))) return "";
     if (best.cat === "price" && quoteFor(m)) return esc(quoteFor(m));   // a real quote from your price list
+    const a = buyerAsk(m);
+    if (a.deliverable || a.budget || a.deadline) return esc(realisticDraft(m, draftOpts(m, "short")));
     return esc(fillTpl(best.text || "", m));
   }
   function qrHTML(m) {
@@ -2173,6 +2303,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         : asks.includes("price") && !quoteFor(m) ? `<p class="hint">Add your prices in Controls, Your prices, and price questions get a ready quote.</p>` : ""}
       <p class="hint qr-warn" hidden>Some [brackets] still need filling in. Edit them once in Controls, Quick replies.</p>
       ${m.lang && m.lang !== "English" ? `<p class="hint">They wrote in ${esc(m.lang)}. Translate your reply before sending (paste it to Claude).</p>` : ""}
+      <div class="row" style="margin:8px 0"><button class="btn sm suggest" type="button" data-ai="1">✦ AI draft from what they asked</button>
+        <button class="btn sm" type="button" data-tone="short">Short</button><button class="btn sm" type="button" data-tone="detailed">Detailed</button>
+        <button class="btn sm" type="button" data-copyqr="1">Copy</button><span class="muted ai-st" style="font-size:13px"></span></div>
       <div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-sendreply="1">Send reply</button>
         <button class="btn" type="button" data-reply="1">Open in Gmail or mail app</button></div>
       <p class="hint sr-note">Send reply emails it straight away from ${esc(m.from_box || "your mailbox")}, in the same thread. No Gmail needed.</p></div>`;
@@ -2414,6 +2547,12 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     sh.innerHTML = `<div class="card wide" role="dialog" aria-label="Lead history">
       <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.name || l.email)}</h3>${statusPill(l)}</div>
       <p class="muted" style="margin:4px 0 14px">${esc(l.email)}</p>
+      ${buyerPanel(l)}
+      <div class="qr"><p class="bubble-label">Suggested message — mirrors what they asked</p>
+        <textarea class="qr-text sheet-draft" aria-label="Suggested message">${esc(realisticDraft(l, draftOpts(l, "short")))}</textarea>
+        <div class="row" style="margin-top:8px"><button class="btn sm suggest" type="button" data-x="ai">✦ AI draft</button>
+        <button class="btn sm" type="button" data-x="tone-short">Short</button><button class="btn sm" type="button" data-x="tone-detailed">Detailed</button>
+        <button class="btn sm" type="button" data-x="copy">Copy</button><span class="muted ai-st" style="font-size:13px"></span></div></div>
       <ul class="tline">${steps.map(([t, title, sub, c]) => `<li style="--sc:${c}"><b>${title}</b>${t ? ` <span class="muted">${esc(day(t))}</span>` : ""}${sub ? `<small>${sub}</small>` : ""}</li>`).join("")}</ul>${pend}
       <div class="row">
         ${inInbox ? `<button class="btn primary" type="button" data-x="inbox">Open reply</button>` : ""}
@@ -2425,6 +2564,15 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <button class="btn" type="button" data-x="close" style="margin-left:auto">Close</button></div></div>`;
     sh.addEventListener("click", e => {
       const x = e.target.closest("[data-x]"); if (e.target !== sh && !x) return;
+      const act0 = x && x.dataset.x, ta = sh.querySelector(".sheet-draft");
+      if (act0 === "tone-short" || act0 === "tone-detailed") { ta.value = realisticDraft(l, draftOpts(l, act0.slice(5))); return; }
+      if (act0 === "copy") { (navigator.clipboard ? navigator.clipboard.writeText(ta.value.trim()) : Promise.reject())
+        .then(() => toast("Copied"), () => { ta.select(); toast("Select all and copy", "warn"); }); return; }
+      if (act0 === "ai") { const st = sh.querySelector(".ai-st"); x.disabled = true; st.textContent = "Drafting…";
+        aiDraft(l, "short").then(d => { if (/^DO_NOT_MESSAGE/.test(d)) { toast("They opted out — don't message", "warn"); return; }
+            ta.value = d; st.textContent = "AI draft — check and edit before sending."; })
+          .catch(err => { ta.value = realisticDraft(l, draftOpts(l, "short")); st.textContent = `AI unavailable (${err.message}) — realistic draft instead.`; })
+          .finally(() => { x.disabled = false; }); return; }
       const act = x && x.dataset.x; sh.remove();
       if (act === "inbox") jumpToReply(lid);
       if (act === "fu") followupSheet(lid, l.name || l.email, l.status === "replied");
@@ -4162,6 +4310,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   }
 })();
 </script>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.0.0</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>

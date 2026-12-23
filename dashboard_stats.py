@@ -189,6 +189,7 @@ def inbox(leads):
     import hq_state
     import lead_report
     out = []
+    import lead_score as _ls; _learned = _ls.learn(leads)
     try:   # answers sent from the dashboard (Send reply): those replies count as answered on every device
         answered = {}
         for r in json.load(open(os.path.join(os.getenv("MANUAL_SENDS_DIR", "manual_sends"), "replies.json"))).values():
@@ -213,6 +214,11 @@ def inbox(leads):
             "subject": l.get("sent_subject", ""), "our_email": (l.get("sent_body") or "")[:3000],
             "their_reply": (l.get("reply_text") or "")[:1500],
             "answered": (answered.get(hq_state.lid(l.get("email", "")), "") or l.get("answered_at") or "")[:16],
+            "angle": (l.get("angle") or "")[:300], "evidence": (l.get("evidence") or "")[:500],
+            "tier": l.get("tier", ""), "batch": l.get("batch", ""),
+            "post_title": (l.get("post_title") or l.get("title") or "")[:200],
+            "snippet": (l.get("snippet") or "")[:500], "latest_title": (l.get("latest_title") or "")[:160],
+            "score": _ls.score(l, _learned),
         })
     return out
 
@@ -226,7 +232,7 @@ TODO = [  # your own to-do list, shown on the Overview tab; delete a line once d
 
 
 LEAD_FIELDS = ["lid", "name", "email", "source", "niche", "country", "status", "found", "sent", "followup", "replied",
-               "subject", "url", "reason", "box", "score", "tier", "batch", "angle"]
+               "subject", "url", "reason", "box", "score", "tier", "batch", "angle", "post_title", "snippet"]
 
 
 def lead_index(leads, limit=6000):
@@ -242,7 +248,8 @@ def lead_index(leads, limit=6000):
                      (l.get("sent_at") or "")[:16], (l.get("followup_at") or "")[:16], (l.get("replied_at") or "")[:16],
                      l.get("sent_subject", ""), l.get("url", ""), l.get("skip_reason") or l.get("invalid_reason") or "",
                      l.get("sender", ""), lead_score.score(l, learned) if l.get("status", "new") == "new" else "",
-                     l.get("tier", ""), l.get("batch", ""), (l.get("angle") or "")[:160]])
+                     l.get("tier", ""), l.get("batch", ""), (l.get("angle") or "")[:160],
+                     (l.get("post_title") or l.get("title") or "")[:200], (l.get("snippet") or "")[:300]])
     return {"fields": LEAD_FIELDS, "rows": rows}
 
 
