@@ -769,6 +769,13 @@ def check_replies_once() -> Dict[str, int]:
                         suppression.record(e, r["domain"])
                 except Exception:
                     pass
+            if kind == "bounce":
+                try:
+                    import suppression
+                    for e in lead_emails:
+                        suppression.record_bounce(e, text)
+                except Exception:
+                    pass
                 # the whole business, for both services: the website domain and any company email domain
                 blacklist_domain(r["domain"], "opted out by reply", conn)
                 for e in lead_emails + ([addr] if addr else []):

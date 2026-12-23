@@ -797,7 +797,7 @@ def send_share(force=False):
     from sender import smtp_mailbox
     sent = 0
     held = skipped = 0
-    fu = [l for l in leads if l.get("status") == "sent" and not l.get("followup_at") and l.get("sent_at") and
+    fu = [l for l in leads if l.get("status") == "sent" and not l.get("followup_at") and not l.get("no_followup") and not l.get("invalid") and l.get("sent_at") and
           now() - datetime.fromisoformat(l["sent_at"]) >= timedelta(days=FOLLOWUP_DAYS)]
     fresh = [l for l in leads if l.get("status") == "new"]
     fresh.sort(key=lambda l: -len(l.get("audit") or []))   # sellers with clear problems to talk about first
@@ -840,6 +840,11 @@ def send_share(force=False):
         except Exception as e:
             l["status"], l["skip"] = ("bounced", f"refused: {type(e).__name__}") if kind == "first" else (l["status"], l.get("skip"))
             l["bounced_at"] = now().isoformat() if kind == "first" else l.get("bounced_at")
+            if kind == "first":
+                import suppression
+                if suppression.record_bounce(l.get("email"), str(e)) == "hard":
+                    l["invalid"] = True
+                    l["no_followup"] = "invalid mailbox (hard bounce)"
             skipped += 1
             print(f"refused {mask(l['email'])} ({type(e).__name__})")
             continue
@@ -895,8 +900,13 @@ def watch():
         if re.search(r"mailer-daemon|postmaster", frm):
             for e, l in by.items():
                 if e in txt.lower() and l.get("status") == "sent":
-                    l.update(status="bounced", bounced_at=now().isoformat())
-                    print(f"bounce: {mask(e)}")
+                    import suppression
+                    kind = suppression.record_bounce(e, txt)
+                    l.update(status="bounced", bounced_at=now().isoformat(),
+                             no_followup="invalid mailbox (hard bounce)" if kind == "hard" else "bounced (temporary)")
+                    if kind == "hard":
+                        l["invalid"] = True
+                    print(f"bounce ({kind}): {mask(e)} marked invalid, follow-ups cancelled, suppressed across all tracks")
             continue
         l = by.get(frm)
         if not l or m.get("id") in (l.get("seen_ids") or []):

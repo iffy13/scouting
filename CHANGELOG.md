@@ -4,6 +4,16 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.3 — 2026-12-24
+- Bounces now block everywhere: a hard bounce (mailbox/address does not
+  exist) marks the lead invalid, cancels follow-ups, and suppresses the
+  address across all tracks (email-only, domain too only if the domain
+  itself is gone). Soft/temporary bounces cancel the follow-up without a
+  permanent block. Bounced/invalid leads fold into dashboard HQ blocked
+  like opt-outs, and Send-now / manual reply refuse bounced leads.
+  Audit found bounce handling only set status in the game/marketers
+  tracks, so another track could mail or follow up a dead address.
+
 ## 1.6.2 — 2026-12-24
 - Fix Leads AI-draft first message saying "you are looking for": scout
   angle was sent as the buyer's words and facts said "wants". First

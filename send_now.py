@@ -196,7 +196,7 @@ def main():
             status = "sent"          # sent here earlier, not merged into the sending run's copy yet
         if rec.get("followup"):
             status = "followed_up"
-        if suppression.is_suppressed(l.get("email"), blocks) or l.get("no_followup") or status in ("opted_out", "blocked"):
+        if suppression.is_suppressed(l.get("email"), blocks) or l.get("no_followup") or status in ("opted_out", "blocked", "bounced") or l.get("invalid"):
             failed.append((name, "opted out / blocked (shared suppression)"))
             continue
         if status != "new" and (l.get("replied_at") or status == "replied"):

@@ -756,14 +756,14 @@ def optouts(leads):
     except Exception:
         pass
     for l in leads:
-        if l.get("status") == "opted_out" and l.get("email"):
+        if (l.get("status") in ("opted_out", "bounced") or l.get("invalid")) and l.get("email"):
             emails.add(l["email"].strip().lower())
     try:
         mk = load("mk_leads.json", []) or []
     except Exception:
         mk = []
     for l in mk if isinstance(mk, list) else []:
-        if isinstance(l, dict) and l.get("status") == "opted_out" and l.get("email"):
+        if isinstance(l, dict) and (l.get("status") in ("opted_out", "bounced") or l.get("invalid")) and l.get("email"):
             emails.add(l["email"].strip().lower())
     return {"emails": sorted(emails)[:500], "domains": sorted(domains)[:500]}
 
