@@ -692,6 +692,15 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
 .lrow.pickable .act { grid-column: 4; }
 .lrow.pickable .avatar { grid-row: 1 / span 2; }
 .bulkbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 4px 0 8px; }
+.batch { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.batch summary { cursor: pointer; list-style: none; }
+.batch summary::-webkit-details-marker { display: none; }
+.batch-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.batch-bar { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; margin: 10px 0 4px; }
+.batch-bar i { display: block; height: 100%; background: var(--grad); border-radius: 99px; transition: width .4s ease; }
+.batch-leads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.blead { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--panel-2); color: var(--mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blead.sent { color: var(--good); } .blead.sending, .blead.queued { color: var(--warn); } .blead.failed, .blead.unknown { color: var(--bad); }
 </style>
 </head>
 <body>
@@ -855,6 +864,12 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         <div class="chart-head"><h2 style="margin:0">Your leads by niche</h2><span class="muted" id="niche-sum"></span></div>
         <div class="niche-list" id="niche-all"></div>
         <p class="hint" style="margin-top:8px">Waiting: found and not emailed yet. Tap a niche to see its leads.</p>
+      </div>
+      <div class="card" id="sending-card" hidden style="margin-top:14px">
+        <div class="chart-head"><h2 style="margin:0">Sending</h2><span class="muted" id="sending-sum"></span></div>
+        <p class="hint" style="margin-top:8px">Batches you sent move here so you can pick the next 20 straight away. They go out one every 3 to 5 minutes; status updates as runs finish and the dashboard refreshes.</p>
+        <div id="sending-batches"></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="sending-clear" hidden>Clear finished batches</button></div>
       </div>
       <div class="card">
         <h2>Find a lead</h2>
@@ -2434,6 +2449,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     drawUpcoming();
   });
   function drawUpcoming() {
+    renderSending();
     if (!$("up-first")) return;
     const up = (DATA && DATA.upcoming) || {};
     $("up-at").textContent = up.at ? `as of ${ago(up.at)}` : "";
@@ -2441,7 +2457,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       : label === "Skip" ? `<button class="btn sm icon-x" type="button" data-skip="${esc(l.email)}" title="Skip: never email them" aria-label="Skip ${esc(l.name || l.email)}">✕</button>`
       : `<button class="btn sm" type="button" data-skip="${esc(l.email)}">${label}</button>`;
     // niche chips: counts of waiting leads per niche; picking some shows their top 30 instead of the queue order
-    const waiting = LEADS.filter(l => (l.status === "new" || (SENDING[l.lid] && SENDING[l.lid] !== "fail")) && !isBlocked(l.email));
+    const inBatch = activeBatchLids(SEND_BATCHES); const waiting = LEADS.filter(l => !inBatch.has(l.lid) && l.status === "new" && !isBlocked(l.email));
     const counts = {}; waiting.forEach(l => { const n = l.niche || "other"; counts[n] = (counts[n] || 0) + 1; });
     [...UP_NICHES].forEach(n => { if (!counts[n]) UP_NICHES.delete(n); });
     $("up-niches").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<button class="chip${UP_NICHES.has(n) ? " on" : ""}" type="button" data-upn="${esc(n)}">${esc(NICHE_LABEL[n] || n)} <b>${c}</b></button>`).join("")
@@ -2457,7 +2473,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       $("up-first").innerHTML = list.map(l => leadRow(l, sendBtn(l) + " " + skipBtn(l, "Skip"), canSend(l))).join("")
         + `<p class="hint">Job posts first, then the newest leads. Tick 5 to 10 and press Send selected; they go out one every 3 to 5 minutes, and a second batch waits for the first.</p>`;
     } else
-    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).filter(l => SENDING[l.lid] || !LEAD_BY.get(l.lid) || LEAD_BY.get(l.lid).status === "new").slice(0, 30).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
+    $("up-first").innerHTML = (up.first || []).length ? (up.first || []).filter(l => !activeBatchLids(SEND_BATCHES).has(l.lid) && (!LEAD_BY.get(l.lid) || LEAD_BY.get(l.lid).status === "new")).slice(0, 30).map(l => leadRow(l, (isBlocked(l.email) ? "" : sendBtn({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })) + " " + skipBtn(l, "Skip"), !isBlocked(l.email) && canSend({ ...(LEAD_BY.get(l.lid) || {}), ...l, status: (LEAD_BY.get(l.lid) || {}).status || "new" })).replace(`<div class="sub">`, `<div class="sub">${l.box ? `via ${esc(l.box.split("@")[0])}@ · ` : ""}`)).join("")
       + `<p class="hint">The order the next sending runs email new leads. Skip blocks that person, so they're never emailed.</p>`
       : `<p class="muted">Appears after the next sending run.</p>`;
     $("up-fu").innerHTML = (up.followups || []).length ? up.followups.map(l => leadRow({ ...l, email: l.email }, skipBtn(l, "No follow-up"))
@@ -2756,6 +2772,92 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     } catch (e) { toast(`Saved, but couldn't restart sending (${e.message}). It applies on the next run.`, "warn"); return false; }
   }
 
+
+  /* ---------- sending batches (Leads monitor) ---------- */
+  /* send-batch-logic:start */
+  const BATCH_ACTIVE = ["dispatching", "queued", "sending"];
+  function batchProgress(batch) {
+    const leads = (batch && batch.leads) || [];
+    const sent = leads.filter(l => l.status === "sent").length;
+    const failed = leads.filter(l => l.status === "failed" || l.status === "unknown").length;
+    return { total: leads.length, sent, failed, done: sent + failed, pct: leads.length ? Math.round(100 * sent / leads.length) : 0 };
+  }
+  function activeBatchLids(batches) {
+    const out = new Set();
+    (batches || []).filter(b => BATCH_ACTIVE.includes(b.state)).forEach(b => b.leads.forEach(l => out.add(l.lid)));
+    return out;
+  }
+  // Reconcile a batch against what the dashboard actually knows: lead statuses from
+  // refreshed stats, recent send_lead runs (sentAtByLid / busyLids). Per-lead live
+  // status does not exist backend-side, so anything unconfirmed stays queued/sending
+  // while its run is alive and becomes unknown only when the batch itself failed.
+  function reconcileBatch(batch, statusByLid, sentAtByLid, busyLids) {
+    if (!batch || batch.state === "dispatch-failed") return batch;
+    batch.leads.forEach(l => {
+      if (l.status === "sent") return;
+      const st = statusByLid[l.lid];
+      if (sentAtByLid[l.lid] || ["sent", "followed_up", "replied"].includes(st)) l.status = "sent";
+      else if (["bounced", "invalid", "failed", "blocked"].includes(st)) l.status = "failed";
+      else if (busyLids.has(l.lid)) l.status = "sending";
+    });
+    const p = batchProgress(batch);
+    if (p.total && p.sent === p.total) batch.state = "done";
+    else if (BATCH_ACTIVE.includes(batch.state) && batch.leads.some(l => l.status === "sending")) batch.state = "sending";
+    return batch;
+  }
+  function pruneBatches(batches, now) {
+    return (batches || []).filter(b => BATCH_ACTIVE.includes(b.state) || b.state === "dispatch-failed" || now - new Date(b.at).getTime() < 7 * 864e5).slice(0, 10);
+  }
+  /* send-batch-logic:end */
+  let SEND_BATCHES = [];
+  try { SEND_BATCHES = pruneBatches(JSON.parse(localStorage.getItem("scout-send-batches-v1") || "[]"), Date.now()); } catch (e) {}
+  function saveBatches() { SEND_BATCHES = pruneBatches(SEND_BATCHES, Date.now()); try { localStorage.setItem("scout-send-batches-v1", JSON.stringify(SEND_BATCHES)); } catch (e) {} }
+  const BATCH_LABEL = { dispatching: "Starting…", queued: "Queued", sending: "Sending…", done: "Sent ✓", failed: "Finished with problems", "dispatch-failed": "Couldn't start" };
+  const BLEAD_LABEL = { queued: "queued", sending: "sending…", sent: "sent ✓", failed: "failed", unknown: "not confirmed" };
+  function renderSending() {
+    const card = $("sending-card"); if (!card) return;
+    card.hidden = !SEND_BATCHES.length;
+    const active = SEND_BATCHES.filter(b => BATCH_ACTIVE.includes(b.state));
+    $("sending-sum").textContent = active.length ? `${active.length} batch${active.length > 1 ? "es" : ""} in progress` : SEND_BATCHES.length ? "all finished" : "";
+    $("sending-clear").hidden = !SEND_BATCHES.some(b => !BATCH_ACTIVE.includes(b.state));
+    $("sending-batches").innerHTML = SEND_BATCHES.map(b => {
+      const p = batchProgress(b), when = new Date(b.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const open = BATCH_ACTIVE.includes(b.state) || b.state === "dispatch-failed";
+      return `<details class="batch" ${open ? "open" : ""}><summary><div class="batch-head">
+        <b>${esc(BATCH_LABEL[b.state] || b.state)} · ${p.sent}/${p.total} sent</b>
+        <span class="muted">${esc(when)}${b.box ? ` · from ${esc(b.box)}@` : " · best mailbox"}</span></div>
+        <div class="batch-bar"><i style="width:${p.pct}%"></i></div></summary>
+        <div class="batch-leads">${b.leads.map(l => `<span class="blead ${esc(l.status)}" title="${esc(BLEAD_LABEL[l.status] || l.status)}">${esc(l.name || l.lid)} · ${esc(BLEAD_LABEL[l.status] || l.status)}</span>`).join("")}</div>
+        ${b.state === "dispatch-failed" ? `<p class="hint">The send never started${b.error ? ": " + esc(b.error) : ""}. Retry, or dismiss to put these leads back in the list.</p>` : ""}
+        ${b.state === "failed" ? `<p class="hint">The run finished with problems, so unconfirmed leads may or may not have been emailed. Telegram lists which and why; dismissing puts them back in the list.</p>` : ""}
+        <div class="row" style="margin-top:10px">
+          ${b.state === "dispatch-failed" ? `<button class="btn sm primary" type="button" data-batch-retry="${esc(b.id)}">Retry send</button>` : ""}
+          ${!BATCH_ACTIVE.includes(b.state) ? `<button class="btn sm" type="button" data-batch-dismiss="${esc(b.id)}">Dismiss</button>` : ""}
+        </div></details>`;
+    }).join("");
+  }
+  function syncSendingFromBatches() {
+    activeBatchLids(SEND_BATCHES).forEach(lid => { if (!SENDING[lid]) SENDING[lid] = "run"; });
+  }
+  document.addEventListener("click", e => {
+    const dis = e.target.closest("[data-batch-dismiss]"), ret = e.target.closest("[data-batch-retry]");
+    if (dis) {
+      const b = SEND_BATCHES.find(x => x.id === dis.dataset.batchDismiss);
+      SEND_BATCHES = SEND_BATCHES.filter(x => x.id !== dis.dataset.batchDismiss);
+      if (b) b.leads.forEach(l => { if (SENDING[l.lid] && l.status !== "sent") delete SENDING[l.lid]; });
+      saveBatches(); renderSending(); drawUpcoming(); drawLeadSearch(); paintPicked(); return;
+    }
+    if (ret) {
+      const b = SEND_BATCHES.find(x => x.id === ret.dataset.batchRetry); if (!b) return;
+      SEND_BATCHES = SEND_BATCHES.filter(x => x.id !== b.id); saveBatches();
+      sendNow(b.leads.map(l => l.lid), b.box || ""); return;
+    }
+    if (e.target.closest("#sending-clear")) {
+      SEND_BATCHES = SEND_BATCHES.filter(b => BATCH_ACTIVE.includes(b.state));
+      saveBatches(); renderSending();
+    }
+  });
+
   /* ---------- send now (Leads) ---------- */
   // Emails sent with Send now reach the dashboard data only after the next sending run, so read recent Send now runs from
   // GitHub and mark those leads as emailed straight away (no second Send for someone already emailed).
@@ -2768,6 +2870,9 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
       else if (l.status === "sent" && sentAt && new Date(at) - sentAt > 36e5) { l.status = "followed_up"; l.followup = at.slice(0, 16); }
     });
     RECENT.busy.forEach(lid => { if (!SENDING[lid]) SENDING[lid] = "run"; });
+    const statusByLid = {}; LEADS.forEach(l => { statusByLid[l.lid] = l.status; });
+    SEND_BATCHES.forEach(b => reconcileBatch(b, statusByLid, RECENT.sent, RECENT.busy));
+    saveBatches(); renderSending();
   }
   async function refreshRecentSends() {
     if (!token || Date.now() - RECENT.at < 60e3) return;
@@ -2789,7 +2894,8 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     } catch (e) {}
   }
   const SENDING = {};   // lid -> "start" | "run" | "done" | "fail"
-  const canSend = l => l && !isBlocked(l.email) && (l.status === "new" || (l.status === "sent" && l.sent && Date.now() - new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) > 864e5));
+  syncSendingFromBatches();
+  const canSend = l => l && !activeBatchLids(SEND_BATCHES).has(l.lid) && !isBlocked(l.email) && (l.status === "new" || (l.status === "sent" && l.sent && Date.now() - new Date(l.sent + (l.sent.length > 10 && !/Z|[+-]\d\d:?\d\d$/.test(l.sent) ? "Z" : "")) > 864e5));
   const WAIT_AHEAD = {};
   const sendLabel = (lid, l) => SENDING[lid] === "wait" ? `Waiting (${WAIT_AHEAD[lid] || 1} ahead)` : ({ start: "Starting…", run: "Sending…", done: "Sent ✓", fail: "Not sent" })[SENDING[lid]] || (l && l.status === "sent" ? "Follow up" : "Send");
   const sendBtn = l => canSend(l) || SENDING[l.lid] ? `<button class="btn sm sendbtn${SENDING[l.lid] === "done" ? " done" : SENDING[l.lid] && SENDING[l.lid] !== "fail" ? " busy" : ""}" type="button" data-send="${esc(l.lid)}">${sendLabel(l.lid, l)}</button>` : "";
@@ -2799,11 +2905,20 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
     const lids = (Array.isArray(which) ? which : [which]).slice(0, 20), lid = lids[0], many = lids.length > 1;
     const l = LEAD_BY.get(lid) || {}, name = many ? `${lids.length} leads` : (l.name || l.email || "this lead"), t0 = Date.now();
     const mark = st => lids.forEach(x => { SENDING[x] = st; paintSend(x); });
-    mark("start");
+    const batch = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: new Date().toISOString(),
+      box: box || "", state: "dispatching",
+      leads: lids.map(x => ({ lid: x, name: (LEAD_BY.get(x) || {}).name || (LEAD_BY.get(x) || {}).email || x, status: "queued" })) };
+    SEND_BATCHES.unshift(batch); saveBatches();
+    lids.forEach(x => PICKED.delete(x)); paintPicked();
+    mark("start"); renderSending(); drawUpcoming(); drawLeadSearch();
+    const setBatch = (state, leadStatus) => { batch.state = state;
+      if (leadStatus) batch.leads.forEach(l => { if (l.status !== "sent") l.status = leadStatus; });
+      saveBatches(); renderSending(); };
     try {
       await gh(`/actions/workflows/send_lead.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: box ? { lids: lids.join(","), box } : { lids: lids.join(",") } }) });
-    } catch (e) { mark("fail"); toast(`Not sent: ${e.message}`, "bad"); return; }
-    toast((many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. Regular sending keeps going alongside.` : `Sending to ${name}…`) + (box ? ` From ${box}@.` : ""));
+    } catch (e) { mark("fail"); batch.error = e.message; setBatch("dispatch-failed", "failed"); drawUpcoming(); drawLeadSearch(); toast(`Not sent: ${e.message}`, "bad"); return; }
+    setBatch("queued");
+    toast((many ? `Sending to ${lids.length} leads, one every 3 to 5 minutes so it looks natural. They're in the Sending section; pick the next batch whenever you're ready.` : `Sending to ${name}…`) + (box ? ` From ${box}@.` : ""));
     for (let i = 0; i < (many ? 1500 : 450); i++) {   // a batch can take a while: one email every few minutes, maybe behind another batch
       await sleep(4000);
       try {
@@ -2813,18 +2928,18 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
         if (!run) continue;
         if (run.status !== "completed") {
           const ahead = all.filter(x => x.id < run.id && x.status !== "completed").length;
-          if (ahead) { lids.forEach(x => { WAIT_AHEAD[x] = ahead; }); mark("wait"); }
-          else if (SENDING[lid] !== "run") mark("run");
+          if (ahead) { lids.forEach(x => { WAIT_AHEAD[x] = ahead; }); mark("wait"); if (batch.state !== "queued") setBatch("queued", "queued"); }
+          else if (SENDING[lid] !== "run") { mark("run"); setBatch("sending", "sending"); }
           continue;
         }
         if (run.conclusion === "success") {
-          mark("done"); toast(many ? `Sent to all ${lids.length} ✓` : `Sent to ${name} ✓`);
+          mark("done"); setBatch("done", "sent"); toast(many ? `Sent to all ${lids.length} ✓` : `Sent to ${name} ✓`);
           const now = new Date().toISOString(); lids.forEach(x => { RECENT.sent[x] = now; RECENT.busy.delete(x); }); applyRecentSends();
-        } else { mark("fail"); toast(many ? `Some of the ${lids.length} weren't sent. Telegram lists which and why.` : `Not sent to ${name}. Telegram says why.`, "bad"); }
+        } else { mark("fail"); setBatch("failed", "unknown"); toast(many ? `Some of the ${lids.length} weren't sent. Telegram lists which and why.` : `Not sent to ${name}. Telegram says why.`, "bad"); }
         return;
       } catch (e) {}
     }
-    mark("fail"); toast("Still not finished. Check GitHub Actions.", "warn");
+    mark("fail"); setBatch("failed", "unknown"); toast("Still not finished. Check GitHub Actions.", "warn");
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-send]"); if (!b) return; e.stopPropagation();
     if (SENDING[b.dataset.send] && SENDING[b.dataset.send] !== "fail") return;
@@ -2876,7 +2991,7 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
   }
   document.addEventListener("change", e => {
     const c = e.target.closest("[data-pick]");
-    if (c) { if (c.checked) { if (PICKED.size >= 20) { c.checked = false; toast("Up to 20 at a time", "warn"); return; } PICKED.add(c.dataset.pick); } else PICKED.delete(c.dataset.pick); paintPicked(); }
+    if (c) { if (c.checked && activeBatchLids(SEND_BATCHES).has(c.dataset.pick)) { c.checked = false; toast("Already in a sending batch", "warn"); return; } if (c.checked) { if (PICKED.size >= 20) { c.checked = false; toast("Up to 20 at a time", "warn"); return; } PICKED.add(c.dataset.pick); } else PICKED.delete(c.dataset.pick); paintPicked(); }
     if (e.target.id === "pick-all") {
       document.querySelectorAll("#up-first [data-pick]").forEach(x => { if (e.target.checked && PICKED.size < 20) PICKED.add(x.dataset.pick); else if (!e.target.checked) PICKED.delete(x.dataset.pick); });
       paintPicked();
