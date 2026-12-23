@@ -44,7 +44,7 @@ def main():
         print("not sent: lead not found")
         digest.urgent("Reply NOT sent: that person isn't in the saved leads any more.")
         return 1
-    if suppression.is_suppressed(lead.get("email")) or lead.get("status") in ("opted_out", "blocked"):
+    if suppression.is_suppressed(lead.get("email")) or lead.get("status") in ("opted_out", "blocked", "bounced") or lead.get("invalid"):
         print("not sent: blocked")
         digest.urgent(f"Reply NOT sent to {lead['email']}: they're blocked in the dashboard (Don't message again).")
         return 1

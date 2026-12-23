@@ -1278,7 +1278,7 @@ def inbox_matches(svc, leads, boxes, days=None):
             if lead is None and not bounce:
                 lead = by_mail.get(addr)
             if lead is not None:
-                out[id(lead)] = ("bounced", "") if bounce else ("replied", msg.get("text") or "")
+                out[id(lead)] = ("bounced", msg.get("text") or "") if bounce else ("replied", msg.get("text") or "")
         print(f"inbox check {mask(b)}: {len(msgs)} recent messages, {sum(1 for l in mine if id(l) in out)} replies or bounces, {time.time() - t0:.0f}s")
     return out
 
@@ -1331,7 +1331,7 @@ def thread_status(svc, mailbox, lead):
                 return "", ""
             frm = got["from"].lower()
             if "mailer-daemon" in frm or "postmaster" in frm:
-                return "bounced", ""
+                return "bounced", got.get("text") or ""
             return "replied", got["text"]
         th = acc["service"].users().threads().get(userId="me", id=lead["thread_id"], format="full").execute()
         for m in th.get("messages", [])[1:]:
@@ -1340,7 +1340,7 @@ def thread_status(svc, mailbox, lead):
             if mailbox.lower() in frm:
                 continue
             if "mailer-daemon" in frm or "postmaster" in frm:
-                return "bounced", ""
+                return "bounced", m.get("snippet", "")
             return "replied", m.get("snippet", "")
     except Exception as e:
         print(f"thread check failed for {mask(lead['email'])}: {type(e).__name__}")
@@ -1639,7 +1639,7 @@ def apply_blocks(leads):
     sets = suppression.load_sets()
     n = 0
     for l in leads:
-        hit = suppression.is_suppressed(l.get("email"), sets) or l.get("status") == "opted_out"
+        hit = suppression.is_suppressed(l.get("email"), sets) or l.get("status") in ("opted_out", "bounced") or l.get("invalid")
         st = l.get("status", "new")
         if hit and st == "new":
             l["status"], l["skip_reason"] = "blocked", "blocked in the dashboard"
@@ -2092,8 +2092,15 @@ def run():
             else:
                 st, text = thread_status(svc, l["sender"], l)
             if st == "bounced":
+                import suppression
+                kind = suppression.record_bounce(l.get("email"), text)
                 l["status"] = "bounced"
+                l["bounced_at"] = now().isoformat()
+                l["no_followup"] = "invalid mailbox (hard bounce)" if kind == "hard" else "bounced (temporary)"
+                if kind == "hard":
+                    l["invalid"] = True
                 report["bounced"] += 1
+                print(f"bounce ({kind}): {mask(l['email'])} marked invalid, follow-ups cancelled, suppressed across all tracks")
             elif st == "replied":
                 import suppression
                 l["replied_at"] = now().isoformat()
@@ -2283,7 +2290,7 @@ def run():
 
     def send(l, subject, body, follow, box):
         import suppression
-        if suppression.is_suppressed(l.get("email")) or l.get("status") == "opted_out" or (follow and (l.get("replied_at") or l.get("status") == "replied")):
+        if suppression.is_suppressed(l.get("email")) or l.get("status") in ("opted_out", "bounced", "blocked") or l.get("invalid") or (follow and (l.get("replied_at") or l.get("status") in ("replied", "bounced") or l.get("no_followup"))):
             print(f"not sent (opted out / already replied): {mask(l['email'])}")
             return "rejected"
         res = None if DRY else svc.send_email(l["email"], subject, body, from_account_email=box,

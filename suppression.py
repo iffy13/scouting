@@ -113,7 +113,7 @@ def is_suppressed(email, sets=None):
     return e in emails or _norm_domain(e.split("@")[-1]) in domains
 
 
-def record(email, domain=None, reason="opted out by reply"):
+def record(email, domain=None, reason="opted out by reply", email_only=False):
     """Remember an opt-out locally (email + non-free-mail domain). Returns (emails, domains) added."""
     e = _norm_email(email)
     emails, domains = _read_file()
@@ -121,7 +121,8 @@ def record(email, domain=None, reason="opted out by reply"):
     if e and "@" in e and e not in emails:
         emails.add(e)
         added_e.add(e)
-    for d in {_norm_domain(domain), _norm_domain(e.split("@")[-1]) if "@" in e else ""}:
+    doms = set() if email_only else {_norm_domain(domain), _norm_domain(e.split("@")[-1]) if "@" in e else ""}
+    for d in doms:
         if d and d not in FREE_MAIL_HOSTS and d not in domains:
             domains.add(d)
             added_d.add(d)
@@ -132,3 +133,39 @@ def record(email, domain=None, reason="opted out by reply"):
         except Exception:
             pass
     return added_e, added_d
+
+
+HARD_BOUNCE = re.compile(
+    r"(user unknown|no such user|mailbox (not found|unavailable|does ?n[o']t exist)|"
+    r"address (not found|rejected|does ?n[o']t exist|invalid)|recipient (address )?rejected|"
+    r"invalid (recipient|address|mailbox)|does ?n[o']t exist|no longer (exists|available)|"
+    r"account (has been )?(disabled|deleted|closed)|domain (not found|does ?n[o']t exist)|"
+    r"host (not found|unknown)|name service error|5\.1\.[12]|5\.4\.4|5\.0\.0.*(user|recipient|address)|"
+    r"550[ -].*(user|recipient|mailbox|address|unknown|not found|invalid))", re.I)
+SOFT_BOUNCE = re.compile(
+    r"(mailbox (is )?full|quota|over quota|try again later|temporar|greylist|rate limit|"
+    r"too many|4\.[0-9]\.[0-9]|421|450|451|452)", re.I)
+DOMAIN_GONE = re.compile(r"(domain (not found|does ?n[o']t exist)|host (not found|unknown)|name service error|5\.4\.4)", re.I)
+
+
+def bounce_kind(text):
+    """'hard' (mailbox/address does not exist: never mail again), 'soft' (temporary), or '' unknown.
+    Unknown mailer-daemon notices count as hard: a delivery failure with no temporary
+    signal is not worth another send or a follow-up."""
+    t = text or ""
+    if HARD_BOUNCE.search(t):
+        return "hard"
+    if SOFT_BOUNCE.search(t):
+        return "soft"
+    return "hard"
+
+
+def record_bounce(email, text=""):
+    """Hard bounce: suppress the ADDRESS everywhere (email-only, so one dead mailbox
+    does not block a whole company; the domain too only when the domain itself is gone).
+    Soft bounce: record nothing permanent. Returns the kind."""
+    kind = bounce_kind(text)
+    if kind == "hard":
+        record(email, reason="invalid mailbox (hard bounce)",
+               email_only=not DOMAIN_GONE.search(text or ""))
+    return kind
