@@ -42,6 +42,7 @@ check("seed angle hook", "collection drops" in out.get("seed", {}).get("short", 
 rit = out.get("rit", {})
 check("RIT game dev NOT vtuber", "VTuber" not in rit.get("ask", {}).get("deliverable", "VTuber") and "VTuber" not in rit.get("short", "VTuber") and "indie game characters" in rit["ask"]["deliverable"])
 check("RIT draft answers affordable/2D+3D/Steam", all(w in rit["short"] for w in ["affordable", "2D and 3D", "Steam"]))
+check("discord move in draft", "@iffy" in rit["short"] and "drop yours" in rit["short"])
 check("scroll preserved on refresh", html.count("window.scrollTo(0, sy)") >= 2)
 check("plain reply invents nothing", "$" not in out.get("plain", {}).get("short", "$"))
 # dashboard wiring
@@ -53,7 +54,7 @@ for name, needle in [("default profile", "DEFAULT_PROFILE"), ("default contact D
                      ("solution-first tone", "Solution-first"), ("saved profile wins", "saved[k]"),
                      ("default label", "default profile")]:
     check("dashboard: " + name, needle in html)
-check("AI route default profile", "Discord (Iffy Studio)" in ai and "Solution-first" in ai)
+check("AI route default profile", "@iffy" in ai and "Solution-first" in ai)
 check("AI route password-gated", "x-dash-pass" in ai and 'body.mode === "reply"' in ai)
 check("AI prompt guardrails", "Never invent a price" in ai and "DO_NOT_MESSAGE" in ai)
 check("stats buyer fields", '"angle"' in stats and '"post_title"' in stats and '"tier", "batch"' in stats)

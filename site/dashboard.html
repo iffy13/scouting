@@ -2344,7 +2344,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     if (opts.quote) lines.push(opts.quote.replace(/\.$/, "") + ".");
     if (opts.priceLine) lines.push(opts.priceLine);
     lines.push(a.budget || a.deadline ? "Want me to lock in a fixed quote from here?" : "Want a fixed quote? Send any references you have and your deadline, and I'll price it exactly.");
-    if (opts.contact) lines.push(`Quickest route: ${opts.contact}.`);
+    lines.push("Easier on Discord? I'm @iffy — add me, or drop yours and I'll message you. WhatsApp works too if you prefer.");
     lines.push("", "Samuel · Iffy Studio");
     return lines.join("\n");
   }
