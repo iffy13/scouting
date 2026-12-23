@@ -40,9 +40,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHAIN: ${{ inputs.chain }}
           PARENT: ${{ inputs.parent }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           skip=false
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "$CHAIN" = "true" ]; then
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$CHAIN" = "true" ]; then
             skip=$(bash ci/guard.sh roblox_hot.yml 60)
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
@@ -118,9 +119,13 @@ jobs:
       - name: Wait, then start the next run
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_REF: ${{ github.ref_name }}
+          GH_RUN_ID: ${{ github.run_id }}
+          NEEDS_RESULT: ${{ needs.hot.result }}
         run: |
           delay=100
-          if [ "${{ needs.hot.result }}" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
+          if [ "$NEEDS_RESULT" = "cancelled" ]; then delay=12; fi   # it was pushed out of the shared queue: try again soon
           echo "waiting $delay minutes"
           sleep $((delay * 60))
-          gh workflow run roblox_hot.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f chain=true -f parent="${{ github.run_id }}" -f dry_run=false
+          gh workflow run roblox_hot.yml --repo "$GH_REPO" --ref "$GH_REF" -f chain=true -f parent="$GH_RUN_ID" -f dry_run=false

@@ -38,6 +38,7 @@ jobs:
       ACCOUNT_BOOKS_JSON: ${{ secrets.ACCOUNT_BOOKS_JSON }}
       DATA_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
       TEST_TO: ${{ github.event.inputs.to }}
+      INPUT_SERVICE: ${{ github.event.inputs.service }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,7 +53,7 @@ jobs:
           python autopilot.py --prepare
           bash ci/data_sync.sh restore
       - name: Send the test email
-        run: python test_send.py --to "$TEST_TO" --service ${{ github.event.inputs.service }}
+        run: python test_send.py --to "$TEST_TO" --service "$INPUT_SERVICE"
       - name: Clean up
         if: always()
         run: rm -rf outreach.db accounts mailbox_map.json
