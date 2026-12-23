@@ -4,6 +4,14 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.3.0 — 2026-12-23
+- Niched portfolio viewers: leads who opened samples grouped by niche
+  (VTuber & characters, indie games, product, AI video, gaming, other)
+  with per-group viewers/views/replied/reply-rate, hot-viewer flags,
+  today/7d/30d ranges, last-viewed, and copy-only draft follow-ups.
+  View counter now returns a per-day opened-by split; older counters
+  degrade honestly (no fake zeros). Nothing is sent.
+
 ## 1.2.2 — 2026-12-23
 - Default About-Me profile in Controls (services, Discord (Iffy Studio) contact
   with WhatsApp ask, solution-first tone, fixed-quote promise, draft notes):

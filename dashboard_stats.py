@@ -53,10 +53,57 @@ def views_get(days=30):
     return json.load(urllib.request.urlopen(req, timeout=25))
 
 
+# Portfolio viewers are grouped by the line of work they were pitched, not by raw niche string:
+# a VTuber, a 3D-character buyer and a miniatures brand all want characters; the game niches all
+# want game art/dev. Order here is the order the dashboard shows the groups in.
+NICHE_GROUPS = [
+    ("vtuber-characters", "VTuber & characters", {"vtuber", "characters", "character", "minis", "mini", "miniatures"}),
+    ("indie-games", "Indie games", {"unreal", "roblox", "minecraft", "fivem", "uefn", "fortnite", "valorant", "discord"}),
+    ("product", "Product renders", {"product", "products"}),
+    ("aivideo", "AI video", {"aivideo", "ai-video", "ai_video"}),
+    ("gaming", "Gaming", {"gaming"}),
+    ("other", "Other", set()),
+]
+NICHE_GROUP_LABEL = {key: label for key, label, _ in NICHE_GROUPS}
+
+
+def niche_group(niche):
+    """Group key for a lead's niche (see NICHE_GROUPS); anything unlisted is "other", never dropped."""
+    n = str(niche or "").strip().lower().replace(" ", "-")
+    for key, _label, niches in NICHE_GROUPS:
+        if n in niches:
+            return key
+    return "other"
+
+
+def _viewer_summary(rows):
+    """Per-group viewer summary over ALL viewer rows (before the display cap).
+
+    viewers/emailed/replied count distinct leads (one lead viewing two pages is one viewer);
+    views sums page views. reply_rate is replied / emailed viewers, and None -- not 0 -- when no
+    viewer in the group was emailed, so the dashboard can show an honest dash.
+    """
+    out = []
+    for key, label, _niches in NICHE_GROUPS:
+        mine = [r for r in rows if r["group"] == key]
+        if not mine:
+            continue
+        viewers = {r["lid"] or r["name"] for r in mine}
+        emailed = {r["lid"] or r["name"] for r in mine if r["emailed"]}
+        replied = {r["lid"] or r["name"] for r in mine if r["replied"]}
+        out.append({"group": key, "label": label, "viewers": len(viewers),
+                    "views": sum(r["views"] for r in mine), "emailed": len(emailed),
+                    "replied": len(replied),
+                    "reply_rate": round(100 * len(replied) / len(emailed), 1) if emailed else None,
+                    "hot": len({r["lid"] or r["name"] for r in mine if r["hot"]})})
+    return out
+
+
 def portfolio(leads):
     """Page views counted on the portfolio site itself, and which leads opened your samples (the r= code in their link)."""
     if not os.getenv("DASHBOARD_PASSWORD"):
         return {"configured": False, "error": "", "views_30d": None, "daily": [], "pages": [], "opened_by": [],
+                "niche_summary": [], "opened_by_day_available": False,
                 "leads_opened": None, "countries": [], "referrers": []}
     import hashlib
     out = {"configured": True, "error": ""}
@@ -76,7 +123,8 @@ def portfolio(leads):
             if msg:
                 detail += f": {str(msg)[:160]}"
         return {"configured": False, "error": f"views: {detail}", "error_status": status, "views_30d": None,
-                "daily": [], "pages": [], "opened_by": [], "leads_opened": None, "countries": [], "referrers": []}
+                "daily": [], "pages": [], "opened_by": [], "niche_summary": [], "opened_by_day_available": False,
+                "leads_opened": None, "countries": [], "referrers": []}
     out["views_30d"] = v.get("total", 0)
     out["daily"] = (v.get("daily") or [])[-21:]
     pages, opened = Counter(), Counter()
@@ -86,19 +134,56 @@ def portfolio(leads):
         ref, _, page = key.partition("|")
         opened[(ref, page)] += n
     by_ref = {hashlib.sha1((l.get("email") or "").strip().lower().encode()).hexdigest()[:7]: l for l in leads if l.get("email")}
+    # Per-day split (newer /api/views). An older API omits opened_by_day entirely: then today/7d/
+    # last-viewed are None ("unknown"), never a believable-looking 0 or a guessed date.
+    by_day = v.get("opened_by_day")
+    by_day = by_day if isinstance(by_day, dict) else None
+    per_key = {}   # (ref, page) -> {day: count}
+    if by_day is not None:
+        for day, entries in by_day.items():
+            for key, n in entries or []:
+                ref, _, page = str(key).partition("|")
+                per_key.setdefault((ref, page), {})[str(day)] = per_key.get((ref, page), {}).get(str(day), 0) + (n or 0)
+    # "Today" is the last day of the API's own window (its Lagos-shifted day), so the numbers line
+    # up with the counter even if this build runs either side of midnight.
+    try:
+        today = max(datetime.fromisoformat(d).date() for d in by_day) if by_day else None
+    except Exception:
+        today = None
     import lead_report
     rows = []
     for (ref, page), n in opened.most_common():
         l = by_ref.get(ref)
-        if l:
-            import hq_state
-            rows.append({"lid": hq_state.lid(l.get("email", "")), "name": l.get("channel") or l.get("game") or "",
-                         "niche": l.get("niche", ""), "country": l.get("country", ""), "tier": l.get("tier", ""),
-                         "batch": l.get("batch", ""), "source": lead_report.where(l)[0], "page": page, "views": n,
-                         "status": l.get("status", ""), "url": l.get("url", "")})
+        if not l:
+            continue
+        import hq_state
+        days_seen = per_key.get((ref, page), {}) if by_day is not None else None
+        if days_seen is None or today is None:
+            views_today = views_7d = last_viewed = None
+        else:
+            views_today = days_seen.get(today.isoformat(), 0)
+            views_7d = sum(c for d, c in days_seen.items()
+                           if c and today - timedelta(days=6) <= datetime.fromisoformat(d).date() <= today)
+            seen = [d for d, c in days_seen.items() if c]
+            last_viewed = max(seen) if seen else None
+        status = l.get("status", "")
+        emailed = bool(l.get("sent_at")) or status in ("sent", "followed_up", "replied", "bounced")
+        replied = bool(l.get("replied_at")) or status == "replied"
+        group = niche_group(l.get("niche", ""))
+        rows.append({"lid": hq_state.lid(l.get("email", "")), "name": l.get("channel") or l.get("game") or l.get("name") or "",
+                     "niche": l.get("niche", ""), "group": group, "group_label": NICHE_GROUP_LABEL[group],
+                     "country": l.get("country", ""), "tier": l.get("tier", ""),
+                     "batch": l.get("batch", ""), "source": lead_report.where(l)[0], "page": page, "views": n,
+                     "views_today": views_today, "views_7d": views_7d, "last_viewed": last_viewed,
+                     "emailed": emailed, "replied": replied,
+                     "hot": not replied and (n >= 3 or (views_7d or 0) >= 2),
+                     "angle": (l.get("angle") or "")[:160],
+                     "status": status, "url": l.get("url", "")})
     out["pages"] = pages.most_common(12)
-    out["opened_by"] = rows[:40]
-    out["leads_opened"] = len({r["name"] for r in rows})
+    out["niche_summary"] = _viewer_summary(rows)
+    out["opened_by_day_available"] = by_day is not None
+    out["opened_by"] = rows[:100]
+    out["leads_opened"] = len({r["lid"] or r["name"] for r in rows})
     out["countries"] = [[c or "?", n] for c, n in (v.get("countries") or [])[:10]]
     out["referrers"] = [[r, n] for r, n in (v.get("refs") or [])[:10]]
     return out
