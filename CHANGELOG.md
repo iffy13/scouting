@@ -4,21 +4,23 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
-## 1.3.3 — 2026-12-24
+## 1.4.1 — 2026-12-24
 - Discord handle corrected to @iffy_studio everywhere (drafts, AI prompt,
   profile defaults, site copy elements, page generators); was wrongly @iffy.
   Regression test asserts no bare @iffy remains.
 
-## 1.3.2 — 2026-12-24
-- Login/Controls/footer show current semver (was stale Version 14); AI draft fixes v1.3.1.
+## 1.4.0 — 2026-12-24
+- Cross-track opt-outs: an opt-out heard by any track (general, studio/Roblox,
+  marketers) suppresses that email and domain on every send path (first emails,
+  follow-ups, Send now, dashboard replies, scheduled check-ins). Roblox and
+  marketers replies now classify opt-outs; dashboard folds recorded opt-outs
+  into HQ blocked on load and never auto-follow-ups replied/opted-out leads.
 
-## 1.3.0 — 2026-12-23
-- Niched portfolio viewers: leads who opened samples grouped by niche
-  (VTuber & characters, indie games, product, AI video, gaming, other)
-  with per-group viewers/views/replied/reply-rate, hot-viewer flags,
-  today/7d/30d ranges, last-viewed, and copy-only draft follow-ups.
-  View counter now returns a per-day opened-by split; older counters
-  degrade honestly (no fake zeros). Nothing is sent.
+## 1.3.1 — 2026-12-24
+- AI drafts actually tailored: proper text models (was reusing vision list),
+  buyer specifics (deliverable/style/platform/budget/deadline) forced into
+  prompt, generic lines banned, regenerate varies angle, status honestly
+  shows AI model vs fallback template + real error.
 
 ## 1.2.2 — 2026-12-23
 - Default About-Me profile in Controls (services, Discord (Iffy Studio) contact
