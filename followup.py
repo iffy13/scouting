@@ -16,6 +16,7 @@ import sys
 import tg
 from safety import mask_email, mask_text
 from db import get_connection, is_domain_blacklisted, is_email_blacklisted
+import suppression
 from outreach import CAREFUL_REGIONS, DAILY_CAP, _require_identity, footer
 from scout import init_scout_tables
 from services import SERVICES, get_service, load_mailbox_map
@@ -120,7 +121,8 @@ def cmd_send(service_id, days, limit, lo, hi, auto, countries=None):
                 continue
             to = (lead.get("sent_to") or (emails[0] if emails else "")).lower()
             if (not to or lead["country"] in CAREFUL_REGIONS or is_email_blacklisted(to, conn)
-                    or is_domain_blacklisted(lead.get("domain"), conn)):
+                    or is_domain_blacklisted(lead.get("domain"), conn)
+                    or suppression.is_suppressed(to) or lead.get("status") in ("replied", "lost")):
                 continue
             eligible.append((lead, (lead.get("sent_to") or emails[0]).lower()))  # the address the first email went to
     from outreach import mailbox_room
