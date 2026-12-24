@@ -122,7 +122,8 @@ def cmd_send(service_id, days, limit, lo, hi, auto, countries=None):
             to = (lead.get("sent_to") or (emails[0] if emails else "")).lower()
             if (not to or lead["country"] in CAREFUL_REGIONS or is_email_blacklisted(to, conn)
                     or is_domain_blacklisted(lead.get("domain"), conn)
-                    or suppression.is_suppressed(to) or lead.get("status") in ("replied", "lost")):
+                    or suppression.is_suppressed(to) or lead.get("status") in ("replied", "lost")
+                    or __import__("countries").excluded(lead.get("country"), "", to, lead.get("domain") or "")):
                 continue
             eligible.append((lead, (lead.get("sent_to") or emails[0]).lower()))  # the address the first email went to
     from outreach import mailbox_room

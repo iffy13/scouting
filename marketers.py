@@ -55,7 +55,7 @@ LOW_PAY = re.compile(r"₦|\bngn\b|₹|\binr\b|\bpkr\b|\brs\.?\s?\d|\bbdt\b|\b(n
                      r"india|indian|pakistan|lahore|karachi|bangladesh|dhaka|philippines|pinoy|manila|indonesia|jakarta|"
                      r"egypt|cairo|vietnam|nepal|sri lanka)\b|[ऀ-ॿ؀-ۿ]", re.I)
 SKIP_LANG = re.compile(r"\b(deutsch|österreich|kurs kaufen|jetzt kaufen|impressum)\b|[가-힯]", re.I)
-SKIP_TLD = (".de", ".at", ".kr", ".ng", ".in", ".pk", ".bd", ".ph", ".id", ".eg", ".vn", ".gh", ".ke")
+SKIP_TLD = (".de", ".at", ".kr") + __import__("countries").TLDS
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 TAG_RE = re.compile(r"<script.*?</script>|<style.*?</style>|<[^>]+>", re.S | re.I)
 

@@ -825,7 +825,7 @@ CHAT_YT_MAX = int(os.getenv("CHAT_YT_MAX", "0"))   # Discord-only channels did n
 # Markets: leave out the countries where your replies have not turned into paid work (SKIP_COUNTRIES, ISO codes,
 # default India). Channels that do not set a country are judged by language, script and wording instead.
 # Low-paying markets, always skipped (your rule, 16 Dec: "people with better currencies"). Add more in the dashboard.
-LOW_PAY = {c.strip().upper() for c in os.getenv("LOW_PAY_COUNTRIES", "IN,PK,BD,NP,LK,PH,ID,EG,VN,MM,KH,AF,NG,GH,KE,ET,UG,TZ,DZ,MA,TN").split(",") if c.strip()}
+LOW_PAY = {c.strip().upper() for c in os.getenv("LOW_PAY_COUNTRIES", "IN,PK,BD,NP,LK,PH,ID,EG,VN,MM,KH,AF,NG,GH,KE,ET,UG,TZ,DZ,MA,TN,ZA").split(",") if c.strip()}
 def scout_settings():
     """Scouting settings saved in the dashboard (Controls, Scouting): HQ_STATE key "scout". Empty when not saved."""
     try:
@@ -2132,8 +2132,9 @@ def save_email_leads(new):
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     for l in new:
         l["email"] = (l.get("email") or "").strip().lower()
-        if is_india(l):
-            continue   # never saved
+        from countries import lead_excluded
+        if lead_excluded(l):
+            continue   # excluded market: never saved
         if l["email"] and l["email"] not in known:
             known.add(l["email"])
             allp.append(dict(l, found=stamp, status="new"))
@@ -2490,7 +2491,7 @@ def import_seed_batch(seen):
             blocked_emails=blocked_emails, blocked_domains=blocked_domains,
             usable_email=usable_email, looks_like_child=looks_like_child,
             is_seller_channel=is_seller_channel, save_email_leads=save_email_leads,
-            seen_batches=batches, is_skipped_country=is_india)
+            seen_batches=batches, is_skipped_country=__import__('countries').lead_excluded)
         if not report.get("error") and not report.get("already_imported"):
             import hashlib
             batches.append(hashlib.sha256(open(path, "rb").read()).hexdigest())

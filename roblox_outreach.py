@@ -1879,16 +1879,16 @@ def claimed(exclude_run=None, hours=24 * 14):
 
 
 def purge_india(leads):
-    """Deletes Indian leads that were never emailed (they are not worth emailing); leads already emailed keep their history."""
+    """Parks/deletes excluded-country leads never emailed; emailed leads keep history."""
     try:
-        from roblox_scout import is_india
+        from countries import lead_excluded
     except Exception:
         return 0
-    keep = [l for l in leads if not (l.get("status", "new") in ("new", "skipped", "duplicate", "invalid", "blocked") and not l.get("sent_at") and is_india(l))]
+    keep = [l for l in leads if not (l.get("status", "new") in ("new", "skipped", "duplicate", "invalid", "blocked") and not l.get("sent_at") and lead_excluded(l))]
     gone = len(leads) - len(keep)
     if gone:
         leads[:] = keep
-        print(f"{gone} Indian leads deleted (never emailed)")
+        print(f"{gone} excluded-country leads deleted (never emailed)")
         if not DRY:
             save_leads(leads)
     return gone

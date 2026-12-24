@@ -147,7 +147,8 @@ def import_seed_leads(path, *, existing, seen, blocked_emails, blocked_domains,
         if email in blocked_emails or email.split("@")[-1] in blocked_domains:
             reject("blocked")
             continue
-        if is_skipped_country and is_skipped_country(lead):
+        from countries import lead_excluded
+        if lead_excluded(lead) or (is_skipped_country and is_skipped_country(lead)):
             reject("skipped_country")
             continue
         keys = {f"seed:{email}", email, lead["url"].rstrip("/").lower()}
