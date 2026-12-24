@@ -7,6 +7,17 @@ child/seller checks, dashboard HQ blocks, dedupe vs existing leads + `seen.json`
 then `save_email_leads()` — so scoring, caps, cooldowns, dashboard and sending
 treat them identically. Source is stamped `seed_muse`.
 
+## Excluded countries (never research or deliver these)
+
+Markets not ready to pay are rejected at intake (`skipped_country`) and
+refused at send on every track. Do not include leads from: India, Pakistan,
+Bangladesh, Nepal, Sri Lanka, Philippines, Indonesia, Egypt, Vietnam,
+Myanmar, Cambodia, Afghanistan, Nigeria, Ghana, Kenya, Ethiopia, Uganda,
+Tanzania, Algeria, Morocco, Tunisia, South Africa
+(IN PK BD NP LK PH ID EG VN MM KH AF NG GH KE ET UG TZ DZ MA TN ZA).
+This applies even when the contact is published and the lead looks strong.
+Germany/Austria/Korea are separately consent-restricted in sending.
+
 ## Batch format
 
 A JSON array (max 200). See `seed_leads.example.json` (fake leads only).

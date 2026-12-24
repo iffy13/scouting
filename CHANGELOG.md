@@ -4,6 +4,14 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.4 — 2026-12-24
+- Unified excluded-country rule (`countries.py`): IN PK BD NP LK PH ID EG
+  VN MM KH AF NG GH KE ET UG TZ DZ MA TN ZA rejected at intake and refused
+  at send on game, Muse seed, general, marketers, follow-up, send-now and
+  manual reply tracks. Seed intake previously only checked India, so
+  Nigeria/Philippines seed leads could enter; unsent excluded leads are
+  purged, emailed history kept. SEED_LEADS runbook lists the countries.
+
 ## 1.6.3 — 2026-12-24
 - Bounces now block everywhere: a hard bounce (mailbox/address does not
   exist) marks the lead invalid, cancels follow-ups, and suppresses the

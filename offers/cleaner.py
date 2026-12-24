@@ -36,12 +36,12 @@ DIRECTORY_KEYWORDS = [
 # Strictly excluded countries and low-GDP markets (Zero outreach to these)
 BANNED_TLDS = (
     ".ng", ".com.ng", ".gov.ng", ".edu.ng", ".org.ng",
-    ".pk", ".in", ".co.in", ".ph", ".ke", ".gh", ".za"
+    ".pk", ".in", ".co.in", ".ph", ".ke", ".gh", ".za", ".bd", ".np", ".lk", ".id", ".eg", ".vn", ".mm", ".kh", ".af", ".et", ".ug", ".tz", ".dz", ".ma", ".tn"
 )
 
 BANNED_LOCATION_WORDS = [
     "nigeria", "onitsha", "lagos", "abuja", "ibadan", "kano", "port harcourt",
-    "pakistan", "india", "philippines", "kenya", "ghana", "bangladesh"
+    "pakistan", "india", "philippines", "kenya", "ghana", "bangladesh", "nepal", "sri lanka", "indonesia", "egypt", "vietnam", "myanmar", "cambodia", "afghanistan", "ethiopia", "uganda", "tanzania", "algeria", "morocco", "tunisia", "south africa"
 ]
 
 BANNED_SERVICE_WORDS = {

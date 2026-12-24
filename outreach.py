@@ -368,6 +368,9 @@ async def send_blocker(lead: Dict[str, Any], verifier) -> Tuple[Optional[str], s
     careful = {normalize_country(c) for c in CAREFUL_REGIONS}
     if lead.get("country") in CAREFUL_REGIONS or normalize_country(lead.get("country")) in careful:
         return "regulated region, use contact form or LinkedIn", ""
+    from countries import excluded as _excluded_country
+    if _excluded_country(lead.get("country"), "", "", lead.get("domain") or lead.get("website") or ""):
+        return "excluded country (not a paying market)", ""
     if not emails:
         return "no email found", ""
     emails = [e.lower() for e in emails]
