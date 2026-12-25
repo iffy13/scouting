@@ -1171,6 +1171,15 @@ def pick_mailbox(svc):
 MAILBOX_WARM_START = int(os.getenv("MAILBOX_WARM_START", "10") or 10)   # a new mailbox's first day
 MAILBOX_WARM_STEP = int(os.getenv("MAILBOX_WARM_STEP", "3") or 3)      # added each day after that
 MAILBOX_MAX = int(os.getenv("MAILBOX_MAX", "100") or 100)              # an extra mailbox never sends more than this a day
+# Explicit per-mailbox daily caps (boss, 2026-12-25, while samuel@ is paused): hello/info/admin = 100/day.
+# Overrides warm-up. Set MAILBOX_CAP_OVERRIDES="" to return to warm-up caps.
+def cap_overrides():
+    out={}
+    for part in os.getenv("MAILBOX_CAP_OVERRIDES", "hello=100,info=100,admin=100").split(","):
+        if "=" in part:
+            k,v=part.split("=",1)
+            if v.strip().isdigit(): out[k.strip().lower()]=int(v)
+    return out
 
 
 def sending_boxes(svc, primary):
@@ -1207,7 +1216,10 @@ def box_caps(boxes, primary):
         seen = {}
     today = now().date()
     caps = {}
+    ov = cap_overrides()
     for b in boxes:
+        if b.split("@")[0].lower() in ov:
+            caps[b] = ov[b.split("@")[0].lower()]; continue
         if b == primary:
             caps[b] = todays_cap()
             continue
