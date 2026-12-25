@@ -34,7 +34,13 @@ class MultiGmailService:
         self.accounts: Dict[str, Any] = {}
         self.throttled_inboxes: set = set()
         self.last_failure = None  # 'no_capacity' or 'rejected'
+        self.last_failure_detail = ""  # human reason behind last_failure (SMTP code/text, quota, not connected)
         self._load_all_accounts()
+
+    def failure_text(self):
+        """'no_capacity: server said 421 ...' -- the code callers branch on, plus the real reason."""
+        base = self.last_failure or "unknown"
+        return f"{base}: {self.last_failure_detail}" if self.last_failure_detail else base
 
     def _load_all_accounts(self):
         """Loads all connected accounts from accounts/ directory."""
@@ -133,13 +139,23 @@ class MultiGmailService:
         """Sends an email from exactly one named mailbox.
         There is no round-robin and no failover: if from_account_email is missing, not connected
         or throttled, nothing is sent. strict_sender is kept for older callers and has no effect."""
+        self.last_failure = None
+        self.last_failure_detail = ""
+        import mailbox_pause
+        if mailbox_pause.is_disabled(from_account_email):
+            self.last_failure = "mailbox_disabled"
+            self.last_failure_detail = mailbox_pause.reason(from_account_email)
+            logger.warning(f"{mask_email(from_account_email)} is paused for sending; not sending.")
+            return None
         if not from_account_email or from_account_email not in self.accounts:
             logger.error(f"Sender {mask_email(from_account_email) or '(none given)'} is not connected, refusing to send.")
             self.last_failure = "no_capacity"
+            self.last_failure_detail = "sender mailbox is not connected"
             return None
         if from_account_email in self.throttled_inboxes:
-            logger.warning(f"{mask_email(from_account_email)} hit a Google limit earlier in this run, not sending.")
+            logger.warning(f"{mask_email(from_account_email)} hit a sending limit earlier in this run, not sending.")
             self.last_failure = "no_capacity"
+            self.last_failure_detail = "mailbox already hit a sending limit in this run (resting it)"
             return None
         acc = self.accounts[from_account_email]
         if acc.get("type") == "smtp":
@@ -181,9 +197,11 @@ class MultiGmailService:
                 self.throttled_inboxes.add(sender_email)
                 logger.warning(f"[INBOX THROTTLED] {mask_email(sender_email)} hit a Google limit. Stopping, no failover to other inboxes.")
                 self.last_failure = "no_capacity"
+                self.last_failure_detail = "Google sending limit/quota reached for this mailbox"
                 return None
             logger.error(f"Failed to send email to {mask_email(to_email)}: {mask_emails_in(str(e))[:200]}")
             self.last_failure = "rejected"
+            self.last_failure_detail = f"{type(e).__name__}: {mask_emails_in(str(e))[:160]}"
             return None
 
     def _send_smtp(self, acc, to_email, subject, body_text, in_reply_to):
@@ -193,12 +211,14 @@ class MultiGmailService:
             msg_id = smtp_mailbox.send(acc["cfg"], acc["email"], SENDER_NAME, to_email, subject, body_text, in_reply_to)
         except smtp_mailbox.SendLimited as e:
             self.throttled_inboxes.add(acc["email"])
-            logger.warning(f"[MAILBOX PAUSED] {mask_email(acc['email'])}: {e}. Stopping this run.")
+            logger.warning(f"[MAILBOX PAUSED] {mask_email(acc['email'])}: {e}. Resting this mailbox for the run.")
             self.last_failure = "no_capacity"
+            self.last_failure_detail = str(e)[:200]
             return None
         except Exception as e:
             logger.error(f"Failed to send email to {mask_email(to_email)}: {mask_emails_in(str(e))[:200]}")
             self.last_failure = "rejected"
+            self.last_failure_detail = f"{type(e).__name__}: {mask_emails_in(str(e))[:160]}"
             return None
         logger.info(f"Dispatched email to {mask_email(to_email)} via [{mask_email(acc['email'])}]")
         # For own-domain mailboxes the thread id IS the Message-ID: replies and bounces are matched on it.

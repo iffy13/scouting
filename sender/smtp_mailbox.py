@@ -131,6 +131,9 @@ def send(cfg: Dict[str, Any], from_email: str, from_name: str, to: str, subject:
          in_reply_to: Optional[str] = None) -> str:
     """Sends one plain text email. Returns its Message-ID. Raises SendLimited for temporary refusals and other
     exceptions for permanent ones (bad recipient and so on)."""
+    import mailbox_pause
+    if mailbox_pause.is_disabled(from_email):
+        raise SendLimited(mailbox_pause.reason(from_email))
     msg = MIMEText(body, "plain", "utf-8")
     msg["From"] = email.utils.formataddr((from_name, from_email))
     msg["To"] = to
@@ -149,7 +152,8 @@ def send(cfg: Dict[str, Any], from_email: str, from_name: str, to: str, subject:
         raise
     except smtplib.SMTPResponseException as e:
         if 400 <= e.smtp_code < 500 or "limit" in str(e.smtp_error).lower():
-            raise SendLimited(f"server said {e.smtp_code}")
+            detail = " ".join(str(e.smtp_error or "").split())[:160]
+            raise SendLimited(f"server said {e.smtp_code}" + (f": {detail}" if detail else ""))
         raise
     except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, OSError) as e:
         raise SendLimited(f"could not reach the mail server ({type(e).__name__})")

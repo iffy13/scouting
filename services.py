@@ -120,6 +120,8 @@ def load_mailbox_map() -> Dict[str, str]:
             mapping = {k: v.strip().lower() for k, v in json.loads(MAILBOX_MAP_FILE.read_text("utf-8")).items() if v}
         except Exception:
             return {}
+    import mailbox_pause
+    mapping = {k: (mailbox_pause.replacement(v) or v) if mailbox_pause.is_disabled(v) else v for k, v in mapping.items()}
     boxes = set(mapping.values())
     if len(boxes) == 1:
         only = next(iter(boxes))

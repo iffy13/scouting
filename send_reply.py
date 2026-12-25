@@ -51,7 +51,8 @@ def main():
     from sender.gmail_client import MultiGmailService
     svc = MultiGmailService(mode="all")
     primary = o.pick_mailbox(svc)
-    box = lead.get("sender") if lead.get("sender") in svc.accounts else primary
+    import mailbox_pause
+    box = lead.get("sender") if lead.get("sender") in svc.accounts and not mailbox_pause.is_disabled(lead.get("sender")) else primary
     if not box:
         print("not sent: no mailbox connected")
         digest.urgent("Reply NOT sent: no sending mailbox is connected.")
@@ -63,7 +64,7 @@ def main():
     name = lead.get("channel") or lead.get("game") or lead.get("name") or lead["email"]
     if not res:
         print(f"not sent: the mail server refused it ({svc.last_failure})")
-        digest.urgent(f"Reply NOT sent to {name} <{lead['email']}>: the mail server refused it ({svc.last_failure or 'unknown'}).")
+        digest.urgent(f"Reply NOT sent to {name} <{lead['email']}>: the mail server refused it from {box} ({svc.failure_text()}).")
         return 1
     try:
         done = json.load(open(REPLIES))

@@ -4,6 +4,21 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.5 — 2026-12-24
+- samuel@ paused for sending (no access to its linked Gmail): central guard in
+  gmail_client + smtp_mailbox refuses every send/follow-up/test from it;
+  studio picking, sending boxes, dashboard settings and service mailbox map
+  reroute automatic mail to hello@/info@/admin@ with room. Re-enable with
+  DISABLED_MAILBOXES="" once access is back. Reading replies unaffected.
+- `no_capacity` now says why: the real SMTP refusal (code + server text),
+  Google quota, not-connected and already-resting are distinct details
+  (`last_failure_detail` / `failure_text()`), surfaced in test-email,
+  send-now and manual-reply Telegram reports instead of a bare code.
+  Send-now rests a mailbox that refuses with no_capacity for the run and
+  reroutes automatic first emails to another mailbox with room (hand-picked
+  mailbox and follow-ups are not rerouted), instead of failing every lead
+  in the batch the same way.
+
 ## 1.6.4 — 2026-12-24
 - Unified excluded-country rule (`countries.py`): IN PK BD NP LK PH ID EG
   VN MM KH AF NG GH KE ET UG TZ DZ MA TN ZA rejected at intake and refused
