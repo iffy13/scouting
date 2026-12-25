@@ -205,7 +205,14 @@ def warmup_cap(first_sent: Optional[str], today: Optional[datetime.date] = None)
 
 
 def mailbox_cap(box: str) -> int:
-    """Today's limit for this mailbox: MAILBOX_DAILY_CAP, lowered by the warm-up while the mailbox is new."""
+    """Today's limit: explicit override (hello/info/admin=100 while samuel@ paused), else
+    MAILBOX_DAILY_CAP lowered by warm-up while new."""
+    ov={}
+    for part in os.getenv("MAILBOX_CAP_OVERRIDES", "hello=100,info=100,admin=100").split(","):
+        if "=" in part:
+            k,v=part.split("=",1)
+            if v.strip().isdigit(): ov[k.strip().lower()]=int(v)
+    if box.split("@")[0].lower() in ov: return ov[box.split("@")[0].lower()]
     with get_connection() as conn:
         first = conn.execute("SELECT MIN(sent_at) FROM scout_leads WHERE LOWER(sender_inbox)=?", (box.lower(),)).fetchone()[0]
     w = warmup_cap(first)

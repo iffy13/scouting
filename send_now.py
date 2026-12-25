@@ -154,7 +154,7 @@ def main():
     # dedupes Send-now sends already merged into the studio leads.
     caps = o.box_caps(boxes, primary)[0]
     for b in boxes:
-        if cfg[b]["cap"] is not None:
+        if cfg[b]["cap"] is not None and b.split("@")[0].lower() not in o.cap_overrides():
             caps[b] = int(cfg[b]["cap"]) if b == primary else min(caps[b], int(cfg[b]["cap"]))
     try:
         extra = hq_state.load().get("extra") or {}

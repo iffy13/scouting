@@ -4,6 +4,14 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.6 — 2026-12-25
+- hello@/info@/admin@ daily cap set to 100/day each (MAILBOX_CAP_OVERRIDES,
+  default hello=100,info=100,admin=100), overriding warm-up caps while
+  samuel@ is paused. Applies studio, send-now and general tracks; dashboard
+  cap setting cannot lower an override. Set MAILBOX_CAP_OVERRIDES="" to revert.
+- SPAM_TESTS.md: prepared mail-format test series, not sent until boss
+  provides his Gmail list.
+
 ## 1.6.5 — 2026-12-24
 - samuel@ paused for sending (no access to its linked Gmail): central guard in
   gmail_client + smtp_mailbox refuses every send/follow-up/test from it;
