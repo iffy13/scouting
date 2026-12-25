@@ -224,7 +224,11 @@ def main():
     lines = [f"Test email ({'test batch, one every few minutes' if kind == 'batch' else 'copy of a real outreach email' if kind == 'sample' else 'plain test'}) from {frm}:",
              f"Sent to {len(ok)}: " + ", ".join(ok)] + lines_extra + (["Mark where each landed in the dashboard: Settings, Send a test email, Test results."] if lines_extra else [])
     if bad:
-        lines.append(f"NOT sent to {len(bad)}: " + ", ".join(bad) + f" (the mail server refused; {svc.last_failure or 'see the run log'})")
+        others = [a for a in connected if a != frm]
+        lines.append(f"NOT sent to {len(bad)}: " + ", ".join(bad) +
+                     f" (the mail server refused from {frm}; {svc.failure_text()}). "
+                     + (f"That mailbox is resting/limited right now -- test from another mailbox ({', '.join(others)}) "
+                        "to check if it is only this one." if svc.last_failure == "no_capacity" and others else ""))
     digest.urgent("\n".join(lines))   # Telegram is private, so full addresses are fine there
     return 0 if ok and not bad else 1
 

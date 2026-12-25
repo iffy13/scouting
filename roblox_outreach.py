@@ -1154,10 +1154,18 @@ def pick_mailbox(svc):
             wanted = (load_mailbox_map().get("render_3d") or "").lower()
         except Exception:
             wanted = ""
-    for a in accounts:
+    import mailbox_pause
+    live = [a for a in accounts if not mailbox_pause.is_disabled(a)]
+    for a in live:
         if a.lower() == wanted:
             return a
-    return accounts[0] if accounts and not wanted else None
+    if wanted and mailbox_pause.is_disabled(wanted):
+        return mailbox_pause.replacement(wanted, live) or (live[0] if live else None)
+    for pref in mailbox_pause.PREFERRED:
+        hit = next((a for a in live if a.split("@")[0].lower() == pref), None)
+        if hit:
+            return hit
+    return live[0] if live else None
 
 
 MAILBOX_WARM_START = int(os.getenv("MAILBOX_WARM_START", "10") or 10)   # a new mailbox's first day
@@ -1170,10 +1178,12 @@ def sending_boxes(svc, primary):
     mailbox may send, including admin@ (it also sends the digital-marketer buyer emails; the tracks share
     one daily budget per mailbox, see mailbox_ledger.py). An address that logs in through the same account
     as another one (an alias) shares that account's limit, so it adds nothing and is left out."""
+    import mailbox_pause
     off = {x.strip().lower() for x in os.getenv("ROBLOX_MAILBOXES_OFF", "").split(",") if x.strip()}
+    off |= {a.lower() for a in svc.accounts if mailbox_pause.is_disabled(a)}
     login = lambda a: str(((svc.accounts.get(a) or {}).get("cfg") or {}).get("user") or a).lower()
     dom = primary.split("@")[-1].lower()
-    boxes, logins = [primary], {login(primary)}
+    boxes, logins = ([primary] if primary.lower() not in off else []), ({login(primary)} if primary.lower() not in off else set())
     for a, acc in svc.accounts.items():
         if a == primary or acc.get("type") != "smtp" or a.split("@")[-1].lower() != dom or a.lower() in off:
             continue
@@ -1730,6 +1740,9 @@ def box_settings(boxes, primary):
                        [x for x in LINES if not (extras and x in ("gamedev", "3d_chars"))] if b == primary else list(LINES))}
         got = saved.get(b) or saved.get(b.lower()) or {}
         d.update({k: v for k, v in got.items() if k in d and v is not None})
+        import mailbox_pause
+        if mailbox_pause.is_disabled(b):
+            d["on"] = False
         d["lines"] = [x for x in d["lines"] if x in LINES]
         out[b] = d
     return out

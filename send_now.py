@@ -50,6 +50,9 @@ def unusable_reason(want, accounts, boxes, primary):
     hit = next((a for a in accounts if a.lower() == want or a.split("@")[0].lower() == local), None)
     if hit is None:
         return f"the mailbox you picked ({local}@) isn't connected"
+    import mailbox_pause
+    if mailbox_pause.is_disabled(hit):
+        return f"the mailbox you picked ({local}@) is paused for sending; pick hello@, info@ or admin@"
     if hit.lower() in {x.strip().lower() for x in os.getenv("ROBLOX_MAILBOXES_OFF", "").split(",") if x.strip()}:
         return f"the mailbox you picked ({local}@) is switched off (ROBLOX_MAILBOXES_OFF)"
     if (accounts.get(hit) or {}).get("type") != "smtp":
@@ -175,7 +178,10 @@ def main():
         print(f"{o.mask(b)}: {used[b]} of {caps[b]} sent today across all tracks"
               + (f" ({other} by other tracks)" if other else "") + f", room for {room[b]} more")
 
+    dead = {}   # mailbox -> why it refused this run (no_capacity): rested, never hammered lead after lead
     def blocked(b):
+        if b in dead:
+            return f"{b.split('@')[0]}@ hit a sending limit this run ({dead[b]}); it is resting"
         if not cfg[b]["on"]:
             return f"{b.split('@')[0]}@ is switched off in the dashboard (Controls, Mailboxes)"
         return mailbox_ledger.block_reason(f"{b.split('@')[0]}@", room.get(b, 0), caps.get(b, 0), used.get(b, 0),
@@ -259,8 +265,25 @@ def main():
         mid = l.get("message_id") or first.get("message_id")
         res = svc.send_email(l["email"], subject, body, from_account_email=box,
                              thread_id=tid if follow else None, in_reply_to=mid if follow else None)
+        # A mailbox that refuses with no_capacity (provider limit / 4xx / unreachable) rests for the
+        # rest of this run. An automatic first email reroutes to another mailbox with room instead of
+        # failing every remaining lead the same way; a mailbox picked by hand and follow-ups (same
+        # thread, same sender) are not rerouted.
+        while not res and svc.last_failure in ("no_capacity", "mailbox_disabled"):
+            dead[box] = svc.last_failure_detail or "no_capacity"
+            room[box] = 0
+            if chosen or follow:
+                break
+            own_now = [b for b in boxes if cfg[b]["on"] and line in cfg[b]["lines"]]
+            nxt = pick_box(own_now, primary, room, blocked,
+                           overflow=[b for b in boxes if cfg[b]["on"] and cfg[b]["overflow"]])
+            if not nxt or blocked(nxt):
+                break
+            print(f"{o.mask(box)} refused ({dead[box]}); rerouting {name} to {o.mask(nxt)}")
+            box = nxt
+            res = svc.send_email(l["email"], subject, body, from_account_email=box)
         if not res:
-            failed.append((name, f"the mail server refused it ({svc.last_failure or 'unknown'})"))
+            failed.append((name, f"the mail server refused it from {box} ({svc.failure_text()})"))
             continue
         room[box] = room.get(box, 0) - 1
         used[box] = used.get(box, 0) + 1

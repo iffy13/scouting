@@ -3600,7 +3600,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.6.4";
+  const APP_VERSION = "1.6.5";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -3628,7 +3628,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   /* ---------- test email (Controls) ---------- */
   function fillTestFrom() {
     const known = ((DATA.health || {}).mailboxes || []).map(m => m.address);
-    const list = [...new Set([...known, "samuel@iffystudio.site", "hello@iffystudio.site"].map(a => String(a).toLowerCase()))];
+    const list = [...new Set([...known, "hello@iffystudio.site", "info@iffystudio.site", "admin@iffystudio.site"].filter(a => !a.startsWith("samuel@")).map(a => String(a).toLowerCase()))];
     const cur = $("t-from").value || (HQ.test && HQ.test.from) || "hello@iffystudio.site";
     $("t-from").innerHTML = list.map(a => `<option${a === cur ? " selected" : ""}>${esc(a)}</option>`).join("");
     if (HQ.test && !$("t-to").value) { $("t-to").value = (HQ.test.to || []).join("\n"); $("t-kind").value = HQ.test.kind || "plain"; }
@@ -4623,7 +4623,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.6.4</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.6.5</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>
