@@ -621,12 +621,29 @@ def with_box_counts(health, leads, today):
                               "overflow": True} if is_mk else {},
                  "login": r.get("login", addr), "host": r.get("host", ""),
                  "since": r.get("since", ""), "new": True})
+    # Caps in health.json are only as fresh as the last sending run: a paused mailbox kept its
+    # pre-pause cap (samuel@ showed 0/78) and override boxes kept warm-up caps. Re-derive live.
+    ov = {}
+    for part in os.getenv("MAILBOX_CAP_OVERRIDES", "hello=100,info=100,admin=100").split(","):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            if v.strip().isdigit():
+                ov[k.strip().lower()] = int(v)
+    try:
+        import mailbox_pause
+    except Exception:
+        mailbox_pause = None
     for m in health.get("mailboxes") or []:
         b = m.get("address")
+        local = str(b or "").split("@")[0].lower()
+        if mailbox_pause and mailbox_pause.is_disabled(b):
+            m.update(paused=True, main=False, cap=0, base_cap=0)
+        elif local in ov:
+            m.update(paused=False, cap=ov[local], base_cap=ov[local])
         is_mk = bool(mk_local) and str(b or "").split("@")[0].lower() == mk_local
         if is_mk:
             health["marketers_box"] = b   # which mailbox the buyer-email line uses (also a normal card)
-        m["role"] = "main" if m.get("main") else "all tracks" if is_mk else "studio"
+        m["role"] = "paused" if m.get("paused") else "main" if m.get("main") else "all tracks" if is_mk else "studio"
         mine = [l for l in leads if l.get("sender") == b]
         studio_today = sum(1 for l in mine if l.get("sent_at") and _day(l["sent_at"]) == today) + \
             sum(1 for l in mine if l.get("followup_at") and _day(l["followup_at"]) == today)
@@ -648,6 +665,8 @@ def with_box_counts(health, leads, today):
             m["base_cap"] = max(m.get("base_cap") or 0, mk_cap)
     if health.get("mailboxes"):
         health["sent_today"] = sum(m.get("sent_today") or 0 for m in health["mailboxes"])
+        health["base_cap"] = sum(m.get("base_cap") or 0 for m in health["mailboxes"])
+        health["cap_today"] = health["base_cap"]
     return health
 
 
