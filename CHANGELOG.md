@@ -4,6 +4,16 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.7 — 2026-12-25
+- Mailbox caps display fixed: dashboard stats re-derive caps live instead of
+  trusting stale health.json from the last sending run. Paused samuel@ now
+  shows Paused, 0/0 (was 0/78, its pre-pause cap); hello@/info@/admin@ show
+  100/day immediately. Studio run also ignores a stale dashboard cap setting
+  on override mailboxes, matching send-now.
+- Sending list clears itself: "couldn't confirm" batches keep reconciling, so
+  late-confirmed sends finish them, and finished batches auto-clear (done/
+  failed after 6h, couldn't-confirm after 24h) instead of staying forever.
+
 ## 1.6.6 — 2026-12-25
 - hello@/info@/admin@ daily cap set to 100/day each (MAILBOX_CAP_OVERRIDES,
   default hello=100,info=100,admin=100), overriding warm-up caps while
