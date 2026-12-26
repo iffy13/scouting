@@ -1,0 +1,20 @@
+# Dashboard pages only. The dashboard is one big inline script/style, so a strict
+# script-src would break it without a refactor; this subset still stops framing,
+# base-tag hijacking, plugins and form posts to other origins. Lead links are
+# scheme-checked in dashboard.html (safeUrl) as the XSS guard.
+/dashboard.html
+  Cache-Control: no-cache, must-revalidate
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+/upload.html
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+/dashboard
+  Cache-Control: no-cache, must-revalidate
+
+/version.txt
+  Cache-Control: no-cache, must-revalidate
