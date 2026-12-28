@@ -4,6 +4,16 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.8 — 2026-12-28
+- Cap count truth: the studio (Roblox) run now prints its cap maths every run
+  (per-mailbox cap, sent today across all tracks, room left, and the run
+  budget), and only prints "daily cap reached" when the cap really is the
+  reason. A bounce-rate pause now prints as a bounce-rate pause.
+- Bounce pause can clear itself: both the studio bounce guard and the
+  marketers hold only count sends from the last 7 days, so old bounces age
+  out instead of pausing sending for ever (the marketers hold also clears
+  itself once its window is clean, no manual reset needed).
+
 ## 1.6.7 — 2026-12-25
 - Mailbox caps display fixed: dashboard stats re-derive caps live instead of
   trusting stale health.json from the last sending run. Paused samuel@ now

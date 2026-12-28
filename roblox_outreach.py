@@ -67,6 +67,7 @@ NICHE_SHARES = {k.strip(): float(v) / 100 for k, v in (p.split(":") for p in
                 (os.getenv("NICHE_SHARES") or "unreal:16,vtuber:16,characters:14,minis:12,product:8,roblox:10,minecraft:8,fivem:6,uefn:5,discord:3,aivideo:6,fortnite:2,valorant:2").split(",") if ":" in p)}
 FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
 BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
+BOUNCE_WINDOW_DAYS = int(os.getenv("ROBLOX_BOUNCE_WINDOW_DAYS", "7") or 7)   # bounces older than this stop counting: a bad week must not pause sending for ever
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
 FORGE_URL = os.getenv("FORGE_URL", "https://claude.ai/artifact/FAULCnxRfbjwF5EuuNBo9g")
 TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
@@ -2068,8 +2069,7 @@ def run():
         used, external = box_used_today(leads, b, mailbox, login)
         left[b] = max(0, min(caps[b] - sent_by(leads, b, mailbox),
                              mailbox_ledger.shared_cap(caps[b]) - used))
-        if external:
-            print(f"{mask(b)}: {external} emails already sent today by other tracks count towards its {caps[b]} limit")
+        print(f"{mask(b)}: cap {caps[b]} a day, {used} sent today across all tracks, {left[b]} left")
     print(f"sending from {', '.join(f'{mask(b)} ({caps[b]} a day)' for b in boxes)}")
     for b in boxes:
         if not cfg[b]["on"]:
@@ -2216,8 +2216,10 @@ def run():
         save_leads(leads)
 
     budget = max(0, min(PER_RUN * len(boxes), total_cap - sent_today(leads), sum(left.values())))
+    stop_reason = ""
     if not open_boxes:
         budget = 0
+        stop_reason = "outside sending hours"
         print("outside sending hours")
         starts = sorted({int((cfg[b].get("hours") or [SEND_FROM_HOUR])[0]) for b in boxes if cfg[b]["on"]}) or [SEND_FROM_HOUR]
         h = now().hour
@@ -2233,9 +2235,16 @@ def run():
     if meta.get("filter_version") != FILTER_VERSION:
         meta = {"filter_version": FILTER_VERSION, "since": now().isoformat(), "paused_alerted": False}
     since = meta["since"]
-    recent = sorted((l for l in leads if l.get("sent_at") and l["sent_at"] >= since), key=lambda l: l["sent_at"])[-40:]
+    window_start = max(since, (now() - timedelta(days=BOUNCE_WINDOW_DAYS)).isoformat())
+    recent = sorted((l for l in leads if l.get("sent_at") and l["sent_at"] >= window_start), key=lambda l: l["sent_at"])[-40:]
     bounced_leads = [l for l in recent if l.get("status") == "bounced"]
-    if len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT:
+    bounce_paused = len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT
+    if bounce_paused:
+        stop_reason = "bounce rate"
+        print(f"sending paused by bounce rate: {len(bounced_leads)} of the last {len(recent)} emails "
+              f"(sent in the last {BOUNCE_WINDOW_DAYS} days) bounced "
+              f"({len(bounced_leads) * 100 // len(recent)}%), limit {BOUNCE_LIMIT:.0%}. "
+              f"It clears on its own once those bounces are more than {BOUNCE_WINDOW_DAYS} days old.")
         if not meta.get("paused_alerted"):
             detail = "\n".join(f"- {l['email']} ({l.get('source', '?')})" for l in bounced_leads[:10])
             digest.urgent(f"Roblox outreach PAUSED: {len(bounced_leads)} of the last {len(recent)} emails bounced "
@@ -2253,7 +2262,7 @@ def run():
                        "login_is_mailbox": ((svc.accounts.get(mailbox) or {}).get("cfg") or {}).get("user", mailbox).lower() == mailbox.lower(),
                        "spf": "SPF: OK" in dom_text, "dkim": "DKIM: OK" in dom_text, "dmarc": "DMARC: OK" in dom_text,
                        "gmail_login_errors": _LoginErrors.count, "recent_sent": len(recent), "recent_bounced": len(bounced_leads),
-                       "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bool(len(recent) >= 20 and len(bounced_leads) / len(recent) > BOUNCE_LIMIT),
+                       "bounce_limit": BOUNCE_LIMIT, "paused_by_bounces": bounce_paused,
                        "mv_credits": credits, "held_unverified": UNVERIFIED,
                        "cap_today": total_cap, "base_cap": sum(base_caps.values()),
                        "sent_today": sum(box_used_today(leads, b, mailbox, ((svc.accounts.get(b) or {}).get("cfg") or {}).get("user", b))[0] for b in boxes),
@@ -2276,7 +2285,8 @@ def run():
             spam_test.step(svc, mailbox, leads, now(), in_window(SEND_FROM_HOUR, SEND_TO_HOUR, now().hour), digest.urgent, DRY)
     except Exception as e:
         print(f"spam test skipped ({type(e).__name__}: {e})")
-    if budget == 0:
+    print(f"send budget this run: {budget} (total cap {total_cap}, sent today {sent_today(leads)})")
+    if budget == 0 and not stop_reason:
         print("daily cap reached")
 
     state = {"yield": False}
