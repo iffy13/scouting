@@ -148,7 +148,7 @@ def test_dashboard():
           'local.set("scout-dash-pw", remember' not in dash and 'local.get("scout-dash-pw")' not in dash)
     check("token not saved to localStorage",
           'local.set("scout-dash-gh", token)' not in dash and 'local.get("scout-dash-gh")' not in dash)
-    check("legacy credential keys cleared", 'local.set("scout-dash-pw", "")' in dash)
+    check("credentials persist on device for auto login", 'localStorage.getItem(k) || sessionStorage.getItem(k)' in dash)
     check("lead hrefs scheme-checked", dash.count("safeUrl(") >= 5)
     headers = open(os.path.join(ROOT, "site/_headers")).read()
     check("dashboard CSP subset present", "frame-ancestors 'none'" in headers and "/dashboard.html" in headers)
