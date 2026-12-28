@@ -1361,13 +1361,13 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
     set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} },
   };
-  /* the password and any GitHub key live in session storage only (gone when the tab closes), never in localStorage;
-     clear copies saved by older versions so they don't linger on the device */
+  /* the password and any GitHub key persist on this device (localStorage), so the dashboard stays
+     logged in across tabs, restarts and updates; boss asked for auto login, 2026-12-28. A value saved
+     by an older version in session storage is still read once, then kept in local storage. */
   const session = {
-    get(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } },
-    set(k, v) { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} },
+    get(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ""; } catch (e) { return ""; } },
+    set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} },
   };
-  local.set("scout-dash-pw", ""); local.set("scout-dash-gh", "");
   /* lead-supplied links may only be http/https, so a scraped javascript:/data: URL can't run in the dashboard origin */
   const safeUrl = u => { try { const x = new URL(String(u || ""), location.href); return x.protocol === "http:" || x.protocol === "https:" ? x.href : ""; } catch (e) { return ""; } };
 
@@ -3604,7 +3604,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.6.9";
+  const APP_VERSION = "1.6.10";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -4627,7 +4627,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.6.9</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.6.10</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>

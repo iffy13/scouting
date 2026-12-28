@@ -4,6 +4,12 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.10 — 2026-12-28
+- Dashboard auto login: the dashboard password and the GitHub key now persist
+  on the device (localStorage) instead of dying with the tab (sessionStorage),
+  so the dashboard opens logged in across tabs, restarts and updates. The Lock
+  button still wipes both from the device. Boss asked for this, 2026-12-28.
+
 ## 1.6.9 — 2026-12-28
 - Bounce limit raised 8% -> 12% (boss's call): the studio guard and the
   marketers hold both. A 10% bounce week no longer stops all sending; past
