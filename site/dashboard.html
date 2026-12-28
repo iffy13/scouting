@@ -2947,10 +2947,10 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
       const set = boxSet(m), day = m.since ? Math.round((Date.now() - new Date(m.since)) / 864e5) + 1 : 0;
       const max = set.cap != null ? Number(set.cap) : m.main ? m.cap : (Number(current.MAILBOX_MAX) || 100), full = !m.main && m.cap >= max;
       const hrs = set.hours || h.send_hours || [6, 22], brate = m.sent_total ? (100 * m.bounced / m.sent_total).toFixed(1) : "0";
-      const status = !set.on ? ["bad", "Switched off"] : ["ok", `Sends ${lagosRange(hrs[0], hrs[1])} Lagos`];
+      const status = m.paused ? ["bad", "Paused for sending (no access to its linked Gmail)"] : !set.on ? ["bad", "Switched off"] : ["ok", `Sends ${lagosRange(hrs[0], hrs[1])} Lagos`];
       const allTracks = m.role === "all tracks";
       return `<div class="boxcard${set.on ? "" : " off"}">
-        <div class="boxhead"><b>${esc(m.address)}</b><span class="pill st" style="--sc:${m.main || allTracks ? "var(--accent)" : "var(--warn)"}">${m.main ? "Main" : allTracks ? "All tracks" : full ? "Warmed up" : `Day ${day}`}</span></div>
+        <div class="boxhead"><b>${esc(m.address)}</b><span class="pill st" style="--sc:${m.main || allTracks ? "var(--accent)" : "var(--warn)"}">${m.paused ? "Paused" : m.main ? "Main" : allTracks ? "All tracks" : full ? "Warmed up" : `Day ${day}`}</span></div>
         <p class="muted" style="margin:4px 0 8px"><i class="dot ${status[0]}" style="display:inline-block;margin-right:6px"></i>${status[1]}${allTracks ? " · studio + buyer emails share one daily budget" : ""}${m.main || full ? "" : ` · warming up: ${m.cap} of ${max} a day, full speed in about ${Math.max(1, Math.ceil((max - m.cap) / 3))} days`}</p>
         ${m.main || full ? "" : `<span class="warm" style="max-width:none;margin:0 0 10px"><i style="width:${Math.min(100, 100 * m.cap / Math.max(1, max))}%"></i></span>`}
         <div class="boxstats"><div><b>${fmt(m.sent_today)}<small> / ${fmt(m.base_cap ?? m.cap)}</small></b><span style="${m.sent_today > (m.base_cap ?? m.cap) ? "color:var(--warn);font-weight:700" : ""}">${m.sent_today > (m.base_cap ?? m.cap) ? `+${fmt(m.sent_today - (m.base_cap ?? m.cap))} over` : "today"}</span></div><div><b>${fmt(m.sent_total)}</b><span>sent</span></div>
@@ -2978,7 +2978,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   let MB_DIRTY = false;
   function renderBoxEditor(force) {
     if (!$("mb-list") || (MB_DIRTY && !force)) return;
-    const boxes = (DATA.health || {}).mailboxes || [], hrs = (DATA.health || {}).send_hours || [6, 22];
+    const boxes = ((DATA.health || {}).mailboxes || []).filter(m => !m.paused), hrs = (DATA.health || {}).send_hours || [6, 22];
     $("mb-card").hidden = !boxes.length;
     const mk = (DATA.health || {}).marketers_box;
     $("mb-list").innerHTML = (mk ? `<p class="muted" style="margin:0 0 12px">${esc(mk)} sends for every track: studio emails and digital-marketer buyer emails share one daily budget, so a busy buyer-email day leaves it less room for studio mail (and the other way round). Narrow its lines or limit below if buyer emails should keep more of its day.</p>` : "") + boxes.map((m, i) => {
@@ -3160,7 +3160,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     });
   }
   function reconcileBatch(batch, statusByLid, sentAtByLid, busyLids, now, failedLids) {
-    if (!batch || batch.state === "dispatch-failed" || batch.state === "stale") return batch;
+    if (!batch || batch.state === "dispatch-failed") return batch;  // stale still reconciles: late confirmations clear it
     batch.leads = Array.isArray(batch.leads) ? batch.leads : [];
     batch.leads.forEach(l => {
       if (l.status === "sent") return;
@@ -3172,7 +3172,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     });
     const p = batchProgress(batch), anyBusy = batch.leads.some(l => busyLids.has(l.lid));
     if (p.total && p.sent === p.total) batch.state = "done";
-    else if (BATCH_ACTIVE.includes(batch.state) && p.total && p.done === p.total) batch.state = "failed";
+    else if (p.total && p.done === p.total && (BATCH_ACTIVE.includes(batch.state) || batch.state === "stale")) batch.state = "failed";
     else if (BATCH_ACTIVE.includes(batch.state) && !anyBusy && batchTiming(batch, now).stale) {
       batch.state = "stale";
       batch.leads.forEach(l => { if (l.status !== "sent" && l.status !== "failed") l.status = "unknown"; });
@@ -3181,7 +3181,11 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     return batch;
   }
   function pruneBatches(batches, now) {
-    return sanitizeBatches(batches, now).filter(b => BATCH_ACTIVE.includes(b.state) || b.state === "dispatch-failed" || b.state === "stale" || now - new Date(b.at).getTime() < 7 * 864e5).slice(0, 10);
+    // Finished batches clear themselves: done/failed after 6h, couldn't-confirm/failed-to-start
+    // after 24h. Nothing sits in the sending list forever.
+    const keepMs = b => BATCH_ACTIVE.includes(b.state) ? Infinity
+      : (b.state === "stale" || b.state === "dispatch-failed") ? 24 * 36e5 : 6 * 36e5;
+    return sanitizeBatches(batches, now).filter(b => now - new Date(b.at).getTime() < keepMs(b)).slice(0, 10);
   }
   /* send-batch-logic:end */
   let SEND_BATCHES = [];
@@ -3600,7 +3604,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.6.6";
+  const APP_VERSION = "1.6.7";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -4623,7 +4627,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   }
 })();
 </script>
-<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.6.6</footer>
+<footer style="text-align:center;padding:18px;color:var(--muted,#888);font-size:12.5px">Scouting dashboard · v1.6.7</footer>
 <script src="publish.js" defer></script>
 </body>
 </html>

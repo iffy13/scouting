@@ -2045,7 +2045,7 @@ def run():
     caps, box_since = box_caps(boxes, mailbox)
     cfg = box_settings(boxes, mailbox)
     for b in boxes:   # a daily limit set in the dashboard; a warming mailbox still never goes above its warm-up level
-        if cfg[b]["cap"] is not None:
+        if cfg[b]["cap"] is not None and b.split("@")[0].lower() not in cap_overrides():  # override caps (hello/info/admin=100) cannot be lowered by a stale dashboard setting
             caps[b] = int(cfg[b]["cap"]) if b == mailbox else min(caps[b], int(cfg[b]["cap"]))
     base_caps = dict(caps)   # the normal daily limit, before today's extras (the dashboard shows how far over it you go)
     try:   # "Send more today" in the dashboard: extra emails on top of the limit, for today only
