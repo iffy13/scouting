@@ -66,7 +66,7 @@ MAX_SUBS = int(os.getenv("YT_MAX_SUBS", "10000") or 10000)
 NICHE_SHARES = {k.strip(): float(v) / 100 for k, v in (p.split(":") for p in
                 (os.getenv("NICHE_SHARES") or "unreal:16,vtuber:16,characters:14,minis:12,product:8,roblox:10,minecraft:8,fivem:6,uefn:5,discord:3,aivideo:6,fortnite:2,valorant:2").split(",") if ":" in p)}
 FILTER_VERSION = "2026-11-29-verify"  # bump when the lead checks change; the bounce count then starts fresh
-BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.08") or 0.08)
+BOUNCE_LIMIT = float(os.getenv("ROBLOX_BOUNCE_LIMIT", "0.12") or 0.12)   # raised 8% -> 12% by boss, 2026-12-28: a 10% week no longer stops all sending; past 12% it still pauses
 BOUNCE_WINDOW_DAYS = int(os.getenv("ROBLOX_BOUNCE_WINDOW_DAYS", "7") or 7)   # bounces older than this stop counting: a bad week must not pause sending for ever
 PAUSED = os.getenv("ROBLOX_OUTREACH_PAUSED", "").lower() in ("1", "true", "yes")
 FORGE_URL = os.getenv("FORGE_URL", "https://claude.ai/artifact/FAULCnxRfbjwF5EuuNBo9g")

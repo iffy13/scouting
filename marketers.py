@@ -15,7 +15,7 @@ the mailbox (mailbox_ledger.py) -- buyer emails sent today shrink studio room an
 line still never sends from the other studio mailboxes.
 
 Daily limit: MK_START (15) on the first day, MK_STEP (7) more each day, up to MK_MAX. It slows down by itself on
-bounces: 2 bounces in a day stop that day, and a bounce rate over 8% across the last 40 holds sending until you look.
+bounces: 2 bounces in a day stop that day, and a bounce rate over 12% across the last 40 (last 7 days) holds sending until it clears.
 State lives in marketers_state/ (its own cache). Emails never appear in logs (masked).
 """
 import json
@@ -583,7 +583,7 @@ def sent_today(leads):
 
 
 def health(leads, meta):
-    """Stops for the day after 2 bounces; holds everything if more than 8% of the last 40 bounced.
+    """Stops for the day after 2 bounces; holds everything if more than 12% of the last 40 (last 7 days) bounced.
     Only sends from the last 7 days count, so old bounces age out and the hold clears itself
     instead of waiting for a manual reset that may never come."""
     t = today()
@@ -592,7 +592,7 @@ def health(leads, meta):
     recent = sorted([l for l in leads if l.get("sent_at") and day_of(l["sent_at"]) >= cutoff],
                     key=lambda l: l["sent_at"])[-40:]
     rate = sum(1 for l in recent if l.get("status") == "bounced") / len(recent) if len(recent) >= 15 else 0
-    if rate > 0.08:
+    if rate > 0.12:   # raised 8% -> 12% by boss, 2026-12-28, same as the studio guard
         meta["hold"] = f"{rate:.0%} of the last {len(recent)} emails bounced"
         return f"held: {meta['hold']}"
     if meta.get("hold"):

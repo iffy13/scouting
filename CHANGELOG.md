@@ -4,6 +4,12 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.9 — 2026-12-28
+- Bounce limit raised 8% -> 12% (boss's call): the studio guard and the
+  marketers hold both. A 10% bounce week no longer stops all sending; past
+  12% the pause still applies. Root cause of the bounces is still open:
+  MillionVerifier credits are 0, so address checking runs on basic checks.
+
 ## 1.6.8 — 2026-12-28
 - Cap count truth: the studio (Roblox) run now prints its cap maths every run
   (per-mailbox cap, sent today across all tracks, room left, and the run
