@@ -583,16 +583,21 @@ def sent_today(leads):
 
 
 def health(leads, meta):
-    """Stops for the day after 2 bounces; holds everything if more than 8% of the last 40 bounced."""
+    """Stops for the day after 2 bounces; holds everything if more than 8% of the last 40 bounced.
+    Only sends from the last 7 days count, so old bounces age out and the hold clears itself
+    instead of waiting for a manual reset that may never come."""
     t = today()
     b_today = sum(1 for l in leads if l.get("bounced_at") and day_of(l["bounced_at"]) == t)
-    recent = sorted([l for l in leads if l.get("sent_at")], key=lambda l: l["sent_at"])[-40:]
+    cutoff = (datetime.fromisoformat(t) - timedelta(days=7)).isoformat()
+    recent = sorted([l for l in leads if l.get("sent_at") and day_of(l["sent_at"]) >= cutoff],
+                    key=lambda l: l["sent_at"])[-40:]
     rate = sum(1 for l in recent if l.get("status") == "bounced") / len(recent) if len(recent) >= 15 else 0
-    if meta.get("hold") and meta.get("hold_ok") != meta.get("hold"):
-        return f"held: {meta['hold']}"
     if rate > 0.08:
         meta["hold"] = f"{rate:.0%} of the last {len(recent)} emails bounced"
         return f"held: {meta['hold']}"
+    if meta.get("hold"):
+        meta.pop("hold", None)   # the bounce window is clean again: the hold clears itself
+        meta.pop("hold_ok", None)
     if b_today >= 2:
         return f"{b_today} bounces today: stopped until tomorrow"
     return ""
