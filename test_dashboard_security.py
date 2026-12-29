@@ -143,7 +143,7 @@ def test_proxy():
 
 def test_dashboard():
     dash = open(os.path.join(ROOT, "site/dashboard.html")).read()
-    check("remember-me defaults off", 'id="remember" type="checkbox" checked' not in dash)
+    check("remember-me defaults on (auto login)", 'id="remember" type="checkbox" checked' in dash)
     check("password not saved to localStorage",
           'local.set("scout-dash-pw", remember' not in dash and 'local.get("scout-dash-pw")' not in dash)
     check("token not saved to localStorage",
