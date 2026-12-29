@@ -4,6 +4,10 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.6.11 — 2026-12-28
+- "Keep me signed in" now defaults to on and says "on this device" (it said
+  "until I close this tab", from the old session-only behaviour).
+
 ## 1.6.10 — 2026-12-28
 - Dashboard auto login: the dashboard password and the GitHub key now persist
   on the device (localStorage) instead of dying with the tab (sessionStorage),
