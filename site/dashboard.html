@@ -2420,7 +2420,10 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
         : "Thanks for getting back to me.")
       : (m.angle ? `Saw ${String(m.angle).replace(/\.$/, "").toLowerCase()}. I offer ${want || "3D characters, models and refreshes"}${a.platform ? ` for ${a.platform}` : ""}, would any of that help?`
         : want ? `I offer ${want}${a.platform ? ` for ${a.platform}` : ""}. Would that help?` : "Came across your project. I offer 3D characters, models and refreshes, would any of that help?");
-    const lines = [`Hi ${first},`, "", hook];
+    // New Year greeting (boss asked 2027-01-01): on 1 January (UTC) the fallback draft opens with the
+    // wish, like the bulk mail and the AI drafts. Date-gated, so it drops itself on 2 January.
+    const nyWish = (() => { const d = new Date(); return d.getUTCMonth() === 0 && d.getUTCDate() === 1; })() ? " Happy New Year." : "";
+    const lines = [`Hi ${first},${nyWish}`, "", hook];
     if (a.signals && a.signals.both2d3d) lines.push("For both the 2D and 3D versions, I'd design the characters once so they match across both, that keeps it consistent and cheaper than doing them separately.");
     if (a.signals && a.signals.affordable) lines.push(`On keeping it affordable${a.signals.student ? " as a student" : ""}: I can scope a smaller starter set first, fixed quote upfront, so you know the full cost before committing.`);
     if (a.signals && a.signals.releasePressure) lines.push("With the release pushed and Steam being updated, would characters that read well in screenshots help?");

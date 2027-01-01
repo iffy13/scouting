@@ -74,6 +74,9 @@ export async function onRequest({ request, env }) {
 // Buyer-realistic reply drafting: structured buyer + Samuel profile in, editable draft out.
 // Server builds the prompt so guardrails can't be edited away by the caller. Never sends anything.
 const clip = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+// New Year greeting (boss asked 2027-01-01): on 1 January (UTC) drafts open with the wish, like the
+// bulk mail in v1.7.0. Date-gated, so it drops itself on 2 January with no code change.
+const isNewYear = () => { const d = new Date(); return d.getUTCMonth() === 0 && d.getUTCDate() === 1; };
 async function replyDraft(env, body) {
   const b = body.buyer || {}, given = body.profile || {};
   // Samuel's default About-Me (v1.2.2); any profile field the dashboard sends wins.
@@ -117,6 +120,7 @@ async function replyDraft(env, body) {
     "Name: " + clip(b.name, 80) + " | samples link: " + clip(b.samples, 200),
     "Structure: " + vary + " Offer, don't presume: offer the work and ask if it would help. Never claim they need it, are looking for it, or that it will enhance anything, unless the buyer said so themselves. No pressure. Price last.",
     first ? "First-message shape, like Samuel's normal mails: 'Hi <name>, <one observation>. I offer <offer>. Would any of that help? Recent work: <samples link> Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. Samuel \u00b7 Iffy Studio' — 60-75 words total, MUST contain the words 'I offer' and a would-it-help question." : "",
+    isNewYear() ? "Today is New Year's Day: open the message with the greeting plus the wish, exactly like 'Hi <name>, Happy New Year.' Keep the wish in the first line, before anything else." : "",
     "Classification: VTuber/streaming ONLY if buyer mentions vtuber/streaming/VTube Studio. Game/Steam/2D+3D characters = indie game characters, never VTuber.",
     "First response MUST include near the end: Easier on Discord? I'm @iffy_studio. Add me, or drop yours and I'll message you. WhatsApp as secondary.",
     "Write like a human texting: NO em dashes, single spaces, plain words. Banned: delve, leverage, landscape, elevate, seamless, robust, furthermore, moreover, in today's, game-changer, unlock, journey.",
@@ -142,7 +146,17 @@ async function replyDraft(env, body) {
         : first && words > 80 ? `too long (${words} words)`
         : first && !/\bI offer\b/i.test(draft) ? "missing offer framing"
         : first && !draft.includes("@iffy_studio") ? "missing Discord" : "";
-      if (!bad) return json({ model, source: "ai", draft: draft.slice(0, 3000) });
+      if (!bad) {
+        // Deterministic wish: even if the model forgot it, a draft on New Year's Day carries it,
+        // riding on the greeting line like the bulk mail. Never past the first-message word guard.
+        let out = draft;
+        if (isNewYear() && !/happy new year/i.test(out)) {
+          const g = /^(hi|hello|hey)\b/i.test(out) ? out.match(/^[^\n,]{1,40},/) : null;
+          const wished = g ? out.replace(g[0], g[0] + " Happy New Year.") : "Happy New Year.\n\n" + out;
+          if (!(first && wished.split(/\s+/).filter(Boolean).length > 80)) out = wished;
+        }
+        return json({ model, source: "ai", draft: out.slice(0, 3000) });
+      }
       tried.push(model + ": " + bad); continue;
       tried.push(model + ": empty");
     } catch (e) { tried.push(model + ": " + String((e && e.message) || e).slice(0, 160)); }
