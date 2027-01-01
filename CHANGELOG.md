@@ -4,6 +4,15 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.7.0 — 2027-01-01
+- New Year greeting in today's mail (boss asked, 2027-01-01): on 1 January
+  (UTC) every first email and follow-up opens with the greeting plus
+  "Happy New Year." — English tracks through messages_variants.greeting,
+  Spanish/Portuguese/Arabic through localize, and the Roblox/game track
+  through roblox_outreach.compose_checked. It drops itself on 2 January,
+  and it is skipped on any mail where it would push the body past the
+  75-word cap.
+
 ## 1.6.11 — 2026-12-28
 - "Keep me signed in" now defaults to on and says "on this device" (it said
   "until I close this tab", from the old session-only behaviour).

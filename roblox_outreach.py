@@ -914,10 +914,22 @@ def personal_shape(body):
     return "\n\n".join(out)
 
 
+def _new_year_wish() -> str:
+    """'Happy New Year.' on 1 January (UTC) only: it adds itself on the day and drops itself the day after."""
+    d = datetime.now(timezone.utc).date()
+    return "Happy New Year." if (d.month, d.day) == (1, 1) else ""
+
+
 def compose_checked(lead):
     """(subject, body) for the first email, with the portfolio link checked against what the email offers: an AI video
     pitch links the AI video page, a VTuber pitch the characters, a development pitch the game dev page, and so on."""
     subject, body = _compose(lead)
+    wish = _new_year_wish()
+    if wish and body:
+        first, sep, rest = body.partition("\n")
+        wished = f"{first} {wish}{sep}{rest}"
+        if len(re.findall(r"\w+", wished)) <= 75:  # the wish never pushes a first email past the word cap
+            body = wished
     try:
         from portfolio_pages import offer_page, url
         m = re.search(r"(My work: )(\S+)", body)
