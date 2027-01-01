@@ -17,6 +17,7 @@ Duties the wording creates (both must exist before the first send):
 
 Run   python messages_variants.py   to render every variant and run the self test.
 """
+import datetime
 import random
 import re
 from typing import Dict, List, Optional, Tuple
@@ -31,8 +32,22 @@ ROLE_WORDS = {"admin", "info", "sales", "team", "manager", "owner", "office", "s
 HONORIFICS = {"dr", "mr", "mrs", "ms", "miss", "prof", "eng", "sheikh", "capt", "sir"}
 
 
-def greeting(owner_name: Optional[str], country: Optional[str]) -> str:
-    """'Hi Sam,' only when the name is a plain given name in a market that uses them first. Otherwise 'Hello,'."""
+def seasonal_wish(on: Optional[datetime.date] = None) -> str:
+    """'Happy New Year.' on 1 January (UTC) only, so the greeting adds itself on the day and drops
+    itself the day after, with no code change needed. Samuel asked for it on 2027-01-01."""
+    d = on or datetime.datetime.now(datetime.timezone.utc).date()
+    return "Happy New Year." if (d.month, d.day) == (1, 1) else ""
+
+
+def greeting(owner_name: Optional[str], country: Optional[str], on: Optional[datetime.date] = None) -> str:
+    """'Hi Sam,' only when the name is a plain given name in a market that uses them first. Otherwise 'Hello,'.
+    On New Year's Day the wish rides on the greeting: 'Hi Sam, Happy New Year.'"""
+    base = _plain_greeting(owner_name, country)
+    wish = seasonal_wish(on)
+    return f"{base} {wish}" if wish else base
+
+
+def _plain_greeting(owner_name: Optional[str], country: Optional[str]) -> str:
     if not owner_name or (country or "").upper() not in GIVEN_NAME_FIRST:
         return "Hello,"
     parts = [p for p in re.split(r"\s+", owner_name.strip()) if p]
@@ -223,7 +238,10 @@ def build_first(service_id: str, niche_key: str, noun: str, trade: str, name: st
         parts = (_rnd(seed, "opener").choice(WHATSAPP_OPENERS), _rnd(seed, "offer").choice(WHATSAPP_OFFERS),
                  _rnd(seed, "closer").choice(WHATSAPP_CLOSERS))
     body = "\n\n".join(p.format(name=shown, noun=_noun(noun), trade=trade or "local businesses") for p in parts)
-    return subject, f"{greeting(owner_name, country)}\n\n{body}"
+    full = f"{greeting(owner_name, country)}\n\n{body}"
+    if len(full.split()) > 75 and seasonal_wish():
+        full = f"{_plain_greeting(owner_name, country)}\n\n{body}"  # the wish never pushes a mail past the cap
+    return subject, full
 
 
 def build_followup(service_id: str, name: str, owner_name: Optional[str], country: Optional[str], seed: str,
@@ -231,7 +249,10 @@ def build_followup(service_id: str, name: str, owner_name: Optional[str], countr
     """Returns ('Re: ' + the subject that was actually sent, body) WITHOUT the footer."""
     shown = name if name_is_usable(name) else UNUSABLE_NAME
     text = _rnd(seed, "followup").choice(FOLLOWUPS[service_id]).format(name=shown)
-    return "Re: " + first_subject, f"{greeting(owner_name, country)}\n\n{text}"
+    full = f"{greeting(owner_name, country)}\n\n{text}"
+    if len(full.split()) > 75 and seasonal_wish():
+        full = f"{_plain_greeting(owner_name, country)}\n\n{text}"
+    return "Re: " + first_subject, full
 
 
 # ---------------------------------------------------------------- self test and preview

@@ -398,11 +398,24 @@ def _pick(seed: str, slot: str, pool: List[str], name_ok: bool) -> str:
 OWNER_GREETING = {"es": "Hola, {owner},", "pt": "Olá, {owner},", "ar": "السلام عليكم {owner}،"}
 
 
+SEASONAL_WISH = {"es": "Feliz Año Nuevo.", "pt": "Feliz Ano Novo.", "ar": "سنة جديدة سعيدة."}
+
+
+def _seasonal_wish(lang: str) -> str:
+    """The New Year wish in the reader's language, on 1 January (UTC) only. It drops itself the day after."""
+    import datetime
+    d = datetime.datetime.now(datetime.timezone.utc).date()
+    return SEASONAL_WISH.get(lang, "") if (d.month, d.day) == (1, 1) else ""
+
+
 def _hello(lang: str, name: Optional[str], owner: Optional[str] = None) -> str:
     if owner and len(owner) <= 25:
-        return OWNER_GREETING[lang].format(owner=owner.split()[0])
-    plain, with_name = GREETING[lang]
-    return with_name.format(name=name) if name and len(name) <= 30 else plain
+        base = OWNER_GREETING[lang].format(owner=owner.split()[0])
+    else:
+        plain, with_name = GREETING[lang]
+        base = with_name.format(name=name) if name and len(name) <= 30 else plain
+    wish = _seasonal_wish(lang)
+    return f"{base} {wish}" if wish else base
 
 
 def footer(lang: str, sender: str, title: str, business: str, postal: str, opt_out: bool = False) -> str:

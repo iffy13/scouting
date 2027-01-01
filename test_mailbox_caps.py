@@ -8,7 +8,7 @@ ov={}
 for part in "hello=100,info=100,admin=100".split(","):
     k,v=part.split("="); ov[k]=int(v)
 assert ov=={"hello":100,"info":100,"admin":100}
-assert open("VERSION").read().strip()=="1.6.11"
+assert open("VERSION").read().strip()=="1.7.0"
 print("ALL PASS")
 
 # stale health.json caps must not win: paused samuel@ = 0, overrides = 100 (dashboard_stats)
