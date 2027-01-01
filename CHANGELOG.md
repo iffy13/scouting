@@ -4,6 +4,15 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.7.1 — 2027-01-01
+- New Year greeting in dashboard drafts too (boss picked this next): the AI
+  draft endpoint (functions/api/ai.js) instructs the model to open with
+  "Hi <name>, Happy New Year." on 1 January (UTC) and adds the wish itself
+  after the greeting line if the model forgot, never past the first-message
+  word guard. The dashboard's fallback offer draft (realisticDraft) opens
+  "Hi <name>, Happy New Year." the same day. Both drop the wish on
+  2 January, like the bulk mail in 1.7.0.
+
 ## 1.7.0 — 2027-01-01
 - New Year greeting in today's mail (boss asked, 2027-01-01): on 1 January
   (UTC) every first email and follow-up opens with the greeting plus
