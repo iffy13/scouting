@@ -4,6 +4,39 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.8.0 — 2027-01-01
+- Dashboard AI relevance fix (boss asked: drafts must answer what the buyer
+  actually said). Before: the buyer's words were squeezed through regex lists
+  (one deliverable, digit-only quantities, a few styles/platforms, 4 signals),
+  the AI saw only the latest reply clipped to 1500 chars, the prompt only
+  forced mirroring 2 specifics, and nothing checked the draft afterwards, so
+  it could pass every guard while ignoring half the email.
+- Server (functions/api/ai.js): the reply text is now read in full (clip
+  4000). A checklist pass extracts every point the buyer made: questions
+  (price, time, samples, process, payment, revisions, source files, chat),
+  multiple wants, quantities (spelled-out included), constraints and
+  software/formats, budget, deadline, and the existing signals, first from a
+  model pass that returns JSON, with the expanded deterministic extractor as
+  fallback so drafting never breaks. Scout context (post title/snippet) is
+  sent separately and labelled as NOT the buyer's words. The draft prompt
+  must answer the checklist point by point, honestly ("what I need to
+  confirm") instead of inventing a price/deadline/budget. A deterministic
+  relevance verifier then compares draft against checklist: a dropped point
+  triggers one rewrite with the missed points named, then the next model;
+  if all fail the dashboard falls back as before. All existing guardrails
+  stay: offer-don't-presume first outreach (60-75 words, "I offer",
+  @iffy_studio), banned AI-tell words, VTuber only on explicit signals,
+  DO_NOT_MESSAGE on opt-out, New Year greeting.
+- Multi-match also exposed two phantom wants, both fixed: "bot" was
+  matching inside "both" (development work) and a bare mention of a Steam
+  page counted as wanting capsule art.
+- Dashboard: buyerAsk now extracts from the buyer's own reply only (scout
+  fields no longer invent wants), returns multiple deliverables, spelled-out
+  quantities, the questions they asked, constraints, and software/formats;
+  realisticDraft (the fallback) answers those questions and notes those
+  constraints too, and the buyer panel shows Asked / Also wants /
+  Constraints / Software chips so you can see what the draft used.
+
 ## 1.7.1 — 2027-01-01
 - New Year greeting in dashboard drafts too (boss picked this next): the AI
   draft endpoint (functions/api/ai.js) instructs the model to open with
