@@ -1,10 +1,12 @@
-"""Paused sending mailboxes. Default: samuel@ is rested (no access to its linked Gmail).
-Set DISABLED_MAILBOXES="" to re-enable, or a comma list of prefixes/addresses to pause others.
+"""Paused sending mailboxes. Default: none paused. samuel@ was rested from
+2026-12-25 (v1.6.5, no access to its linked Gmail) and re-enabled 2027-01-02
+(v1.9.1) once its login moved to the new Gmail behind it.
+Set DISABLED_MAILBOXES to a comma list of prefixes/addresses to pause mailboxes.
 Reading replies is unaffected; only sending is refused, everywhere."""
 import os
 PREFERRED = ["hello", "info", "admin"]
 def disabled():
-    raw = os.getenv("DISABLED_MAILBOXES", "samuel")
+    raw = os.getenv("DISABLED_MAILBOXES", "")
     return {x.strip().lower() for x in raw.split(",") if x.strip()}
 def is_disabled(addr):
     a=str(addr or "").strip().lower(); return bool(a) and (a in disabled() or a.split("@")[0] in disabled())

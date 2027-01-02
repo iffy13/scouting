@@ -15,7 +15,7 @@ def check(name, cond):
     print(("PASS " if cond else "FAIL ") + name)
     if not cond: fails.append(name)
 
-check("VERSION is 1.9.0", (ROOT / "VERSION").read_text().strip() == "1.9.0")
+check("VERSION is 1.9.1", (ROOT / "VERSION").read_text().strip() == "1.9.1")
 check("ai.js reads the full reply (clip 4000)", "clip(b.ask, 4000)" in ai)
 check("ai.js has a checklist pass with deterministic fallback", "aiChecklist" in ai and "extractChecklist" in ai)
 check("ai.js prompt forces point-by-point answers", "answer EVERY point" in ai)

@@ -4,6 +4,14 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.9.1 — 2027-01-02
+- samuel@ sending re-enabled: its login now sits behind the new Gmail
+  (samuelcamille023@gmail.com, "Send mail as" samuel@ verified), so the
+  v1.6.5 pause is lifted. mailbox_pause pauses nothing by default;
+  DISABLED_MAILBOXES can still pause any mailbox by prefix or address.
+  The dashboard test-email From picker offers samuel@ again. Reading
+  replies was never affected. hello@/info@/admin@ caps stay 100/day each.
+
 ## 1.9.0 — 2027-01-02
 - Command Deck redesign (boss picked the direction and confirmed the preview):
   Today opens as one status board. A Command Deck header carries live status
