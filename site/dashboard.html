@@ -2322,8 +2322,9 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     const r = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json", "x-dash-pass": PW },
       body: JSON.stringify({ mode: "reply", first: !m.their_reply, tone, vary: (m._aiVary = (m._aiVary || 0) + 1), buyer: { name: m.name, niche: m.niche, source: m.source, tier: m.tier,
         subscribers: m.subscribers, country: m.country_name || m.country, angle: m.angle, evidence: m.evidence,
-        specifics: { deliverable: a.deliverable, qty: a.qty, style: a.style, platform: a.platform, budget: a.budget, deadline: a.deadline, refs: a.refs, signals: a.signals },
-        post_title: m.post_title || m.snippet, ask: m.their_reply || "", samples: PORTFOLIO_URL + "/" + pageFor(m) },
+        specifics: { deliverable: a.deliverable, deliverables: a.deliverables, qty: a.qty, quantities: a.quantities, style: a.style, platform: a.platform, budget: a.budget, deadline: a.deadline, refs: a.refs, signals: a.signals,
+          questions: (a.questions || []).map(q => q.cat), constraints: a.constraints, software: a.software },
+        post_title: m.post_title || "", snippet: m.snippet || "", ask: m.their_reply || "", samples: PORTFOLIO_URL + "/" + pageFor(m) },
         profile: { studio: "Iffy Studio", services: pr.services, contact: pr.contact, quote: pr.quote, tone: pr.tone, notes: pr.notes,
           prices: (HQ.prices && HQ.prices.items) || {} } }) });
     const d = await r.json().catch(() => ({}));
@@ -2336,7 +2337,9 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   function buyerPanel(m) {
     const a = buyerAsk(m);
     const opens = (((DATA.views || {}).opened_by) || []).filter(o => o.lid === m.lid || o.email === m.email);
-    const chips = [["Origin", originOf(m)], ["Wants", [a.qty, a.deliverable].filter(Boolean).join(" ")], ["Style", a.style], ["Platform", a.platform],
+    const chips = [["Origin", originOf(m)], ["Wants", [a.qty, a.deliverable].filter(Boolean).join(" ")],
+      ["Also wants", (a.deliverables || []).slice(1).join(", ")], ["Asked", (a.questions || []).map(q => q.label).join(", ")],
+      ["Constraints", (a.constraints || []).join("; ")], ["Software", (a.software || []).join(", ")], ["Style", a.style], ["Platform", a.platform],
       ["Their budget", a.budget], ["Their deadline", a.deadline], ["References", a.refs ? "mentioned" : ""],
       ["Segment", m.source], ["Score", m.score],
       ["Samples opened", opens.length ? opens.reduce((n, o) => n + (o.views || 1), 0) + "×" : ""]]
@@ -2386,35 +2389,60 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   // BUYER_DRAFT_START (pure: no DOM, unit-tested by extracting this block)
   const DELIVERABLES = [[/\b(game|steam|indie|release|2d and 3d|both 2d)\b[^.]{0,120}\bcharacters?\b|\bcharacters?\b[^.]{0,120}\b(game|steam|release)\b/i, "indie game characters"],
     [/vtuber|vrm|vtube studio|vsee ?face|stream(ing)? (model|avatar)|model for (my )?stream/i, "3D VTuber model, rigged and ready to stream"],
-    [/capsule|key art|store art|steam (page|art)/i, "Steam capsule and key art"], [/trailer/i, "game trailer"],
+    [/capsule|key art|store art|steam (page )?art/i, "Steam capsule and key art"], [/trailer/i, "game trailer"],
     [/thumbnail/i, "thumbnails"], [/ai (video|commercial|ad)|ugc|music video|lyric video|visualizer/i, "AI video"],
     [/product render|3d render|renders?\b/i, "3D product renders"], [/miniature|stl|print[- ]ready/i, "print-ready miniature sculpt"],
     [/animation|animated|emote/i, "animation"], [/logo|branding|banner|overlay|emotes?\b/i, "branding and stream assets"],
-    [/website|landing page|store|shopify/i, "website or store"], [/bot|automation|script|plugin|developer|programmer|scripter/i, "development work"],
+    [/website|landing page|store|shopify/i, "website or store"], [/\b(bot|automation|scripts?|plugins?|developer|programmer|scripter)\b/i, "development work"],
     [/character (art|design|model)|3d character|3d model|rig(ged|ging)?\b/i, "3D character"]];
+  const QUESTION_CATS = [["price", /how much|price|pricing|prices|rates?|cost|charge|quote|budget|\$\s?\d|\b\d+\s?(usd|dollars?|eur)\b/i, "what it costs / a quote"],
+    ["time", /how long|turnaround|deadline|when (can|could|will) you|time ?frame|how soon|how fast|\beta\b/i, "how long it takes / timing"],
+    ["samples", /portfolio|examples? of your|samples?|previous work|past work|show me|see (some|more|your) work|have you (made|done)/i, "seeing samples / past work"],
+    ["process", /how (does|would|do) (it|this|you) work|what('s| is) the process|what do you need( from me)?|how do we start|what happens (next|first)/i, "how the process works"],
+    ["payment", /payment|paypal|upfront|deposit|invoice|milestone|how (do|would) i pay|\bwise\b|crypto/i, "how payment works"],
+    ["revisions", /revision|revise|changes? (included|after)|how many (changes|rounds)|redo|tweaks?/i, "revisions / changes included"],
+    ["source", /source files?|project files?|\.blend|blend files?|\bfbx\b|\bobj\b|\bpsd\b|layered files?|editable files?/i, "source / project files"],
+    ["chat", /discord|whatsapp|telegram|\bzoom\b|\bcall\b|dm me|add me/i, "moving to chat"]];
   function buyerAsk(m) {
     const text = [m.their_reply, m.post_title, m.snippet, m.angle].filter(Boolean).join(" \n ");
     const t = " " + text.replace(/\s+/g, " ") + " ";
-    const grab = re => { const x = t.match(re); return x ? x[0].trim().replace(/\s+/g, " ") : ""; };
-    const deliverable = (DELIVERABLES.find(([re]) => re.test(t)) || [])[1] || "";
-    const qty = grab(/\b(\d{1,3})\s*(thumbnails?|videos?|renders?|emotes?|characters?|models?|capsules?|trailers?|seconds?|s\b|minutes?)\b/i);
-    const budget = grab(/(budget[^.]{0,40}?(?:\$|usd|eur|£|₦|robux)\s?[\d,]+(?:\s?[-–]\s?[\d,]+)?|(?:\$|usd|eur|£|₦)\s?[\d,]+(?:\s?[-–]\s?[\d,]+)?(?:\s*(?:budget|max|total))?|[\d,]+\s*(?:robux|usd|dollars?))/i);
-    const deadline = grab(/\b(by|before|deadline[: ]+|need(?:ed)? (?:it )?by|launch(?:ing)?(?: on)?|release(?:s|d)?(?: on)?)\s+((?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|next (?:week|month)|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?|in \d+ (?:days?|weeks?))\b/i)
-      || grab(/\b(in \d+ (?:days?|weeks?)|this (?:week|weekend|month))\b/i);
-    const style = grab(/\b(anime|chibi|realistic|stylized|stylised|low[- ]poly|pixel art|cozy|horror|cyberpunk|fantasy|sci[- ]fi|cartoon|minimal(?:ist)?|bold|cinematic)\b(?:\s+style)?/i);
-    const platform = grab(/\b(roblox|steam|twitch|youtube|tiktok|kick|vrchat|vsee ?face|vtube studio|shopify|itch\.io|kickstarter|discord|fivem|uefn|fortnite|minecraft|unreal(?: engine)?|unity)\b/i);
-    const refs = /\b(reference|ref sheet|inspiration|like this|example|attached|mood ?board)\b/i.test(t);
+    // v1.8.0: when the buyer actually replied, relevance comes from THEIR words only;
+    // post title/snippet/angle are scout context and must not invent wants for them.
+    const rt = m.their_reply ? " " + String(m.their_reply).replace(/\s+/g, " ") + " " : t;
+    const grab = (re, src) => { const x = (src || t).match(re); return x ? x[0].trim().replace(/\s+/g, " ") : ""; };
+    // ALL matching deliverables now, not just the first (a buyer can ask for characters AND a trailer).
+    const deliverables = DELIVERABLES.filter(([re]) => re.test(rt)).map(([, label]) => label);
+    const deliverable = deliverables[0] || "";
+    const quantities = [...rt.matchAll(/\b(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(thumbnails?|videos?|renders?|emotes?|characters?|models?|capsules?|trailers?|illustrations?|seconds?|minutes?)\b/gi)].map(x => x[0].trim().replace(/\s+/g, " "));
+    const qty = quantities[0] || "";
+    const budget = grab(/(budget[^.]{0,40}?(?:\$|usd|eur|£|€|₦|robux)\s?[\d,]+(?:\s?[-–]\s?[\d,]+)?|(?:\$|usd|eur|£|€|₦)\s?[\d,]+(?:\s?[-–]\s?[\d,]+)?(?:\s*(?:budget|max|total))?|[\d,]+\s*(?:robux|usd|dollars?))/i, rt);
+    const deadline = grab(/\b(by|before|deadline[: ]+|need(?:ed)? (?:it )?by|launch(?:ing)?(?: on)?|release(?:s|d)?(?: on)?)\s+((?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|next (?:week|month)|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?|in \d+ (?:days?|weeks?))\b/i, rt)
+      || grab(/\b(in (?:\d+|one|two|three|four) (?:days?|weeks?)|this (?:week|weekend|month))\b/i, rt);
+    const style = grab(/\b(anime|chibi|realistic|semi[- ]realistic|stylized|stylised|low[- ]poly|pixel art|cozy|horror|cyberpunk|fantasy|sci[- ]fi|cartoon|minimal(?:ist)?|bold|cinematic|painterly|cel[- ]shaded|retro|cute|dark|gothic|pastel|vibrant|flat|hand[- ]painted|detailed|clean|modern|vintage)\b(?:\s+style)?/i, rt);
+    const platform = grab(/\b(roblox|steam|twitch|youtube|tiktok|kick|vrchat|vsee ?face|vtube studio|shopify|itch\.io|kickstarter|discord|fivem|uefn|fortnite|minecraft|unreal(?: engine)?|unity|mobile|nintendo|switch|xbox|playstation)\b/i, rt);
+    const software = [...new Set((rt.match(/\b(live ?2d|cubism|blender|maya|unity|unreal engine|after effects|premiere|clip studio|photoshop|substance|vtube studio|vsee ?face)\b/gi) || []).map(x => x.trim().replace(/\s+/g, " ")))];
+    const refs = /\b(reference|ref sheet|inspiration|like this|example|attached|mood ?board)\b/i.test(rt);
+    const questions = QUESTION_CATS.filter(([, re]) => re.test(rt)).map(([cat, , label]) => ({ cat, label }));
+    const constraints = [];
+    const pushC = c => { c = String(c || "").replace(/\s+/g, " ").trim().slice(0, 90); if (c && !constraints.includes(c)) constraints.push(c); };
+    if (m.their_reply) for (const sent of String(m.their_reply).split(/[.!?\n]+/)) {
+      const x = sent.trim();
+      if (/\b(no|not|never|without|avoid|don'?t want|do not want|must|only|has to|needs? to be)\b/i.test(x) && x.length <= 160 && /chibi|ai|style|files?|format|live ?2d|rig|deadline|budget|revision|source|hand|stock|template/i.test(x)) pushC(x);
+    }
+    if (/source files?|project files?|\.blend|\bfbx\b/i.test(rt)) pushC("source/project files mentioned");
+    if (software.length) pushC("software/format: " + software.slice(0, 3).join(", "));
     const signals = { affordable: /\b(affordable|cheap|budget[- ]friendly|student budget|tight budget|low budget|not much money)\b/i.test(t),
       student: /\b(student|university|college|school|rit|degree|studying|engineering)\b/i.test(t),
       both2d3d: /\b(2d and 3d|2d \+ 3d|both 2d|2d version|3d version)\b/i.test(t),
       releasePressure: /\b(pushed (the )?release|release date|finishing (my|the) game|updating (my )?steam|steam page|launch)\b/i.test(t) };
-    return { deliverable, qty, budget, deadline, style, platform, refs, signals, text: text.trim() };
+    return { deliverable, deliverables, qty, quantities, budget, deadline, style, platform, software, refs, questions, constraints: constraints.slice(0, 4), signals, text: text.trim() };
   }
   function realisticDraft(m, opts) {
     opts = opts || {};
     const a = buyerAsk(m), tone = opts.tone === "detailed" ? "detailed" : "short";
     const first = (String(m.name || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim().split(/\s+/)[0]) || "there";
-    const want = [a.qty, a.deliverable].filter(Boolean).join(" ") || a.deliverable;
+    const want = (a.deliverables && a.deliverables.length > 1) ? ([a.qty, ...a.deliverables.slice(1)].filter(Boolean).join(" and ") || a.deliverables.join(" and "))
+      : (a.qty || a.deliverable);
     // Offer, don't presume: only mirror a need the buyer stated themselves.
     const hook = m.their_reply ? (want ? `Thanks for the detail, ${want}${a.style ? ` in a ${a.style} style` : ""}${a.platform ? ` for ${a.platform}` : ""}, got it.`
         : "Thanks for getting back to me.")
@@ -2429,6 +2457,16 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     if (a.signals && a.signals.releasePressure) lines.push("With the release pushed and Steam being updated, would characters that read well in screenshots help?");
     if (a.budget) lines.push(`On your ${a.budget.replace(/^budget\s*/i, "budget of ")}, I can scope it to fit and confirm exactly what's included before you commit.`);
     if (a.deadline) lines.push(`For ${a.deadline.replace(/^(by|before)\s+/i, "your $1 ")}: tell me the must-haves and I'll confirm the timeline honestly before we start.`);
+    // v1.8.0: the fallback answers the buyer's actual questions and constraints too, not just budget/deadline.
+    if (a.quantities && a.quantities.length > 1) lines.push(`Quantities noted: ${a.quantities.join(", ")}.`);
+    if (a.constraints) for (const c of a.constraints.slice(0, 2)) lines.push(`Noted: ${c.charAt(0).toLowerCase() + c.slice(1)}. I will stick to that.`);
+    const qs = (a.questions || []).map(q => q.cat);
+    if (qs.includes("price") && !opts.priceLine) lines.push("On price: send me the exact scope and I will give you a fixed quote, no made up numbers.");
+    if (qs.includes("time") && !a.deadline) lines.push("On timing: tell me your deadline and the must-haves and I will confirm honestly if I can hit it before we start.");
+    if (qs.includes("revisions")) lines.push("On revisions: we agree the rounds upfront in the quote, and you see progress at each step so changes stay small.");
+    if (qs.includes("source")) lines.push("On source files: tell me which formats you need and I will confirm exactly what I can hand over before we start.");
+    if (qs.includes("payment")) lines.push("On payment: milestones, with a fixed quote upfront, so you see progress before each part is due.");
+    if (qs.includes("process")) lines.push("How it works: send references and the scope, I confirm price and timeline, then I start and share progress as I go.");
     if (tone === "detailed") {
       if (a.refs) lines.push("Your references help, I'll match that direction and flag anything that needs simplifying for the format.");
       if (opts.services) lines.push(`Iffy Studio: ${opts.services}.`);
@@ -3607,7 +3645,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.6.11";
+  const APP_VERSION = "1.8.0";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
