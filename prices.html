@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prices and quote calculator | Iffy Studio</title>
+<meta name="description" content="What Iffy Studio charges for thumbnails, game art, animation, 3D and game development, with a calculator for packs, combos and custom work.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://portfolio.iffystudio.site/prices.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Iffy Studio">
+<meta property="og:title" content="Prices and quote calculator | Iffy Studio">
+<meta property="og:description" content="Pick what you need and see the price. Pack prices and a mix discount are worked out for you.">
+<meta property="og:url" content="https://portfolio.iffystudio.site/prices.html">
+<meta property="og:image" content="https://portfolio.iffystudio.site/og/index.jpg?v=20261216">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0d0e14">
+</head>
+<body class="prices">
+
+<header class="top wrap">
+  <a class="logo" href="index.html">IFFY <b>STUDIO</b></a>
+  <nav class="nav" id="sitenav" aria-label="Portfolio sections">
+    <a href="dev.html">Game dev</a>
+    <details class="dd"><summary>Games</summary><div class="dd-panel">
+      <a href="games.html">Roblox<small>Thumbnails, icons, key art</small></a>
+      <a href="minecraft.html">Minecraft<small>Server art, thumbnails, builds</small></a>
+      <a href="steam.html">Steam &amp; Unreal<small>Capsules, trailers, key art</small></a>
+      <a href="gaming.html" data-needs="gaming" hidden>Fortnite &amp; Valorant<small>Thumbnails</small></a>
+    </div></details>
+    <details class="dd"><summary>3D</summary><div class="dd-panel">
+      <a href="3d.html">Renders<small>Products, miniatures, environments</small></a>
+      <a href="characters.html">Characters<small>Models, sculpts, character art</small></a>
+    </div></details>
+    <details class="dd"><summary>Video</summary><div class="dd-panel">
+      <a href="thumbnails.html">YouTube<small>Thumbnails that get the click</small></a>
+      <a href="animation.html">Animation<small>Roblox cinematics, combat, VFX</small></a>
+      <a href="ai-video.html">AI Video<small>Ads, product spots, story shorts</small></a>
+    </div></details>
+    <a class="btn nav-cta" href="#contact">Get a quote</a>
+  </nav>
+  <button class="btn small hdr-discord" type="button" aria-label="Copy my Discord username"><span class="hd-k">Discord</span><span class="hd-v">iffy_studio</span></button>
+  <a class="btn small" href="#contact">See my quote</a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sitenav" aria-label="Open menu"><span></span><span></span><span></span></button>
+</header>
+<aside class="contactbar wrap" aria-label="Contact">
+  <span class="cb-label">Message me</span>
+  <span class="cb-item" data-kind="discord"><span class="cb-k">Discord</span><code>iffy_studio</code><button class="cb-copy" type="button" aria-label="Copy Discord username">Copy</button></span>
+  <span class="cb-item" data-kind="email"><span class="cb-k">Email</span><code>samuel@iffystudio.site</code><button class="cb-copy" type="button" aria-label="Copy email address">Copy</button></span>
+  <span class="cb-item" data-kind="gmail" hidden><span class="cb-k">Gmail</span><code></code><button class="cb-copy" type="button" aria-label="Copy Gmail address">Copy</button></span>
+  <a class="cb-brief btn small" data-brief data-topic="A quote" href="mailto:samuel@iffystudio.site">Send a brief</a>
+</aside>
+
+
+<main class="wrap">
+  <section class="pc-hero" aria-labelledby="h1">
+    <p class="eyebrow">Prices</p>
+    <h1 id="h1">See what it costs <span class="hl">before you ask</span></h1>
+    <p class="lede">Prices are in US dollars. Buy more of one thing and the price per piece drops. Order three or more different things and you get a discount on top.</p>
+    <ul class="pc-rules"><li><b>5% off</b> when you pick 3 or more different services</li><li><b>10% off</b> when you pick 5 or more different services</li><li><b>Pack prices</b> drop the price per piece as you add more of the same thing</li><li><b>Custom work</b> is $25 per hour, confirmed before I start</li></ul>
+  </section>
+
+  <div class="pc-layout">
+    <div class="pc-main">
+      <div id="pc-list"></div>
+      <section class="pc-group" aria-labelledby="g-custom">
+        <h2 id="g-custom">Something else?</h2>
+        <p class="pc-desc">Something not on the list? Describe it and the hours you think it needs. I confirm the real price before any work starts.</p>
+        <div id="pc-customs"></div>
+        <button type="button" class="btn ghost" id="pc-add">+ Add a custom service</button>
+      </section>
+    </div>
+
+    <aside class="pc-summary" id="contact" aria-labelledby="sum-h">
+      <h2 id="sum-h">Your quote</h2>
+      <ul id="pc-rows" class="pc-rows"></ul>
+      <ul id="pc-extra" class="pc-rows"></ul>
+      <div class="pc-totalbox"><span>Total</span><b id="pc-total">$0</b></div>
+      <p class="pc-note" id="pc-total-note"></p>
+      <div class="pc-actions">
+        <button type="button" class="btn" id="pc-mail" disabled>Email me this quote</button>
+        <button type="button" class="btn ghost" id="pc-discord" disabled>Copy for Discord</button>
+        <button type="button" class="pc-link" id="pc-copy" disabled>Copy as text</button>
+        <button type="button" class="pc-link" id="pc-clear">Clear everything</button>
+      </div>
+      <p class="pc-note">Sending a quote request costs nothing. I reply with a fixed price and a delivery date.</p>
+    </aside>
+  </div>
+</main>
+
+<div class="pc-bar" aria-hidden="false"><span>Total <b id="pc-bar-total">$0</b></span><button type="button" class="btn small" id="pc-bar-go">View quote</button></div>
+<div class="pc-toast" id="pc-toast" role="status"></div>
+
+<footer class="wrap">Iffy Studio &middot; game art, animation, 3D and game development. Prices in USD.</footer>
+
+<script type="application/json" id="prices-data">{"currency": "USD", "symbol": "$", "intro_note": "Prices are in US dollars. Buy more of one thing and the price per piece drops. Order three or more different things and you get a discount on top.", "mix_discount": [{"min_services": 3, "percent": 5}, {"min_services": 5, "percent": 10}], "custom": {"rate": 25, "unit": "hour", "hint": "Something not on the list? Describe it and the hours you think it needs. I confirm the real price before any work starts."}, "groups": [{"id": "art", "name": "YouTube and game art"}, {"id": "video", "name": "Animation and video"}, {"id": "three", "name": "3D"}, {"id": "dev", "name": "Game development"}, {"id": "combo", "name": "Ready-made combos"}], "services": [{"id": "thumb", "group": "art", "name": "YouTube thumbnail", "desc": "Roblox, Minecraft or any game channel. 1280 x 720, two rounds of changes.", "unit": "thumbnail", "tiers": [{"qty": 1, "unit": 10}, {"qty": 5, "unit": 8}, {"qty": 10, "unit": 7}]}, {"id": "yt-banner", "group": "art", "name": "YouTube channel banner", "desc": "Sized for every screen, matched to your channel colours.", "unit": "banner", "tiers": [{"qty": 1, "unit": 15}, {"qty": 2, "unit": 13}]}, {"id": "roblox-icon", "group": "art", "name": "Roblox game icon and thumbnail set", "desc": "Icon plus thumbnail made to read small in the charts.", "unit": "set", "tiers": [{"qty": 1, "unit": 15}, {"qty": 3, "unit": 13}, {"qty": 5, "unit": 12}]}, {"id": "mc-banner", "group": "art", "name": "Minecraft server banner and key art", "desc": "Listing image, Discord banner and trailer cover from one piece.", "unit": "piece", "tiers": [{"qty": 1, "unit": 20}, {"qty": 3, "unit": 17}]}, {"id": "steam-capsule", "group": "art", "name": "Steam capsule set", "desc": "Main, header, small and library capsules to Valve's sizes, with your logo and key art.", "unit": "set", "tiers": [{"qty": 1, "unit": 120}, {"qty": 2, "unit": 105}, {"qty": 3, "unit": 95}]}, {"id": "anim", "group": "video", "name": "Roblox combat animation (one move)", "desc": "One hand-keyed attack, ability, dodge or emote, timed to fit your combat system and ready to drop into your game.", "unit": "animation", "tiers": [{"qty": 1, "unit": 50}, {"qty": 5, "unit": 45}, {"qty": 10, "unit": 40}]}, {"id": "cinematic", "group": "video", "name": "Roblox cinematic, per second", "desc": "Directed camera work, character animation, effects and sound for a trailer or Short. A 30 second piece means 30 on the counter.", "unit": "second", "tiers": [{"qty": 1, "unit": 20}, {"qty": 15, "unit": 18}, {"qty": 30, "unit": 16}]}, {"id": "vfx", "group": "video", "name": "Roblox VFX effect", "desc": "One combat or ability effect such as a slash trail, lightning strike or energy burst, built to play in your game.", "unit": "effect", "tiers": [{"qty": 1, "unit": 40}, {"qty": 5, "unit": 35}]}, {"id": "aivideo", "group": "video", "name": "AI video ad, 15 seconds", "desc": "Written, generated and edited, with sound, for Reels, TikTok or Shorts.", "unit": "ad", "tiers": [{"qty": 1, "unit": 50}, {"qty": 3, "unit": 45}]}, {"id": "render", "group": "three", "name": "Product render", "desc": "A studio-style hero shot plus a square crop for listings.", "unit": "render", "tiers": [{"qty": 1, "unit": 45}, {"qty": 3, "unit": 40}, {"qty": 5, "unit": 36}]}, {"id": "character", "group": "three", "name": "Stylised 3D character", "desc": "Modelled and textured, with a full-length render and a close-up.", "unit": "character", "tiers": [{"qty": 1, "unit": 150}, {"qty": 2, "unit": 135}]}, {"id": "rbx-script-hour", "group": "dev", "name": "Roblox scripting, per hour", "desc": "Systems, combat, shops, data saving and fixes. I scope the job first, then give a fixed quote built from the hours. Source code is yours.", "unit": "hour", "tiers": [{"qty": 1, "unit": 25}, {"qty": 10, "unit": 22}, {"qty": 25, "unit": 20}]}, {"id": "combo-channel", "group": "combo", "name": "Channel starter", "desc": "5 YouTube thumbnails and a channel banner.", "unit": "combo", "includes": {"thumb": 5, "yt-banner": 1}, "tiers": [{"qty": 1, "unit": 50}]}, {"id": "combo-roblox", "group": "combo", "name": "Roblox launch kit", "desc": "A game icon and thumbnail set plus 3 YouTube thumbnails to promote it.", "unit": "kit", "includes": {"roblox-icon": 1, "thumb": 3}, "tiers": [{"qty": 1, "unit": 38}]}, {"id": "combo-monthly", "group": "combo", "name": "Monthly thumbnail pack", "desc": "8 YouTube thumbnails a month for channels that upload every week or two.", "unit": "month", "includes": {"thumb": 8}, "tiers": [{"qty": 1, "unit": 56}]}]}</script>
+<script src="config.js"></script>
+<script src="app.js" defer></script>
+<script src="prices.js" defer></script>
+
+<div class="stickybar" id="stickybar" aria-label="Contact">
+  <button class="sb-discord" type="button" aria-label="Copy Discord username"><span class="sb-k">Discord</span> <code>iffy_studio</code> <span class="sb-copy">Copy</span></button>
+  <a class="sb-brief btn" data-brief data-topic="A quote" href="mailto:samuel@iffystudio.site">Send a brief</a>
+</div>
+</body>
+</html>

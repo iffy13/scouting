@@ -1,0 +1,27 @@
+[
+ {
+  "id": "quadruped-rig-animation-202612210637",
+  "title": "quadruped rig animation",
+  "at": "2026-12-21T06:37+00:00",
+  "type": "video",
+  "src": "samples/quadruped-rig-animation-202612210637.mp4",
+  "poster": "samples/quadruped-rig-animation-202612210637.jpg",
+  "page": "animation.html",
+  "section": "showcase",
+  "meta": "2:04",
+  "caption": "Animation by Iffy Studio.",
+  "first": true
+ },
+ {
+  "id": "3d-horse-character-202612210638",
+  "title": "3D Horse Character",
+  "at": "2026-12-21T06:38+00:00",
+  "type": "video",
+  "src": "samples/3d-horse-character-202612210638.mp4",
+  "poster": "samples/3d-horse-character-202612210638.jpg",
+  "page": "characters.html",
+  "section": "models",
+  "meta": "Game-ready",
+  "caption": "A 3D model of a horse in various poses and views"
+ }
+]
