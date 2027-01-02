@@ -731,6 +731,32 @@ details.tpl-edit[open] > summary { margin-bottom: 8px; }
 @keyframes sk{to{background-position:-200% 0}}
 @media(min-width:1100px){.tabs{position:fixed;left:14px;top:84px;bottom:14px;width:196px;flex-direction:column;overflow:auto}.tabs button{justify-content:flex-start;width:100%}.wrap{margin-left:224px}.tab-ink{display:none}}
 footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90px}
+
+/* ---------- Command Deck v1.9.0: Today as one status board ---------- */
+.cd-head { margin-bottom: 14px; }
+.cd-head h2 { margin: 0; font: 700 22px/1.2 "Space Grotesk", sans-serif; letter-spacing: -.01em; }
+.cd-head-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 14px; flex-wrap: wrap; }
+.cd-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.cd-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-size: 13px; font-weight: 600; }
+.cd-bar { height: 12px; border-radius: 99px; background: var(--panel-2); overflow: hidden; margin-top: 12px; }
+.cd-bar i { display: block; height: 100%; width: 0; background: var(--grad); border-radius: 99px; transition: width .6s ease; }
+.cd-bar-label { font-size: 13px; color: var(--mute); margin-top: 6px; }
+/* Today board order: sending board first, then tiles, chart, pipeline, activity */
+.bento > * { order: 8; }
+.bento > .card.hero { order: 1; grid-column: 1 / -1; }
+.bento > #today-card { order: 2; }
+.bento > .card:nth-child(8) { order: 3; }
+.bento > .card:nth-child(9) { order: 3; }
+.bento > #money-card { order: 4; }
+.bento > #act-card { order: 5; }
+.bento > #kpis { order: 6; }
+.bento > #insight { order: 7; }
+/* bigger, cleaner stat tiles */
+.today { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+.today button { padding: 14px; border-radius: 16px; }
+.today button b { font-size: 30px; }
+.attn-grid button b { font-size: 26px; }
+@media (min-width: 900px) { .card.hero { padding: 24px; } .hero .ring { width: 190px; height: 190px; } }
 </style>
 </head>
 <body>
@@ -784,6 +810,13 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
 
     <!-- OVERVIEW -->
     <section data-panel="overview">
+      <div class="card cd-head"><div class="cd-head-top"><h2>Command Deck</h2><span class="muted">Everything that matters, first</span></div>
+        <div class="cd-pills">
+          <span class="cd-pill" id="cd-pill-send"><i class="dot run"></i>Sending</span>
+          <span class="cd-pill" id="cd-pill-gh"><i class="dot run"></i>GitHub</span>
+          <span class="cd-pill" id="cd-pill-bounce"><i class="dot run"></i>Bounce rate</span>
+          <span class="cd-pill" id="cd-pill-samuel"><i class="dot run"></i>samuel@ paused</span>
+        </div></div>
       <div class="card" id="needs-card" style="margin-bottom:14px"><div class="chart-head"><h2 style="margin:0">Needs attention</h2><span class="muted" id="needs-at"></span></div><div class="attn-grid" id="needs"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
       <div class="bento">
         <div class="card b12" id="today-card"><div class="chart-head"><h2>Today</h2><span class="muted" id="today-at"></span></div>
@@ -799,6 +832,8 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
             <p class="hero-title" id="hero-title"></p>
             <div class="hero-stats" id="hero-stats"></div>
             <div class="window" id="window"></div>
+            <div class="cd-bar" aria-hidden="true"><i id="cd-bar-fill"></i></div>
+            <div class="cd-bar-label" id="cd-bar-label"></div>
             <button class="btn sm" type="button" id="more-today" style="margin-top:10px">＋ Send more today</button>
           </div>
         </div>
@@ -965,6 +1000,17 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
         <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="sending-clear" hidden>Clear finished batches</button></div>
       </div>
       <p class="hint">Pick more leads in Leads — batches you send appear here and in the Sending badge.</p>
+      <div class="card" style="margin-top:14px"><h2 style="margin:0 0 10px">Mailbox health</h2>
+      <div class="grid two" style="margin-top:0">
+        <div class="card"><h2>Sending mailbox</h2><div id="mailbox"></div></div>
+        <div class="card"><h2>Will Gmail trust your mail?</h2><div id="checks"></div></div>
+      </div>
+      <div class="card scroll" style="margin-top:14px">
+        <div class="chart-head"><h2>Sending mailboxes</h2><button class="linkbtn" type="button" data-goto="controls">Edit</button></div>
+        <div id="boxes"></div>
+        <p class="muted" style="margin-bottom:0">New mailboxes warm up by themselves: 10 emails on day one, 3 more each day, up to their limit. admin@ sends for all tracks (studio + buyer emails share one daily budget) and its warm-up is seeded from its buyer-email history. Follow-ups always come from the mailbox that wrote first. Change what each mailbox does in Controls, Mailboxes.</p>
+      </div></div>
+
     </section>
 
     <!-- PORTFOLIO -->
@@ -1038,10 +1084,6 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     <section data-panel="health" hidden>
       <div class="card" style="margin-bottom:14px"><div class="chart-head"><h2>Mailboxes, last 14 days</h2><span class="muted">emails sent · <span style="color:var(--bad)">bounced</span> · <span style="color:var(--good)">replies</span></span></div>
         <div id="boxdays"></div></div>
-      <div class="grid two" style="margin-top:0">
-        <div class="card"><h2>Sending mailbox</h2><div id="mailbox"></div></div>
-        <div class="card"><h2>Will Gmail trust your mail?</h2><div id="checks"></div></div>
-      </div>
       <div class="card" style="margin-top:14px">
         <h2>Are emails landing in spam?</h2>
         <div id="spamtest"></div>
@@ -1056,11 +1098,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
         </details>
         <p class="muted">Long term: add your domain in <a href="https://postmaster.google.com" target="_blank" rel="noopener">Google Postmaster Tools</a>. Once you send enough to Gmail users, it shows your spam rate and domain reputation.</p>
       </div>
-      <div class="card scroll" style="margin-top:14px">
-        <div class="chart-head"><h2>Sending mailboxes</h2><button class="linkbtn" type="button" data-goto="controls">Edit</button></div>
-        <div id="boxes"></div>
-        <p class="muted" style="margin-bottom:0">New mailboxes warm up by themselves: 10 emails on day one, 3 more each day, up to their limit. admin@ sends for all tracks (studio + buyer emails share one daily budget) and its warm-up is seeded from its buyer-email history. Follow-ups always come from the mailbox that wrote first. Change what each mailbox does in Controls, Mailboxes.</p>
-      </div>
+
       <div class="card" style="margin-top:14px">
         <details id="mbx-add"><summary class="linkbtn" style="cursor:pointer;font-size:15px">Add a sending mailbox</summary>
         <p style="margin-top:10px">For an address on your domain that sends through a Gmail (Send mail as) or through Zoho. First set up the address in Gmail or Zoho and create an app password there. The password is saved encrypted with your dashboard password and is only used by the sending runs.</p>
@@ -1668,6 +1706,25 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   const checkRow = (ok, title, text) => `<div class="check-row"><i class="dot ${ok === true ? "ok" : ok === false ? "bad" : "run"}"></i><div><b>${title}</b><p>${text}</p></div></div>`;
 
   let DATA = {};
+  /* ---------- Command Deck v1.9.0: status pills + big sending bar (presentational only; reads the same DATA the rest of the dashboard renders) ---------- */
+  function cdPills() {
+    try {
+      const h = (DATA && DATA.health) || {}, boxes = h.mailboxes || [];
+      const setPill = (id, cls, text) => { const el = document.getElementById(id); if (el) el.innerHTML = `<i class="dot ${cls}"></i>${esc(text)}`; };
+      const hs = h.send_hours || [6, 22], on = inWin(hs[0], hs[1], new Date().getUTCHours());
+      setPill("cd-pill-send", on ? "ok" : "run", on ? "Sending on" : "Sending paused for the night");
+      const gh = (typeof ghConnected !== "undefined" && ghConnected) || viaProxy || !!token;
+      setPill("cd-pill-gh", gh ? "ok" : "run", gh ? "GitHub connected" : "GitHub not connected");
+      const bpct = h.recent_sent ? Math.round(100 * (h.recent_bounced || 0) / h.recent_sent) : 0, blim = Math.round(100 * (h.bounce_limit || 0.12));
+      setPill("cd-pill-bounce", bpct <= 3 ? "ok" : bpct < blim ? "run" : "bad", `Bounce rate ${bpct}% of ${blim}% limit`);
+      const sam = boxes.find(m => String(m.address || "").startsWith("samuel@"));
+      if (sam) setPill("cd-pill-samuel", sam.paused ? "run" : "ok", sam.paused ? "samuel@ paused" : "samuel@ sending");
+      const cap = h.base_cap || h.cap_today || ((DATA.today || {}).cap) || 0, sent = ((DATA.today || {}).sent || 0) + ((DATA.today || {}).followups || 0);
+      const fill = document.getElementById("cd-bar-fill"), lab = document.getElementById("cd-bar-label");
+      if (fill && cap) fill.style.width = Math.min(100, Math.round(100 * sent / cap)) + "%";
+      if (lab && cap) lab.textContent = `${fmt(sent)} of ${fmt(cap)} sent today across all mailboxes`;
+    } catch (e) {}
+  }
   function render(s) {
     DATA = s;
     const t = s.totals || {}, emailed = (t.sent || 0) + (t.followed_up || 0) + (t.replied || 0) + (t.bounced || 0);
@@ -1705,6 +1762,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     } catch (e) {}
     const hs = (h.send_hours || [6, 22]), uh = new Date().getUTCHours(), on = inWin(hs[0], hs[1], uh);
     $("window").innerHTML = `<i class="dot ${on ? "ok" : "run"}"></i>${on ? "Sending now" : "Paused for the night"} · ${lagosRange(hs[0], hs[1])} Lagos time`;
+    cdPills();
     // week against the week before
     const sum = (arr, from, to) => arr.slice(from, to).reduce((x, y) => x + y, 0);
     const sentD = daily.map(d => (d.sent || 0) + (d.followups || 0)), repD = col("replies"), foundD = col("found"), n = daily.length;
@@ -3653,7 +3711,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.8.1";
+  const APP_VERSION = "1.9.0";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
