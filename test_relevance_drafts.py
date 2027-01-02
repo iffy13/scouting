@@ -1,4 +1,4 @@
-"""Relevance fix (v1.8.0): drafts must answer what the buyer actually said.
+"""Relevance fix (v1.8.1): drafts must answer what the buyer actually said.
 
 Offline: extracts the pure JS blocks (dashboard BUYER_DRAFT block and the ai.js
 RELEVANCE block) and runs them in node against fixtures, plus string checks on
@@ -15,7 +15,7 @@ def check(name, cond):
     print(("PASS " if cond else "FAIL ") + name)
     if not cond: fails.append(name)
 
-check("VERSION is 1.8.0", (ROOT / "VERSION").read_text().strip() == "1.8.0")
+check("VERSION is 1.8.1", (ROOT / "VERSION").read_text().strip() == "1.8.1")
 check("ai.js reads the full reply (clip 4000)", "clip(b.ask, 4000)" in ai)
 check("ai.js has a checklist pass with deterministic fallback", "aiChecklist" in ai and "extractChecklist" in ai)
 check("ai.js prompt forces point-by-point answers", "answer EVERY point" in ai)

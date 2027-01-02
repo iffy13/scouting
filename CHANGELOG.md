@@ -4,6 +4,16 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.8.1 — 2027-01-02
+- GitHub connection in the dashboard reconnects by itself (boss asked): a failed
+  connection no longer wipes the saved GitHub key, so there is no need to
+  disconnect and reconnect again. The key is only removed by the Disconnect
+  button. GitHub now connects after login, once the secure link has been
+  checked (the old pre-login connect ran too early and could fail and wipe the
+  key), the secure link check retries up to 3 times, a failed load retries
+  once and then again after 20 seconds, and returning to the dashboard or its
+  60-second refresh reconnects GitHub if it dropped during the session.
+
 ## 1.8.0 — 2027-01-01
 - Dashboard AI relevance fix (boss asked: drafts must answer what the buyer
   actually said). Before: the buyer's words were squeezed through regex lists
