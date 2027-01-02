@@ -1340,7 +1340,14 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   async function probeProxy() {
     viaProxy = false; proxyStatus = 0;
     if (!PW) return false;
-    try { const r = await fetch(PROXY + "/ping", { headers: { "X-Dash-Pass": PW }, cache: "no-store" }); proxyStatus = r.status; viaProxy = r.ok; } catch (e) { viaProxy = false; }
+    // One failed ping used to mark GitHub disconnected for the whole session. Retry a few
+    // times first: a weak network or a cold start should not need a manual reconnect.
+    const PROBE_WAITS = [0, 800, 2000];   // 3 attempts
+    for (let attempt = 0; attempt < PROBE_WAITS.length; attempt++) {
+      if (PROBE_WAITS[attempt]) await new Promise(r => setTimeout(r, PROBE_WAITS[attempt]));
+      try { const r = await fetch(PROXY + "/ping", { headers: { "X-Dash-Pass": PW }, cache: "no-store" }); proxyStatus = r.status; viaProxy = r.ok; } catch (e) { viaProxy = false; }
+      if (viaProxy) break;
+    }
     return viaProxy;
   }
   const DEFAULTS = { ROBLOX_OUTREACH_PAUSED: "false", ROBLOX_DAILY_CAP: "100", ROBLOX_SEND_FROM_HOUR: "6", ROBLOX_SEND_TO_HOUR: "22",
@@ -2039,7 +2046,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     PW = pw; session.set("scout-dash-pw", remember ? pw : "");
     if (!auto) saveCredential(pw);
     await probeProxy();                                                    /* the secure link to GitHub, if the site has it */
-    if (viaProxy && $("ctl").hidden) connect();
+    if ($("ctl").hidden) ensureGH();                                       /* reconnect GitHub on every login: via the secure link, or the saved key */
     try {
       if (!$("gate").hidden && !calm) { $("gate").classList.add("out"); await sleep(380); }
       $("gate").hidden = true; $("app").hidden = false; $("app").classList.add("fadein");
@@ -2067,6 +2074,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   document.addEventListener("input", e => { const t = e.target.closest && e.target.closest("textarea[data-draft-for]"); if (t) DRAFT_STATE.set(t.dataset.draftFor, t.value); });
   let LAST_LOAD = 0;
   async function quietRefresh() {
+    if (PW && !document.hidden) ensureGH();                                // a GitHub connection lost mid-session heals itself here
     if (!PW || document.hidden || Date.now() - LAST_LOAD < 45e3) return;   // back in the app after 45 s or more: fresh data
     try {
       const s = await decrypt(PW); LAST_LOAD = Date.now();
@@ -3645,7 +3653,7 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTheme(b.dataset.t); });
 
   /* version stamp: if this number is lower than the one Claude tells you, you are looking at an old saved copy */
-  const APP_VERSION = "1.8.0";
+  const APP_VERSION = "1.8.1";
   const PAGE_BUILD = "__PAGE_BUILD__";   // stamped with the published version (commit) by the publish workflow
   /* The installed app stays open in the background and would keep showing an old version for days. So whenever it is
      opened or comes back to the front (and every 10 minutes), it compares its own version with the live site's and
@@ -4223,22 +4231,50 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     current = out; fill(out);
     $("save-log").textContent = "";
   }
+  let ghConnected = false, ghConnecting = false, ghEnsuring = false, ghLastCheck = 0, ghRetryTimer = 0;
   async function connect() {
+    if (ghConnecting) return ghConnected;
+    ghConnecting = true;
     $("tok-log").className = "log"; $("tok-log").textContent = "Checking the key…";
     try {
-      await loadVars();
+      try { await loadVars(); }
+      catch (e1) { await sleep(1200); await loadVars(); }   // one flaky load must not disconnect GitHub: try once more
+      ghConnected = true;
+      if (ghRetryTimer) { clearTimeout(ghRetryTimer); ghRetryTimer = 0; }
       $("ctl").hidden = false; $("ctl-auth").hidden = true; $("tok-log").textContent = "";
       if (PW) loadHQ(); else renderTplEditor();
+      return true;
     } catch (e) {
-      $("tok-log").className = "log bad"; $("tok-log").textContent = `Couldn't connect: ${e.message}.`;
-      token = ""; session.set("scout-dash-gh", "");
-    }
+      // Never wipe the saved key here. Any failure (proxy 503, GitHub 403/rate limit, weak
+      // network) keeps the key on this device; only the Disconnect button removes it.
+      ghConnected = false;
+      $("tok-log").className = "log bad"; $("tok-log").textContent = `Couldn't connect: ${e.message}. Your key is still saved on this device. Will keep retrying.`;
+      if (ghRetryTimer) clearTimeout(ghRetryTimer);
+      ghRetryTimer = setTimeout(() => { ghRetryTimer = 0; ensureGH(true); }, 20000);
+      return false;
+    } finally { ghConnecting = false; }
+  }
+  /* Reconnect GitHub whenever it is needed: re-probe the secure link, then connect with it
+     or with the saved key. Throttled and never overlapping, so login, refresh and returning
+     to the app can all call it safely. */
+  async function ensureGH(force) {
+    if (!PW) return false;
+    if (ghConnected && !$("ctl").hidden) return true;
+    const now = Date.now();
+    if (!force && now - ghLastCheck < 15000) return ghConnected;
+    if (ghEnsuring) return ghConnected;
+    ghEnsuring = true; ghLastCheck = now;
+    try {
+      if (!viaProxy) await probeProxy();
+      if (viaProxy || token) return await connect();
+      return false;
+    } finally { ghEnsuring = false; }
   }
   $("tok-form").addEventListener("submit", e => {
     e.preventDefault(); token = $("tok").value.trim(); $("tok").value = "";
-    if (token) { session.set("scout-dash-gh", token); connect(); }
+    if (token) { ghConnected = false; session.set("scout-dash-gh", token); connect(); }
   });
-  $("tok-forget").addEventListener("click", () => { token = ""; session.set("scout-dash-gh", ""); $("ctl").hidden = true; $("ctl-auth").hidden = false; });
+  $("tok-forget").addEventListener("click", () => { token = ""; ghConnected = false; if (ghRetryTimer) { clearTimeout(ghRetryTimer); ghRetryTimer = 0; } session.set("scout-dash-gh", ""); $("ctl").hidden = true; $("ctl-auth").hidden = false; });
   $("v-on").addEventListener("change", () => { $("send-state").textContent = $("v-on").checked ? "Sending is on" : "Sending is paused"; });
   ["v-from", "v-to"].forEach(id => $(id).addEventListener("input", lagos));
   $("reload").addEventListener("click", () => fill(current));
@@ -4660,7 +4696,8 @@ footer.ver{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 90p
     gate();
   })();
 
-  if (token) connect();
+  /* No GitHub connect before login: the password is not set and the secure link has not been
+     probed yet, so it could only fail. GitHub connects inside open(), after probeProxy(). */
   const saved = session.get("scout-dash-pw");
   if (saved) { $("remember").checked = true; $("pw").value = saved; open(saved, true, true); }
   else if (window.PasswordCredential && navigator.credentials) {
