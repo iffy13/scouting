@@ -4,6 +4,20 @@ Versioning starts at 1.0.0 (2026-12-23). Every merge bumps the version:
 patch for fixes, minor for features, major for breaking changes.
 The dashboard footer shows the running version.
 
+## 1.9.0 — 2027-01-02
+- Command Deck redesign (boss picked the direction and confirmed the preview):
+  Today opens as one status board. A Command Deck header carries live status
+  pills (sending on or paused for the night, GitHub connected, bounce rate
+  against the 12% limit, samuel@ paused), the sending board with its big
+  progress ring and bar comes first, then the big stat tiles (hot replies,
+  waiting, follow-ups due, emailed today, per-mailbox sent/cap), the emails
+  and replies chart, the money pipeline, and today's activity, all on the
+  first screen. Mailbox health (sending mailbox, Gmail trust checks and the
+  per-mailbox cards) now sits in the Sending tab under the batches. Restyle
+  and relayout only: every feature, control and behaviour from 1.8.1 works
+  exactly as before, including login persistence, GitHub auto-reconnect,
+  mailbox caps, the reply drafting rules and lead origin chips.
+
 ## 1.8.1 — 2027-01-02
 - GitHub connection in the dashboard reconnects by itself (boss asked): a failed
   connection no longer wipes the saved GitHub key, so there is no need to
