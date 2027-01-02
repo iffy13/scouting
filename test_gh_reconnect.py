@@ -85,9 +85,9 @@ check("Disconnect still hides the controls and shows the connect form",
       bool(clear_lines) and '$("ctl").hidden = true' in clear_lines[0] and '$("ctl-auth").hidden = false' in clear_lines[0])
 
 # (g) Version bump.
-check("(g) VERSION is 1.9.0", (ROOT / "VERSION").read_text().strip() == "1.9.0")
-check("(g) APP_VERSION is 1.9.0", 'const APP_VERSION = "1.9.0";' in html)
-check("(g) CHANGELOG has a 1.9.0 entry", "## 1.9.0" in (ROOT / "CHANGELOG.md").read_text())
+check("(g) VERSION is 1.9.1", (ROOT / "VERSION").read_text().strip() == "1.9.1")
+check("(g) APP_VERSION is 1.9.1", 'const APP_VERSION = "1.9.1";' in html)
+check("(g) CHANGELOG has a 1.9.1 entry", "## 1.9.1" in (ROOT / "CHANGELOG.md").read_text())
 
 print("FAILURES:", fails if fails else "none")
 raise SystemExit(1 if fails else 0)

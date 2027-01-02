@@ -18,9 +18,9 @@ def check(name, cond):
 
 
 # Version
-check("VERSION is 1.9.0", (ROOT / "VERSION").read_text().strip() == "1.9.0")
-check("APP_VERSION is 1.9.0", 'const APP_VERSION = "1.9.0";' in html)
-check("CHANGELOG has a 1.9.0 entry", "## 1.9.0" in (ROOT / "CHANGELOG.md").read_text())
+check("VERSION is 1.9.1", (ROOT / "VERSION").read_text().strip() == "1.9.1")
+check("APP_VERSION is 1.9.1", 'const APP_VERSION = "1.9.1";' in html)
+check("CHANGELOG has a 1.9.1 entry", "## 1.9.1" in (ROOT / "CHANGELOG.md").read_text())
 
 # Login / keep-signed-in / Lock (v1.6.10, v1.6.11)
 for i in ["form", "pw", "remember", "unlock", "lock", "gate"]:
